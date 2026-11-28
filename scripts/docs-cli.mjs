@@ -12,7 +12,7 @@
 //   cliProblems          coverage: every command, flag, exit code and error code in the manifest is on its page; every
 //                        error code has a fix and a hint; the description is not older than the manifest
 //   commandProblems      every `caitlyn …` on any page parses against the command tree
-//   llmsFiles            /cli/llms.txt and /cli/llms-full.txt, within their size budgets
+//   llmsFiles            /cli/llms.txt, within its size budget
 //
 // The hand-written CLI pages are in docs/cli/ and are read with every other hand-written page (scripts/docs-guides.mjs).
 import fs from 'node:fs';
@@ -27,7 +27,6 @@ const UPDATE = 'run `go test ./internal/commands/describe -run TestDocsSnapshot 
 
 // Size budgets (20.2), in tokens, counted as characters / 4 (a conservative estimate for English and code)
 export const LLMS_BUDGET = 8000;
-export const LLMS_FULL_BUDGET = 20000;
 export const PAGE_BUDGET = 4000;
 export const tokens = (text) => Math.ceil(text.length / 4);
 
@@ -672,13 +671,12 @@ export function unrunConsoleBlocks(page) {
 // ------------------------------------------------------------------------------------------------ llms files
 
 /**
- * /cli/llms.txt (every CLI page with a one-line description, the reference included) and /cli/llms-full.txt (the
- * hand-written pages in full, not the reference), with any budget they are over. `entries` are the build's
- * { page, markdown, path } for every CLI page; `describe` gives a page's one-line description. `notice` is a callout
- * every CLI page carries (the "no release yet" one, scripts/docs-releases.mjs): each file says it once, at the top, and
- * the full file leaves it out of each page. `noticeLine` is what the files say in its place, when shorter.
+ * /cli/llms.txt: every CLI page with a one-line description, the reference included, each linked at its Markdown copy,
+ * with any problem (over its budget, or a page it doesn't list). `entries` are the build's { page, markdown, path } for
+ * every CLI page; `describe` gives a page's one-line description. `noticeLine` is said once, at the top: the callout
+ * every CLI page carries (the "no release yet" one, scripts/docs-releases.mjs), in words.
  */
-export function llmsFiles(entries, { base = SITE, describe = (p) => p.description ?? '', order = (e) => e, notice = null, noticeLine = notice } = {}) {
+export function llmsFiles(entries, { base = SITE, describe = (p) => p.description ?? '', order = (e) => e, noticeLine = null } = {}) {
   const url = (e) => `${base}/${e.path}`;
   const line = (e) => `- [${e.page.title}](${url(e)}): ${describe(e.page)}`;
   const handWritten = order(entries.filter((e) => e.page.source !== TREE_FILE));
@@ -710,17 +708,13 @@ export function llmsFiles(entries, { base = SITE, describe = (p) => p.descriptio
     '## Optional',
     '',
     ...hidden.map(line),
-    `- [The CLI in one file](${base}/cli/llms-full.txt): every page under Start here and Reference tables, in full`,
     `- [The whole site](${base}/llms.txt): the SDKs, the HTTP API and every guide`,
     '',
   ].join('\n');
-  const own = (md) => (notice ? md.replace(`${notice}\n\n`, '') : md);
-  const full = [...(noticeLine ? [`${noticeLine}\n`] : []), ...[...handWritten, ...tables].map((e) => `<!-- ${base}/${e.page.slug}/ -->\n${own(e.markdown.replace(/^---\n[\s\S]*?\n---\n\n?/, ''))}`)].join('\n');
   const problems = [];
   if (tokens(index) > LLMS_BUDGET) problems.push(`/cli/llms.txt is about ${tokens(index)} tokens, over its budget of ${LLMS_BUDGET}`);
-  if (tokens(full) > LLMS_FULL_BUDGET) problems.push(`/cli/llms-full.txt is about ${tokens(full)} tokens, over its budget of ${LLMS_FULL_BUDGET}`);
   for (const e of entries) if (!index.includes(`(${url(e)})`)) problems.push(`/cli/llms.txt does not list ${e.page.slug}`);
-  return { index, full, problems };
+  return { index, problems };
 }
 
 export { kebab };

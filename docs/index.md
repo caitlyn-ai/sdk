@@ -62,4 +62,4 @@ telemetry. None of them depends on an AWS SDK. The source is at
 ## For AI agents and tools
 
 Every page is also Markdown: add `.md` in place of the trailing slash (`/getting-started.md`). The index of them
-all is [`/llms.txt`](/llms.txt), and [`/llms-full.txt`](/llms-full.txt) has every page in one file.
+all is [`/llms.txt`](/llms.txt).
