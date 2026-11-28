@@ -570,6 +570,22 @@ release:workflows:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
+# scripts/cache-clean.sh's choice of which cache volumes go, and scripts/docker.sh's labels, against a fake docker
+scripts:cache-clean:
+  extends: [.toolchain, .light]
+  stage: generate
+  needs:
+    - job: toolchain
+      optional: true
+  script:
+    - node --test scripts/cache-clean.test.mjs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - scripts/cache-clean*
+        - scripts/docker.sh
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
 # Every timer in a test is deterministic (CONTRIBUTING.md, "Tests and time"): no file's tests may gain a wall-clock
 # sleep, timer or clock read over scripts/test-timers-baseline.json, which only goes down
 tests:timers:
