@@ -510,6 +510,34 @@ changes:check:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
+# The generators on both channels (scripts/channel-check.sh, scripts/model-channel.mjs): the committed model gives the
+# same code for both, and an experimental operation is in the beta channel's SDKs and CLI and in none of the stable
+# channel's. Three generations, so only when what decides them changes.
+generate:channels:
+  extends: [.toolchain, .resources-heavy-arm64]
+  cache:
+    - !reference [.caches, gradle]
+  stage: generate
+  needs:
+    - job: toolchain
+      optional: true
+  script:
+    - scripts/channel-check.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - codegen/**/*
+        - model/**/*
+        - scripts/channel-check.sh
+        - scripts/generate.sh
+        - scripts/model-channel*.mjs
+        - scripts/model-diff.mjs
+        - scripts/prepare-model.mjs
+        - scripts/postgen-ts.mjs
+        - scripts/cli-manifest.mjs
+        - scripts/gen-example-cases.mjs
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
 # What each package is built from (scripts/package-inputs.mjs), checked against what the packaging tools say each one
 # ships: cargo package --list, the sdists and wheels uv builds, and go list for the Go module and the CLI's binary. A
 # release happens if and only if one of those inputs changed, so a file a package ships but the list misses would
@@ -563,7 +591,7 @@ release:scripts:
     - job: toolchain
       optional: true
   script:
-    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs
+    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -940,8 +968,18 @@ fetch-semantic-version:
     SEMANTIC_RELEASE_PACKAGE: 'Caitlyn SDKs'
 
 # The artifact paths are every stamped file; scripts/version.mjs assets (in make generate) keeps this list complete.
+# A stable release is the stable channel: without the model's experimental operations, which only the betas have
+# (scripts/model-channel.mjs). With any in the model it regenerates that channel and runs the suites on it
+# (scripts/stamp-stable.sh), so it runs on the heavy runner with the suites' caches; with none it only stamps. The
+# regenerated code and the list of generated files it removed go to the release job as artifacts too
+# (scripts/release-stage.mjs stages them for the release commit).
 stamp-version:
-  extends: [.toolchain, .resources-medium, .light]
+  extends: [.toolchain, .resources-heavy-arm64]
+  cache:
+    - !reference [.caches, gradle]
+    - !reference [.caches, go-build]
+    - !reference [.caches, cargo]
+    - !reference [.caches, npm]
   stage: conformance
   needs:
     - job: fetch-semantic-version
@@ -954,7 +992,7 @@ stamp-version:
         echo "No release is due: nothing to stamp."
         exit 0
       fi
-      node scripts/version.mjs release "$(cat VERSION.txt)"
+      scripts/stamp-stable.sh "$(cat VERSION.txt)"
   artifacts:
     paths:
       - VERSION # stamped
@@ -978,6 +1016,21 @@ stamp-version:
       - rust/caitlyn-sdk/src/lib.rs # stamped
       - cli/internal/spec/commands.json # stamped
       - docs/cli/tree.json # stamped
+      # The stable channel's generated code (scripts/model-channel.mjs GENERATED), when it was regenerated, and what
+      # it removed; and the suites' logs
+      - typescript/packages/sdk/
+      - python/caitlyn/
+      - go/*.go
+      - rust/caitlyn-sdk/
+      - cli/internal/spec/
+      - conformance/cases/
+      - build/stable-removed.txt
+      - build/model-main/
+    # What the suites build there, which the release commit doesn't carry (.gitignore)
+    exclude:
+      - typescript/packages/sdk/dist-*/**/*
+      - typescript/packages/sdk/node_modules/**/*
+      - '**/__pycache__/**/*'
   rules:
     - !reference [fetch-semantic-version, rules]
 

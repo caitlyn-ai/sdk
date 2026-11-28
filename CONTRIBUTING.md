@@ -318,6 +318,36 @@ glab api -X POST projects/857/pipeline -H 'Content-Type: application/json' \
   --input - <<< '{"ref": "main", "variables": [{"key": "APP_COMMIT", "value": "<app commit>"}]}'
 ```
 
+## Channels: beta and stable
+
+An operation's `@stability` is `ga`, `preview` (`beta`, its older name, until the app's rename lands), `experimental`
+or `internal`. `experimental` operations ship only in the betas:
+
+- **beta**: every public operation, experimental ones included. `model:main` builds it (`SDK_CHANNEL=beta`), and
+  every `v<next>-beta.<n>` tag publishes it.
+- **stable**: the same, without the experimental operations and the shapes nothing else uses (their inputs, outputs
+  and structures of their own). A stable release publishes it.
+
+`scripts/prepare-model.mjs` writes `build/model/model.json` for the channel (`scripts/model-channel.mjs`), so all
+four SDKs, the CLI's command manifest, the conformance cases and the suites see the same operations. The channel is
+`SDK_CHANNEL`'s, else `VERSION`'s: a pre-release version is beta, a release stable. So the committed code always
+matches its version: `main` holds the beta while it names a beta, and the release commit holds the stable channel.
+The docs build always reads the beta channel's model, and says which operations are experimental.
+
+- **A stable release** (`stamp-version`, `scripts/stamp-stable.sh`): when the model has an experimental operation,
+  it stamps the release version, regenerates the stable channel, and runs the four suites and the conformance check
+  on it. The release commit carries that code, and `scripts/release-stage.mjs` deletes the generated files the
+  stable channel no longer has (the job's artifacts can't carry a deletion, so it lists them in
+  `build/stable-removed.txt`). With no experimental operation the stable channel's code is the beta's byte for byte,
+  so it only stamps.
+- **An experimental-only change is a beta, not a stable release.** `model:main` tags the beta as usual, and when the
+  stable channel's model is unchanged its commit carries `Stable-Release: none`; `scripts/release-analyzer.mjs`
+  doesn't count such a commit, and the release notes leave it out. The stable release changes once the operation is
+  promoted to `preview` or `ga`: that beta changes the stable model too.
+- **Tests**: `scripts/model-channel.test.mjs` (the filter, the byte-identical case, the trailer, the release commit's
+  deletions) and `scripts/channel-check.sh` (the CI job `generate:channels`: the generators on both channels, with
+  the fixture operation in `scripts/model-channel-fixture.mjs`).
+
 ## What makes a release
 
 A release, stable or beta, happens **if and only if** something a package is built from changed: the SDKs' sources,

@@ -393,3 +393,27 @@ export function cliVersions(release = cliRelease()) {
   const v = release?.stable ?? null;
   return { version: v ?? 'X.Y.Z', minor: v ? v.split('.').slice(0, 2).join('.') : 'X.Y' };
 }
+
+/** The sidebar's Beta marker, on an entry with something only a beta has (scripts/docs-build.mjs). */
+export const BETA_MARKER = { text: 'Beta', variant: 'default', class: 'caitlyn-channel-badge' };
+const isBeta = (entry) => entry.badge?.class === BETA_MARKER.class;
+
+/**
+ * The sidebar's Beta markers, said once where they'd say the same thing many times. A group whose entries all carry one
+ * carries it instead, and they don't, from the deepest group up. With `topic`, `items` are a whole topic's entries: if
+ * they all carry one, only the first (the topic's index, its Overview) keeps it. An entry beside entries a stable
+ * release has keeps its own. A group that already has a badge of its own is left as it is. Changes `items`, and
+ * returns them.
+ */
+export function liftBeta(items, { topic = false } = {}) {
+  for (const item of items) {
+    if (!item.items?.length) continue;
+    liftBeta(item.items);
+    if (!item.badge && item.items.every(isBeta)) {
+      for (const child of item.items) if (isBeta(child)) delete child.badge;
+      item.badge = BETA_MARKER;
+    }
+  }
+  if (topic && items.length > 1 && items.every(isBeta)) for (const item of items.slice(1)) delete item.badge;
+  return items;
+}

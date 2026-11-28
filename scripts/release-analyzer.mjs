@@ -7,8 +7,10 @@
 //     are patch.
 //   - A package change under any other type (chore, ci, build, …) is still a release, a patch: changes:check refuses
 //     such a title, so this only happens when a commit reaches main without a merge request.
-// A merge commit changes nothing of its own: its changes are its parents' commits, which are counted.
-import { commitFiles, touched } from './package-inputs.mjs';
+// A merge commit changes nothing of its own: its changes are its parents' commits, which are counted. A model:main beta
+// that changed only experimental operations carries `Stable-Release: none` and isn't counted either: the stable
+// release leaves those operations out, so its packages are the same (scripts/model-channel.mjs).
+import { betaOnly, commitFiles, touched } from './package-inputs.mjs';
 import { parseCommit } from './release-notes.mjs';
 
 const ORDER = [null, 'patch', 'minor', 'major'];
@@ -36,7 +38,7 @@ export function analyze(commits, { filesOf = commitFiles, lastVersion = null } =
   let type = null;
   for (const c of commits) {
     const subject = c.message.split('\n')[0];
-    const packages = touched(filesOf(c.hash)).map((p) => p.name);
+    const packages = betaOnly(c.message) ? [] : touched(filesOf(c.hash)).map((p) => p.name);
     if (!packages.length) {
       skipped.push({ hash: c.hash, subject });
       continue;
@@ -53,7 +55,7 @@ export async function analyzeCommits(pluginConfig, context) {
   const { commits, lastRelease, logger } = context;
   const { type, counted, skipped } = analyze(commits, { lastVersion: lastRelease?.version });
   for (const c of counted) logger.log(`Counts: ${c.hash.slice(0, 8)} ${c.subject} (changes ${c.packages.join(', ')})`);
-  if (skipped.length) logger.log(`Changes no package, so not counted: ${skipped.length} commit(s), such as ${skipped.slice(0, 3).map((c) => `${c.hash.slice(0, 8)} ${c.subject}`).join('; ')}`);
+  if (skipped.length) logger.log(`Changes no package of the stable channel, so not counted: ${skipped.length} commit(s), such as ${skipped.slice(0, 3).map((c) => `${c.hash.slice(0, 8)} ${c.subject}`).join('; ')}`);
   logger.log(type ? `Release type: ${type}` : 'No package input changed since the last release: no release.');
   return type;
 }

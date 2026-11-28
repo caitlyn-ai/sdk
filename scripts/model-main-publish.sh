@@ -52,9 +52,14 @@ if [ "$version" = - ]; then
     -m "Pulled by the model:main job (pipeline ${CI_PIPELINE_ID:-local}); every suite passed. No package's inputs changed (scripts/package-inputs.mjs), so there is no beta: the docs read the new model."
   refs=("HEAD:refs/heads/${branch}")
 else
+  # STABLE_RELEASE=none (scripts/model-main.sh): the beta changes only experimental operations, which the stable
+  # channel leaves out, so scripts/release-analyzer.mjs doesn't count this commit for a stable release
+  trailers="Beta: v${version}"
+  [ "${STABLE_RELEASE:-}" != none ] || trailers="${trailers}
+Stable-Release: none (only experimental operations changed, which a stable release leaves out)"
   git commit -q -m "feat(model): regenerate the SDKs from app commit ${APP_COMMIT:0:12}" \
     -m "Built from the app's model by the model:main job (pipeline ${CI_PIPELINE_ID:-local}); every suite passed." \
-    -m "Beta: v${version}"
+    -m "$trailers"
   git tag -a "v${version}" -m "Beta ${version}, from app commit ${APP_COMMIT}" HEAD
   refs=("HEAD:refs/heads/${branch}" "refs/tags/v${version}")
 fi

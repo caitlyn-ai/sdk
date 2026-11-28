@@ -11,10 +11,11 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { withExperimental } from './model-channel-fixture.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const stamped = execFileSync('node', [path.join(root, 'scripts/version.mjs'), 'files'], { encoding: 'utf8' }).trim().split('\n');
-const REAL = ['scripts/model-main.sh', 'scripts/model-main-publish.sh', 'scripts/model-main-suites.sh', 'scripts/package-inputs.mjs', 'scripts/version.mjs', 'typescript/build-config/sdk-core.json', 'typescript/build-config/sdk.json', 'model/model.lock.json', ...stamped];
+const REAL = ['scripts/model-main.sh', 'scripts/model-main-publish.sh', 'scripts/model-main-suites.sh', 'scripts/package-inputs.mjs', 'scripts/version.mjs', 'typescript/build-config/sdk-core.json', 'typescript/build-config/sdk.json', 'model/model.lock.json', 'model/model.json', 'scripts/model-channel.mjs', 'scripts/model-diff.mjs', 'scripts/model-channel-fixture.mjs', ...stamped];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-main-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -35,12 +36,17 @@ set -e
 cd "$(dirname "$0")/.."
 # A prerelease pull always rewrites the lock's record of where the model came from
 node -e 'const f="model/model.lock.json",l=JSON.parse(require("fs").readFileSync(f));l.source="prerelease: app "+process.env.APP_COMMIT;require("fs").writeFileSync(f,JSON.stringify(l,null,2)+"\\n")'
-case "$SCENARIO" in model|package) echo '{"changes":["a trait only the docs read"]}' > model/changes/next.json ;; esac
+case "$SCENARIO" in model|package|experimental) echo '{"changes":["a trait only the docs read"]}' > model/changes/next.json ;; esac
+# package: a preview operation's documentation changes; experimental: an experimental operation is added
+case "$SCENARIO" in
+  package) node -e 'const fs=require("fs"),f="model/model.json",m=JSON.parse(fs.readFileSync(f));m.shapes["ai.caitlyn.v3#GetCaller"].traits["smithy.api#documentation"]+=" Now with more.";fs.writeFileSync(f,JSON.stringify(m))' ;;
+  experimental) node --input-type=module -e 'import fs from "node:fs"; import { withExperimental } from "./scripts/model-channel-fixture.mjs"; fs.writeFileSync("model/model.json", JSON.stringify(withExperimental()))' ;;
+esac
 `,
   'scripts/generate.sh': `#!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")/.."
-[ "$SCENARIO" = package ] && printf '// a new operation\\n' >> rust/caitlyn-sdk/src/lib.rs
+case "$SCENARIO" in package|experimental) printf '// a new operation\\n' >> rust/caitlyn-sdk/src/lib.rs ;; esac
 echo generated
 `,
   'scripts/cli-tree.sh': '#!/usr/bin/env bash\necho cli-tree\n',
@@ -59,6 +65,9 @@ function setup(name) {
     fs.copyFileSync(path.join(root, file), path.join(seed, file));
   }
   for (const [file, text] of Object.entries(STUBS)) write(path.join(seed, file), text, 0o755);
+  // Main's model as the app's rename leaves it (stability has preview and experimental), so the experimental scenario
+  // adds only an operation
+  write(path.join(seed, 'model/model.json'), JSON.stringify(withExperimental(undefined, { operation: false })));
   write(path.join(seed, '.gitignore'), '/build/\n');
   write(path.join(seed, 'model/changes/.keep'), '');
   // Stand-ins for the generated conformance cases, which model:main commits as a directory
@@ -142,4 +151,20 @@ test('a suite that fails fails the job, after every suite has run, and nothing i
   assert.match(run.stdout, /go: a case failed[\s\S]*go: exit 1/);
   assert.equal(git(r.bare, 'rev-parse', 'refs/heads/main'), r.base);
   assert.deepEqual(tags(r.bare), ['v0.11.0']);
+});
+
+test('a beta that changes only an experimental operation says Stable-Release: none, so no stable release counts it', () => {
+  const r = setup('experimental');
+  const run = r.run('experimental');
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stdout, /It changes only the beta channel \(experimental operations\): the commit says Stable-Release: none/);
+  assert.deepEqual(tags(r.bare).sort(), ['v0.11.0', 'v0.12.0-beta.1']);
+  assert.match(git(r.bare, 'log', '-1', '--format=%B', 'main'), /^Beta: v0\.12\.0-beta\.1\nStable-Release: none \(only experimental operations changed/m);
+});
+
+test('a beta that changes what the stable channel has carries no Stable-Release trailer', () => {
+  const r = setup('stable-too');
+  const run = r.run('package');
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(git(r.bare, 'log', '-1', '--format=%B', 'main'), /Stable-Release/);
 });

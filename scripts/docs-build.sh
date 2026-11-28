@@ -5,7 +5,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 (cd docs/site && npm ci --no-audit --no-fund --silent)
-node scripts/prepare-model.mjs > /dev/null
+# The beta channel's model, whatever VERSION is: the docs document every public operation, and say which are
+# experimental, in the SDK betas only (scripts/model-channel.mjs)
+SDK_CHANNEL=beta node scripts/prepare-model.mjs > /dev/null
 # Which operations workspaces serve, and since which release, comes from the latest published model, not the snapshot
 # (scripts/docs-model.mjs, publishedModel). If it can't be read, the docs fall back to the snapshot's own @since.
 rm -f build/published-model.json
