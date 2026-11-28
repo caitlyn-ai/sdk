@@ -92,6 +92,13 @@ export function packages() {
   ];
 }
 
+/**
+ * Whether a commit's message says it changes only the beta channel: model:main's `Stable-Release: none` trailer, on a
+ * beta whose only change is to experimental operations, which a stable release leaves out (scripts/model-channel.mjs).
+ * A stable release doesn't count such a commit (scripts/release-analyzer.mjs, the release notes).
+ */
+export const betaOnly = (message) => /^Stable-Release: none\b/m.test(message);
+
 /** Whether `file` (a path from the repository root) is one of `pkg`'s inputs. */
 export function isInput(pkg, file) {
   if (TESTS.some((re) => re.test(file)) || pkg.exclude.some((re) => re.test(file))) return false;

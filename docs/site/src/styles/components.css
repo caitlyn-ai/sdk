@@ -1012,6 +1012,12 @@ main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
   border-color: transparent;
   background: var(--caitlyn-accent-fill);
   color: var(--caitlyn-primary-dark-100);
+  white-space: nowrap;
+}
+/* On a group (every entry beta-only, scripts/docs-build.mjs liftBeta): beside the group's label, in the label's line */
+.sidebar-content .group-label .sl-badge.caitlyn-channel-badge {
+  margin-left: 6px;
+  vertical-align: 1px;
 }
 
 /* Stable or beta, where the two differ (scripts/docs-releases.mjs channelSwitch): the stable release is shown unless
@@ -2089,12 +2095,21 @@ main:has(.caitlyn-page-header[data-reference]) .sl-markdown-content > p.caitlyn-
    a screen reader reads it whole. */
 .sidebar-content a[data-ref] {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.sidebar-content a[data-ref] > span {
+.sidebar-content a[data-ref] > span:not(.sl-badge) {
   display: block;
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+/* A marker (Beta) stays its own size after the name, which is cut before it is: never on a line of its own */
+.sidebar-content a[data-ref] > .sl-badge {
+  flex: none;
 }
 /* The full name's popover (src/scripts/sidebar-cut.ts): one line in ink with the ground's colour, an arrow pointing
    at the link, in the top layer so the sidebar never clips it */

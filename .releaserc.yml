@@ -37,13 +37,16 @@ plugins:
   # too. Issue references are left out: their numbers are this GitLab's, not GitHub's.
   # VERSION.txt is the fetch-semantic-version job's artifact: the version the next release would have. Before the
   # release commit, the files stamp-version wrote from it must name exactly the version being released. Once vX.Y.Z
-  # is pushed, publishCmd tags the same commit go/vX.Y.Z (the `release:go` job does the same by hand).
+  # is pushed, publishCmd tags the same commit go/vX.Y.Z (the `release:go` job does the same by hand). prepareCmd
+  # also stages the stable channel's generated code, when stamp-version regenerated it for a model with experimental
+  # operations (scripts/stamp-stable.sh), deleting what that channel no longer has (scripts/release-stage.mjs), so the
+  # release commit, and the tag the registries publish from, carry no experimental operation.
   # generateNotesCmd writes the release notes (above); it fails the release, before anything is committed or tagged,
   # when a change file cannot be published as it is.
   - - '@semantic-release/exec'
     - verifyReleaseCmd: 'echo ${nextRelease.version} > VERSION.txt'
       generateNotesCmd: 'node scripts/release-notes.mjs notes ${nextRelease.version} ${lastRelease.gitTag}'
-      prepareCmd: 'node scripts/version.mjs check ${nextRelease.version}'
+      prepareCmd: 'node scripts/version.mjs check ${nextRelease.version} && node scripts/release-stage.mjs'
       publishCmd: 'node scripts/go-tag.mjs ${nextRelease.version}'
   # The notes go into CHANGELOG.md, newest first, in the release commit; its message stays free of them (below).
   # CHANGELOG.md was seeded with the GitLab releases' notes for v0.3.0 to v0.8.0.

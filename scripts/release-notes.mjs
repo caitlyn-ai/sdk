@@ -30,7 +30,7 @@ import path from 'node:path';
 import { isBreaking, modelChanges, widens } from './model-diff.mjs';
 import { apiSections, errorLinks } from './docs-changelog.mjs';
 import { lineProblems } from './docs-wording.mjs';
-import { changedFiles, commitFiles, touched as packagesTouched } from './package-inputs.mjs';
+import { betaOnly, changedFiles, commitFiles, touched as packagesTouched } from './package-inputs.mjs';
 
 export const root = path.resolve(import.meta.dirname, '..');
 export const CHANGES_DIR = 'changes';
@@ -186,7 +186,7 @@ const workModel = () => JSON.parse(readWork('model/model.json'));
  * (scripts/docs-reference.mjs referencePages) and the Errors page. The docs build passes its own list instead.
  */
 export async function sitePages() {
-  if (!fs.existsSync(path.join(root, 'build/model/model.json'))) execFileSync(process.execPath, [path.join(root, 'scripts/prepare-model.mjs')], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+  if (!fs.existsSync(path.join(root, 'build/model/model.json'))) execFileSync(process.execPath, [path.join(root, 'scripts/prepare-model.mjs')], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, SDK_CHANNEL: 'beta' } });
   const { loadModel } = await import('./docs-model.mjs');
   const { referencePages } = await import('./docs-reference.mjs');
   const ast = loadModel();
@@ -224,7 +224,7 @@ export function apiGroups(changes, { pages, errorCodes = {}, codeOperations = {}
 export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom = from, modelTo = to, site }) {
   // A release is the commits that changed a package (scripts/release-analyzer.mjs): one that changed none makes no
   // line, whatever its type. `extra` are commits not yet made (a merge request's title), which say for themselves.
-  const commits = [...commitsIn(from, to).map((c) => ({ ...parseCommit(c), changesPackage: packagesTouched(commitFiles(c.hash)).length > 0 })), ...extra].filter((c) => releases(c) && c.changesPackage !== false);
+  const commits = [...commitsIn(from, to).map((c) => ({ ...parseCommit(c), changesPackage: !betaOnly(c.body) && packagesTouched(commitFiles(c.hash)).length > 0 })), ...extra].filter((c) => releases(c) && c.changesPackage !== false);
   // A file that names the commit it describes (one written after its change merged) stands for that commit
   const changeFiles = (files ?? changeFilesAt(to).filter((f) => !changeFilesAt(from).includes(f)).map((f) => ({ ...parseChangeFile(show(to, f), f), commit: addedBy(from, to, f) }))).map((f) =>
     f.describes ? { ...f, commit: resolveCommit(f.describes) ?? f.describes } : f,

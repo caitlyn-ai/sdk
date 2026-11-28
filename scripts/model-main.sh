@@ -12,6 +12,11 @@
 #   - Neither differs (the app's model is main's, and only the lock's record of where it came from would change):
 #     nothing is committed, and the job passes. The lock already describes that model, and a commit would be noise.
 #
+# It builds the beta channel, every public operation, experimental ones too (scripts/model-channel.mjs), whatever
+# VERSION is: main holds the stable channel's output after a release. When the beta changes only what the stable
+# channel leaves out (an experimental operation's), the commit says so with a `Stable-Release: none` trailer, and
+# scripts/release-analyzer.mjs doesn't count it: the stable release changes only once the operation is promoted.
+#
 # The model belongs to the app; this job is the only way a model change reaches the SDK's main. A change to the
 # SDK's own code (generator, runtimes, docs) goes through a merge request as usual.
 #
@@ -26,6 +31,7 @@ set -euo pipefail
 : "${APP_COMMIT:?APP_COMMIT is not set: the app commit whose model to build}"
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is not set}" "${CI_SERVER_HOST:?}" "${CI_PROJECT_PATH:?}" "${CI_DEFAULT_BRANCH:?}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
+export SDK_CHANNEL=beta
 cd "$root"
 app_repo="${APP_REPO:-https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/custom-d/caitlyn/platform/caitlyn.git}"
 # PUSH_URL: another repository to fetch from and push to (scripts/model-main.test.mjs uses a local one)
@@ -60,6 +66,16 @@ if [ -n "$changed" ]; then
   version="${next}-beta.$((count + 1))"
   echo "Beta ${version}, from app commit ${APP_COMMIT}. The packages it changes:"
   while IFS= read -r line; do echo "  $line"; done <<<"$changed"
+  # Does the stable channel change too? The same stable model gives the same stable output from these generators.
+  mkdir -p build/model-main
+  git show "${base}:model/model.json" > build/model-main/base-model.json
+  git show "${base}:model/model.lock.json" > build/model-main/base-model.lock.json
+  if [ "$(node scripts/model-channel.mjs stable-digest build/model-main/base-model.json build/model-main/base-model.lock.json)" = \
+       "$(node scripts/model-channel.mjs stable-digest model/model.json model/model.lock.json)" ]; then
+    export STABLE_RELEASE=none
+    echo "It changes only the beta channel (experimental operations): the commit says Stable-Release: none, and the"
+    echo "next stable release doesn't count it."
+  fi
   node scripts/version.mjs release "$version"
 elif ! git diff --quiet -- model ':(exclude)model/model.lock.json' || [ -n "$(git ls-files --others --exclude-standard -- model)" ]; then
   version=-

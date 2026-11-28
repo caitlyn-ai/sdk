@@ -54,6 +54,8 @@ test('without --dev, a model that does not match the lock is refused', () => {
   fs.mkdirSync(path.join(dir, 'scripts'));
   fs.mkdirSync(path.join(dir, 'model'));
   fs.copyFileSync(script, path.join(dir, 'scripts', 'prepare-model.mjs'));
+  // and the channel filter it imports (scripts/model-channel.mjs)
+  for (const f of ['model-channel.mjs', 'model-diff.mjs']) fs.copyFileSync(path.join(path.dirname(script), f), path.join(dir, 'scripts', f));
   fs.copyFileSync(devModel(dir), path.join(dir, 'model', 'model.json'));
   fs.writeFileSync(path.join(dir, 'model', 'model.lock.json'), JSON.stringify({ sha256: '0'.repeat(64), stampNext: lock.stampNext }));
   const r = spawnSync(process.execPath, [path.join(dir, 'scripts', 'prepare-model.mjs')], { encoding: 'utf8' });

@@ -2,7 +2,9 @@
 # Regenerates every SDK from the committed model snapshot. Runs in the toolchain image: locally through
 # `make generate` (scripts/docker.sh), in CI directly.
 #   0. the version in VERSION, stamped into the hand-written files and the generator settings (scripts/version.mjs);
-#   1. build/model/model.json from model/model.json (scripts/prepare-model.mjs);
+#   1. build/model/model.json from model/model.json (scripts/prepare-model.mjs), for the channel VERSION names (a
+#      pre-release version is beta, every public operation; a release is stable, without the experimental ones), or
+#      SDK_CHANNEL's (scripts/model-channel.mjs);
 #   2. compile the generators and publish them to codegen/build/repo;
 #   3. `smithy build` in codegen/, which runs the four generators (codegen/smithy-build.json);
 #   4. copy the output into typescript/packages/sdk, python/caitlyn, go/ and rust/caitlyn-sdk, and tidy it, and the

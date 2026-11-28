@@ -24,7 +24,7 @@ import { atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, rea
 import { betaNotes, unreleased } from './release-notes.mjs';
 import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandProblems, commandsByOperation, errorSection, llmsFiles, loadCli, swallowedPlaceholders, uncapturedOutput, unrunConsoleBlocks } from './docs-cli.mjs';
 import { ERROR_CODES } from '../docs/error-codes.mjs';
-import { BETA_LABEL, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillInstallBeta, fillSdkRelease, plainChannels, withCliNotice } from './docs-releases.mjs';
+import { BETA_LABEL, BETA_MARKER, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillInstallBeta, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
 import { modelChanges } from './model-diff.mjs';
 
 // Where the site is served: https://build.caitlyn.ai, at the root; a merge request's preview is the same build at the
@@ -584,7 +584,6 @@ const bySlug = new Map(pages.map((p) => [p.slug, p]));
 // Starlight puts the base in front of sidebar links itself
 // A page with something only a beta has (its Beta label, scripts/docs-releases.mjs) has a small Beta marker
 const hasBeta = (p) => !!(p.operation?.channel ?? p.channel) || BETA_LABEL.test(p.siteBody ?? p.body ?? '');
-const BETA_MARKER = { text: 'Beta', variant: 'default', class: 'caitlyn-channel-badge' };
 const link = (p, label = p.title) => ({ label, link: `/${p.slug ? `${p.slug}/` : ''}`, ...(hasBeta(p) ? { badge: BETA_MARKER } : {}) });
 // A reference page's link (an operation, type or error code) stays on one line, cut with an ellipsis
 // (src/styles/components.css), and carries its full name for the tooltip shown when it is cut (src/scripts/sidebar-cut.ts).
@@ -705,6 +704,10 @@ sidebar.push(apiTopic);
 }
 // The FAQ, the Changelog and any other start page, after the sections
 sidebar.push(...laterTopics);
+// A Beta marker on every entry of a group says nothing about any one of them: the group carries it once, and its
+// entries none. Where every entry of a topic is beta-only (the CLI, before its first stable release), its index (the
+// Overview) carries it alone. An entry keeps its own marker only beside entries a stable release has.
+for (const topic of sidebar) if (topic.items) liftBeta(topic.items, { topic: true });
 // No two entries side by side share a label, in any topic's sidebar (docs/site/test/sidebar.test.mjs checks the
 // reference sidebars before the build)
 (function distinct(items, where) {

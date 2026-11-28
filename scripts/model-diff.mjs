@@ -189,6 +189,19 @@ const PUBLIC = ['experimental', 'preview', 'ga'];
 // The wider of two levels: GA over preview over experimental
 const widest = (a, b) => (PUBLIC.indexOf(a) >= PUBLIC.indexOf(b) ? a ?? b : b);
 
+/** Every shape reachable from `starts` (shape ids) through neighbours: members, input, output, errors, mixins, trait ids. */
+export function reachable(shapes, starts) {
+  const seen = new Set();
+  const stack = [...starts];
+  while (stack.length) {
+    const id = stack.pop();
+    if (seen.has(id) || !shapes[id]) continue;
+    seen.add(id);
+    stack.push(...neighbours(shapes, shapes[id]));
+  }
+  return seen;
+}
+
 /** Every shape a GA, preview or experimental operation reaches, with the widest stability reaching it; the service's errors too. */
 export function surface(shapes) {
   const reach = new Map();
