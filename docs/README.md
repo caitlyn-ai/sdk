@@ -7,7 +7,7 @@ package install needs the network.
 
 | Output | What it is |
 | --- | --- |
-| `build/docs/site/` | The static site. CI uploads it with `scripts/docs-upload.sh`. Each page is `<path>/index.html` with its Markdown copy at `<path>.md`, plus `llms.txt`, `llms-full.txt`, `robots.txt` and the Pagefind search index, and on the live build `sitemap.xml`. |
+| `build/docs/site/` | The static site. CI uploads it with `scripts/docs-upload.sh`. Each page is `<path>/index.html` with its Markdown copy at `<path>.md`, plus `llms.txt`, `robots.txt` and the Pagefind search index, and on the live build `sitemap.xml`. |
 | `build/docs/pages.json` | One entry per page: its Markdown copy's path, public URL, title and metadata (the same values as its front matter). |
 
 To work on it locally:

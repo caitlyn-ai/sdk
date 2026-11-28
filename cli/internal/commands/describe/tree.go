@@ -105,7 +105,6 @@ type MCPServer struct {
 type DocsLinks struct {
 	Home      string `json:"home"`
 	LLMs      string `json:"llms"`
-	LLMsFull  string `json:"llmsFull"`
 	ExitCodes string `json:"exitCodes"`
 	AIAgents  string `json:"aiAgents"`
 }
@@ -262,7 +261,6 @@ func Build(root *cobra.Command, f *cmdutil.Factory, opts Options) *Tree {
 		Docs: DocsLinks{
 			Home:      gen.DocsURL(nil),
 			LLMs:      "https://build.caitlyn.ai/cli/llms.txt",
-			LLMsFull:  "https://build.caitlyn.ai/cli/llms-full.txt",
 			ExitCodes: "https://build.caitlyn.ai/cli/exit-codes/",
 			AIAgents:  "https://build.caitlyn.ai/cli/ai-agents/",
 		},

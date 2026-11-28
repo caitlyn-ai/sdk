@@ -242,7 +242,6 @@
     "docs": {
       "home": "https://build.caitlyn.ai/cli/",
       "llms": "https://build.caitlyn.ai/cli/llms.txt",
-      "llmsFull": "https://build.caitlyn.ai/cli/llms-full.txt",
       "exitCodes": "https://build.caitlyn.ai/cli/exit-codes/",
       "aiAgents": "https://build.caitlyn.ai/cli/ai-agents/"
     },

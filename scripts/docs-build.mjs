@@ -1,7 +1,6 @@
 // The developer docs build (docs/README.md). It writes
 //   build/docs/site/              the static site the publish jobs upload: Astro Starlight's HTML, a Markdown
-//                                 copy of every page beside it (guides/x/index.html and guides/x.md), llms.txt
-//                                 and llms-full.txt
+//                                 copy of every page beside it (guides/x/index.html and guides/x.md), and llms.txt
 //   build/docs/pages.json         one entry per page: its Markdown copy's path, public URL, title and metadata
 // The pages are the hand-written ones in docs/ (scripts/docs-guides.mjs) and the API reference generated from the
 // model (scripts/docs-reference.mjs). Markdown is the canonical output: each page is first written as Markdown
@@ -342,7 +341,7 @@ for (const p of pages) {
 for (const p of pages) {
   for (const m of p.body.matchAll(/\]\((\/[^)\s]*)\)/g)) {
     const [target, anchor] = m[1].split('#');
-    if (target === '/llms.txt' || target === '/llms-full.txt' || target === '/cli/llms.txt' || target === '/cli/llms-full.txt' || target === '/api/openapi.json' || target === CHANGELOG_FEED) continue;
+    if (target === '/llms.txt' || target === '/cli/llms.txt' || target === '/api/openapi.json' || target === CHANGELOG_FEED) continue;
     // A command's input and output schemas, which the build publishes beside the CLI's pages (below)
     if (/^\/cli\/schemas\/[\w.-]+\.json$/.test(target) && cliSchemaFiles.has(target)) continue;
     // A file the site publishes as it is, such as a screenshot in docs/site/public/images/
@@ -445,7 +444,7 @@ const whatsNext = (slug) =>
  * A page's own closing "Next" section (## Next, ## Next steps or ## What's next) becomes its "What's next" cards: each
  * list item that links to a page is a card, with the item's own text as its description; any other item (a pointer
  * to the app's Help) stays as a note under the cards. The section leaves the Starlight body only; the Markdown copies
- * and llms-full.txt keep it as written. Returns null when the page has no such section.
+ * keep it as written. Returns null when the page has no such section.
  */
 const NEXT_HEADING = /^## (?:Next|Next steps|What's next)\s*$/m;
 const plainText = (md) => md.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
@@ -920,34 +919,30 @@ const llms = [
   '## Optional',
   '',
   ...kind('errors').map((e) => `- [${e.title}](${mdUrl(e)}): ${description(e.page.body)}`),
-  `- [Everything in one file](${PROD_URL}/llms-full.txt): every page above, in this order`,
   '',
 ];
 fs.writeFileSync(path.join(site, 'llms.txt'), llms.join('\n'));
 // The Changelog's Atom feed, at the address the page and every page's head name (docs/site/astro.config.mjs)
 fs.writeFileSync(path.join(site, CHANGELOG_FEED), atomFeed(releases, pages, { base: PROD_URL, feed: CHANGELOG_FEED, errorCodes, codeOperations }));
-const ordered = [...startPages, ...kind('guides'), ...SECTIONS.flatMap((s) => kind(s.dir)), ...kind('reference'), ...kind('api'), ...kind('types'), ...kind('errors'), ...kind('cli')];
-// The CLI's own llms.txt and llms-full.txt (20.2), each within its size budget
+// The CLI's own llms.txt (20.2), within its size budget
 {
   const cliOrder = (list) => {
     const rank = (e) => (e.page.slug === 'cli' ? -1 : CLI_SECTIONS.findIndex((s) => s.pages.includes(e.page.slug) || (s.prefix && e.page.slug.startsWith(s.prefix))));
     return [...list].sort((a, b) => rank(a) - rank(b));
   };
-  const files = llmsFiles(kind('cli'), { base: PROD_URL, describe: (p) => description(p.body), order: cliOrder, notice: cliBeta, noticeLine: cliBeta && cliLine });
+  const files = llmsFiles(kind('cli'), { base: PROD_URL, describe: (p) => description(p.body), order: cliOrder, noticeLine: cliBeta && cliLine });
   for (const problem of files.problems) fail('the CLI llms files', problem);
   fs.mkdirSync(path.join(site, 'cli'), { recursive: true });
   fs.writeFileSync(path.join(site, 'cli/llms.txt'), files.index);
-  fs.writeFileSync(path.join(site, 'cli/llms-full.txt'), files.full);
 }
-// Every page in full. The CLI's notice, which each CLI page carries, is said once, where the CLI's pages start, as in
-// /cli/llms-full.txt
-{
-  const firstCli = ordered.findIndex((e) => e.page.kind === 'cli');
-  const own = (e) => (cliBeta && e.page.kind === 'cli' ? e.markdown.replace(`${cliBeta}\n\n`, '') : e.markdown);
-  fs.writeFileSync(
-    path.join(site, 'llms-full.txt'),
-    ordered.map((e, i) => `${cliBeta && i === firstCli ? `${cliLine}\n\n` : ''}<!-- ${PROD_URL}/${e.page.slug ? `${e.page.slug}/` : ''} -->\n${own(e).replace(/^---\n[\s\S]*?\n---\n\n?/, '')}`).join('\n'),
-  );
+// Every link in the llms.txt files is a Markdown copy the site publishes (or the other llms.txt): what they index is
+// read as Markdown, never as HTML
+for (const file of ['llms.txt', 'cli/llms.txt']) {
+  for (const m of fs.readFileSync(path.join(site, file), 'utf8').matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
+    if (!m[1].startsWith(`${PROD_URL}/`)) continue;
+    const rel = m[1].slice(PROD_URL.length + 1);
+    if (!/\.(md|txt)$/.test(rel) || !fs.existsSync(path.join(site, rel))) fail(`/${file}`, `links ${m[1]}, which is not a Markdown copy the site publishes`);
+  }
 }
 fs.writeFileSync(
   path.join(out, 'pages.json'),
