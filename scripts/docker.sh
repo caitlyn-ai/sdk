@@ -19,6 +19,21 @@ image="caitlyn-sdk-toolchain:$(shasum -a 256 "$root/docker/Dockerfile" | cut -c1
 # other's builds (a module reported missing that is there). So is the Maven repository, because generate.sh clears
 # this project's own artifacts from it before each build. The other caches are safe to share.
 checkout="$(printf '%s' "$root" | shasum -a 256 | cut -c1-12)"
+# Each cache volume is created here, labelled with what it holds and whose it is, so scripts/cache-clean.sh can tell
+# a per-checkout volume whose checkout is gone from one still in use: ai.caitlyn.sdk.cache=<cache>, and
+# ai.caitlyn.sdk.checkout=<this checkout's path>, or `shared` for the caches every checkout uses (CONTRIBUTING.md,
+# "The toolchain's caches"). A volume made before the labels keeps none (Docker can't relabel one); the clean finds
+# its checkout by hashing each worktree's path.
+shared_caches="gradle go-mod go-build npm uv node-modules cargo"
+existing="$(docker volume ls -q --filter name=caitlyn-sdk- 2>/dev/null || true)"
+ensure_volume() {
+  local name="$1" cache="$2" owner="$3"
+  grep -qx "$name" <<<"$existing" && return 0
+  docker volume create --label "ai.caitlyn.sdk.cache=$cache" --label "ai.caitlyn.sdk.checkout=$owner" "$name" > /dev/null
+}
+for cache in $shared_caches; do ensure_volume "caitlyn-sdk-$cache" "$cache" shared; done
+ensure_volume "caitlyn-sdk-m2-${checkout}" m2 "$root"
+ensure_volume "caitlyn-sdk-cargo-target-${checkout}" cargo-target "$root"
 docker image inspect "$image" > /dev/null 2>&1 \
   || docker build -q -t "$image" -f "$root/docker/Dockerfile" "$root"
 tty=()

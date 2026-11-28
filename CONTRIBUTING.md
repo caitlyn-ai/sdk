@@ -52,6 +52,43 @@ on its line or the line above says why: `// timers: virtual (synctest)`. Today's
 in `scripts/test-timers-baseline.json`, a ratchet: no file may gain one, a new file has none, and when a file loses
 some, `node scripts/test-timers.mjs --update` lowers its count, which the check asks for.
 
+## The toolchain's caches
+
+`scripts/docker.sh` keeps the toolchain's caches in Docker volumes, so a run doesn't start cold. It creates each one
+labelled with what it holds (`ai.caitlyn.sdk.cache`) and whose it is (`ai.caitlyn.sdk.checkout`: a checkout's path,
+or `shared`).
+
+| Volume | Holds | Whose | Losing it costs |
+| --- | --- | --- | --- |
+| `caitlyn-sdk-cargo-target-<hash>` | Cargo's build output (`CARGO_TARGET_DIR`), often 1 to 2 GB | one checkout | a cold Rust build: the next `make rust` or `make conformance` compiles every crate again |
+| `caitlyn-sdk-m2-<hash>` | the Maven repository the generators publish to | one checkout | a few seconds of the next `make generate` |
+| `caitlyn-sdk-go-build` | Go's build cache | shared | the next Go build, vet and race-detector run compile everything again; it grows with every Go version and module change (tens of GB) |
+| `caitlyn-sdk-go-mod` | Go's downloaded modules | shared | a re-download |
+| `caitlyn-sdk-cargo` | Cargo's registry and downloaded crates | shared | a re-download |
+| `caitlyn-sdk-gradle` | Gradle and its dependencies | shared | a re-download |
+| `caitlyn-sdk-npm` | npm's download cache | shared | a re-download |
+| `caitlyn-sdk-uv` | uv's download cache | shared | a re-download |
+| `caitlyn-sdk-node-modules` | `typescript/node_modules`, built for Linux | shared | the next `npm ci` |
+
+`<hash>` is the first 12 hex characters of the sha256 of the checkout's path. Cargo's output and the Maven
+repository are per checkout because two checkouts building at once in one volume corrupt each other's builds. So
+every worktree gets its own pair, and they outlive it: nothing removes a volume when its worktree goes.
+
+`make cache-clean` (`scripts/cache-clean.sh`) lists every `caitlyn-sdk-` volume with its size and what would happen
+to it, and removes nothing. `make cache-clean ARGS=--yes` removes what it listed for removal:
+
+- a per-checkout volume whose checkout no longer exists. Its label names the path, or, for a volume made before the
+  labels, it is the one no existing worktree of this repository hashes to;
+- a shared cache only when you name it: `ARGS="--yes --go-build"` empties the Go build cache (also `--gradle`,
+  `--go-mod`, `--npm`, `--uv`, `--node-modules`, `--cargo`). It refills on the next run that needs it.
+
+It never removes a volume a container mounts, running or stopped (a `docker.sh` run, or the dev container
+`CAITLYN_DOCKER_NAME` starts), a live checkout's volumes, or anything outside the `caitlyn-sdk-` prefix. There is no
+age rule: Docker doesn't record when a volume was last used. Run it after removing worktrees, and name
+`--go-build` when Docker's disk is short; `docker system df -v` shows what each volume takes. A worktree in another
+clone of this repository isn't one of this repository's worktrees: run the clean from the clone whose worktrees made
+the volumes, or its unlabelled volumes look orphaned.
+
 ## Regenerating
 
 ```bash

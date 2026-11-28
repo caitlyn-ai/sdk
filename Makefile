@@ -2,7 +2,7 @@
 # JDK or Go on developer machines. CI runs the same scripts in the same image. `make help` lists the targets.
 RUN := scripts/docker.sh
 
-.PHONY: help generate check-generated model-snapshot-check examples-live typescript python go rust cli cli-snapshot conformance check test-timers release-notes docs docs-kb-dry-run cli-examples cli-agent-eval model-check shell clean
+.PHONY: help cache-clean generate check-generated model-snapshot-check examples-live typescript python go rust cli cli-snapshot conformance check test-timers release-notes docs docs-kb-dry-run cli-examples cli-agent-eval model-check shell clean
 
 help: ## List the targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -71,6 +71,9 @@ model-check: ## Is model/model.json the latest published model? (needs GITLAB_TO
 
 shell: ## A shell in the toolchain image
 	@$(RUN) bash
+
+cache-clean: ## The toolchain's cache volumes nothing can use any more, with sizes: a dry run; ARGS=--yes removes them (CONTRIBUTING.md, "The toolchain's caches")
+	@scripts/cache-clean.sh $(ARGS)
 
 clean: ## Remove build output (not generated code)
 	rm -rf build codegen/build typescript/dist
