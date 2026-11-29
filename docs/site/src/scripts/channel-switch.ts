@@ -12,6 +12,12 @@ const show = (channel: string) => {
 };
 
 show(root.dataset.channel ?? 'stable');
+// A link on the page to a beta's target (the Changelog's #betas, Getting started's #install-a-beta) shows the beta for
+// this visit, as opening the page there does (src/channel-head.mjs); it doesn't change the remembered choice
+const BETA_TARGETS = new Set(['#betas', '#install-a-beta']);
+window.addEventListener('hashchange', () => {
+  if (BETA_TARGETS.has(location.hash)) show('beta');
+});
 document.addEventListener('click', (e) => {
   const button = (e.target as Element | null)?.closest<HTMLButtonElement>('[data-set-channel]');
   if (!button) return;

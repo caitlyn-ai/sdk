@@ -143,7 +143,7 @@ test("a merge request's Unreleased entry heads the page, marks its own entries, 
   for (const c of unreleased.changes) c.thisMr = c.subject === 'one page of any list';
   const page = changelogPage([unreleased, ...parseChangelog(section)], pages);
   assert.match(page.siteBody, /<section class="caitlyn-release" data-kind="unreleased"[^>]*>[\s\S]*?## Unreleased \{#unreleased\}/);
-  assert.match(page.siteBody, /since v0\.11\.0/);
+  assert.match(page.siteBody, /what main has since v0\.11\.0, the latest stable release, with this merge request merged/);
   assert.ok(page.siteBody.includes(`**TypeScript:** One page of any list</span> ${THIS_MR}`), 'its own entry is marked');
   assert.ok(!page.siteBody.includes(`A commit with no change file</span> ${THIS_MR}`), 'an entry merged before it is not');
   assert.match(page.body, /\*\*TypeScript:\*\* One page of any list \*\(This merge request\)\*/, 'the Markdown copy says it in words');
@@ -287,4 +287,139 @@ test('what main has since the newest beta: from its tag, or with no beta since t
   // Nothing since the beta: no entry
   git('tag', 'v90.1.0-beta.2');
   assert.equal(since('90.1.0-beta.2'), '');
+});
+
+test("a merge request's preview counts its Unreleased entry from the newest beta, and shows the betas below it", (t) => {
+  // A clone with this checkout's scripts and tags of its own: a stable release, beta.1, beta.2, a change merged to main
+  // since, and a merge request branched from there adding a change file of its own
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-since-beta-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
+  const change = (name, summary, commit = true) => {
+    fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\ntype: feat\nsummary: ${summary}\n---\n`);
+    if (!commit) return;
+    git('add', `changes/${name}.md`);
+    git('commit', '-q', '-m', `feat: ${summary}`);
+  };
+  git('tag', 'v90.0.0');
+  change('zz-in-beta-1', 'a change beta one has');
+  git('tag', 'v90.1.0-beta.1');
+  change('zz-in-beta-2', 'a change beta two has');
+  git('tag', 'v90.1.0-beta.2');
+  change('zz-since-beta-2', 'a change merged since beta two');
+  git('branch', '-q', 'main-here');
+  // The merge request's own change file, not yet committed (the preview reads the working tree)
+  change('zz-this-mr', 'a change this merge request makes', false);
+  const run = () => {
+    const out = execFileSync(process.execPath, ['scripts/release-notes.mjs', 'unreleased'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI_MERGE_REQUEST_TARGET_BRANCH_NAME: 'main-here', CI_MERGE_REQUEST_TITLE: 'feat: a change this merge request makes' } });
+    return out;
+  };
+  const preview = run();
+  assert.match(preview, /a change merged since beta two/);
+  assert.match(preview, /a change this merge request makes/);
+  assert.doesNotMatch(preview, /a change beta one has|a change beta two has/, 'the betas\' own changes are their In beta entries');
+  // Its stderr names the tag it counts from
+  const from = execFileSync('sh', ['-c', `${JSON.stringify(process.execPath)} scripts/release-notes.mjs unreleased 2>&1 >/dev/null | grep '^Counted from'`], { cwd: dir, encoding: 'utf8', env: { ...process.env, CI_MERGE_REQUEST_TARGET_BRANCH_NAME: 'main-here', CI_MERGE_REQUEST_TITLE: 'feat: a change this merge request makes' } });
+  assert.equal(from.trim(), 'Counted from v90.1.0-beta.2');
+  // With no beta since the last stable release, it counts from that release
+  git('tag', '-d', 'v90.1.0-beta.1', 'v90.1.0-beta.2');
+  const fromStable = run();
+  assert.match(fromStable, /a change beta one has/);
+  assert.match(fromStable, /a change merged since beta two/);
+});
+
+test("the preview's page: Unreleased first, naming the beta it counts from, then each beta in the timeline, with no switch", () => {
+  const [unreleased] = parseChangelog(renderSection({ version: 'Unreleased', date: '2026-12-01', entries }));
+  unreleased.since = 'v0.12.0-beta.2';
+  for (const c of unreleased.changes) c.thisMr = c.subject === 'one page of any list';
+  const beta = (version, subject) => parseChangelog(`# [${version}](https://github.com/x/compare/a...b) (2026-11-2${version.at(-1)})\n\n### Features\n\n* ${subject} ([abc1234](https://github.com/x/commit/abc1234))\n`)[0];
+  const betas = [beta('0.12.0-beta.2', 'a change beta two has'), beta('0.12.0-beta.1', 'a change beta one has')];
+  assert.ok(betas.every((b) => b.beta));
+  const page = changelogPage([unreleased, ...betas, ...parseChangelog(section)], pages);
+  assert.match(page.siteBody, /what main has since v0\.12\.0-beta\.2, the newest beta, with this merge request merged\. Entries marked "This merge request" are its own\./);
+  assert.ok(page.siteBody.includes(`**TypeScript:** One page of any list</span> ${THIS_MR}`), 'its own entries keep their mark');
+  // Both betas, below Unreleased and above the stable release, shown as the live Beta view shows them
+  const at = (id) => page.siteBody.indexOf(`{#${id}}`);
+  assert.ok(at('unreleased') < at('v0-12-0-beta-2') && at('v0-12-0-beta-2') < at('v0-12-0-beta-1') && at('v0-12-0-beta-1') < at('v0-12-0'));
+  assert.doesNotMatch(page.siteBody, /data-channel-only="beta"/, 'nothing behind the switch');
+  assert.doesNotMatch(page.siteBody, /caitlyn-channel-switch/, 'and no switch');
+  assert.match(page.siteBody, /## In beta: 0\.12\.0-beta\.2/);
+  // With nothing since the beta, it says so, and no word on which entries are its own
+  const [empty] = parseChangelog(renderSection({ version: 'Unreleased', date: '2026-12-01', entries: [] }));
+  empty.since = 'v0.12.0-beta.2';
+  assert.match(changelogPage([empty, ...betas], pages).siteBody, /with this merge request merged\. Nothing yet\./);
+  // The contents list the betas too: the rule hiding them applies only where they are behind the switch
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../src/styles/components.css'), 'utf8');
+  assert.match(css, /:has\(\.caitlyn-releases > \[data-channel-only='beta'\]\) :is\(starlight-toc, mobile-starlight-toc\) li:has\(/);
+  assert.match(page.siteBody, /<div class="caitlyn-releases">\n\n<section/, 'no beta row behind the switch in the preview');
+  // The Markdown copy stays the stable releases', with the line linking the beta feed
+  assert.doesNotMatch(page.body, /0\.12\.0-beta\.[12] \{#/);
+  assert.match(page.body, /beta\.xml/);
+});
+
+test('each beta since the last stable release has only its own changes, newest first; a beta of a released version is left out', (t) => {
+  // A clone with this checkout's scripts and tags of its own: a beta of 90.0.0, then 90.0.0 itself, then a change and
+  // beta.1 of 90.1.0, a change and beta.2, and a change merged since
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'each-beta-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
+  const change = (name, summary) => {
+    fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\ntype: feat\nsummary: ${summary}\n---\n`);
+    git('add', `changes/${name}.md`);
+    git('commit', '-q', '-m', `feat: ${summary}`);
+  };
+  change('zz-in-the-old-beta', 'a change in the beta of the released version');
+  git('tag', 'v90.0.0-beta.1');
+  git('tag', 'v90.0.0');
+  change('zz-in-beta-1', 'a change beta one has');
+  git('tag', 'v90.1.0-beta.1');
+  change('zz-in-beta-2', 'a change beta two has');
+  git('tag', 'v90.1.0-beta.2');
+  change('zz-since-beta-2', 'a change merged since beta two');
+  const run = (...args) => execFileSync(process.execPath, ['scripts/release-notes.mjs', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const sections = run('betas').split(/(?=^# )/m);
+  assert.deepEqual(sections.map((s) => /^# \[([^\]]+)\]/.exec(s)?.[1]), ['90.1.0-beta.2', '90.1.0-beta.1'], 'newest first, and no beta of 90.0.0');
+  const [two, one] = sections;
+  assert.match(two, /\/compare\/v90\.1\.0-beta\.1\.\.\.v90\.1\.0-beta\.2\)/);
+  assert.match(two, /a change beta two has/);
+  assert.doesNotMatch(two, /a change beta one has|merged since beta two/);
+  assert.match(one, /\/compare\/v90\.0\.0\.\.\.v90\.1\.0-beta\.1\)/);
+  assert.match(one, /a change beta one has/);
+  assert.doesNotMatch(one, /a change beta two has|in the beta of the released version/);
+  assert.match(run('since-beta', '90.1.0-beta.2'), /a change merged since beta two/);
+  // A single beta
+  git('checkout', '-q', '--detach', 'v90.1.0-beta.1');
+  const single = run('betas');
+  assert.equal(single.match(/^# /gm).length, 1);
+  assert.match(single, /^# \[90\.1\.0-beta\.1\]/);
+  // No beta since the last stable release
+  git('checkout', '-q', '--detach', 'v90.0.0');
+  assert.equal(run('betas'), '');
+});
+
+// A commit the model:main job makes says only which app commit it was built from: the API's own changes say what it
+// brought, and one that brought none to the public API is no line in the notes, the Changelog, the feeds or GitHub's
+// release (all read these notes). Any other model commit is unchanged.
+test("model:main's own commit is no line of the notes, whether or not the API changed", () => {
+  const modelMain = { hash: 'a'.repeat(40), type: 'feat', scope: 'model', subject: 'regenerate the SDKs from app commit 1fc6e688e1a8', breaking: false, changesPackage: true };
+  const other = { hash: 'b'.repeat(40), type: 'feat', scope: 'model', subject: 'the model gains a field the docs explain', breaking: false, changesPackage: true };
+  // An empty range: no change file and no API change, so only these commits could make lines
+  const r = collect({ from: 'HEAD', to: 'HEAD', extra: [modelMain, other], site: { pages: [] } });
+  assert.deepEqual(r.api, []);
+  assert.ok(!r.entries.some((e) => /regenerate the SDKs from app commit/.test(e.subject)), 'no model:main line');
+  assert.ok(r.entries.some((e) => e.subject === other.subject), 'another model commit with no API change still says itself');
+  const section = renderSection({ version: '9.9.9-beta.1', previousTag: 'v9.9.8', date: '2026-12-01', ...r });
+  assert.doesNotMatch(section, /regenerate the SDKs/);
+  const [release] = parseChangelog(section);
+  const { siteBody } = changelogPage([release], []);
+  assert.doesNotMatch(siteBody, /regenerate the SDKs/i);
+  assert.doesNotMatch(atomFeed([release], [], { base: 'https://build.caitlyn.ai', betas: true }), /regenerate the SDKs/i);
 });

@@ -26,7 +26,6 @@ import {
   fillChannelToggles,
   fillCliRelease,
   fillInstall,
-  fillInstallBeta,
   fillSdkRelease,
   parseTag,
   pep440,
@@ -164,15 +163,53 @@ test('a section written both ways: the stable side first with the switch, the be
   assert.equal(fillChannelToggles('<!-- channel-toggle: x -->\nno parts\n', { arrivalOf: () => ({ stable: null, beta: null }), stable: '0.11.0' }).problems.length, 1);
 });
 
-test('install: each language\'s stable command, the beta\'s beside it, and the Install a beta section', () => {
+// One Install step (#install-a-beta), whose commands follow the site's Stable | Beta switch while a beta is newer than
+// the latest stable release: the stable commands alone, or the beta's exact commands with a line naming the beta.
+test('install: one step under #install-a-beta, its commands following the switch, and none with no newer beta', () => {
   const md = fillInstall('<!-- install -->', CH);
-  assert.equal((md.match(/^```sh tab="/gm) ?? []).length, 4);
-  for (const line of ['npm install @caitlyn-ai/sdk\n# the beta, 0.12.0-beta.2\nnpm install @caitlyn-ai/sdk@beta', 'pip install caitlyn', 'pip install --pre caitlyn', 'uv add caitlyn==0.12.0b2', 'go get github.com/caitlyn-ai/sdk/go@latest\n# the beta, 0.12.0-beta.2\ngo get github.com/caitlyn-ai/sdk/go@v0.12.0-beta.2', 'cargo add caitlyn-sdk@0.12.0-beta.2']) assert.ok(md.includes(line), line);
-  assert.doesNotMatch(fillInstall('<!-- install -->', { stable: '0.12.0', beta: null }), /beta/);
-  const beta = fillInstallBeta('<!-- install-beta -->', CH);
-  assert.match(beta, /^The newest beta is 0\.12\.0-beta\.2: `0\.12\.0b2` on PyPI/);
-  assert.equal((betaCommands('0.12.0-beta.2').match(/^```sh tab="/gm) ?? []).length, 4);
-  assert.match(fillInstallBeta('<!-- install-beta -->', { stable: '0.12.0', beta: null }), /^No beta is newer than the latest stable release, 0\.12\.0/);
+  assert.match(md, /^<span id="install-a-beta"><\/span>$/m);
+  const side = (name) => new RegExp(`<div data-channel-only="${name}">\\n\\n([\\s\\S]*?)\\n\\n</div>`).exec(md)[1];
+  const stable = side('stable');
+  const beta = side('beta');
+  // Stable: each language's stable commands, and nothing of the beta's
+  assert.equal((stable.match(/^```sh tab="/gm) ?? []).length, 4);
+  for (const line of ['npm install @caitlyn-ai/sdk', 'pip install caitlyn', 'uv add caitlyn', 'go get github.com/caitlyn-ai/sdk/go@latest', 'cargo add caitlyn-sdk']) assert.ok(stable.includes(line), line);
+  assert.doesNotMatch(stable, /beta|--pre|0\.12\.0/);
+  // Beta: the callout, in the site's callout form, then the exact commands; no line naming the beta on each registry
+  assert.equal((beta.match(/^```sh tab="/gm) ?? []).length, 4);
+  for (const line of ['npm install @caitlyn-ai/sdk@beta', 'pip install --pre caitlyn', 'uv add caitlyn==0.12.0b2', 'go get github.com/caitlyn-ai/sdk/go@v0.12.0-beta.2', 'cargo add caitlyn-sdk@0.12.0-beta.2']) assert.ok(beta.includes(line), line);
+  assert.ok(beta.startsWith('> **A beta can still change before its stable release.**\n\n```sh'), beta.slice(0, 80));
+  assert.doesNotMatch(beta, /The newest beta is|on PyPI|for Go\./);
+  // The callout is the beta's side alone, so on Stable it's hidden with the beta's commands
+  assert.doesNotMatch(stable, /A beta can still change/);
+  assert.match(CLI_CALLOUT, /^> \*\*[^*]+\*\*/, 'the same callout form as the CLI\'s note');
+  // The switch, and for a reader without scripts a link to the beta's target
+  assert.match(md, /data-set-channel="stable"[^>]*>Stable 0\.11\.0<\/button><button[^>]*data-set-channel="beta"[^>]*>Beta 0\.12\.0-beta\.2</);
+  assert.match(md, /^<p class="caitlyn-no-script"><a href="#install-a-beta">Show the beta's commands<\/a><\/p>$/m);
+  // The Markdown copy: both sides under their names, and none of the site's anchor, switch or link
+  const plain = plainChannels(md);
+  assert.match(plain, /^\*\*Stable 0\.11\.0:\*\*$/m);
+  assert.match(plain, /^\*\*Beta 0\.12\.0-beta\.2:\*\*$/m);
+  assert.doesNotMatch(plain, /<span|<p class|<button/);
+  // While a beta is newer, the step says what the switch is for; with none, it doesn't
+  assert.ok(md.includes('To try what\'s coming next, switch to Beta. Betas come out between stable releases as the API changes, and anything only a beta has is marked "New in" with its version.'));
+  assert.ok(md.indexOf('To try what') < md.indexOf('caitlyn-channel-switch'), 'before the switch');
+  // No beta newer than the stable release: the stable commands alone, no switch
+  const none = fillInstall('<!-- install -->', { stable: '0.12.0', beta: null });
+  assert.doesNotMatch(none, /data-channel-only|data-set-channel|caitlyn-no-script|--pre/);
+  assert.match(none, /^<span id="install-a-beta"><\/span>$/m);
+  assert.equal((none.match(/^```sh tab="/gm) ?? []).length, 4);
+  assert.doesNotMatch(none, /coming next|switch to Beta/);
+  // Without scripts, #install-a-beta shows the beta's side; with them, the switch alone decides
+  const css = fs.readFileSync(path.join(root, 'docs/site/src/styles/components.css'), 'utf8');
+  assert.match(css, /:root:not\(\[data-channel\]\):has\(#betas:target, #install-a-beta:target\) \[data-channel-only='stable'\]/);
+  assert.match(css, /:root\[data-channel\] \.caitlyn-no-script \{/);
+  // The page: one Install step, and no Install a beta step
+  const page = fs.readFileSync(path.join(root, 'docs/getting-started.md'), 'utf8');
+  assert.match(page, /^## Install\n\n(?:(?!^## )[\s\S])*^<!-- install -->$/m);
+  assert.doesNotMatch(page, /^## Install a beta$|<!-- install-beta -->/m);
+  // The step's own words: one short paragraph, the Changelog for what changed
+  assert.match(page, /^Install the latest stable release, which is what these docs describe\. Every SDK has the same version number: see the\n\[Changelog\]\(\/changelog\/\) for what changed\.\n\n<!-- install -->$/m);
 });
 
 const NOTES = `# [0.12.0-beta.1](https://github.com/caitlyn-ai/sdk/compare/v0.11.0...v0.12.0-beta.1) (2026-11-28)
@@ -200,7 +237,9 @@ test('the Changelog opens with one In beta row on its Beta side, with the instal
   assert.ok(siteBody.indexOf('In beta: 0.12.0-beta.1') < siteBody.indexOf('## 0.11.0'));
   assert.match(siteBody, /<section class="caitlyn-release" data-kind="beta" data-channel-only="beta">/);
   assert.match(siteBody, /A beta, not a stable release: the changes since 0\.11\.0 that this beta has\./);
-  assert.ok(siteBody.includes('<code>npm install @caitlyn-ai/sdk@beta</code>') && siteBody.includes('<code>cargo add caitlyn-sdk@0.12.0-beta.1</code>'));
+  // No install commands of its own: a link to Install a beta, where the commands follow the switch
+  assert.match(siteBody, /the changes since 0\.11\.0 that this beta has\. See <a href="\/getting-started\/#install-a-beta">Install a beta<\/a>\./);
+  assert.doesNotMatch(siteBody, /npm install|cargo add|pip install/);
   // The Markdown copy: the stable releases alone, and the beta feed
   assert.doesNotMatch(body, /In beta|0\.12\.0-beta\.1/);
   assert.match(body, /\[beta feed\]\(https:\/\/build\.caitlyn\.ai\/changelog\/beta\.xml\)/);
@@ -359,12 +398,12 @@ test('a build that publishes stops when it cannot read the CLI channels; a merge
 test("the head script presses the switch's side from <html data-channel>, whether or not the switch's script loads", async () => {
   const vm = await import('node:vm');
   const { CHANNEL_HEAD } = await import('../src/channel-head.mjs');
-  const page = (stored) => {
+  const page = (stored, hash = '') => {
     const listeners = [];
     const buttons = ['stable', 'beta'].map((side) => ({ dataset: { setChannel: side }, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } }));
     const document = { documentElement: { dataset: {} }, addEventListener: (e, f) => e === 'DOMContentLoaded' && listeners.push(f), querySelectorAll: () => buttons };
     const localStorage = { getItem: () => (stored instanceof Error ? (() => { throw stored; })() : stored) };
-    vm.runInNewContext(CHANNEL_HEAD, { document, localStorage });
+    vm.runInNewContext(CHANNEL_HEAD, { document, localStorage, location: { hash } });
     const before = document.documentElement.dataset.channel;
     for (const f of listeners) f();
     return { before, pressed: Object.fromEntries(buttons.map((b) => [b.dataset.setChannel, b.attrs['aria-pressed']])) };
@@ -373,6 +412,10 @@ test("the head script presses the switch's side from <html data-channel>, whethe
   assert.deepEqual(page('beta'), { before: 'beta', pressed: { stable: 'false', beta: 'true' } });
   assert.deepEqual(page(null), { before: 'stable', pressed: { stable: 'true', beta: 'false' } });
   assert.deepEqual(page(new Error('storage refused')), { before: 'stable', pressed: { stable: 'true', beta: 'false' } });
+  // A page opened at a beta's target shows the beta for that visit, whatever is stored
+  assert.equal(page('stable', '#install-a-beta').before, 'beta');
+  assert.equal(page(null, '#betas').before, 'beta');
+  assert.equal(page(null, '#install').before, 'stable');
   // The stylesheet presses the side <html> names, not the attribute the script sets later
   const css = fs.readFileSync(path.join(root, 'docs/site/src/styles/components.css'), 'utf8');
   assert.doesNotMatch(css, /caitlyn-channel-switch button\[[^\]]*\]\[aria-pressed/);

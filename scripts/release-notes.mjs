@@ -19,6 +19,8 @@
 //                                                              the section VERSION would have had, from tag FROM to
 //                                                              tag TO, with DIR's change files as if each had come
 //                                                              with that range's releasing commit of its type
+//   node scripts/release-notes.mjs betas                      every beta since the last stable release, newest first,
+//                                                             each with only its own changes: the Changelog's In beta entries
 //   node scripts/release-notes.mjs since-beta [BETA_VERSION]  what main has since that beta's tag (or, with none, since
 //                                                             the last stable release): the Changelog's Unreleased entry
 //   node scripts/release-notes.mjs unreleased                 the Unreleased section a merge request's docs preview
@@ -245,11 +247,15 @@ export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom
   const entries = [
     ...changeFiles.map((f) => ({ type: f.type, scope: f.scope, breaking: f.breaking, subject: f.summary, highlights: f.highlights, commit: f.commit, file: f.file, problems: f.problems })),
     // The model:main job's commits are what the API's changes list, unless the API did not change
-    ...commits.filter((c) => !covered.has(c.hash) && !(c.scope === 'model' && api.length)).map((c) => ({ type: TYPE_HEADINGS[c.type] ? c.type : 'feat', scope: c.scope, breaking: c.breaking, subject: c.subject, highlights: [], commit: c.hash, file: null, problems: [] })),
+    // The model:main job's own commits never: the API's changes say what one brought, and one that brought none to the
+    // public API ("regenerate the SDKs from app commit …") means nothing to a reader
+    ...commits.filter((c) => !covered.has(c.hash) && !MODEL_MAIN.test(c.subject) && !(c.scope === 'model' && api.length)).map((c) => ({ type: TYPE_HEADINGS[c.type] ? c.type : 'feat', scope: c.scope, breaking: c.breaking, subject: c.subject, highlights: [], commit: c.hash, file: null, problems: [] })),
   ];
   return { entries, api, apiGroups: apiGroups(api, site) };
 }
 
+/** The subject of a commit the model:main job makes (scripts/model-main-publish.sh) */
+export const MODEL_MAIN = /^regenerate the SDKs from app commit [0-9a-f]+$/;
 const absolute = (md) => md.replace(/\]\((\/[^)\s]*)\)/g, `](${SITE}$1)`);
 const isPatch = (version) => /^\d+\.\d+\.[1-9]\d*$/.test(version);
 
@@ -287,9 +293,34 @@ export function betaNotes(version, { site }) {
 }
 
 /**
+ * The beta tags since the last stable release, newest first (`v0.12.0-beta.2`, `v0.12.0-beta.1`): those `to` has and the
+ * last stable tag doesn't. A beta of a version already released stable is left out: that release's notes cover it.
+ */
+export function betaTagsSince(to = 'HEAD') {
+  const stable = lastTag(to);
+  const args = ['tag', '--list', 'v[0-9]*-*', '--merged', to, '--sort=-v:refname', ...(stable ? ['--no-merged', stable] : [])];
+  return (git(args, { allowFail: true }) ?? '').split('\n').filter(Boolean);
+}
+
+/**
+ * Every beta since the last stable release, newest first, each as its own section with only its own changes: from the
+ * tag before it (the previous beta, or for the first beta the last stable release) to its own tag, dated by its tag's
+ * commit. The Changelog shows each as an "In beta" entry on its Beta side, and the beta feed has each.
+ */
+export function eachBeta({ site, to = 'HEAD' } = {}) {
+  const tags = betaTagsSince(to);
+  const stable = lastTag(to);
+  return tags.map((tag, i) => {
+    const from = tags[i + 1] ?? stable;
+    const r = collect({ from, to: tag, site });
+    return renderSection({ version: tag.slice(1), previousTag: from, date: utcDate(git(['log', '-1', '--format=%cI', tag])), ...r });
+  });
+}
+
+/**
  * What main has that no release or beta has yet: every change from the newest beta's tag (`betaVersion`), or, with no
  * beta since the last stable release, from that release's tag, to `to`. The Changelog shows it as the "Unreleased"
- * entry on its Beta side, above the "In beta" row, whose notes (betaNotes) stop at the beta's tag. Returns
+ * entry on its Beta side, above the "In beta" entries, whose notes (eachBeta) stop at the newest beta's tag. Returns
  * { markdown, from } (`from` the tag it counts from), or null when nothing that makes a release has merged since.
  */
 export function sinceBeta(betaVersion, { site, to = 'HEAD', date = utcDate(Date.now()) } = {}) {
@@ -313,17 +344,19 @@ function mergeRequest(env = process.env) {
 
 /**
  * The Unreleased section: what the next release's notes would say if it were cut once this merge request merged.
- * The change files and releasing commits merged to main since the last release, up to where this merge request
+ * The change files and releasing commits merged to main since the newest beta (or, with no beta since the last stable
+ * release, since that release), as the live site's Unreleased entry counts (sinceBeta), up to where this merge request
  * branched (so the entries match the tree the site is built from), this merge request's change files,
  * its title as the squash commit it becomes (when it adds no change file), and the model's changes since the last
- * release. Returns { markdown, thisMr: { subjects } }: the subjects of the entries and API lines this merge request
+ * release or beta. The betas' own changes are their In beta entries (eachBeta), below it. Returns { markdown, from,
+ * thisMr: { subjects } }: the tag it counts from, and the subjects of the entries and API lines this merge request
  * adds, which the preview marks.
  */
 export function unreleased({ site, env = process.env, date = utcDate(Date.now()) } = {}) {
   const mr = mergeRequest(env);
   // Main as this merge request branched from it, not main's tip: the site is built from this branch's tree, so an
   // entry merged to main since would link pages this tree lacks. Merging main in brings the preview up to date.
-  const from = lastTag(mr.base) ?? lastTag('HEAD');
+  const from = betaTagsSince(mr.base)[0] ?? lastTag(mr.base) ?? lastTag('HEAD');
   const onMain = collect({ from, to: mr.base, modelTo: null, site });
   const pending = new Set([...changeFilesAt(from), ...changeFilesAt(mr.base)]);
   // A file naming its commit (one written after that change merged) takes the place of the commit's own line
@@ -466,13 +499,17 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(impo
     console.log('release-notes: the change files, the title and the model agree');
   } else if (cmd === 'unreleased') {
     const site = await sitePages();
-    const { markdown, thisMr } = unreleased({ site });
+    const { markdown, from, thisMr } = unreleased({ site });
     process.stdout.write(markdown);
+    console.error(`Counted from ${from}`);
     if (thisMr.subjects.length) console.error(`This merge request adds: ${thisMr.subjects.join(' | ')}`);
+  } else if (cmd === 'betas') {
+    const site = await sitePages();
+    process.stdout.write(eachBeta({ site }).join('\n'));
   } else if (cmd === 'since-beta') {
     const site = await sitePages();
     const next = sinceBeta(args[0] || null, { site });
     if (next) process.stdout.write(next.markdown);
     console.error(next ? `since ${next.from}` : 'nothing since the newest beta or release');
-  } else fail('Usage: node scripts/release-notes.mjs notes|check|dry-run|unreleased|since-beta …');
+  } else fail('Usage: node scripts/release-notes.mjs notes|check|dry-run|unreleased|betas|since-beta …');
 }
