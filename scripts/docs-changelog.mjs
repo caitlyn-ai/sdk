@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { allErrors } from './docs-model.mjs';
-import { INSTALL_BETA, betaCommandsInline } from './docs-releases.mjs';
+import { INSTALL_BETA, betaCommandsInline, channelSwitch } from './docs-releases.mjs';
 
 const SECTION_NAMES = {
   Features: 'New',
@@ -32,6 +32,8 @@ const API_SECTIONS = {
 };
 /** The heading id of the Unreleased entry a merge request's preview shows. */
 export const UNRELEASED_ID = 'unreleased';
+/** The heading id of what main has since the newest beta (an Unreleased entry with `pending`), on the Beta side */
+export const PENDING_ID = 'unreleased-in-beta';
 // A change's scope, as a reader would name it
 const SCOPE_NAMES = { typescript: 'TypeScript', python: 'Python', go: 'Go', rust: 'Rust', auth: 'Sign-in', retry: 'Retries', docs: 'Developer docs', cli: 'CLI', model: 'API' };
 // The page a scope, or a word in a change, is about (only pages the site builds are linked)
@@ -60,7 +62,7 @@ export const longDate = (iso) => {
 export const releaseId = (version) => `v${version.replace(/\./g, '-')}`;
 /** An API release's heading id: 5.115.0 -> api-5-115-0 */
 export const apiReleaseId = (version) => `api-${version.replace(/\./g, '-')}`;
-const idOf = (r) => (r.api ? apiReleaseId(r.version) : r.unreleased ? UNRELEASED_ID : releaseId(r.version));
+const idOf = (r) => (r.api ? apiReleaseId(r.version) : r.pending ? PENDING_ID : r.unreleased ? UNRELEASED_ID : releaseId(r.version));
 
 /**
  * The releases in CHANGELOG.md, newest first: { version, date, compare, changes: [{ section, scope, subject, commit, url,
@@ -463,11 +465,12 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
     }
     if (r.unreleased) {
       return {
-        id: UNRELEASED_ID,
+        id: r.pending ? PENDING_ID : UNRELEASED_ID,
         kind: 'Unreleased',
+        pending: !!r.pending,
         version: 'Unreleased',
         date: r.date,
-        intro: `${UNRELEASED_INTRO(r.since, allMine)}${groups.length ? '' : ' Nothing yet.'}`,
+        intro: `${r.pending ? PENDING_INTRO(r.since) : UNRELEASED_INTRO(r.since, allMine)}${groups.length ? '' : ' Nothing yet.'}`,
         compare: null,
         groups,
       };
@@ -487,26 +490,52 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
 
 // What the "In beta" row says above its entries: what a beta is, and the commands that install it
 const BETA_INTRO = (version, since) =>
-  `A beta, not a stable release${since ? `: every change since ${since} so far` : ''}. A package manager installs it only when you ask for it: ${betaCommandsInline(version)} ([Install a beta](${INSTALL_BETA})).`;
+  `A beta, not a stable release${since ? `: the changes since ${since} that this beta has` : ''}. A package manager installs it only when you ask for it: ${betaCommandsInline(version)} ([Install a beta](${INSTALL_BETA})).`;
 
 // What a merge request's preview says above its Unreleased entry
+// What main has since the newest beta: no install commands, since nothing installs it yet
+const PENDING_INTRO = (since) => `Merged${since ? ` since ${since}` : ''}, and not in a beta yet: these changes arrive in the next beta or the next stable release.`;
 const UNRELEASED_INTRO = (since, allMine) =>
   `A preview, not a release: what main has${since ? ` since ${since}` : ''}, with this merge request merged. ${allMine ? 'Every entry here is from this merge request.' : 'Entries marked "This merge request" are its own.'}`;
 
 const INTRO = (feed) => `Every SDK and API release, newest first. Read a breaking change before you upgrade. Follow them in a feed reader with the [Atom feed](${feed}).`;
+// The site's lead, where there are betas: its feed link follows the Stable | Beta switch
+const SITE_INTRO = (feed, betaFeed) =>
+  `Every SDK and API release, newest first. Read a breaking change before you upgrade. Follow them in a feed reader with the <span data-channel-only="stable">[Atom feed](${feed})</span><span data-channel-only="beta">[beta Atom feed](${betaFeed})</span>.`;
 // Following the releases in Slack: its RSS app posts each new entry of the feed to the channel
 const SLACK_COMMAND = (feedUrl) => `/feed subscribe ${feedUrl}`;
 const FOLLOW = (feedUrl) => `**Get each release in Slack.** In the channel, run \`${SLACK_COMMAND(feedUrl)}\`, and Slack's RSS app posts every release there as it ships: its headline changes, linked to its notes here.`;
-/** The site's form of FOLLOW: the command as a button that copies it (src/scripts/copy-command.ts) */
-const followHtml = (feedUrl) => {
+const copyButton = (command) =>
+  `<button type="button" class="caitlyn-copy-command" data-copy="${command}" aria-label="Copy the command: ${command}"><code>${command}</code><span class="caitlyn-copy-command-label" aria-hidden="true">Copy</span></button>`;
+/**
+ * The site's form of FOLLOW: the command as a button that copies it (src/scripts/copy-command.ts). Where there are
+ * betas it is one box that follows the Stable | Beta switch: the stable feed's command, or the beta feed's in its place.
+ */
+const followHtml = (feedUrl, betaFeedUrl = null) => {
   const command = escAttr(SLACK_COMMAND(feedUrl));
+  if (!betaFeedUrl) {
+    return [
+      '<div class="caitlyn-follow">',
+      `<p><strong>Get each release in Slack.</strong> In the channel, run this, and Slack's RSS app posts every release there as it ships: its headline changes, linked to its notes here.</p>`,
+      copyButton(command),
+      '</div>',
+    ].join('\n');
+  }
+  const beta = escAttr(SLACK_COMMAND(betaFeedUrl));
   return [
     '<div class="caitlyn-follow">',
-    `<p><strong>Get each release in Slack.</strong> In the channel, run this, and Slack's RSS app posts every release there as it ships: its headline changes, linked to its notes here.</p>`,
-    `<button type="button" class="caitlyn-copy-command" data-copy="${command}" aria-label="Copy the command: ${command}"><code>${command}</code><span class="caitlyn-copy-command-label" aria-hidden="true">Copy</span></button>`,
+    `<p data-channel-only="stable"><strong>Get each stable release in Slack.</strong> In the channel, run this, and Slack's RSS app posts each release from the stable feed there as it ships: its headline changes, linked to its notes here.</p>`,
+    `<p data-channel-only="beta"><strong>Get each release and beta in Slack.</strong> In the channel, run this, and Slack's RSS app posts each release and beta from the beta feed there as it ships: its headline changes, linked to its notes here.</p>`,
+    `<span data-channel-only="stable">${copyButton(command)}</span>`,
+    `<span data-channel-only="beta">${copyButton(beta)}</span>`,
+    '<p data-channel-only="beta" class="caitlyn-follow-note">The beta feed has the stable releases too.</p>',
     '</div>',
   ].join('\n');
 };
+// The Markdown copy's one line about the betas, which it leaves out
+const BETAS_LINE = (betaFeedUrl) => `Betas aren't listed here. The [beta feed](${betaFeedUrl}) has every release, betas included.`;
+/** The id of the empty target a reader without scripts follows to show the betas (src/styles/components.css) */
+export const BETAS_TARGET = 'betas';
 const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 /**
@@ -514,23 +543,47 @@ const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(
  * site's timeline, a row per release with its version, date and SDK or API tag on the left and its entries under
  * their badges on the right (src/styles/components.css .caitlyn-release), so the page's contents list the versions
  * alone; and the operations its entries link to. `releases` are SDK and API releases together (mergeReleases).
+ *
+ * The stable releases are what everyone sees. A beta's row is the beta side of the site's Stable | Beta switch
+ * (scripts/docs-releases.mjs channelSwitch, one choice site-wide): shown, in its place at the top, only to a reader who
+ * picks Beta, with the beta feed beside the Slack command. Without scripts the page shows the stable releases and a
+ * link that shows the betas too. The Markdown copy (and so llms.txt) has the stable releases alone, and a line linking
+ * the beta feed.
  */
-export function changelogPage(releases, pages, { feed = '/changelog/feed.xml', feedUrl = `https://build.caitlyn.ai${feed}`, errorCodes = {}, codeOperations = {} } = {}) {
+export function changelogPage(releases, pages, { feed = '/changelog/feed.xml', feedUrl = `https://build.caitlyn.ai${feed}`, betaFeed = '/changelog/beta.xml', betaFeedUrl = `https://build.caitlyn.ai${betaFeed}`, errorCodes = {}, codeOperations = {} } = {}) {
   const { views, operations } = releaseViews(releases, pages, { errorCodes, codeOperations });
-  const md = [INTRO(feed), '', FOLLOW(feedUrl), ''];
-  const site = [INTRO(feed), '', followHtml(feedUrl), '', '<div class="caitlyn-releases">', ''];
+  const betas = views.filter((v) => v.kind === 'Beta');
+  // The Beta side: the In beta row, and above it what main has since (an Unreleased entry with `pending`)
+  const betaSide = (v) => v.kind === 'Beta' || v.pending;
+  const anyBetaSide = views.some(betaSide);
+  const latestStable = views.find((v) => v.kind === 'SDK')?.version;
+  const md = [INTRO(feed), '', FOLLOW(feedUrl), '', ...(anyBetaSide ? [BETAS_LINE(betaFeedUrl), ''] : [])];
+  const site = anyBetaSide ? [SITE_INTRO(feed, betaFeed), '', followHtml(feedUrl, betaFeedUrl), ''] : [INTRO(feed), '', followHtml(feedUrl), ''];
+  if (anyBetaSide) {
+    // The switch needs the site's script; without it (no <html data-channel>), a link to the betas' target instead
+    site.push(
+      '<div class="caitlyn-changelog-channel">',
+      `<p class="caitlyn-changelog-switch">${channelSwitch({ stable: latestStable ?? 'releases', beta: betas[0]?.version ?? 'unreleased' })}</p>`,
+      `<p class="caitlyn-changelog-nojs"><a href="#${BETAS_TARGET}">Show the betas too</a></p>`,
+      '</div>',
+      '',
+    );
+  }
+  site.push('<div class="caitlyn-releases">', '', ...(anyBetaSide ? [`<span id="${BETAS_TARGET}"></span>`, ''] : []));
   for (const v of views) {
     const when = v.kind === 'Unreleased' ? '' : v.kind === 'Beta' ? `SDK beta, ${longDate(v.date)}.` : `${v.kind === 'API' ? 'API' : 'SDK'} release, ${longDate(v.date)}.`;
-    md.push(`## ${v.kind === 'API' ? 'API ' : v.kind === 'Beta' ? 'In beta: ' : ''}${v.version} {#${v.id}}`, '', [when, v.intro, v.compare ? `[${v.compare.text}](${v.compare.link}).` : ''].filter(Boolean).join(' '), '');
-    for (const g of v.groups) md.push(`### ${g.label} {#${v.id}-${g.slug}}`, '', ...g.items.map(plainMark), '');
+    if (!betaSide(v)) {
+      md.push(`## ${v.kind === 'API' ? 'API ' : ''}${v.version} {#${v.id}}`, '', [when, v.intro, v.compare ? `[${v.compare.text}](${v.compare.link}).` : ''].filter(Boolean).join(' '), '');
+      for (const g of v.groups) md.push(`### ${g.label} {#${v.id}-${g.slug}}`, '', ...g.items.map(plainMark), '');
+    }
 
     site.push(
-      `<section class="caitlyn-release" data-kind="${v.kind.toLowerCase()}"${v.groups.some((g) => g.badge === 'breaking') ? ' data-breaking' : ''}>`,
+      `<section class="caitlyn-release" data-kind="${v.kind.toLowerCase()}"${betaSide(v) ? ' data-channel-only="beta"' : ''}${v.groups.some((g) => g.badge === 'breaking') ? ' data-breaking' : ''}>`,
       '<div class="caitlyn-release-meta">',
       '',
       v.kind === 'Unreleased' ? `## Unreleased {#${v.id}}` : v.kind === 'Beta' ? `## In beta: ${v.version} <span class="caitlyn-release-kind">SDK</span> {#${v.id}}` : `## ${v.version} <span class="caitlyn-release-kind">${v.kind}</span> {#${v.id}}`,
       '',
-      ...(v.kind === 'Unreleased' ? [`<p class="caitlyn-release-date">Preview, ${longDate(v.date)}</p>`] : v.kind === 'Beta' ? [`<p class="caitlyn-release-date">Beta, <time datetime="${v.date}">${longDate(v.date)}</time></p>`] : [`<p class="caitlyn-release-date"><time datetime="${v.date}">${longDate(v.date)}</time></p>`]),
+      ...(v.pending ? ['<p class="caitlyn-release-date">Not released yet</p>'] : v.kind === 'Unreleased' ? [`<p class="caitlyn-release-date">Preview, ${longDate(v.date)}</p>`] : v.kind === 'Beta' ? [`<p class="caitlyn-release-date">Beta, <time datetime="${v.date}">${longDate(v.date)}</time></p>`] : [`<p class="caitlyn-release-date"><time datetime="${v.date}">${longDate(v.date)}</time></p>`]),
       ...(v.compare ? [`<p class="caitlyn-release-compare"><a href="${v.compare.link}"${v.compare.label ? ` title="${v.compare.label}"` : ''}>${v.compare.text}</a></p>`] : []),
       '',
       '</div>',
@@ -545,9 +598,9 @@ export function changelogPage(releases, pages, { feed = '/changelog/feed.xml', f
     }
     site.push('</div>', '</section>', '');
   }
-  if (!views.length) {
+  if (views.every(betaSide)) {
     md.push('No release yet.', '');
-    site.push('<p>No release yet.</p>', '');
+    site.push(`<p${anyBetaSide ? ' data-channel-only="stable"' : ''}>No release yet.</p>`, '');
   }
   site.push('</div>', '');
   return { body: md.join('\n'), siteBody: site.join('\n'), operations };
@@ -601,11 +654,11 @@ function feedSummary(r) {
   return esc(`${breaking ? 'Includes a breaking change. ' : ''}${lines.join(' ')}`);
 }
 
-export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/', feed = '/changelog/feed.xml', errorCodes = {}, codeOperations = {} }) {
+export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/', feed = '/changelog/feed.xml', betas = false, errorCodes = {}, codeOperations = {} }) {
   const page = `${base}${pagePath}`;
-  // A merge request's Unreleased entry is a preview, and the In beta row a pre-release: neither is a release a reader
-  // follows (betas come with each API change, several a day at times; GitHub's releases feed has them)
-  releases = releases.filter((r) => !r.unreleased && !r.beta);
+  // A merge request's Unreleased entry is a preview, never in a feed. The In beta row is a pre-release: the stable feed
+  // leaves it out (betas come with each API change, several a day at times), and the beta feed (`betas`) has it.
+  releases = releases.filter((r) => !r.unreleased && (betas || !r.beta));
   const updated = releases[0] ? `${releases[0].date}T00:00:00Z` : '1970-01-01T00:00:00Z';
   const entries = releases.map((r) => {
     let html;
@@ -631,7 +684,7 @@ export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/'
           return `<h3>${esc(API_SECTIONS[s]?.label ?? s)}</h3><ul>${items.join('')}</ul>`;
         })
         .join('');
-      title = `Caitlyn SDKs ${r.version}`;
+      title = `Caitlyn SDKs ${r.version}${r.beta ? ' (beta)' : ''}`;
       summary = feedSummary(shown);
     }
     return [
@@ -648,8 +701,8 @@ export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/'
   return [
     '<?xml version="1.0" encoding="utf-8"?>',
     '<feed xmlns="http://www.w3.org/2005/Atom">',
-    '  <title>Caitlyn SDK and API releases</title>',
-    '  <subtitle>Every release of the Caitlyn SDKs and of the Caitlyn API: what changed, and the pages each change touches.</subtitle>',
+    `  <title>Caitlyn SDK and API releases${betas ? ', betas included' : ''}</title>`,
+    `  <subtitle>Every release of the Caitlyn SDKs${betas ? ', their betas included,' : ''} and of the Caitlyn API: what changed, and the pages each change touches.</subtitle>`,
     `  <id>${page}</id>`,
     `  <link rel="self" type="application/atom+xml" href="${base}${feed}"/>`,
     `  <link rel="alternate" type="text/html" href="${page}"/>`,

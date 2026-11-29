@@ -190,16 +190,20 @@ const STABLE = `# [0.11.0](https://github.com/caitlyn-ai/sdk/compare/v0.10.1...v
 * one page of any list, and its pages, in every SDK ([0c580a7](https://github.com/caitlyn-ai/sdk/commit/0c580a75b2))
 `;
 
-test('the Changelog opens with one In beta row, with the install commands, and the feed has no entry for it', () => {
+test('the Changelog opens with one In beta row on its Beta side, with the install commands, and the feed has no entry for it', () => {
   const [beta] = parseChangelog(NOTES);
   assert.ok(beta.beta);
   const releases = [beta, ...parseChangelog(STABLE)];
   const { body, siteBody } = changelogPage(releases, []);
-  assert.match(body, /^## In beta: 0\.12\.0-beta\.1 \{#v0-12-0-beta-1\}$/m);
-  assert.ok(body.indexOf('In beta: 0.12.0-beta.1') < body.indexOf('## 0.11.0'));
-  assert.match(body, /SDK beta, 28 November 2026\. A beta, not a stable release: every change since 0\.11\.0 so far\./);
-  assert.ok(body.includes('`npm install @caitlyn-ai/sdk@beta`') && body.includes('`cargo add caitlyn-sdk@0.12.0-beta.1`'));
-  assert.match(siteBody, /<section class="caitlyn-release" data-kind="beta">/);
+  // The site: the row, first, on the switch's Beta side (docs/site/test/changelog.test.mjs has the switch itself)
+  assert.match(siteBody, /^## In beta: 0\.12\.0-beta\.1 <span class="caitlyn-release-kind">SDK<\/span> \{#v0-12-0-beta-1\}$/m);
+  assert.ok(siteBody.indexOf('In beta: 0.12.0-beta.1') < siteBody.indexOf('## 0.11.0'));
+  assert.match(siteBody, /<section class="caitlyn-release" data-kind="beta" data-channel-only="beta">/);
+  assert.match(siteBody, /A beta, not a stable release: the changes since 0\.11\.0 that this beta has\./);
+  assert.ok(siteBody.includes('<code>npm install @caitlyn-ai/sdk@beta</code>') && siteBody.includes('<code>cargo add caitlyn-sdk@0.12.0-beta.1</code>'));
+  // The Markdown copy: the stable releases alone, and the beta feed
+  assert.doesNotMatch(body, /In beta|0\.12\.0-beta\.1/);
+  assert.match(body, /\[beta feed\]\(https:\/\/build\.caitlyn\.ai\/changelog\/beta\.xml\)/);
   for (const l of body.split('\n')) assert.deepEqual(lineProblems(l), [], l);
   const feed = atomFeed(releases, [], { base: 'https://build.caitlyn.ai' });
   assert.doesNotMatch(feed, /beta/i);

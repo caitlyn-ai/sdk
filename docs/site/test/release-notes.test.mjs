@@ -256,3 +256,35 @@ test("the Unreleased preview reads main as the merge request branched from it, n
   git('merge', '-q', '--ff-only', 'moved-on');
   assert.match(preview(), /a change main gained after the branch/, 'merging main in brings the preview up to date');
 });
+
+test('what main has since the newest beta: from its tag, or with no beta since the last stable release, from that release', (t) => {
+  // A clone with this checkout's scripts and tags of its own: a stable release, a change, a beta, another change
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'since-beta-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
+  git('tag', 'v90.0.0');
+  const change = (name, summary) => {
+    fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\ntype: feat\nsummary: ${summary}\n---\n`);
+    git('add', `changes/${name}.md`);
+    git('commit', '-q', '-m', `feat: ${summary}`);
+  };
+  change('zz-in-the-beta', 'a change the beta has');
+  git('tag', 'v90.1.0-beta.1');
+  change('zz-since-the-beta', 'a change merged since the beta');
+  const since = (...args) => execFileSync(process.execPath, ['scripts/release-notes.mjs', 'since-beta', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const fromBeta = since('90.1.0-beta.1');
+  assert.match(fromBeta, /^# Unreleased \(\d{4}-\d{2}-\d{2}\)$/m);
+  assert.match(fromBeta, /a change merged since the beta/);
+  assert.doesNotMatch(fromBeta, /a change the beta has/, 'the beta\'s own changes are its In beta row\'s');
+  // No beta since the last stable release: everything since that release
+  const fromStable = since();
+  assert.match(fromStable, /a change the beta has/);
+  assert.match(fromStable, /a change merged since the beta/);
+  // Nothing since the beta: no entry
+  git('tag', 'v90.1.0-beta.2');
+  assert.equal(since('90.1.0-beta.2'), '');
+});
