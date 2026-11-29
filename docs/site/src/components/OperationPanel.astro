@@ -28,6 +28,8 @@ interface Response {
   events: string | null;
   sample: boolean;
   code?: string;
+  /** A status only an error the betas added returns: its tab and pane are hidden on the Stable view */
+  beta?: boolean;
 }
 interface Props {
   panel: Example[];
@@ -115,6 +117,7 @@ const STATUS: Record<number, string> = { 200: 'OK', 201: 'Created', 202: 'Accept
               class="caitlyn-status"
               data-status-class={String(r.status).charAt(0)}
               data-status-tab={String(r.status)}
+              data-beta-addition={r.beta ? '' : undefined}
               aria-selected={r.status === first ? 'true' : 'false'}
               aria-controls="caitlyn-op-response-pane"
               tabindex={r.status === first ? 0 : -1}
@@ -132,7 +135,7 @@ const STATUS: Record<number, string> = { 200: 'OK', 201: 'Created', 202: 'Accept
           ...panel.map((ex, i) => ({ key: `e${i}`, example: String(i), r: { status: ex.status, result: ex.result, response: ex.response, events: ex.events, sample: false } as Response })),
           ...responses.map((r) => ({ key: `s${r.status}`, example: undefined, r })),
         ].map(({ example, r }) => (
-          <div data-response data-response-example={example} data-status={String(r.status)} hidden={example !== '0'}>
+          <div data-response data-response-example={example} data-status={String(r.status)} data-beta-addition={r.beta ? '' : undefined} hidden={example !== '0'}>
             <p class="caitlyn-op-response-status">
               {r.status} {STATUS[r.status] ?? ''}
               <span class="caitlyn-op-returns">

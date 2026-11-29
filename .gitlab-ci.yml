@@ -503,7 +503,9 @@ changes:check:
   extends: [.toolchain, .light]
   stage: generate
   variables:
-    # The model and the change files where the merge request branched, to compare with its own
+    # The model and the change files where the merge request branched, to compare with its own, and the commits a
+    # change file names. The checkout has been 20 deep whatever this asks for (the project's default), so the script
+    # fetches the target branch's whole history itself (scripts/release-notes.mjs targetHistory).
     GIT_DEPTH: '0'
   script:
     - node scripts/release-notes.mjs check

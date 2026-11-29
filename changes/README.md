@@ -47,7 +47,21 @@ checks it against that commit's title instead of the merge request's. The commit
 yet.
 
 New operations, types, members and enum values are listed for you, from the model, with links to their reference
-pages: don't repeat them here unless there is more to say about them.
+pages: don't repeat them here unless there is more to say about them. When an entry does say all of an operation's
+change, `covers: PublishAgentVersion, ResetDraftVersion` (the model's names) leaves out the generated lines that name
+only those, so the notes say it once.
+
+Every entry is something a developer acts on. A change with nothing to act on yet (groundwork for operations to
+come) still needs its file, so its commit makes no line of its own: give it `entry: none` and no highlights, and it
+adds no entry. A file with no highlights and no `entry: none` fails the notes: it would be a heading with nothing under
+it.
+
+## Correcting an entry
+
+Edit its file on `main`, even after a beta: a beta's Changelog entry takes its wording from `main`, and which changes
+it has from its tag. To split one entry into several, delete its file and add one per change, each naming the
+original's commit with `commit: <hash>`. The GitLab and GitHub releases already published for a tag keep the notes
+they had.
 
 ## Previewing
 

@@ -38,12 +38,12 @@ export const collections = {
             // response), and a stream's sample events, for the code panel (src/components/OperationPanel.astro)
             panel: z.array(z.object({ title: z.string(), code: z.record(z.string(), z.string()), status: z.number(), result: z.string().nullable(), response: z.string().nullable().optional(), events: z.string().nullable() })),
             // Every status the operation documents, with its body: an example's, or the problem details every error has
-            // (sample, with the status's first code)
+            // (sample, with the status's first code); beta: a status only an error the betas added returns, hidden on the Stable view
             // What the call returns in each SDK language (HTML, its types linked), and the error class each raises by
             // status (scripts/docs-api.mjs sdkReturns)
             returns: z.record(z.string(), z.string()).optional(),
             errorClasses: z.record(z.string(), z.record(z.string(), z.string())).optional(),
-            responses: z.array(z.object({ status: z.number(), result: z.string().nullable().optional(), response: z.string().nullable().optional(), events: z.string().nullable(), sample: z.boolean(), code: z.string().optional() })).optional(),
+            responses: z.array(z.object({ status: z.number(), result: z.string().nullable().optional(), response: z.string().nullable().optional(), events: z.string().nullable(), sample: z.boolean(), code: z.string().optional(), beta: z.boolean().optional() })).optional(),
           })
           .optional(),
       }),

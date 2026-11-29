@@ -1227,6 +1227,8 @@ export function apiPages(doc, { ast, ops, sdkPages, typePages, tree, unreleased 
       },
       group: groupFor(tree, op, ops),
       label: operationTitle(op),
+      // An operation the latest stable release lacks (its SDK page's Beta label): the sidebar marks its page here too
+      ...(sdk.operation?.channel ? { betaOnly: true } : {}),
       route,
       method,
       summary: firstSentence(description),

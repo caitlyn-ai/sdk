@@ -48,7 +48,7 @@ export const API_HEADINGS = { 'new-operations': 'New operations', changed: 'Chan
 // leaves them off the page), so they need no change file
 const HIDDEN_SCOPES = new Set(['docs', 'ci']);
 const HEADER = /^(\w+)(?:\(([^)]*)\))?(!)?: (.*)$/;
-const FIELDS = ['type', 'scope', 'breaking', 'summary', 'commit'];
+const FIELDS = ['type', 'scope', 'breaking', 'summary', 'commit', 'entry', 'covers'];
 
 const git = (args, { allowFail = false } = {}) => {
   try {
@@ -65,6 +65,10 @@ const git = (args, { allowFail = false } = {}) => {
  * A change file: front matter (type, scope, breaking, summary, and commit for a file written after its change merged)
  * and a body that is a list of highlights, each `- **Lead:** what and why. See [Page](/page/).` Returns the parts, and
  * its problems as messages (none when it is fine).
+ *
+ * `entry: none` is a change with nothing for a developer to act on (groundwork for operations to come): it covers its
+ * commit, so the commit makes no line of its own, and adds no entry. `covers: A, B` names the operations and types
+ * whose generated lines under the API's changes this entry says already, so the notes leave those lines out.
  */
 export function parseChangeFile(text, file = 'a change file') {
   const problems = [];
@@ -86,6 +90,10 @@ export function parseChangeFile(text, file = 'a change file') {
   const scope = meta.scope || null;
   const summary = (meta.summary ?? '').trim();
   const describes = meta.commit || null;
+  if (meta.entry !== undefined && meta.entry !== 'none') problems.push(`${file}: entry is "${meta.entry}"; the only value is none, for a change with nothing to act on`);
+  const silent = meta.entry === 'none';
+  const covers = (meta.covers ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+  for (const n of covers) if (!/^[A-Z][A-Za-z0-9]*$/.test(n)) problems.push(`${file}: covers names "${n}"; give operation or type names, as the model has them, separated by commas`);
   if (describes && !/^[0-9a-f]{7,40}$/.test(describes)) problems.push(`${file}: commit is "${describes}"; give the hash of the commit it describes`);
   if (!summary) problems.push(`${file}: has no summary, the entry's first line`);
   else if (/\.$/.test(summary)) problems.push(`${file}: the summary ends with a full stop; it is a line, not a sentence`);
@@ -109,10 +117,13 @@ export function parseChangeFile(text, file = 'a change file') {
     }
   }
   if (breaking && !highlights.length) problems.push(`${file}: is breaking, so it needs a highlight saying what to change`);
+  if (silent && breaking) problems.push(`${file}: is breaking, so it can't be entry: none: a breaking change always says what to change`);
+  if (silent && highlights.length) problems.push(`${file}: is entry: none, so its highlights would never show; drop them or the field`);
+  if (!silent && !highlights.length && !breaking) problems.push(`${file}: has no highlights, so its entry would be a heading with nothing under it; add what changed for a developer, or mark it entry: none`);
   for (const [what, text2] of [['summary', summary], ['scope', scope ?? ''], ...highlights.map((h) => ['highlight', h])]) {
     for (const p of lineProblems(text2)) problems.push(`${file}: the ${what} ${p}`);
   }
-  return { file, type, scope, breaking, summary, highlights, describes, problems };
+  return { file, type, scope, breaking, summary, highlights, describes, silent, covers, problems };
 }
 
 /** The developer-docs links in a line, site-relative ("/streaming/", "/sdk/#groups"). */
@@ -224,13 +235,24 @@ export function apiGroups(changes, { pages, errorCodes = {}, codeOperations = {}
  * What a release's notes say: { entries, api } from the change files and the commits from `from` to `to`, and the
  * model's changes between them. `files` replaces the change files (a dry run's); `extra` adds commits not yet made
  * (a merge request's title, which becomes its squash commit).
+ *
+ * `wording` reads the change files' text at another ref than `to` (eachBeta's: main's, so a correction there reaches a
+ * beta's entry without its tag moving). A file that ref no longer has is left out, and that ref's files that describe
+ * one of the range's commits (`commit:`) are added, as an edit there splits or replaces a file.
  */
-export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom = from, modelTo = to, site }) {
+export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom = from, modelTo = to, site, wording = null }) {
   // A release is the commits that changed a package (scripts/release-analyzer.mjs): one that changed none makes no
   // line, whatever its type. `extra` are commits not yet made (a merge request's title), which say for themselves.
   const commits = [...commitsIn(from, to).map((c) => ({ ...parseCommit(c), changesPackage: !betaOnly(c.body) && packagesTouched(commitFiles(c.hash)).length > 0 })), ...extra].filter((c) => releases(c) && c.changesPackage !== false);
   // A file that names the commit it describes (one written after its change merged) stands for that commit
-  const changeFiles = (files ?? changeFilesAt(to).filter((f) => !changeFilesAt(from).includes(f)).map((f) => ({ ...parseChangeFile(show(to, f), f), commit: addedBy(from, to, f) }))).map((f) =>
+  const own = changeFilesAt(to).filter((f) => !changeFilesAt(from).includes(f));
+  const inRange = wording
+    ? [
+        ...own.filter((f) => show(wording, f) !== null).map((f) => ({ ...parseChangeFile(show(wording, f), f), commit: addedBy(from, to, f) })),
+        ...changeFilesAt(wording).filter((f) => !own.includes(f)).map((f) => parseChangeFile(show(wording, f), f)).filter((f) => f.describes),
+      ]
+    : own.map((f) => ({ ...parseChangeFile(show(to, f), f), commit: addedBy(from, to, f) }));
+  const changeFiles = (files ?? inRange).map((f) =>
     f.describes ? { ...f, commit: resolveCommit(f.describes) ?? f.describes } : f,
   ).filter((f) => !f.describes || commits.some((c) => c.hash === f.commit)); // one for an earlier release's commit is that release's
   // A dry run's files have no commit of their own: each stands for a releasing commit of its type in the range
@@ -244,14 +266,30 @@ export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom
   const covered = new Set(changeFiles.map((f) => f.commit).filter(Boolean));
   // modelTo null is the working tree's model (the preview's: the merge request's own snapshot)
   const api = apiChanges(modelAt(modelFrom), modelTo === null ? workModel() : modelAt(modelTo));
+  // An entry marked entry: none covers its commit and says nothing; one that covers operations or types takes the place
+  // of the API's generated lines that name only those
+  const coveredNames = new Set(changeFiles.flatMap((f) => f.covers ?? []));
   const entries = [
-    ...changeFiles.map((f) => ({ type: f.type, scope: f.scope, breaking: f.breaking, subject: f.summary, highlights: f.highlights, commit: f.commit, file: f.file, problems: f.problems })),
+    ...changeFiles.filter((f) => !f.silent).map((f) => ({ type: f.type, scope: f.scope, breaking: f.breaking, subject: f.summary, highlights: f.highlights, commit: f.commit, file: f.file, problems: f.problems })),
     // The model:main job's commits are what the API's changes list, unless the API did not change
     // The model:main job's own commits never: the API's changes say what one brought, and one that brought none to the
     // public API ("regenerate the SDKs from app commit …") means nothing to a reader
     ...commits.filter((c) => !covered.has(c.hash) && !MODEL_MAIN.test(c.subject) && !(c.scope === 'model' && api.length)).map((c) => ({ type: TYPE_HEADINGS[c.type] ? c.type : 'feat', scope: c.scope, breaking: c.breaking, subject: c.subject, highlights: [], commit: c.hash, file: null, problems: [] })),
   ];
-  return { entries, api, apiGroups: apiGroups(api, site) };
+  return { entries, api, apiGroups: withoutCovered(apiGroups(api, site), coveredNames) };
+}
+
+/**
+ * The API's generated lines less those an entry already says (`covers`): a line whose subject names only covered
+ * operations and types. A group left with no line goes too.
+ */
+export function withoutCovered(groups, names) {
+  if (!names.size) return groups;
+  const covered = (subject) => {
+    const named = [...subject.matchAll(/`([A-Za-z][A-Za-z0-9]*)`/g)].map((m) => m[1]);
+    return named.length > 0 && named.every((n) => names.has(n));
+  };
+  return groups.map((g) => ({ ...g, items: g.items.filter((i) => !covered(i.subject)) })).filter((g) => g.items.length);
 }
 
 /** The subject of a commit the model:main job makes (scripts/model-main-publish.sh) */
@@ -312,7 +350,9 @@ export function eachBeta({ site, to = 'HEAD' } = {}) {
   const stable = lastTag(to);
   return tags.map((tag, i) => {
     const from = tags[i + 1] ?? stable;
-    const r = collect({ from, to: tag, site });
+    // The wording is main's, so a correction there reaches the beta's entry (collect `wording`); which changes it has
+    // is still its tag's
+    const r = collect({ from, to: tag, site, wording: 'HEAD' });
     return renderSection({ version: tag.slice(1), previousTag: from, date: utcDate(git(['log', '-1', '--format=%cI', tag])), ...r });
   });
 }
@@ -335,6 +375,23 @@ export function sinceBeta(betaVersion, { site, to = 'HEAD', date = utcDate(Date.
 // ------------------------------------------------------------------------------------------------ merge requests
 
 /** The merge request this pipeline runs for, from GitLab's predefined variables (or the given values). */
+/**
+ * The target branch's history and the release tags, which the check needs to tell whether a commit a change file names
+ * is on the target branch and released. A CI checkout can be shallow whatever the job asks for (changes:check asks for
+ * GIT_DEPTH 0, yet has been cloned 20 commits deep, the project's default), and need not have the target branch at
+ * all: so a shallow checkout fetches the rest, and in CI the target branch is fetched when it is missing, as
+ * scripts/docs-build-inputs.sh does. Returns whether the history is still shallow afterwards, when the check can't
+ * tell what is on the target branch.
+ */
+export function targetHistory(env = process.env) {
+  const target = env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main';
+  const shallow = () => git(['rev-parse', '--is-shallow-repository'], { allowFail: true }) === 'true';
+  const branch = `+refs/heads/${target}:refs/remotes/origin/${target}`;
+  if (shallow()) git(['fetch', '--quiet', '--unshallow', '--tags', 'origin', branch], { allowFail: true });
+  else if (env.CI && !resolves(`origin/${target}`)) git(['fetch', '--quiet', '--tags', 'origin', branch], { allowFail: true });
+  return { shallow: shallow() };
+}
+
 function mergeRequest(env = process.env) {
   const target = env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main';
   const main = [`origin/${target}`, target, env.CI_MERGE_REQUEST_DIFF_BASE_SHA].find(resolves) ?? 'HEAD';
@@ -412,6 +469,7 @@ export function agreementProblems({ title: raw, added = [], breakingApi = [], pa
 
 /** The merge request check's problems: the change files it adds or edits read well, and agree with its title and model. */
 export function mrProblems({ env = process.env } = {}) {
+  const { shallow } = targetHistory(env);
   const mr = mergeRequest(env);
   const before = new Set(changeFilesAt(mr.base));
   const touched = workFiles().filter((f) => !before.has(f) || show(mr.base, f) !== readWork(f).replace(/\n$/, ''));
@@ -426,16 +484,23 @@ export function mrProblems({ env = process.env } = {}) {
     const commit = onMain ? parseCommit({ hash, ...commitMessage(hash) }) : null;
     const tag = onMain ? lastTag(mr.main) : null;
     const released = !!tag && git(['merge-base', '--is-ancestor', hash, tag], { allowFail: true }) !== null;
+    // A file this merge request deletes no longer covers it: deleting a commit's file and adding others that name it
+    // is how one entry is split or replaced (changes/README.md, "Correcting an entry")
+    const kept = new Set(workFiles());
     const covered =
       onMain &&
-      (git(['show', '--diff-filter=A', '--name-only', '--format=', hash, '--', `${CHANGES_DIR}/`]).split('\n').some((n) => isChangeFile(n)) ||
-        changeFilesAt(mr.base).some((other) => {
+      (git(['show', '--diff-filter=A', '--name-only', '--format=', hash, '--', `${CHANGES_DIR}/`]).split('\n').some((n) => isChangeFile(n) && kept.has(n)) ||
+        changeFilesAt(mr.base).filter((other) => kept.has(other)).some((other) => {
           const d = parseChangeFile(show(mr.base, other), other).describes;
           return d && resolveCommit(d) === hash;
         }));
-    return { file: f, commit, found: !!onMain, released, covered };
+    // Not found in a history that is still shallow is not knowing, not "not on the target branch"
+    return { file: f, commit, found: !!onMain, unknown: !onMain && shallow, released, covered };
   });
   return [
+    // A checkout still shallow after fetching can't say where the merge request branched or what the target branch has:
+    // the rest of the check may have compared too little, so it doesn't pass
+    ...(shallow ? [`this checkout's history is too shallow to tell what is on the target branch (${env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main'}), and fetching the rest failed; rerun the job, or fetch the target branch's whole history`] : []),
     ...parsed.flatMap((f) => f.problems),
     ...lateProblems(described),
     ...agreementProblems({ title: mr.title, added: added.filter((f) => !f.describes), breakingApi, packages: packagesTouched(changedFiles(mr.base)) }),
@@ -449,8 +514,9 @@ export function mrProblems({ env = process.env } = {}) {
  */
 export function lateProblems(described) {
   const problems = [];
-  for (const { file: f, commit: c, found, released, covered } of described) {
-    if (!found) problems.push(`${f.file}: names commit ${f.describes}, which is not on the target branch`);
+  for (const { file: f, commit: c, found, unknown, released, covered } of described) {
+    if (!found && unknown) problems.push(`${f.file}: names commit ${f.describes}, and this checkout's history is too shallow to tell whether it is on the target branch (fetching the rest failed); rerun the job, or fetch the target branch's whole history`);
+    else if (!found) problems.push(`${f.file}: names commit ${f.describes}, which is not on the target branch`);
     else if (released) problems.push(`${f.file}: names commit ${f.describes}, which is already released; its notes are in CHANGELOG.md`);
     else if (!releases(c)) problems.push(`${f.file}: names commit ${f.describes}, whose title makes no release`);
     else {
