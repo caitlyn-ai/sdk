@@ -21,6 +21,9 @@
 //                                                              with that range's releasing commit of its type
 //   node scripts/release-notes.mjs betas                      every beta since the last stable release, newest first,
 //                                                             each with only its own changes: the Changelog's In beta entries
+//   node scripts/release-notes.mjs beta BETA_VERSION           that one beta's own changes, as betas gives it: its GitLab
+//                                                             release's notes (scripts/gitlab-release.mjs) and its GitHub
+//                                                             release's (.github/workflows/release-github.yml)
 //   node scripts/release-notes.mjs since-beta [BETA_VERSION]  what main has since that beta's tag (or, with none, since
 //                                                             the last stable release): the Changelog's Unreleased entry
 //   node scripts/release-notes.mjs unreleased                 the Unreleased section a merge request's docs preview
@@ -35,6 +38,7 @@ import { isBreaking, modelChanges, widens } from './model-diff.mjs';
 import { apiSections, errorLinks } from './docs-changelog.mjs';
 import { lineProblems } from './docs-wording.mjs';
 import { betaOnly, changedFiles, commitFiles, touched as packagesTouched } from './package-inputs.mjs';
+import { gitHistory } from './git-history.mjs';
 
 export const root = path.resolve(import.meta.dirname, '..');
 export const CHANGES_DIR = 'changes';
@@ -240,7 +244,24 @@ export function apiGroups(changes, { pages, errorCodes = {}, codeOperations = {}
  * beta's entry without its tag moving). A file that ref no longer has is left out, and that ref's files that describe
  * one of the range's commits (`commit:`) are added, as an edit there splits or replaces a file.
  */
+/**
+ * The history from `from` to `to` (tags or commits), which a release's notes are read from. A CI checkout is 20 commits
+ * deep, so a range such as v0.9.0..v0.10.0 may not be in it: then `from` and `to` are fetched by name and `to`'s
+ * history deepened back to `from` (scripts/git-history.mjs), no further. Throws when it can't: notes read from part
+ * of a range would leave out changes and commit links, which is guessing.
+ */
+export function rangeHistory(from, to) {
+  if (!from || git(['rev-parse', '--is-shallow-repository'], { allowFail: true }) !== 'true') return;
+  const h = gitHistory({ cwd: root });
+  const isTag = (r) => /^v\d/.test(r);
+  const tags = [from, to].filter((r) => isTag(r) && !resolves(r));
+  if (tags.length) h.tagTips(tags);
+  if (git(['merge-base', '--is-ancestor', from, to], { allowFail: true }) !== null) return;
+  if (h.connect(from, to) !== true) throw new Error(`release-notes: can't tell what changed from ${from} to ${to}: this checkout's history is shallow, and deepening it to ${from} failed`);
+}
+
 export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom = from, modelTo = to, site, wording = null }) {
+  rangeHistory(from, to);
   // A release is the commits that changed a package (scripts/release-analyzer.mjs): one that changed none makes no
   // line, whatever its type. `extra` are commits not yet made (a merge request's title), which say for themselves.
   const commits = [...commitsIn(from, to).map((c) => ({ ...parseCommit(c), changesPackage: !betaOnly(c.body) && packagesTouched(commitFiles(c.hash)).length > 0 })), ...extra].filter((c) => releases(c) && c.changesPackage !== false);
@@ -317,20 +338,6 @@ export function renderSection({ version, previousTag, date, entries, apiGroups: 
 }
 
 /**
- * A beta's notes, as its GitHub pre-release has them (`notes` on the beta's tree): every change from the last stable
- * release before the beta's tag to that tag, headed as a release (`# [0.12.0-beta.1](compare url) (date)`, dated by
- * the tag's commit). The docs build shows them as the Changelog's "In beta" row (scripts/docs-changelog.mjs). Null
- * when the checkout has no such tag.
- */
-export function betaNotes(version, { site }) {
-  const tag = `v${version}`;
-  if (!resolves(tag)) return null;
-  const from = lastTag(tag);
-  const r = collect({ from, to: tag, site });
-  return renderSection({ version, previousTag: from, date: utcDate(git(['log', '-1', '--format=%cI', tag])), ...r });
-}
-
-/**
  * The beta tags since the last stable release, newest first (`v0.12.0-beta.2`, `v0.12.0-beta.1`): those `to` has and the
  * last stable tag doesn't. A beta of a version already released stable is left out: that release's notes cover it.
  */
@@ -358,6 +365,46 @@ export function eachBeta({ site, to = 'HEAD' } = {}) {
 }
 
 /**
+ * One beta's own notes (`version`, such as 0.12.0-beta.2): its changes from the tag before it, the previous beta of the
+ * same version or, for the first, the stable release before it, to its own tag, dated by its tag's commit. The same
+ * section eachBeta gives it while it is a beta since the last stable release, and still once its version has shipped
+ * stable (eachBeta then leaves it out), so its GitLab and GitHub releases can be made or remade at any time. Throws for
+ * a version with no beta tag here.
+ *
+ * A CI checkout is 20 commits deep, and the tag before a beta may not be in it: with none to count from, the section
+ * would have no compare link and every change in the shallow history. So a shallow checkout fetches that tag by name
+ * and deepens the beta's history until it reaches it (scripts/git-history.mjs), and when it can't, refuses rather than
+ * guess.
+ */
+export function betaNotes(version, { site } = {}) {
+  const tag = `v${version}`;
+  const h = gitHistory({ cwd: root });
+  if (!resolves(tag) && h.shallow()) h.tagTips([tag]);
+  if (!/^v\d+\.\d+\.\d+-/.test(tag) || !resolves(tag)) throw new Error(`release-notes: there is no beta tag ${tag} here`);
+  const base = version.split('-')[0];
+  const betaNumber = (t) => Number(/-beta\.(\d+)$/.exec(t)?.[1] ?? NaN);
+  let from;
+  if (h.shallow()) {
+    const cant = `release-notes: this checkout's history is shallow, and deepening it to the tag before ${tag} failed, so the release before it can't be told`;
+    const remote = h.remoteTags();
+    if (!remote) throw new Error(cant);
+    const prev = [...remote.keys()].filter((t) => t.startsWith(`v${base}-beta.`) && betaNumber(t) < betaNumber(tag)).sort((a, b) => betaNumber(b) - betaNumber(a))[0];
+    if (prev) {
+      if (h.connect(prev, tag) !== true) throw new Error(cant);
+      from = prev;
+    } else {
+      from = h.lastStable(tag);
+      if (!from) throw new Error(cant);
+    }
+  } else {
+    const earlier = (git(['tag', '--list', `v${base}-*`, '--merged', tag, '--sort=-v:refname'], { allowFail: true }) ?? '').split('\n').filter((t) => t && t !== tag);
+    from = earlier[0] ?? lastTag(tag);
+  }
+  const r = collect({ from, to: tag, site, wording: 'HEAD' });
+  return renderSection({ version, previousTag: from, date: utcDate(git(['log', '-1', '--format=%cI', tag])), ...r });
+}
+
+/**
  * What main has that no release or beta has yet: every change from the newest beta's tag (`betaVersion`), or, with no
  * beta since the last stable release, from that release's tag, to `to`. The Changelog shows it as the "Unreleased"
  * entry on its Beta side, above the "In beta" entries, whose notes (eachBeta) stop at the newest beta's tag. Returns
@@ -376,20 +423,27 @@ export function sinceBeta(betaVersion, { site, to = 'HEAD', date = utcDate(Date.
 
 /** The merge request this pipeline runs for, from GitLab's predefined variables (or the given values). */
 /**
- * The target branch's history and the release tags, which the check needs to tell whether a commit a change file names
- * is on the target branch and released. A CI checkout can be shallow whatever the job asks for (changes:check asks for
- * GIT_DEPTH 0, yet has been cloned 20 commits deep, the project's default), and need not have the target branch at
- * all: so a shallow checkout fetches the rest, and in CI the target branch is fetched when it is missing, as
- * scripts/docs-build-inputs.sh does. Returns whether the history is still shallow afterwards, when the check can't
- * tell what is on the target branch.
+ * The history the check needs, and no more (scripts/git-history.mjs): where the merge request branched from the target
+ * branch, and the target branch's history down to its last stable release, so a commit a change file names, which
+ * must be on the target branch and unreleased, is in it. A CI checkout is 20 commits deep (the project's setting,
+ * whatever GIT_DEPTH a job asks for), and need not have the target branch at all; each need is fetched by name, in
+ * steps, and never the whole history. Returns { unknown }: true when a need couldn't be met, and the check can't tell
+ * what is on the target branch.
  */
 export function targetHistory(env = process.env) {
   const target = env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main';
-  const shallow = () => git(['rev-parse', '--is-shallow-repository'], { allowFail: true }) === 'true';
-  const branch = `+refs/heads/${target}:refs/remotes/origin/${target}`;
-  if (shallow()) git(['fetch', '--quiet', '--unshallow', '--tags', 'origin', branch], { allowFail: true });
-  else if (env.CI && !resolves(`origin/${target}`)) git(['fetch', '--quiet', '--tags', 'origin', branch], { allowFail: true });
-  return { shallow: shallow() };
+  const h = gitHistory({ cwd: root });
+  if (!h.shallow()) {
+    if (env.CI && !resolves(`origin/${target}`)) git(['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${target}:refs/remotes/origin/${target}`], { allowFail: true });
+    return { unknown: false };
+  }
+  // What is here may already be enough: the target as a local ref (a test's tag, a branch this clone has), its merge
+  // base with HEAD, and a stable release in its history. Only what is missing is fetched.
+  const here = [`origin/${target}`, target, env.CI_MERGE_REQUEST_DIFF_BASE_SHA].find(resolves);
+  if (here && git(['merge-base', here, 'HEAD'], { allowFail: true }) && lastTag(here)) return { unknown: false };
+  const base = h.mergeBase(target);
+  const stable = base && h.lastStable(`refs/remotes/origin/${target}`);
+  return { unknown: !base || !stable };
 }
 
 function mergeRequest(env = process.env) {
@@ -469,7 +523,7 @@ export function agreementProblems({ title: raw, added = [], breakingApi = [], pa
 
 /** The merge request check's problems: the change files it adds or edits read well, and agree with its title and model. */
 export function mrProblems({ env = process.env } = {}) {
-  const { shallow } = targetHistory(env);
+  const { unknown: shallow } = targetHistory(env);
   const mr = mergeRequest(env);
   const before = new Set(changeFilesAt(mr.base));
   const touched = workFiles().filter((f) => !before.has(f) || show(mr.base, f) !== readWork(f).replace(/\n$/, ''));
@@ -500,7 +554,7 @@ export function mrProblems({ env = process.env } = {}) {
   return [
     // A checkout still shallow after fetching can't say where the merge request branched or what the target branch has:
     // the rest of the check may have compared too little, so it doesn't pass
-    ...(shallow ? [`this checkout's history is too shallow to tell what is on the target branch (${env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main'}), and fetching the rest failed; rerun the job, or fetch the target branch's whole history`] : []),
+    ...(shallow ? [`this checkout's history is too shallow to tell what is on the target branch (${env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main'}): deepening it to the merge base and the last stable release failed; rerun the job`] : []),
     ...parsed.flatMap((f) => f.problems),
     ...lateProblems(described),
     ...agreementProblems({ title: mr.title, added: added.filter((f) => !f.describes), breakingApi, packages: packagesTouched(changedFiles(mr.base)) }),
@@ -515,7 +569,7 @@ export function mrProblems({ env = process.env } = {}) {
 export function lateProblems(described) {
   const problems = [];
   for (const { file: f, commit: c, found, unknown, released, covered } of described) {
-    if (!found && unknown) problems.push(`${f.file}: names commit ${f.describes}, and this checkout's history is too shallow to tell whether it is on the target branch (fetching the rest failed); rerun the job, or fetch the target branch's whole history`);
+    if (!found && unknown) problems.push(`${f.file}: names commit ${f.describes}, and this checkout's history is too shallow to tell whether it is on the target branch (deepening it to the target branch's last stable release didn't reach it); rerun the job`);
     else if (!found) problems.push(`${f.file}: names commit ${f.describes}, which is not on the target branch`);
     else if (released) problems.push(`${f.file}: names commit ${f.describes}, which is already released; its notes are in CHANGELOG.md`);
     else if (!releases(c)) problems.push(`${f.file}: names commit ${f.describes}, whose title makes no release`);
@@ -572,10 +626,18 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(impo
   } else if (cmd === 'betas') {
     const site = await sitePages();
     process.stdout.write(eachBeta({ site }).join('\n'));
+  } else if (cmd === 'beta') {
+    if (!args[0]) fail('Usage: node scripts/release-notes.mjs beta BETA_VERSION, such as 0.12.0-beta.2');
+    const site = await sitePages();
+    try {
+      process.stdout.write(betaNotes(args[0].replace(/^v/, ''), { site }));
+    } catch (e) {
+      fail(e.message, 1);
+    }
   } else if (cmd === 'since-beta') {
     const site = await sitePages();
     const next = sinceBeta(args[0] || null, { site });
     if (next) process.stdout.write(next.markdown);
     console.error(next ? `since ${next.from}` : 'nothing since the newest beta or release');
-  } else fail('Usage: node scripts/release-notes.mjs notes|check|dry-run|unreleased|betas|since-beta …');
+  } else fail('Usage: node scripts/release-notes.mjs notes|check|dry-run|unreleased|betas|beta|since-beta …');
 }

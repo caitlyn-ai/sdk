@@ -9,7 +9,8 @@
 //
 // A build that publishes (the live one: DOCS_LIVE=on, a v* tag, or the default branch, as scripts/docs-build-inputs.sh
 // decides) fails when the tags can't be read; any other build warns and leaves the SDK version out. In CI,
-// scripts/docs-build-inputs.sh fetches the whole history and every tag first.
+// scripts/docs-build-inputs.sh fetches every release tag's own commit and HEAD's history down to the last stable
+// release first (scripts/git-history.mjs docs).
 //
 //   node scripts/docs-sdk-since.mjs        prints each operation's SDK version as JSON; exits 1 when a build that
 //                                          publishes could not read the tags
@@ -74,7 +75,14 @@ export function loadSdkSince({ cwd = path.resolve(import.meta.dirname, '..') } =
   const problems = [];
   let tags = [];
   try {
-    tags = git('tag', '--list', 'v[0-9]*', '--merged', 'HEAD').split('\n').filter((t) => ANY.test(t));
+    // The release tags in HEAD's history. A CI checkout has each tag's own commit but only HEAD's history down to the
+    // last stable release (scripts/git-history.mjs docs): so a tag older than the newest stable one in HEAD's history
+    // counts as in it too, as every release before it is (each is a commit on main, in order)
+    const merged = new Set(git('tag', '--list', 'v[0-9]*', '--merged', 'HEAD').split('\n').filter((t) => ANY.test(t)));
+    const newestStable = sortTags([...merged].filter((t) => STABLE.test(t))).at(-1);
+    const all = git('tag', '--list', 'v[0-9]*').split('\n').filter((t) => ANY.test(t));
+    const older = (t) => !!newestStable && t !== newestStable && sortTags([t, newestStable])[0] === t;
+    tags = all.filter((t) => merged.has(t) || older(t));
   } catch (e) {
     problems.push(`could not list the release tags: ${e.stderr?.toString().trim() || e.message}`);
   }

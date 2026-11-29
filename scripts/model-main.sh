@@ -39,7 +39,9 @@ push_url="${PUSH_URL:-https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJ
 
 # Start from the newest main: the job runs one at a time (resource_group), but main may have moved since it started.
 # It may move again while the suites run; scripts/model-main-publish.sh then pushes nothing.
-git fetch -q --tags "$push_url" "$CI_DEFAULT_BRANCH"
+# Main's newest commit only: the job reads main's tree and pushes one commit on it, and the release tags' names come
+# from ls-remote below. No tags and no history are fetched (CI clones 20 deep on purpose; scripts/git-history.mjs).
+git fetch -q --no-tags --depth=1 "$push_url" "$CI_DEFAULT_BRANCH"
 git checkout -q -B "$CI_DEFAULT_BRANCH" FETCH_HEAD
 base="$(git rev-parse HEAD)"
 
@@ -60,9 +62,11 @@ scripts/generate.sh
 scripts/cli-tree.sh
 changed="$(node scripts/package-inputs.mjs changed "$base")"
 if [ -n "$changed" ]; then
-  stable="$(git tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 | sed 's/^v//')"
+  # The release tags' names, from the remote's refs (nothing is fetched)
+  tags="$(git ls-remote --tags --refs "$push_url" 'v*' | sed 's#.*refs/tags/##')"
+  stable="$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$tags" | sort -V | tail -1 | sed 's/^v//')"
   next="$(node -p "const [a, b] = '${stable}'.split('.').map(Number); \`\${a}.\${b + 1}.0\`")"
-  count="$(git tag -l "v${next}-beta.*" | wc -l | tr -d ' ')"
+  count="$({ grep -E "^v${next//./\\.}-beta\.[0-9]+$" <<<"$tags" || true; } | wc -l | tr -d ' ')"
   version="${next}-beta.$((count + 1))"
   echo "Beta ${version}, from app commit ${APP_COMMIT}. The packages it changes:"
   while IFS= read -r line; do echo "  $line"; done <<<"$changed"

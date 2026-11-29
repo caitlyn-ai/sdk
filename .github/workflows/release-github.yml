@@ -5,8 +5,9 @@
 # and the run fails rather than publish any other git.customd.com address.
 #
 # A beta tag (v<version>-beta.<n>, the GitLab model:main job's) has no section in CHANGELOG.md: only a stable release
-# writes one. Its notes are what the next release's would say so far, every change since the last stable release, from
-# scripts/release-notes.mjs on the beta's tree. A beta's release is a pre-release and never the latest.
+# writes one. Its notes are its own changes, since the beta or release before it, from scripts/release-notes.mjs beta
+# on the beta's tree: the same notes as its GitLab release (scripts/gitlab-release.mjs) and the Changelog's In beta
+# entry. A beta's release is a pre-release and never the latest.
 #
 # Runs on every release and beta tag the push mirror brings from GitLab, and by hand (Actions → release-github → Run workflow,
 # from main) with a tag, to backfill a release. A tag made before CHANGELOG.md existed (v0.8.0 and earlier) has no
@@ -55,7 +56,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The whole history, with its tags: a beta's notes run from the last stable tag to the beta
+          # The whole history, with its tags: a beta's notes run from the tag before it (the previous beta, or the last
+          # stable release) to the beta. GitHub's clone, so its cost is GitHub's (GitLab's CI deepens only as far as it
+          # needs: scripts/git-history.mjs)
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -66,12 +69,13 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           if [[ "$TAG" == *-* ]]; then
-            # A beta: the notes so far since the last stable release, from the beta's own tree (scripts/release-notes.mjs
-            # writes the mirror's links). A run by hand starts from main, so move to the tag first.
+            # A beta: its own changes, from the beta before it (or the last stable release) to its tag, as its GitLab
+            # release and the Changelog's In beta entry have them (scripts/release-notes.mjs beta, which writes the
+            # mirror's links). A run by hand starts from main, so move to the tag first.
             git fetch --quiet origin "refs/tags/$TAG:refs/tags/$TAG"
             git checkout --quiet "refs/tags/$TAG"
-            node scripts/release-notes.mjs notes "${TAG#v}" > "$RUNNER_TEMP/notes.md"
-            echo "Notes for the beta $TAG: every change since the last stable release."
+            node scripts/release-notes.mjs beta "${TAG#v}" > "$RUNNER_TEMP/notes.md"
+            echo "Notes for the beta $TAG: its own changes, since the beta or release before it."
             if grep -qi 'git\.customd\.com' "$RUNNER_TEMP/notes.md"; then
               echo "The notes still name git.customd.com; not publishing them." >&2
               exit 1

@@ -19,6 +19,7 @@ import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
 import { LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
+import { gitHistory } from './git-history.mjs';
 import { atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases } from './docs-changelog.mjs';
 import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
 import { betaTagsSince, eachBeta, sinceBeta, unreleased } from './release-notes.mjs';
@@ -1002,6 +1003,12 @@ const GENERATED_SOURCES = {
 const sourcePaths = (p) => GENERATED_SOURCES[p.source] ?? [p.source];
 for (const e of entries) if (!sourcePaths(e.page).every((f) => fs.existsSync(path.join(root, f)))) fail(e.page.slug || 'index', `no source file for its sitemap date: ${sourcePaths(e.page).join(', ')}`);
 const buildDate = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+// The live build dates each page by its source's newest commit: a shallow checkout is deepened until every source has
+// one (scripts/git-history.mjs), and no further. A preview publishes no sitemap, so it needs no history for this.
+if (live) {
+  const h = gitHistory({ cwd: root });
+  if (h.shallow() && !h.dated([...new Set(entries.map((e) => JSON.stringify(sourcePaths(e.page))))].map((g) => JSON.parse(g)))) console.warn('docs-build: deepening the history until every page source is dated failed; those it could not date get the build\'s date');
+}
 const { dates, dated } = lastModified(new Map(entries.map((e) => [e.page.source, sourcePaths(e.page)])), { cwd: root, fallback: buildDate });
 const sitemapFile = path.join(site, 'sitemap.xml');
 fs.rmSync(sitemapFile, { force: true });
