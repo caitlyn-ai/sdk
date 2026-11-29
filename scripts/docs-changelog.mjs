@@ -15,7 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { allErrors } from './docs-model.mjs';
-import { INSTALL_BETA, betaCommandsInline, channelSwitch } from './docs-releases.mjs';
+import { INSTALL_BETA, channelSwitch } from './docs-releases.mjs';
 
 const SECTION_NAMES = {
   Features: 'New',
@@ -69,7 +69,7 @@ const idOf = (r) => (r.api ? apiReleaseId(r.version) : r.pending ? PENDING_ID : 
  * breaking, highlights }] }. A change's `highlights` are the indented list under it: its change file's highlights
  * (scripts/release-notes.mjs), each linking its page. An `# Unreleased (date)` heading, which only a merge request's
  * preview has, is a release with `unreleased: true`; a beta's heading (`# [0.12.0-beta.1](compare url) (date)`, the
- * notes scripts/release-notes.mjs betaNotes writes for the Changelog's "In beta" row) is one with `beta: true`.
+ * notes scripts/release-notes.mjs eachBeta writes for each of the Changelog's "In beta" entries) is one with `beta: true`.
  */
 export function parseChangelog(markdown) {
   const releases = [];
@@ -451,7 +451,7 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
     }
     const order = (g) => GROUP_ORDER.indexOf(g.slug) + 1 || 99;
     groups.sort((a, b) => order(a) - order(b));
-    const previous = r.compare && /\/compare\/v?([\d.]+)\.\.\./.exec(r.compare)?.[1];
+    const previous = r.compare && /\/compare\/v?([\w.-]+?)\.\.\./.exec(r.compare)?.[1];
     if (r.beta) {
       return {
         id: releaseId(r.version),
@@ -470,7 +470,7 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
         pending: !!r.pending,
         version: 'Unreleased',
         date: r.date,
-        intro: `${r.pending ? PENDING_INTRO(r.since) : UNRELEASED_INTRO(r.since, allMine)}${groups.length ? '' : ' Nothing yet.'}`,
+        intro: `${r.pending ? PENDING_INTRO(r.since) : UNRELEASED_INTRO(r.since, allMine, !groups.length)}${groups.length ? '' : ' Nothing yet.'}`,
         compare: null,
         groups,
       };
@@ -488,15 +488,16 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
   return { views, operations: [...operations].sort() };
 }
 
-// What the "In beta" row says above its entries: what a beta is, and the commands that install it
-const BETA_INTRO = (version, since) =>
-  `A beta, not a stable release${since ? `: the changes since ${since} that this beta has` : ''}. A package manager installs it only when you ask for it: ${betaCommandsInline(version)} ([Install a beta](${INSTALL_BETA})).`;
+// What an In beta entry says above its entries: what a beta is, and where its install commands are (Getting started)
+const BETA_INTRO = (version, since) => `A beta, not a stable release${since ? `: the changes since ${since} that this beta has` : ''}. See [Install a beta](${INSTALL_BETA}).`;
 
 // What a merge request's preview says above its Unreleased entry
 // What main has since the newest beta: no install commands, since nothing installs it yet
 const PENDING_INTRO = (since) => `Merged${since ? ` since ${since}` : ''}, and not in a beta yet: these changes arrive in the next beta or the next stable release.`;
-const UNRELEASED_INTRO = (since, allMine) =>
-  `A preview, not a release: what main has${since ? ` since ${since}` : ''}, with this merge request merged. ${allMine ? 'Every entry here is from this merge request.' : 'Entries marked "This merge request" are its own.'}`;
+// The tag it counts from is the newest beta's, or with none since, the last stable release's (release-notes.mjs unreleased)
+// With no entries, no word on which are its own: "Nothing yet." follows
+const UNRELEASED_INTRO = (since, allMine, empty = false) =>
+  `A preview, not a release: what main has${since ? ` since ${since.startsWith('v') ? since : `v${since}`}${/-/.test(since) ? ', the newest beta' : ', the latest stable release'}` : ''}, with this merge request merged.${empty ? '' : allMine ? ' Every entry here is from this merge request.' : ' Entries marked "This merge request" are its own.'}`;
 
 const INTRO = (feed) => `Every SDK and API release, newest first. Read a breaking change before you upgrade. Follow them in a feed reader with the [Atom feed](${feed}).`;
 // The site's lead, where there are betas: its feed link follows the Stable | Beta switch
@@ -553,11 +554,17 @@ const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(
 export function changelogPage(releases, pages, { feed = '/changelog/feed.xml', feedUrl = `https://build.caitlyn.ai${feed}`, betaFeed = '/changelog/beta.xml', betaFeedUrl = `https://build.caitlyn.ai${betaFeed}`, errorCodes = {}, codeOperations = {} } = {}) {
   const { views, operations } = releaseViews(releases, pages, { errorCodes, codeOperations });
   const betas = views.filter((v) => v.kind === 'Beta');
-  // The Beta side: the In beta row, and above it what main has since (an Unreleased entry with `pending`)
-  const betaSide = (v) => v.kind === 'Beta' || v.pending;
+  // The Beta side: the In beta row, and above it what main has since (an Unreleased entry with `pending`). A merge
+  // request's preview counts its Unreleased entry from the newest beta, so it shows the betas below it, as the live
+  // site's Beta view does, with no switch.
+  const preview = views.some((v) => v.kind === 'Unreleased' && !v.pending);
+  const betaSide = (v) => !preview && (v.kind === 'Beta' || v.pending);
   const anyBetaSide = views.some(betaSide);
+  // The Markdown copy (and so llms.txt) has the stable releases alone, a preview's too, and a line linking the beta feed
+  const betaOnly = (v) => v.kind === 'Beta' || v.pending;
+  const anyBeta = views.some(betaOnly);
   const latestStable = views.find((v) => v.kind === 'SDK')?.version;
-  const md = [INTRO(feed), '', FOLLOW(feedUrl), '', ...(anyBetaSide ? [BETAS_LINE(betaFeedUrl), ''] : [])];
+  const md = [INTRO(feed), '', FOLLOW(feedUrl), '', ...(anyBeta ? [BETAS_LINE(betaFeedUrl), ''] : [])];
   const site = anyBetaSide ? [SITE_INTRO(feed, betaFeed), '', followHtml(feedUrl, betaFeedUrl), ''] : [INTRO(feed), '', followHtml(feedUrl), ''];
   if (anyBetaSide) {
     // The switch needs the site's script; without it (no <html data-channel>), a link to the betas' target instead
@@ -572,7 +579,7 @@ export function changelogPage(releases, pages, { feed = '/changelog/feed.xml', f
   site.push('<div class="caitlyn-releases">', '', ...(anyBetaSide ? [`<span id="${BETAS_TARGET}"></span>`, ''] : []));
   for (const v of views) {
     const when = v.kind === 'Unreleased' ? '' : v.kind === 'Beta' ? `SDK beta, ${longDate(v.date)}.` : `${v.kind === 'API' ? 'API' : 'SDK'} release, ${longDate(v.date)}.`;
-    if (!betaSide(v)) {
+    if (!betaOnly(v)) {
       md.push(`## ${v.kind === 'API' ? 'API ' : ''}${v.version} {#${v.id}}`, '', [when, v.intro, v.compare ? `[${v.compare.text}](${v.compare.link}).` : ''].filter(Boolean).join(' '), '');
       for (const g of v.groups) md.push(`### ${g.label} {#${v.id}-${g.slug}}`, '', ...g.items.map(plainMark), '');
     }

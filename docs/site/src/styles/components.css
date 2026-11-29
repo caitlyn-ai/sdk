@@ -1021,15 +1021,19 @@ main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
 }
 
 /* Stable or beta, where the two differ (scripts/docs-releases.mjs channelSwitch): the stable release is shown unless
-   the reader picks the beta (src/scripts/channel-switch.ts sets <html data-channel>) */
-:root:not([data-channel='beta']):not(:has(#betas:target)) [data-channel-only='beta'],
+   the reader picks the beta (src/scripts/channel-switch.ts sets <html data-channel>). Without the script there is no
+   data-channel: the stable side shows, and following a link to a beta's target (the Changelog's #betas, Getting
+   started's #install-a-beta) shows the beta's side instead. With the script, the switch alone decides. */
+:root[data-channel='stable'] [data-channel-only='beta'],
 :root[data-channel='beta'] [data-channel-only='stable'],
-:root:has(#betas:target) [data-channel-only='stable'] {
+:root:not([data-channel]):not(:has(#betas:target, #install-a-beta:target)) [data-channel-only='beta'],
+:root:not([data-channel]):has(#betas:target, #install-a-beta:target) [data-channel-only='stable'] {
   display: none;
 }
 /* The Changelog's betas (scripts/docs-changelog.mjs changelogPage): their entries in "On this page" follow the switch
-   too, and without scripts the page's "Show the betas too" link (#betas) shows them */
-:root:not([data-channel='beta']):not(:has(#betas:target)):has(.caitlyn-releases) :is(starlight-toc, mobile-starlight-toc) li:has(> a[href^='#v'][href*='-beta-'], > a[href='#unreleased-in-beta']) {
+   too, and without scripts the page's "Show the betas too" link (#betas) shows them. Only where the betas are behind
+   the switch: a merge request's preview shows them in its timeline, so its contents list them too. */
+:root:is([data-channel='stable'], :not([data-channel]):not(:has(#betas:target))):has(.caitlyn-releases > [data-channel-only='beta']) :is(starlight-toc, mobile-starlight-toc) li:has(> a[href^='#v'][href*='-beta-'], > a[href='#unreleased-in-beta']) {
   display: none;
 }
 .caitlyn-changelog-channel {
@@ -1038,9 +1042,12 @@ main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
 .caitlyn-changelog-channel p {
   margin: 0;
 }
-/* The switch needs the site's script, which sets <html data-channel>; without it, the link to #betas does its job */
+/* The switch needs the site's script, which sets <html data-channel>; without it, the link to the beta's target (#betas,
+   #install-a-beta) does its job, and with it that link is hidden */
 :root:not([data-channel]) .caitlyn-changelog-switch,
-:root[data-channel] .caitlyn-changelog-nojs {
+:root:not([data-channel]) .caitlyn-channels:has(~ .caitlyn-no-script) .caitlyn-channel-switch,
+:root[data-channel] .caitlyn-changelog-nojs,
+:root[data-channel] .caitlyn-no-script {
   display: none;
 }
 .caitlyn-channel-switch {

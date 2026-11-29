@@ -15,7 +15,7 @@
 //     heading (fillSdkRelease), and one written two ways a `<!-- channel-toggle: <change file> -->` block
 //     (fillChannelToggles), each going once a stable release has that change;
 //   - the getting-started page's install commands show the newest beta's beside the stable ones (fillInstall), and
-//     its Install a beta section has them all (fillInstallBeta);
+//     its Install step's commands follow the site's Stable | Beta switch (fillInstall);
 //   - the Changelog's "In beta" row (scripts/docs-changelog.mjs) is the newest beta's notes;
 //   - the CLI, until it has a stable release, carries the Beta label on every page, and until it has any release, a
 //     callout saying so (cliRelease, from the channel pointers scripts/cli-channels.sh fetches).
@@ -230,6 +230,9 @@ export function plainChannels(md) {
       (_, stable, beta, was, now) => `**Stable ${stable}:**\n\n${was}\n\n**Beta ${beta}:**\n\n${now}`,
     )
     .replace(/<span class="caitlyn-channel-switch"[^>]*>(?:<button[^>]*>[^<]*<\/button>)+<\/span> ?/g, '')
+    // A page's anchors and its links for a reader without scripts are the site's alone
+    .replace(/^<span id="[\w-]+"><\/span>\n\n?/gm, '')
+    .replace(/^<p class="caitlyn-no-script">.*<\/p>\n?/gm, '')
     .replace(/<span data-channel-only="stable">(.*?)<\/span> ?<span data-channel-only="beta" data-name="([^"]*)">(.*?)<\/span>/g, '$1 ($2: $3)');
 }
 
@@ -331,26 +334,28 @@ const tabs = (lines) => INSTALL.flatMap((l) => [`\`\`\`sh tab="${l.tab}"`, ...li
 
 /** The install-a-beta commands for a beta version, one tab per language. */
 export const betaCommands = (beta) => tabs((l) => l.beta(beta));
-/** The one-line form, for the Changelog's "In beta" row. */
-export const betaCommandsInline = (beta) => INSTALL.map((l) => `\`${l.beta(beta)[0]}\``).join(', ').replace(/, (?=[^,]*$)/, ' or ');
+/** The Install step's word on betas, shown only while one is newer than the latest stable release, as its switch is */
+export const BETA_NEXT = 'To try what\'s coming next, switch to Beta. Betas come out between stable releases as the API changes, and anything only a beta has is marked "New in" with its version.';
+/** The Install step's callout on the beta's side, in the site's callout form (as CLI_CALLOUT) */
+export const BETA_CALLOUT = '> **A beta can still change before its stable release.**';
+/** The id the Install step answers to as well as its own, so the "New in" labels' links and the Changelog land on it */
+export const INSTALL_BETA_ID = 'install-a-beta';
 
 /**
- * The getting-started page's `<!-- install -->` line: each language's stable commands, and, while a beta is newer than
- * the latest stable release, the beta's beside them.
+ * The getting-started page's `<!-- install -->` line: its Install step's commands, under #install-a-beta. While a beta
+ * is newer than the latest stable release, one block that follows the site's Stable | Beta switch (channelBlock, the
+ * same stored choice): each language's stable commands, or the beta's exact commands under a callout that a beta can
+ * still change. Without the site's script, the stable commands and a link that shows the beta's (#install-a-beta,
+ * src/styles/components.css). With no newer beta, the stable commands alone, and no switch.
  */
 export function fillInstall(markdown, ch = channels()) {
-  return markdown.replace(/^<!-- install -->$/m, () => tabs((l) => [...l.stable, ...(ch.beta ? [`# the beta, ${ch.beta}`, ...l.beta(ch.beta).filter((x) => !x.startsWith('#'))] : [])]));
-}
-
-/**
- * The getting-started page's `<!-- install-beta -->` line: the newest beta's version, the commands that install it,
- * and how a beta is named on each registry; or, when no beta is newer than the latest stable release, a sentence
- * saying the stable commands above install the newest release.
- */
-export function fillInstallBeta(markdown, ch = channels()) {
-  return markdown.replace(/^<!-- install-beta -->$/m, () => {
-    if (!ch.beta) return `No beta is newer than the latest stable release${ch.stable ? `, ${ch.stable}` : ''}: the commands above install it.`;
-    return [`The newest beta is ${ch.beta}: \`${pep440(ch.beta)}\` on PyPI, \`${ch.beta}\` on npm (its \`beta\` tag) and crates.io, and \`v${ch.beta}\` for Go.`, '', betaCommands(ch.beta)].join('\n');
+  return markdown.replace(/^<!-- install -->$/m, () => {
+    const anchor = `<span id="${INSTALL_BETA_ID}"></span>`;
+    const stable = tabs((l) => l.stable);
+    if (!ch.beta) return [anchor, '', stable].join('\n');
+    // The beta's side: a callout in the CLI's "No release yet" note's form (a blockquote with a bold lead), then its commands
+    const beta = [BETA_CALLOUT, '', betaCommands(ch.beta)].join('\n');
+    return [anchor, '', BETA_NEXT, '', channelBlock({ stable: ch.stable ?? 'releases', beta: ch.beta }, stable, beta), `<p class="caitlyn-no-script"><a href="#${INSTALL_BETA_ID}">Show the beta's commands</a></p>`].join('\n');
   });
 }
 

@@ -98,10 +98,13 @@ beta has stays where it belongs, with the Beta label, and its page has a small B
   which shows the stable side with the switch, and only the beta side once a stable release has the change. The
   switch sets the whole page and is remembered (`src/scripts/channel-switch.ts`); the Markdown copy gives both sides,
   each under its name. A marker or block naming no change file fails the build.
-- **Installing.** Getting started's `<!-- install -->` line is each language's stable commands with the newest beta's
-  beside them, and `<!-- install-beta -->` the Install a beta section: that beta's version on each registry and its
-  commands (`npm install @caitlyn-ai/sdk@beta`, `pip install --pre caitlyn`, `go get …@v<beta>`,
-  `cargo add caitlyn-sdk@<beta>`). The Changelog opens with the newest beta's notes as one **In beta** row.
+- **Installing.** Getting started's `<!-- install -->` line is its one Install step's commands, under
+  `#install-a-beta` (where every "New in" label and the Changelog link). While a beta is newer than the latest stable
+  release they follow the Stable | Beta switch: each language's stable commands, or the beta's exact commands
+  (`npm install @caitlyn-ai/sdk@beta`, `pip install --pre caitlyn`, `go get …@v<beta>`, `cargo add caitlyn-sdk@<beta>`)
+  with a line naming that beta on each registry. Without the site's script, the stable commands and a link to
+  `#install-a-beta` that shows the beta's. With no newer beta, the stable commands alone. On the Changelog's Beta
+  side, each beta since the last stable release is its own **In beta** entry.
 - **The CLI.** `scripts/docs-build.sh` reads its channel pointers (`scripts/cli-channels.sh`, from
   `https://build.caitlyn.ai/releases/cli/channels/`). Until the CLI has a stable release, every CLI page carries the
   Beta label after its lead (the CLI beta's version, else the SDK beta the CLI arrived in), linking to

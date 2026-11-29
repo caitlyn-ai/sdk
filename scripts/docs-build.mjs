@@ -20,10 +20,10 @@ import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publish
 import { documentProblems, lineProblems } from './docs-wording.mjs';
 import { LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
 import { atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases } from './docs-changelog.mjs';
-import { betaNotes, sinceBeta, unreleased } from './release-notes.mjs';
+import { betaTagsSince, eachBeta, sinceBeta, unreleased } from './release-notes.mjs';
 import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandProblems, commandsByOperation, errorSection, llmsFiles, loadCli, swallowedPlaceholders, uncapturedOutput, unrunConsoleBlocks } from './docs-cli.mjs';
 import { ERROR_CODES } from '../docs/error-codes.mjs';
-import { BETA_LABEL, BETA_MARKER, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillInstallBeta, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
+import { BETA_LABEL, BETA_MARKER, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
 import { modelChanges } from './model-diff.mjs';
 
 // Where the site is served: https://build.caitlyn.ai, at the root; a merge request's preview is the same build at the
@@ -110,7 +110,7 @@ for (const p of readPages()) {
   const sdkRelease = fillSdkRelease(fillNotAvailable(p.markdown, { operations: p.metadata?.operations ?? [] }), { stable: releaseChannels.stable });
   const toggles = fillChannelToggles(sdkRelease.markdown, { stable: releaseChannels.stable });
   for (const problem of [...sdkRelease.problems, ...toggles.problems]) fail(p.file, problem);
-  const filled = fillCliRelease(fillInstallBeta(fillInstall(toggles.markdown, releaseChannels), releaseChannels), cliReleased);
+  const filled = fillCliRelease(fillInstall(toggles.markdown, releaseChannels), cliReleased);
   const body = handWrittenBody(fillIfMatchOptional(filled, ifMatchOptional(ast)));
   pages.push({ slug: p.slug, title: p.title, metadata: p.metadata, body: isCli ? withCliNotice(body, cliBeta) : body, source: p.file, kind: p.slug.startsWith('guides/') ? 'guides' : isCli ? 'cli' : section ? section.dir : 'pages' });
 }
@@ -262,7 +262,7 @@ if (process.env.DOCS_UNRELEASED === 'on') {
 } else {
   // Everywhere else, what main has since the newest beta (or, with none since, since the last stable release) is an
   // Unreleased entry on the Changelog's Beta side, above the In beta row, and in no feed
-  const next = sinceBeta(releaseChannels.beta, { site: { pages, errorCodes, codeOperations } });
+  const next = sinceBeta(betaTagsSince()[0]?.slice(1) ?? null, { site: { pages, errorCodes, codeOperations } });
   const [pending] = next ? parseChangelog(next.markdown) : [];
   if (pending) {
     pending.since = next.from.replace(/^v/, '');
@@ -270,13 +270,14 @@ if (process.env.DOCS_UNRELEASED === 'on') {
     sdkReleases.unshift(pending);
   }
 }
-// While a beta is newer than the latest stable release, the Changelog opens with its notes as one "In beta" row
-// (scripts/release-notes.mjs betaNotes), after a merge request's Unreleased entry; the feed leaves it out
-if (releaseChannels.beta) {
-  const notes = betaNotes(releaseChannels.beta, { site: { pages, errorCodes, codeOperations } });
-  const [beta] = notes ? parseChangelog(notes) : [];
-  if (beta) sdkReleases.splice(sdkReleases[0]?.unreleased ? 1 : 0, 0, beta);
-  else fail('CHANGELOG.md', `the newest beta, ${releaseChannels.beta}, has no notes the Changelog can read`);
+// Each beta since the latest stable release is an "In beta" entry of its own, newest first, with only its own changes
+// (scripts/release-notes.mjs eachBeta), after an Unreleased entry; the stable feed leaves them out, the beta feed has
+// each. A beta of a version already released stable is in that release's notes instead.
+{
+  const betas = eachBeta({ site: { pages, errorCodes, codeOperations } }).map((notes) => parseChangelog(notes)[0]);
+  if (betas.some((b) => !b?.beta)) fail('CHANGELOG.md', 'a beta since the last stable release has no notes the Changelog can read');
+  sdkReleases.splice(sdkReleases[0]?.unreleased ? 1 : 0, 0, ...betas.filter(Boolean));
+  if (releaseChannels.beta && !betas.some((b) => b?.version === releaseChannels.beta)) fail('CHANGELOG.md', `the newest beta, ${releaseChannels.beta}, has no tag in this checkout`);
 }
 const releases = mergeReleases(sdkReleases, apiReleases.releases);
 {

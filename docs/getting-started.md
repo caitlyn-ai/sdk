@@ -21,23 +21,10 @@ people run.
 
 ## Install
 
+Install the latest stable release, which is what these docs describe. Every SDK has the same version number: see the
+[Changelog](/changelog/) for what changed.
+
 <!-- install -->
-
-The first commands install the latest stable release, which is what these docs describe; while there is a newer
-beta, its command is beside them. Every SDK has the same version number. See
-[Releases](https://github.com/caitlyn-ai/sdk/releases) for the latest version and what changed, or the
-[Changelog](/changelog/).
-
-## Install a beta
-
-Between stable releases, each change to the API is published as a beta of the next version, once every SDK's tests
-pass on it. A package manager installs a beta only when you ask for one.
-
-<!-- install-beta -->
-
-A beta can still change before its stable release. The [Changelog](/changelog/) opens with what the newest beta
-has. Anything on these pages that only a beta has is marked with the beta it is new in ("New in" and the beta's
-version), linking here.
 
 ## Install the CLI
 
