@@ -110,9 +110,11 @@ test('the reference: Preview and the Beta label are separate, side by side; a ne
   // An operation the stable release has: Preview, no Beta label
   assert.equal(page('ListDocuments').operation.channel, undefined);
   assert.doesNotMatch(page('ListDocuments').body, /"Beta:/);
-  // A new member: the label in the Markdown table and in the site's row
+  // A new member: the label in the site's row; the Markdown copy is the stable release's, so it says what the beta
+  // adds in one line rather than listing the member (docs/site/test/beta-additions.test.mjs)
   const publish = page('PublishAgentVersion');
-  assert.match(publish.body, /\| `idempotencyKey` \[New in 0\.12\.0-beta\.1\]\(/);
+  assert.doesNotMatch(publish.body, /\| `idempotencyKey`/);
+  assert.match(publish.body, /^> 0\.12\.0-beta\.1 adds `idempotencyKey` to the request\./m);
   assert.match(publish.siteBody, /caitlyn-param-name">`idempotencyKey`<\/span> .*`Idempotency-Key`<\/span> \[New in 0\.12\.0-beta\.1\]\(/);
   // A changed member: the stable form, then the beta's; on the site, both with the switch, the stable one shown
   const update = page('UpdateAgent');

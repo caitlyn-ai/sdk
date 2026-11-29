@@ -1089,6 +1089,28 @@ main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
 .caitlyn-channels {
   margin: 16px 0; /* space-4 */
 }
+/* What a beta adds to a stable operation (scripts/docs-reference.mjs betaAdditions): the Stable view, the default,
+   hides it ([data-beta-addition]) and says what it is in one line under the switch ([data-beta-hint]); the Beta view
+   shows it, labelled, with the line that links each addition ([data-beta-line]). Without the site's script there is
+   no <html data-channel>: everything shows, labelled, with the line and no switch. */
+:root[data-channel='stable'] [data-beta-addition] {
+  display: none !important;
+}
+.caitlyn-beta-adds {
+  margin: 16px 0; /* space-4 */
+}
+/* The callout sits close under the switch it belongs to */
+.sl-markdown-content .caitlyn-beta-adds blockquote {
+  margin-top: 8px; /* space-2 */
+}
+.caitlyn-beta-adds [data-beta-hint],
+:root[data-channel='stable'] .caitlyn-beta-adds [data-beta-line],
+:root:not([data-channel]) .caitlyn-beta-adds .caitlyn-channel-switch {
+  display: none;
+}
+:root[data-channel='stable'] .caitlyn-beta-adds [data-beta-hint] {
+  display: block;
+}
 /* An operation's or helper's name under its title (CreateDocument): the job is the title */
 .caitlyn-page-subtitle {
   margin: 8px 0 0; /* space-2 */
@@ -1362,6 +1384,15 @@ main {
 }
 
 /* -------------------------------------------------------------- the sections (sidebar topics) */
+/* One-page sections (Getting started, How to integrate, the FAQ, the Changelog): the list under the divider would only
+   repeat the section above it, so neither shows (scripts/docs-build.mjs pageTopic marks the one entry data-sole). The
+   phone menu is the same sidebar, so it loses them too. */
+.sidebar-content:has(a[data-sole]) ul.top-level:has(> li > a[data-sole]) {
+  display: none;
+}
+.sidebar-content:has(a[data-sole]) .starlight-sidebar-topics::after {
+  display: none;
+}
 /* The site's sections above the sidebar (starlight-sidebar-topics): subhead rows in Medium, each with its icon in a
    small rounded tile on a hairline; the current section is the sidebar's current row, a panel fill with the amber
    marker. The Preview badge is a kicker on a hairline. GAP: section switcher states. */

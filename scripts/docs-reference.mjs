@@ -6,10 +6,10 @@
 // (scripts/docs-snippets.mjs, compiled in CI) with the HTTP exchange.
 import fs from 'node:fs';
 import path from 'node:path';
-import { C, T, allErrors, binding, callOption, eventsUnion, kebab, local, names, namespacePath, nextRelease, notYetNote, notYetWords, operations, retrySafe, root, unreleasedOperations } from './docs-model.mjs';
+import { C, T, allErrors, binding, operationErrors, callOption, eventsUnion, kebab, local, names, namespacePath, nextRelease, notYetNote, notYetWords, operations, retrySafe, root, unreleasedOperations } from './docs-model.mjs';
 import { namespaceTree, operationTitle, walkTree } from './docs-api.mjs';
 import { LANGUAGES, goChain, snippets } from './docs-snippets.mjs';
-import { BETA_TITLE, REMOVED_TITLE, betaLabel, betaWords, channelSpan, channelSwitch, removedWords } from './docs-releases.mjs';
+import { BETA_TITLE, INSTALL_BETA, REMOVED_TITLE, betaLabel, betaWords, channelSpan, channelSwitch, removedWords } from './docs-releases.mjs';
 import { placement } from './docs-scopes.mjs';
 import { OPTIONS, sinceVersion } from './docs-metadata.mjs';
 import { ERROR_CODES, ROUTING_CODES } from '../docs/error-codes.mjs';
@@ -142,9 +142,11 @@ function where(b) {
 }
 
 /** A Markdown table of members: name, type, where it is sent (when asked) and description. */
-function memberTable(ast, mems, typePages, { showWhere = false, wireNames = false } = {}) {
+function memberTable(ast, mems, typePages, { showWhere = false, wireNames = false, stableOnly = false } = {}) {
   const rows = withRemoved(ast, mems)
     .filter(([, m]) => binding(m).in !== 'status')
+    // The Markdown copy of a page with the Stable | Beta switch is the stable release's: no member only the betas have
+    .filter(([name, m]) => !stableOnly || !memberChannel(ast, m, name).label)
     .map(([name, m]) => {
       const t = m.traits ?? {};
       const shown = wireNames ? (t[T('jsonName')] ?? name) : name;
@@ -188,7 +190,7 @@ const GROUPS = [
 /** A small label over a group of rows, with its icon */
 export const groupLabel = (icon, label) => `<p class="caitlyn-param-group"><span class="caitlyn-icon" data-icon="${icon}" aria-hidden="true"></span>${label}</p>`;
 
-export function memberTree(ast, mems, typePages, { grouped = false, bodyLabel = 'Body', wireNames = false, depth = 0, seen = new Set(), extraMeta = null } = {}) {
+export function memberTree(ast, mems, typePages, { grouped = false, bodyLabel = 'Body', wireNames = false, depth = 0, seen = new Set(), extraMeta = null, idPrefix = null, hideBeta = false } = {}) {
   const rows = withRemoved(ast, mems).filter(([, m]) => binding(m).in !== 'status');
   if (!rows.length) return '';
   const where = (m) => { const b = binding(m).in; return b === 'payload' ? 'body' : b; };
@@ -197,7 +199,9 @@ export function memberTree(ast, mems, typePages, { grouped = false, bodyLabel = 
   for (const set of sets) {
     if (set.label) out.push(groupLabel(set.icon, set.label), '');
     out.push(`<div class="caitlyn-params">`, '');
-    for (const [name, m] of set.rows) out.push(...memberRow(ast, name, m, typePages, { wireNames, depth, seen, extraMeta }));
+    // A row answers to #<idPrefix>-<name> (#request-idempotencyKey), and a row inside it to #<its id>.<name>
+    // (#response-version.notes), which the page's beta line links to
+    for (const [name, m] of set.rows) out.push(...memberRow(ast, name, m, typePages, { wireNames, depth, seen, extraMeta, hideBeta, id: idPrefix ? (depth === 0 ? `${idPrefix}-${name}` : `${idPrefix}.${name}`) : null }));
     out.push('</div>', '');
   }
   return out.join('\n');
@@ -229,7 +233,7 @@ function memberChannel(ast, m, name) {
   return {};
 }
 
-function memberRow(ast, name, m, typePages, { wireNames, depth, seen, extraMeta }) {
+function memberRow(ast, name, m, typePages, { wireNames, depth, seen, extraMeta, id = null, hideBeta = false }) {
   // A member main dropped: as the stable release has it (from its model), on the stable side; a note on the beta's
   if (m.removed) {
     const c = ast.channels;
@@ -261,8 +265,9 @@ function memberRow(ast, name, m, typePages, { wireNames, depth, seen, extraMeta 
   if (extraMeta) meta.push(...extraMeta(m));
   const doc = withoutRepeats(oneLine(t[T('documentation')] ?? ''), { len, range, def: hasDefault ? def : undefined });
   const inner = nestedTarget(ast, m.target);
-  const children = inner && depth < 3 && !seen.has(inner) ? memberTree(ast, members(ast, inner), typePages, { depth: depth + 1, seen: new Set([...seen, inner]) }) : '';
-  return paramRow({ name: shown, chip: wire ? { text: wire, title: 'Sent as', sr: 'sent as' } : null, required: !ch.changed && !!t[T('required')], meta, doc, values: enumValues(ast, m), children, label: ch.label });
+  const children = inner && depth < 3 && !seen.has(inner) ? memberTree(ast, members(ast, inner), typePages, { depth: depth + 1, seen: new Set([...seen, inner]), idPrefix: id, hideBeta }) : '';
+  // On a page with the Stable | Beta switch, a member or value only the betas have is hidden on Stable ([data-beta-addition])
+  return paramRow({ name: shown, chip: wire ? { text: wire, title: 'Sent as', sr: 'sent as' } : null, required: !ch.changed && !!t[T('required')], meta, doc, values: enumValues(ast, m), children, label: ch.label, id, beta: hideBeta && !!ch.label, hideBeta });
 }
 
 /** A row's lines (paramRow) with the Stable | Beta switch at the start of its muted line. */
@@ -288,7 +293,7 @@ export function limitParts({ len, range, def, pattern, unit = 'characters' }) {
  * reference, the SDK's name on the API reference), Required, the muted type and limits line, the description, an
  * enum's values as chips, and the row's own members, which it opens in place to show.
  */
-export function paramRow({ name, chip = null, required = false, meta = [], doc = '', values = [], children = '', label = '' }) {
+export function paramRow({ name, chip = null, required = false, meta = [], doc = '', values = [], children = '', label = '', id = null, beta = false, hideBeta = false }) {
   const head = [`<span class="caitlyn-param-name">\`${name}\`</span>`];
   if (chip) head.push(`<span class="caitlyn-param-wire" title="${chip.title}"><span class="caitlyn-icon" data-icon="${chip.icon ?? 'wire'}" aria-hidden="true"></span><span class="sr-only">${chip.sr} </span>\`${chip.text}\`</span>`);
   if (required) head.push('<span class="caitlyn-param-required">Required</span>');
@@ -298,10 +303,11 @@ export function paramRow({ name, chip = null, required = false, meta = [], doc =
   if (meta.length) lines.push(`<span class="caitlyn-param-meta">${meta.join(' · ')}</span>`, '');
   if (doc) lines.push(`<span class="caitlyn-param-doc">${doc}</span>`, '');
   const removed = values.find((v) => v?.removed);
-  const value = (v) => (typeof v === 'string' ? `\`${v}\`` : v.removed ? `${channelSpan('stable', `\`${v.value}\``)}${channelSpan('beta', `\`${v.value}\` ${v.removed.words.toLowerCase()}`, `Beta ${v.removed.names.beta}`)}` : `\`${v.value}\`${v.label ? ` ${v.label}` : ''}`);
+  const value = (v) => (typeof v === 'string' ? `\`${v}\`` : v.removed ? `${channelSpan('stable', `\`${v.value}\``)}${channelSpan('beta', `\`${v.value}\` ${v.removed.words.toLowerCase()}`, `Beta ${v.removed.names.beta}`)}` : v.label && hideBeta ? `<span data-beta-addition>\`${v.value}\` ${v.label}</span>` : `\`${v.value}\`${v.label ? ` ${v.label}` : ''}`);
   if (values.length) lines.push(`<span class="caitlyn-param-values">${removed ? `${channelSwitch(removed.removed.names)} ` : ''}${values.map(value).join(' ')}</span>`, '');
-  if (children) return ['<details class="caitlyn-param">', '<summary>', '', head.join(' '), '', '</summary>', '', ...lines.slice(2), children, '</details>', ''];
-  return ['<div class="caitlyn-param">', '', ...lines, '</div>', ''];
+  const anchor = `${id ? ` id="${id}"` : ''}${beta ? ' data-beta-addition' : ''}`;
+  if (children) return [`<details class="caitlyn-param"${anchor}>`, '<summary>', '', head.join(' '), '', '</summary>', '', ...lines.slice(2), children, '</details>', ''];
+  return [`<div class="caitlyn-param"${anchor}>`, '', ...lines, '</div>', ''];
 }
 
 /** An error's problem details, as every error body has them: the shape a response pane shows for a status the model has
@@ -322,8 +328,8 @@ export const STATUS_TEXT = { 200: 'OK', 201: 'Created', 202: 'Accepted', 204: 'N
 
 /** A response status as a row that opens to what it carries: the status by its class (src/styles/components.css), its
  * name, then the body. Markdown inside HTML blocks. */
-export function statusRow(status, label, body, { open = false } = {}) {
-  return [`<details class="caitlyn-param caitlyn-status-row"${open ? ' open' : ''}>`, '<summary>', '', `<span class="caitlyn-status" data-status-class="${String(status).charAt(0)}">${status}</span> ${label}`, '', '</summary>', '', ...body, '</details>', ''].join('\n');
+export function statusRow(status, label, body, { open = false, beta = false } = {}) {
+  return [`<details class="caitlyn-param caitlyn-status-row"${open ? ' open' : ''}${beta ? ' data-beta-addition' : ''}>`, '<summary>', '', `<span class="caitlyn-status" data-status-class="${String(status).charAt(0)}">${status}</span> ${label}`, '', '</summary>', '', ...body, '</details>', ''].join('\n');
 }
 
 /** A number as the model's prose writes it: 32000 or 32,000. */
@@ -598,6 +604,151 @@ export function operationChannel(ast, op) {
   return { markdown, words, link: '/getting-started/#install-a-beta', title: BETA_TITLE };
 }
 
+/**
+ * What the betas add to a stable operation (ast.channels): its request's and response's new members, at any depth the
+ * page shows (memberTree), the new values of their enums, the errors it documents now, and the codes its errors gained.
+ * Each { words, beta, md, hint, kind, key }: the addition's "New in" words (scripts/docs-releases.mjs betaWords), the
+ * beta it is new in, how the page's line names it (linking its row) and how the Stable hint does (its row hidden), and
+ * what the page hides on Stable. None for an operation the stable release lacks, whose whole page is the beta's.
+ */
+export function betaAdditions(ast, op) {
+  const c = ast.channels;
+  if (!c?.stable || !c.stableModel) return [];
+  const out = [];
+  const add = (a, entry) => {
+    const words = betaWords(a, { stable: c.stable });
+    if (words) out.push({ words, beta: a?.beta ?? null, ...entry });
+  };
+  // As memberTree walks them: three levels down, each structure once on a path
+  const walk = (mems, where, path, depth, seen) => {
+    for (const [name, m] of Object.entries(mems)) {
+      const shown = depth ? (m.traits?.[T('jsonName')] ?? name) : name;
+      const at = [...path, shown];
+      const id = `${where}-${at.join('.')}`;
+      const code = `\`${at.join('.')}\``;
+      const a = m.owner && c.members.get(`${m.owner}$${name}`);
+      if (a) {
+        add(a, { kind: 'member', key: `${m.owner}$${name}`, md: `[${code}](#${id}) on the ${where}`, hint: `${code} to the ${where}` });
+        continue;
+      }
+      const e = m.target && ast.shapes[m.target];
+      if (e?.type === 'enum') {
+        for (const [vn, v] of Object.entries(e.members ?? {})) {
+          const value = v.traits?.[T('enumValue')] ?? vn;
+          const va = c.enumValues.get(`${local(m.target)}$${value}`);
+          if (va) add(va, { kind: 'value', key: `${local(m.target)}$${value}`, md: `the \`${value}\` value of [${code}](#${id})`, hint: `the \`${value}\` value to ${code}` });
+        }
+      }
+      const inner = nestedTarget(ast, m.target);
+      if (inner && depth < 3 && !seen.has(inner)) walk(members(ast, inner), where, at, depth + 1, new Set([...seen, inner]));
+    }
+  };
+  for (const [target, where] of [[op.shape.input?.target, 'request'], [op.shape.output?.target, 'response']]) {
+    if (target) walk(members(ast, target), where, [], 0, new Set());
+  }
+  // An error the operation documents now (its row in Errors), else the codes an error it already had gained
+  for (const err of operationErrors(ast, op)) {
+    const added = err.own && c.errors?.get(`${op.name}$${err.name}`);
+    if (added) {
+      add(added, { kind: 'error', key: err.name, md: `the ${err.status} [\`${err.name}\`](#errors) error`, hint: `the ${err.status} \`${err.name}\` error` });
+      continue;
+    }
+    for (const code of err.codes) {
+      const ca = c.errorCodes?.get(`${err.name}$${code}`);
+      if (ca) add(ca, { kind: 'code', key: `${err.name}$${code}`, md: `the [\`${code}\`](/errors/${code}/) error code`, hint: `the \`${code}\` error code` });
+    }
+  }
+  return out;
+}
+
+const listed = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+const grouped = (additions, by, field) => {
+  const groups = new Map();
+  for (const a of additions) groups.set(by(a), [...(groups.get(by(a)) ?? []), a[field]]);
+  return [...groups];
+};
+
+/** The beta line: "New in 0.12.0-beta.1: `idempotencyKey` on the request.", its words linking Install a beta; '' for none */
+export function betaAdditionsLine(additions) {
+  return grouped(additions, (a) => a.words, 'md').map(([words, mds]) => `[${words}](${INSTALL_BETA}): ${listed(mds)}.`).join(' ');
+}
+
+/**
+ * The hint the Stable view shows in the line's place, the rows it names being hidden: "0.12.0-beta.1 adds
+ * `idempotencyKey` to the request. Switch to Beta to see it." The Markdown copy, which is the stable release's, ends
+ * with a link to Install a beta instead. '' for none.
+ */
+export function betaAdditionsHint(additions, { stable, site = true }) {
+  if (!additions.length) return '';
+  const said = grouped(additions, (a) => a.beta ?? '', 'hint').map(([beta, hints]) => `${beta || `The betas after ${stable}`} ${beta ? 'adds' : 'add'} ${listed(hints)}.`);
+  const them = additions.length > 1 ? 'them' : 'it';
+  return `${said.join(' ')} ${site ? `Switch to Beta to see ${them}.` : `[Install a beta](${INSTALL_BETA}) to use ${them}.`}`;
+}
+
+/**
+ * The site's block under a stable operation's header when a beta adds to it: the Stable | Beta switch, the hint on
+ * Stable, and the line on Beta and without the site's script (which shows everything, labelled). Each is a callout,
+ * the site's note (a blockquote, as Getting started's "A beta can still change before its stable release.").
+ */
+function betaAdditionsBlock(additions, { stable }) {
+  const beta = additions.find((a) => a.beta)?.beta ?? `since ${stable}`;
+  return [
+    '<div class="caitlyn-beta-adds">',
+    '',
+    channelSwitch({ stable, beta }),
+    '',
+    '<div data-beta-hint>',
+    '',
+    `> ${betaAdditionsHint(additions, { stable })}`,
+    '',
+    '</div>',
+    '<div data-beta-line>',
+    '',
+    `> ${betaAdditionsLine(additions)}`,
+    '',
+    '</div>',
+    '',
+    '</div>',
+  ].join('\n');
+}
+
+/**
+ * A stable operation's examples that set a member only the betas have: the Stable view shows them as written, so the
+ * build warns (the panel has one form of each example)
+ */
+export function examplesWithBetaMembers(ast, op, exs) {
+  const c = ast.channels;
+  if (!c?.members?.size) return [];
+  const found = [];
+  const check = (value, target, where, title, depth = 0) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value) || depth > 3) return;
+    const mems = members(ast, target);
+    for (const [name, v] of Object.entries(value)) {
+      const m = mems[name] ?? Object.entries(mems).find(([, x]) => x.traits?.[T('jsonName')] === name)?.[1];
+      if (!m) continue;
+      if (m.owner && c.members.has(`${m.owner}$${name}`)) found.push(`${op.name}'s example "${title}" sets \`${name}\` on the ${where}, which only the betas have`);
+      const inner = nestedTarget(ast, m.target);
+      if (inner) check(v, inner, where, title, depth + 1);
+    }
+  };
+  for (const s of exs) {
+    check(s.example.input, op.shape.input?.target, 'request', s.example.title);
+    check(s.example.output, op.shape.output?.target, 'response', s.example.title);
+  }
+  return found;
+}
+
+/**
+ * An operation's Since cell: the Caitlyn release that serves it, and the SDK release it arrived in
+ * (scripts/docs-sdk-since.mjs), a beta marked as one, linking the install-a-beta commands. No SDK release named when
+ * no tag has the operation yet, or the build could not read the tags. The site puts the SDK release on a line of its
+ * own (`site`); the Markdown copy, whose table cells are one line, separates them with " · ".
+ */
+export function sinceCell(op, sdkSince = new Map(), { site = false } = {}) {
+  const sdk = sdkSince.get(op.name);
+  return `Caitlyn ${op.since}${sdk ? `${site ? '<br>' : ' · '}SDKs ${sdk.version}${sdk.beta ? `${site ? ' ' : ' · '}[Beta](${INSTALL_BETA} "${BETA_TITLE}")` : ''}` : ''}`;
+}
+
 function operationPage(ast, op, typePages, examples, opsUsingError) {
   const t = op.shape.traits ?? {};
   // An operation no release serves yet (scripts/docs-model.mjs: the pre-release case) says so, with the release it
@@ -619,6 +770,20 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
     out.push(channel.markdown, '');
     siteParts.set(channel.markdown, '');
   }
+  // A stable operation that a beta adds to has the Stable | Beta switch under its header: Stable (the default) hides
+  // what the betas add and says what it is in one line; Beta shows it, labelled; without the site's script, everything
+  // shows, as on Beta. The Markdown copy is the stable release's, with the hint. A beta-only operation has none of this.
+  const adds = channel ? [] : betaAdditions(ast, op);
+  const hideBeta = adds.length > 0;
+  const addedErrors = new Set(adds.filter((a) => a.kind === 'error').map((a) => a.key));
+  const addedCodes = new Set(adds.filter((a) => a.kind === 'code').map((a) => a.key));
+  if (hideBeta) {
+    // The Markdown copy's callout: the hint, ending with a link to Install a beta
+    const hint = `> ${betaAdditionsHint(adds, { stable: ast.channels.stable, site: false })}`;
+    out.push(hint, '');
+    siteParts.set(hint, betaAdditionsBlock(adds, { stable: ast.channels.stable }));
+    for (const w of examplesWithBetaMembers(ast, op, examples.filter((s) => s.op.id === op.id))) console.warn(`docs-reference: ${w}; the Stable view shows it as written`);
+  }
   const calls = sdkCalls(ast, op);
   out.push('| | |', '| --- | --- |');
   out.push(`| HTTP | \`${op.http.method} /api${op.http.uri}\` |`);
@@ -632,8 +797,12 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
   out.push(stabilityRow);
   // The site's row shows the level as its badge, its meaning beside it
   if (stability !== 'ga') siteParts.set(stabilityRow, `| Stability | ${stabilityBadge(stability)} ${meaning} |`);
-  if (released) out.push(`| Since | Caitlyn ${op.since} |`);
-  out.push(`| Retried by the SDKs | ${retrySafe(op, ast) ? 'Yes, on 429, 503 and connection failures ([Retries](/retries/))' : 'No: it is not safe to repeat ([Retries](/retries/))'} |`);
+  if (released) {
+    const sinceRow = `| Since | ${sinceCell(op, opsUsingError.sdkSince)} |`;
+    out.push(sinceRow);
+    siteParts.set(sinceRow, `| Since | ${sinceCell(op, opsUsingError.sdkSince, { site: true })} |`);
+  }
+  out.push(`| Retries | ${retrySafe(op, ast) ? 'Yes, on 429, 503 and connection failures ([Retries](/retries/))' : 'No: it is not safe to repeat ([Retries](/retries/))'} |`);
   if (t[C('audit')]) out.push(`| Audited | As a write: ${cell(t[C('audit')].reason ?? '')} The call is refused with 503 when its audit event cannot be recorded. |`);
   out.push('');
   const helper = helpers(ast, op);
@@ -643,19 +812,23 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
   const inMembers = members(ast, op.shape.input.target);
   const requestAt = out.length;
   out.push('## Request', '');
-  out.push(`Member names are shown as they are in TypeScript and on the wire. Python and Rust use snake case (\`${names.python('knowledgeBaseId')}\`) and Go uses exported names (\`${names.go('knowledgeBaseId')}\`).`);
+  const namesLine = `Member names are shown as they are in TypeScript and on the wire. Python and Rust use snake case (\`${names.python('knowledgeBaseId')}\`) and Go uses exported names (\`${names.go('knowledgeBaseId')}\`).`;
+  // Each note is { text, beta }: a note on a member only the betas have is left out of the Markdown copy, and hidden on
+  // the site's Stable view
   const notes = [];
-  if (op.positional) notes.push(`\`${op.positional}\` is the method's first argument rather than an input field.`);
+  const note = (text, m = null, name = '') => notes.push({ text, beta: hideBeta && !!m && !!memberChannel(ast, m, name).label });
+  if (op.positional) note(`\`${op.positional}\` is the method's first argument rather than an input field.`);
   for (const [name, m] of Object.entries(inMembers)) {
     const opt = callOption(name, m);
-    if (opt === 'ifMatch') notes.push(`\`${name}\` is a call option (TypeScript \`{ ifMatch }\`, Go \`caitlyn.WithIfMatch\`, Rust \`.if_match(…)\`; Python takes \`if_match=\`). \`*\` (any version) is accepted, and sent only when you pass it yourself: no helper fills it in.`);
-    if (opt === 'idempotencyKey') notes.push(`\`${name}\` is optional: the SDKs generate one per call and reuse it on every retry. Pass your own as a call option (TypeScript \`{ idempotencyKey }\`, Python \`idempotency_key=\`, Go \`caitlyn.WithIdempotencyKey\`, Rust \`.idempotency_key(…)\`) to make a retry of your own safe.`);
+    if (opt === 'ifMatch') note(`\`${name}\` is a call option (TypeScript \`{ ifMatch }\`, Go \`caitlyn.WithIfMatch\`, Rust \`.if_match(…)\`; Python takes \`if_match=\`). \`*\` (any version) is accepted, and sent only when you pass it yourself: no helper fills it in.`, m, name);
+    if (opt === 'idempotencyKey') note(`\`${name}\` is optional: the SDKs generate one per call and reuse it on every retry. Pass your own as a call option (TypeScript \`{ idempotencyKey }\`, Python \`idempotency_key=\`, Go \`caitlyn.WithIdempotencyKey\`, Rust \`.idempotency_key(…)\`) to make a retry of your own safe.`, m, name);
   }
-  if (notes.length) out.push(' ' + notes.join(' '));
-  out.push('');
-  const reqTable = memberTable(ast, inMembers, typePages, { showWhere: true });
+  const mdNames = [namesLine, ...notes.filter((n) => !n.beta).map((n) => n.text)].join(' ');
+  out.push(mdNames, '');
+  if (notes.some((n) => n.beta)) siteParts.set(mdNames, [namesLine, ...notes.map((n) => (n.beta ? `<span data-beta-addition>${n.text}</span>` : n.text))].join(' '));
+  const reqTable = memberTable(ast, inMembers, typePages, { showWhere: true, stableOnly: hideBeta });
   out.push(reqTable || 'No members.', '');
-  if (reqTable) siteParts.set(reqTable, memberTree(ast, inMembers, typePages, { grouped: true }));
+  if (reqTable) siteParts.set(reqTable, memberTree(ast, inMembers, typePages, { grouped: true, idPrefix: 'request', hideBeta }));
   const filterable = t[C('filterable')];
   const sortable = t[C('sortable')];
   if (filterable) {
@@ -686,26 +859,26 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
     out.push(eventTable, '');
     // On the site each event is a row that opens to show its data's members
     const outMembers = Object.fromEntries(Object.entries(members(ast, op.shape.output.target)).filter(([, m]) => binding(m).in === 'header'));
-    if (Object.keys(outMembers).length) out.push('Response headers:', '', memberTable(ast, outMembers, typePages, { showWhere: true }), '');
+    if (Object.keys(outMembers).length) out.push('Response headers:', '', memberTable(ast, outMembers, typePages, { showWhere: true, stableOnly: hideBeta }), '');
     // The site: one status row, open, with the stream's events (each opening to its data) and the headers
     siteResponse = statusRow(200, 'Event stream', [
       out[responseAt + 2],
       '',
       `<p class="caitlyn-param-group"><span class="caitlyn-icon" data-icon="events" aria-hidden="true"></span>Events</p>`,
       '',
-      memberTree(ast, Object.fromEntries(Object.values(ev.shape.members).map((m) => [m.traits?.[T('jsonName')], m])), typePages, { wireNames: true }),
-      Object.keys(outMembers).length ? memberTree(ast, outMembers, typePages, { grouped: true }) : '',
+      memberTree(ast, Object.fromEntries(Object.values(ev.shape.members).map((m) => [m.traits?.[T('jsonName')], m])), typePages, { wireNames: true, hideBeta }),
+      Object.keys(outMembers).length ? memberTree(ast, outMembers, typePages, { grouped: true, idPrefix: 'response', hideBeta }) : '',
     ], { open: true });
   } else {
     const status = t[T('http')]?.code ?? 200;
     out.push(`Status ${status}.${t[T('paginated')] ? ' One page of results; the SDKs return the items across every page.' : ''}`, '');
-    const resTable = memberTable(ast, members(ast, op.shape.output.target), typePages, { showWhere: true });
+    const resTable = memberTable(ast, members(ast, op.shape.output.target), typePages, { showWhere: true, stableOnly: hideBeta });
     out.push(resTable, '');
     out.push('Every result also keeps the JSON it was read from, unknown fields included, as `raw`, and the response metadata (HTTP status, request ID, ETag).', '');
     // The site: one status row, open, with the result's fields grouped (headers, then the response fields)
     siteResponse = statusRow(status, STATUS_TEXT[status] ?? '', [
       ...(t[T('paginated')] ? ['One page of results; the SDKs return the items across every page.', ''] : []),
-      memberTree(ast, members(ast, op.shape.output.target), typePages, { grouped: true, bodyLabel: 'Response fields' }),
+      memberTree(ast, members(ast, op.shape.output.target), typePages, { grouped: true, bodyLabel: 'Response fields', idPrefix: 'response', hideBeta }),
       'Every result also keeps the JSON it was read from, unknown fields included, as `raw`, and the response metadata (HTTP status, request ID, ETag).',
       '',
     ], { open: true });
@@ -722,14 +895,17 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
   out.push('| Status | Error | Codes | When |', '| --- | --- | --- | --- |');
   const siteErrors = [];
   for (const e of opsUsingError.errorsOf(op)) {
-    out.push(`| ${e.status} | \`${e.name}\` | ${e.codes.map((c) => `[\`${c}\`](/errors/${c}/)`).join(', ')} | ${cell(e.doc)}${e.retryable ? ' Retried by the SDKs.' : ''} |`);
+    // An error or code only the betas give this operation: out of the Markdown copy, hidden on the site's Stable view
+    const betaError = addedErrors.has(e.name);
+    const betaCode = (code) => addedCodes.has(`${e.name}$${code}`);
+    if (!betaError) out.push(`| ${e.status} | \`${e.name}\` | ${e.codes.filter((c) => !betaCode(c)).map((c) => `[\`${c}\`](/errors/${c}/)`).join(', ')} | ${cell(e.doc)}${e.retryable ? ' Retried by the SDKs.' : ''} |`);
     // The site: a status row per error class, opening to its codes (each linking to its page) and when it happens
     siteErrors.push(statusRow(e.status, `\`${e.name}\``, [
-      `<span class="caitlyn-param-values">${e.codes.map((c) => `[\`${c}\`](/errors/${c}/)`).join(' ')}</span>`,
+      `<span class="caitlyn-param-values">${e.codes.map((c) => (betaCode(c) ? `<span data-beta-addition>[\`${c}\`](/errors/${c}/)</span>` : `[\`${c}\`](/errors/${c}/)`)).join(' ')}</span>`,
       '',
       `<span class="caitlyn-param-doc">${oneLine(e.doc ?? '')}${e.retryable ? ' Retried by the SDKs.' : ''}</span>`,
       '',
-    ]));
+    ], { beta: betaError }));
   }
   out.push('');
   const errorsEnd = out.length;
@@ -810,11 +986,13 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
   const statuses = [...new Set([success, ...errorClasses.map((e) => e.status)])].sort((a, b) => a - b);
   const responses = statuses.map((status) => {
     const own = panel.find((p) => p.status === status);
-    if (own) return { status, result: own.result, events: own.events, sample: false };
+    // A status only an error the betas added returns: its tab hidden on Stable
+    const beta = errorClasses.some((e) => e.status === status && addedErrors.has(e.name)) && !errorClasses.some((e) => e.status === status && !addedErrors.has(e.name));
+    if (own) return { status, result: own.result, events: own.events, sample: false, ...(beta ? { beta } : {}) };
     const err = errorClasses.find((e) => e.status === status);
-    const code = err?.codes[0];
-    if (!code) return { status, result: null, events: null, sample: true };
-    return { status, result: JSON.stringify(problemDetails(code, status), null, 2), events: null, sample: true, code };
+    const code = err?.codes.find((c) => !addedCodes.has(`${err.name}$${c}`)) ?? err?.codes[0];
+    if (!code) return { status, result: null, events: null, sample: true, ...(beta ? { beta } : {}) };
+    return { status, result: JSON.stringify(problemDetails(code, status), null, 2), events: null, sample: true, code, ...(beta ? { beta } : {}) };
   });
   // The same operation on the command line: its command and that command's reference (21.3)
   const cliCommand = opsUsingError.cli?.commands.get(op.name)?.[0];
@@ -901,6 +1079,8 @@ function typePage(ast, id, typePages, usedBy) {
     siteBody: site.join('\n'),
     group: 'types',
     label: name,
+    // A type the latest stable release's model lacks: its page is the beta's alone (the sidebar marks it)
+    ...(ast.channels?.stableModel && !Object.keys(ast.channels.stableModel.shapes).some((k) => local(k) === name) ? { betaOnly: true } : {}),
   };
 }
 
@@ -912,7 +1092,7 @@ function errorPage(ast, code, err, ops) {
   out.push('| | |', '| --- | --- |');
   out.push(`| HTTP status | ${err.status} |`);
   out.push(`| Error class | \`${err.name}\` in TypeScript and Python, \`*caitlyn.${err.name}\` in Go, \`Error::${err.name.replace(/Error$/, '')}\` in Rust |`);
-  out.push(`| Retried by the SDKs | ${err.retryable ? 'Yes, for operations that are safe to repeat ([Retries](/retries/))' : 'No'} |`);
+  out.push(`| Retries | ${err.retryable ? 'Yes, for operations that are safe to repeat ([Retries](/retries/))' : 'No'} |`);
   out.push('');
   out.push('## What to do', '', text.action.trim(), '');
   // Each code the model lists has a constant in every SDK (scripts/check-error-codes.mjs); the plain string compares the same.
@@ -933,6 +1113,8 @@ function errorPage(ast, code, err, ops) {
     body: out.join('\n'),
     group: 'errors',
     label: code,
+    // A code no error of the latest stable release's model has: its page is the beta's alone (the sidebar marks it)
+    ...(ast.channels?.stableModel && !allErrors(ast.channels.stableModel).some((e) => e.codes.includes(code)) ? { betaOnly: true } : {}),
   };
 }
 
@@ -940,7 +1122,7 @@ function errorPage(ast, code, err, ops) {
  * Every generated page: { slug, title, metadata, body, group, label }. `unreleased` (the operations no release serves
  * yet) and `next` (the release they arrive in) default to the snapshot's and the lock's; a test passes its own.
  */
-export function referencePages(ast, { unreleased = unreleasedOperations(), next = nextRelease(), cli = null } = {}) {
+export function referencePages(ast, { unreleased = unreleasedOperations(), next = nextRelease(), cli = null, sdkSince = new Map() } = {}) {
   // The SDK reference has a page for each operation with a client method; the HTTP API's has the rest too (apiOnly).
   const all = operations(ast);
   const ops = all.filter((o) => !o.noClientMethod);
@@ -984,7 +1166,7 @@ export function referencePages(ast, { unreleased = unreleasedOperations(), next 
   const helpers = loadHelpers();
   const tree = namespaceTree(ops, { ast, helpers });
   const pages = [];
-  for (const op of ops) pages.push(operationPage(ast, op, typePages, examples, { errorsOf, tree, unreleased, next, cli }));
+  for (const op of ops) pages.push(operationPage(ast, op, typePages, examples, { errorsOf, tree, unreleased, next, cli, sdkSince }));
   for (const h of helpers) pages.push(helperPage(h, ops, tree));
   for (const id of types) pages.push(typePage(ast, id, typePages, usedBy));
   for (const err of errors) {
@@ -1094,7 +1276,7 @@ function routingErrorPage(ast, code, text) {
   out.push('| | |', '| --- | --- |');
   out.push(`| HTTP status | ${text.status} |`);
   out.push('| Raised by the SDKs as | `NotSupportedByServer` in TypeScript and Python, `*caitlyn.NotSupportedByServerError` in Go, `Error::NotSupportedByServer` in Rust |');
-  out.push('| Retried by the SDKs | No |');
+  out.push('| Retries | No |');
   out.push('');
   out.push('## What to do', '', text.action.trim(), '');
   out.push('## The error body', '');

@@ -258,7 +258,7 @@ const local = (id) => id.split('#').pop();
  * main }; by default the tags' models and the working tree's.
  */
 export function apiChannels({ ch = channels(), models = null, diff = modelChanges } = {}) {
-  const out = { stable: ch.stable, stableModel: null, operations: new Map(), members: new Map(), changed: new Map(), enumValues: new Map(), removedOperations: new Map(), removedMembers: new Map(), removedValues: new Map() };
+  const out = { stable: ch.stable, stableModel: null, operations: new Map(), members: new Map(), changed: new Map(), enumValues: new Map(), removedOperations: new Map(), removedMembers: new Map(), removedValues: new Map(), errors: new Map(), errorCodes: new Map() };
   if (!ch.stable) return out;
   const m = models ?? defaultModels(ch);
   if (!m.stable || !m.main) return out;
@@ -297,6 +297,9 @@ export function apiChannels({ ch = channels(), models = null, diff = modelChange
       const now = memberOf(main, mainIds, c.shape, c.member);
       out.changed.set(`${c.shape}$${c.member}`, { arrival: a, from: { target: was?.target ?? c.from.target, required: c.from.required }, to: { target: now?.target ?? c.to.target, required: c.to.required } });
     } else if (c.kind === 'enumValueAdded') out.enumValues.set(`${c.shape}$${c.value}`, a);
+    // An error an operation documents now, and a code an error has now, that the stable release lacks
+    else if (c.kind === 'errorAdded') out.errors.set(`${c.operation}$${c.error}`, a);
+    else if (c.kind === 'errorCodeAdded') out.errorCodes.set(`${c.error}$${c.code}`, a);
     else if (c.kind === 'enumValueRemoved') {
       const value = Object.entries(stable[stableIds.get(c.shape)]?.members ?? {}).find(([n, x]) => (x.traits?.['smithy.api#enumValue'] ?? n) === c.value)?.[1];
       push(out.removedValues, c.shape, { value: c.value, doc: value?.traits?.['smithy.api#documentation'] ?? '', arrival: a });
@@ -421,4 +424,26 @@ export function liftBeta(items, { topic = false } = {}) {
   }
   if (topic && items.length > 1 && items.every(isBeta)) for (const item of items.slice(1)) delete item.badge;
   return items;
+}
+
+// ------------------------------------------------------------------------------------------------ the sidebar
+
+/**
+ * Whether the sidebar gives a page the Beta marker (scripts/docs-build.mjs): only when its own subject is beta-only, the
+ * operation, type or error code the latest stable release lacks (`operation.channel`, `channel` or `betaOnly`, which
+ * scripts/docs-reference.mjs and docs-api.mjs set). What a page says never marks it: a stable operation a beta adds a
+ * member to says so in one line instead (scripts/docs-reference.mjs betaAdditions), and a guide or topic page (Getting
+ * started, with its Stable | Beta switch, the Changelog, the FAQ) is never beta itself.
+ */
+export function sidebarBeta(p) {
+  return !!(p.operation?.channel ?? p.channel ?? p.betaOnly);
+}
+
+/**
+ * A topic of one page (Getting started, How to integrate, the FAQ, the Changelog): its sidebar would only repeat the
+ * topic above it, so its one entry carries data-sole and the site hides that list and the divider over it
+ * (docs/site/src/styles/components.css, "one-page sections"). A topic of more pages keeps its list.
+ */
+export function soleTopic(item, { icon = 'document' } = {}) {
+  return { label: item.label, link: item.link, icon, items: [{ ...item, attrs: { ...item.attrs, 'data-sole': '' } }] };
 }

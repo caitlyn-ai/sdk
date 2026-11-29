@@ -20,10 +20,11 @@ import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publish
 import { documentProblems, lineProblems } from './docs-wording.mjs';
 import { LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
 import { atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases } from './docs-changelog.mjs';
+import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
 import { betaTagsSince, eachBeta, sinceBeta, unreleased } from './release-notes.mjs';
 import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandProblems, commandsByOperation, errorSection, llmsFiles, loadCli, swallowedPlaceholders, uncapturedOutput, unrunConsoleBlocks } from './docs-cli.mjs';
 import { ERROR_CODES } from '../docs/error-codes.mjs';
-import { BETA_LABEL, BETA_MARKER, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
+import { BETA_MARKER, sidebarBeta, soleTopic, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
 import { modelChanges } from './model-diff.mjs';
 
 // Where the site is served: https://build.caitlyn.ai, at the root; a merge request's preview is the same build at the
@@ -114,7 +115,17 @@ for (const p of readPages()) {
   const body = handWrittenBody(fillIfMatchOptional(filled, ifMatchOptional(ast)));
   pages.push({ slug: p.slug, title: p.title, metadata: p.metadata, body: isCli ? withCliNotice(body, cliBeta) : body, source: p.file, kind: p.slug.startsWith('guides/') ? 'guides' : isCli ? 'cli' : section ? section.dir : 'pages' });
 }
-const reference = referencePages(ast, { cli: { examples: cliExamples(cli.tree), commands: commandsByOperation(cli.tree) } });
+// Each operation's SDK release (scripts/docs-sdk-since.mjs), from the release tags' models; a build that publishes
+// stops when it can't read them, any other leaves the SDK release out of the Since rows
+const sdkSince = (() => {
+  const { since, problems } = loadSdkSince();
+  for (const p of problems) {
+    if (publishes()) fail('the SDK releases', p);
+    else console.warn(`warning: ${p}`);
+  }
+  return since;
+})();
+const reference = referencePages(ast, { cli: { examples: cliExamples(cli.tree), commands: commandsByOperation(cli.tree) }, sdkSince });
 for (const p of reference.pages) {
   for (const problem of metadataProblems(p.metadata)) fail(`${p.slug} (generated)`, problem);
   // An error code's page says what the CLI does with it: its exit code and the CLI's hint (scripts/docs-cli.mjs)
@@ -292,9 +303,13 @@ const releases = mergeReleases(sdkReleases, apiReleases.releases);
     kind: 'pages',
   });
 }
-/** The heading ids a page will have: github-slugger over each heading's text, or its {#id} (as on the site). */
+/**
+ * The ids a link can name on a page: its headings' (github-slugger over each heading's text, or its {#id}, as on the
+ * site), and any element's own id in the site's form of the page (Getting started's <span id="install-a-beta">).
+ */
 function anchors(page) {
   const ids = new Set(['_top']);
+  for (const m of (page.siteBody ?? page.body).replace(/^```[\s\S]*?^```/gm, '').matchAll(/<[a-z][\w-]*\s[^>]*?\bid="([^"]+)"/g)) ids.add(m[1]);
   const seen = new Map();
   let fence = false;
   for (const line of page.body.split('\n')) {
@@ -594,8 +609,9 @@ for (const p of pages) {
 // the app's guides. SDK reference holds the operations by SDK namespace, then the types and the error codes.
 const bySlug = new Map(pages.map((p) => [p.slug, p]));
 // Starlight puts the base in front of sidebar links itself
-// A page with something only a beta has (its Beta label, scripts/docs-releases.mjs) has a small Beta marker
-const hasBeta = (p) => !!(p.operation?.channel ?? p.channel) || BETA_LABEL.test(p.siteBody ?? p.body ?? '');
+// The sidebar's Beta marker: a reference page whose own subject is beta-only, or any other page with something only a
+// beta has (scripts/docs-releases.mjs sidebarBeta)
+const hasBeta = sidebarBeta;
 const link = (p, label = p.title) => ({ label, link: `/${p.slug ? `${p.slug}/` : ''}`, ...(hasBeta(p) ? { badge: BETA_MARKER } : {}) });
 // A reference page's link (an operation, type or error code) stays on one line, cut with an ellipsis
 // (src/styles/components.css), and carries its full name for the tooltip shown when it is cut (src/scripts/sidebar-cut.ts).
@@ -633,10 +649,8 @@ const howItWorks = startPagesOf(TOPIC_START['how-the-api-works']);
 // The start pages are topics of their own, a page each: the overview (the landing page), Getting started and How to
 // integrate before the sections, the rest (the FAQ, the Changelog, and any new one) after them
 const FIRST_TOPICS = ['', 'getting-started', 'how-to-integrate'];
-const pageTopic = (p) => {
-  const item = link(p, p.slug === '' ? 'Overview' : p.title);
-  return { label: item.label, link: item.link, icon: 'document', items: [item] };
-};
+// A one-page topic shows no list under the divider (scripts/docs-releases.mjs soleTopic)
+const pageTopic = (p) => soleTopic(link(p, p.slug === '' ? 'Overview' : p.title));
 const sidebar = [
   ...FIRST_TOPICS.map((s) => getStarted.find((p) => p.slug === s)).filter(Boolean).map(pageTopic),
   {

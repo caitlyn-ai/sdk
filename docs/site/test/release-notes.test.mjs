@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { THIS_MR, atomFeed, changelogPage, parseChangelog, releaseViews } from '../../../scripts/docs-changelog.mjs';
-import { agreementProblems, apiGroups, collect, lateProblems, parseChangeFile, parseCommit, renderSection, sitePages } from '../../../scripts/release-notes.mjs';
+import { agreementProblems, apiGroups, collect, lateProblems, parseChangeFile, parseCommit, renderSection, sitePages, withoutCovered } from '../../../scripts/release-notes.mjs';
 import { lineProblems } from '../../../scripts/docs-wording.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -196,6 +196,9 @@ test('a file written after its change merged names the commit, and is checked ag
   const one = (over) => lateProblems([{ file: late, commit: commit('feat: every SDK refuses a value outside its range'), found: true, released: false, covered: false, ...over }]);
   assert.deepEqual(one({}), []);
   assert.match(one({ found: false }).join(), /not on the target branch/);
+  // Not found in a history still shallow is not knowing: a different problem, saying so
+  assert.match(one({ found: false, unknown: true }).join(), /too shallow to tell whether it is on the target branch/);
+  assert.doesNotMatch(one({ found: false, unknown: true }).join(), /which is not on the target branch/);
   assert.match(one({ released: true }).join(), /already released/);
   assert.match(one({ covered: true }).join(), /already has a change file/);
   assert.match(one({ commit: commit('fix: ranges') }).join(), /type is feat, but commit c3b60ec0's is fix/);
@@ -359,6 +362,136 @@ test("the preview's page: Unreleased first, naming the beta it counts from, then
   // The Markdown copy stays the stable releases', with the line linking the beta feed
   assert.doesNotMatch(page.body, /0\.12\.0-beta\.[12] \{#/);
   assert.match(page.body, /beta\.xml/);
+});
+
+// Each entry is something a developer acts on: no heading with nothing under it, and no line the API's generated list
+// says again
+test('a change file with no highlights must say entry: none, which adds no entry; covers names what the API list says again', () => {
+  const head = (extra) => `---\ntype: feat\n${extra}summary: groundwork for operations to come\n---\n`;
+  assert.match(parseChangeFile(head(''), 'a.md').problems.join('\n'), /a heading with nothing under it/);
+  const silent = parseChangeFile(head('commit: 0ffdd4dd\nentry: none\n'), 'b.md');
+  assert.deepEqual(silent.problems, []);
+  assert.equal(silent.silent, true);
+  assert.match(parseChangeFile(head('entry: some\n'), 'c.md').problems.join('\n'), /the only value is none/);
+  assert.match(parseChangeFile(`${head('entry: none\n')}\n${'- **A lead:** words. See [Pagination](/pagination/).'}\n`, 'd.md').problems.join('\n'), /highlights would never show/);
+  assert.match(parseChangeFile(head('breaking: true\nentry: none\n'), 'e.md').problems.join('\n'), /can't be entry: none/);
+  const covers = parseChangeFile(`${head('covers: PublishAgentVersion, PutAccess\n')}\n- **A lead:** words. See [Retries](/retries/).\n`, 'f.md');
+  assert.deepEqual(covers.problems, []);
+  assert.deepEqual(covers.covers, ['PublishAgentVersion', 'PutAccess']);
+  assert.match(parseChangeFile(`${head('covers: publish agent\n')}\n- **A lead:** words. See [Retries](/retries/).\n`, 'g.md').problems.join('\n'), /give operation or type names/);
+  const groups = [
+    { key: 'changed', heading: 'Changed operations and types', items: [
+      { md: 'x', subject: '[`PublishAgentVersion`](/sdk/publish-agent-version/) and [`ResetDraftVersion`](/sdk/reset-draft-version/)' },
+      { md: 'y', subject: '[`PutAccess`](/sdk/put-access/)' },
+      { md: 'z', subject: '[`ListAgents`](/sdk/list-agents/) and [`PutAccess`](/sdk/put-access/)' },
+    ] },
+    { key: 'new', heading: 'New operations', items: [{ md: 'w', subject: '[`PutAccess`](/sdk/put-access/)' }] },
+  ];
+  // A line goes only when every name it gives is covered; a group with none left goes too
+  assert.deepEqual(withoutCovered(groups, new Set(['PublishAgentVersion', 'ResetDraftVersion', 'PutAccess'])).map((g) => g.items.map((i) => i.md)), [['z']]);
+  assert.equal(withoutCovered(groups, new Set()), groups);
+});
+
+test("a beta's entry takes main's wording: an edited file, a dropped one, a split one, while its changes stay its tag's", (t) => {
+  // A clone with this checkout's scripts: a stable tag, then a beta with two change files, then main edits one, drops
+  // the other in favour of two files describing its commit, and marks a third, later change entry: none
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beta-wording-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
+  const write = (name, front, body = '') => fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\n${front}---\n${body}`);
+  const commit = (msg) => {
+    git('add', '-A', 'changes');
+    git('commit', '-q', '-m', msg);
+    return git('rev-parse', '--short=8', 'HEAD').trim();
+  };
+  git('tag', 'v90.0.0');
+  write('zz-edited', 'type: feat\nsummary: an entry as the beta said it\n', '\n- **Old:** words. See [Pagination](/pagination/).\n');
+  commit('feat: an entry as the beta said it');
+  write('zz-split', 'type: fix\nsummary: two fixes under one long heading\n', '\n- **One:** words. See [Retries](/retries/).\n- **Two:** words. See [Errors](/errors/).\n');
+  // A change to a package, so the commit is a release's (a file describing a commit names a releasing one)
+  fs.appendFileSync(path.join(dir, 'typescript/packages/sdk-core/src/zz-fixture.ts'), 'export {};\n');
+  git('add', 'typescript/packages/sdk-core/src/zz-fixture.ts');
+  const split = commit('fix: two fixes under one long heading');
+  git('tag', 'v90.1.0-beta.1');
+  // Main's editorial pass, after the beta
+  write('zz-edited', 'type: feat\nsummary: an entry as main says it now\n', '\n- **New:** words. See [Pagination](/pagination/).\n');
+  fs.rmSync(path.join(dir, 'changes/zz-split.md'));
+  write('zz-split-one', `type: fix\ncommit: ${split}\nsummary: the first fix\n`, '\n- **One:** words. See [Retries](/retries/).\n');
+  write('zz-split-two', `type: fix\ncommit: ${split}\nsummary: the second fix\n`, '\n- **Two:** words. See [Errors](/errors/).\n');
+  commit('docs: the editorial pass');
+  const [beta] = execFileSync(process.execPath, ['scripts/release-notes.mjs', 'betas'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).split(/(?=^# )/m);
+  assert.match(beta, /^# \[90\.1\.0-beta\.1\]/);
+  assert.match(beta, /an entry as main says it now/);
+  assert.doesNotMatch(beta, /as the beta said it|two fixes under one long heading/);
+  assert.match(beta, /the first fix/);
+  assert.match(beta, /the second fix/);
+  // The editorial commit is no change of the beta's, and the 90.1.0 stable notes say the same
+  assert.doesNotMatch(beta, /the editorial pass/);
+  const stable = execFileSync(process.execPath, ['scripts/release-notes.mjs', 'notes', '90.1.0'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.match(stable, /an entry as main says it now/);
+  assert.match(stable, /the first fix[\s\S]*the second fix|the second fix[\s\S]*the first fix/);
+  assert.doesNotMatch(stable, /two fixes under one long heading/);
+  // The merge request that makes the split passes its check: the file it deletes no longer covers the commit
+  const check = (target) => execFileSync(process.execPath, ['scripts/release-notes.mjs', 'check'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI_MERGE_REQUEST_TARGET_BRANCH_NAME: target, CI_MERGE_REQUEST_TITLE: 'docs: the editorial pass' } });
+  assert.match(check('v90.1.0-beta.1'), /agree/);
+  // Kept, the old file still covers it, and a new file naming its commit is refused
+  write('zz-split', 'type: fix\nsummary: two fixes under one long heading\n', '\n- **One:** words. See [Retries](/retries/).\n');
+  assert.throws(() => check('v90.1.0-beta.1'), (e) => /commit [0-9a-f]+ already has a change file/.test(e.stdout + e.stderr));
+});
+
+test('the check fetches the history a shallow checkout lacks, and says when it still cannot tell what is on the target branch', (t) => {
+  // A repository with a releasing commit that merged without its change file, then 25 more commits on the target branch,
+  // and a merge request adding the file that names it: a CI checkout 1 commit deep can't see that commit
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'shallow-check-'));
+  t.after(() => fs.rmSync(work, { recursive: true, force: true }));
+  const upstream = path.join(work, 'upstream');
+  const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
+  const gitIn = (cwd) => (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env });
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, upstream]);
+  const up = gitIn(upstream);
+  up('checkout', '-q', '-b', 'main-here', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  up('tag', 'v90.0.0');
+  fs.appendFileSync(path.join(upstream, 'typescript/packages/sdk-core/src/zz-fixture.ts'), 'export {};\n');
+  up('add', 'typescript/packages/sdk-core/src/zz-fixture.ts');
+  up('commit', '-q', '-m', 'fix: a fix that merged without its change file');
+  const fix = up('rev-parse', '--short=8', 'HEAD').trim();
+  for (let i = 0; i < 25; i++) up('commit', '-q', '--allow-empty', '-m', `chore: filler ${i}`);
+  up('checkout', '-q', '-b', 'the-mr');
+  fs.writeFileSync(path.join(upstream, 'changes/zz-late.md'), `---\ntype: fix\ncommit: ${fix}\nsummary: a fix that merged without its change file\n---\n\n- **Late:** words. See [Retries](/retries/).\n`);
+  up('add', 'changes/zz-late.md');
+  up('commit', '-q', '-m', 'docs: the change file it lacked');
+  const shallowClone = (name) => {
+    const dir = path.join(work, name);
+    execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', 'the-mr', `file://${upstream}`, dir], { env });
+    // This checkout's scripts and prepared model, as the job's image has them
+    fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+    if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
+    assert.equal(gitIn(dir)('rev-parse', '--is-shallow-repository').trim(), 'true');
+    return dir;
+  };
+  const check = (dir) => {
+    try {
+      return { ok: true, out: execFileSync(process.execPath, ['scripts/release-notes.mjs', 'check'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...env, CI: 'true', CI_MERGE_REQUEST_TARGET_BRANCH_NAME: 'main-here', CI_MERGE_REQUEST_TITLE: 'docs: the change file it lacked' } }) };
+    } catch (e) {
+      return { ok: false, out: `${e.stdout}${e.stderr}` };
+    }
+  };
+  // It fetches the target branch's history, and the commit is found
+  const fetched = shallowClone('fetched');
+  const passed = check(fetched);
+  assert.ok(passed.ok, passed.out);
+  assert.equal(gitIn(fetched)('rev-parse', '--is-shallow-repository').trim(), 'false');
+  // With nothing to fetch from, it says it can't tell, not that the commit isn't on the target branch
+  const stranded = shallowClone('stranded');
+  gitIn(stranded)('remote', 'set-url', 'origin', path.join(work, 'nowhere'));
+  const failed = check(stranded);
+  assert.equal(failed.ok, false);
+  assert.match(failed.out, /too shallow to tell/);
+  assert.doesNotMatch(failed.out, /which is not on the target branch/);
 });
 
 test('each beta since the last stable release has only its own changes, newest first; a beta of a released version is left out', (t) => {
