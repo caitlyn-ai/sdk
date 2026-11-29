@@ -1904,16 +1904,20 @@ test('[send.attachments] send(text, {attachments}) uploads each file for the con
 
 test('[send.break-then-final] a break out of a send() stream leaves it open for finalMessage(), which drains and closes it; a stream left after a break closes on close(), its signal or the end of an await using block', async () => {
   const logOf = async (id: string) => (await requests()).filter((r) => r.conversationId === id || r.path?.startsWith(`/v3/conversations/${id}/`));
-  // The server sees the client leave: a client-disconnected entry, within 5 s, and no request after it.
-  const leaves = async (id: string, why: string) => {
-    for (const until = Date.now() + 5000; !(await logOf(id)).some((r) => r.event === 'client-disconnected'); ) {
-      if (Date.now() > until) assert.fail(`${why}: the server did not see the client leave within 5 s`);
-      await new Promise((r) => setTimeout(r, 20));
-    }
+  // The client leaves: it aborted the one request it sent (its own record, through customFetch), and sent no other.
+  // The server then sees it leave, a client-disconnected entry with no request after it, however long a loaded runner
+  // takes to get there (WebKit can keep an aborted connection open as long as the page lives, so there only the abort
+  // is the client's to check).
+  const leaves = async (id: string, why: string, sent: ReturnType<typeof recordingFetch>) => {
+    const mine = sent.requests.filter((r) => new URL(r.url).pathname.startsWith(`/v3/conversations/${id}/`));
+    assert.deepEqual(mine.map((r) => r.signal.aborted), [true], `${why}: one request, aborted`);
     const log = await logOf(id);
     assert.ok(log.some((r) => r.event === 'server-holding-stream'), `${why}: the server was still sending when the client left`);
-    const left = log.findIndex((r) => r.event === 'client-disconnected');
-    assert.deepEqual(log.slice(left + 1).filter((r) => r.path), [], `${why}: no further request`);
+    if (LEAVES_ABORTED_CONNECTIONS_OPEN) return;
+    while (!(await logOf(id)).some((r) => r.event === 'client-disconnected')) await pause(20);
+    const after = await logOf(id);
+    const left = after.findIndex((r) => r.event === 'client-disconnected');
+    assert.deepEqual(after.slice(left + 1).filter((r) => r.path), [], `${why}: no further request`);
   };
   await faults({ streamDelayMs: 30 });
   // A break from text(): the connection stays open; finalMessage() drains it, returns the message and closes it.
@@ -1930,30 +1934,33 @@ test('[send.break-then-final] a break out of a send() stream leaves it open for 
   // leaves, so only the client closing it can end it.
   await faults({ holdAfterEvents: 5 });
   // A break from the events, then close().
-  const closed = client().conversations('c-btc').send('How much annual leave do staff get?');
+  const sentC = recordingFetch();
+  const closed = client({ requestHandler: { customFetch: sentC.fetch } }).conversations('c-btc').send('How much annual leave do staff get?');
   for await (const event of closed) {
     if (event.type === 'text.delta') break;
   }
   await closed.close();
-  await leaves('c-btc', 'close()');
+  await leaves('c-btc', 'close()', sentC);
   // Its abort signal, with nothing reading the stream.
   const controller = new AbortController();
-  const aborted = client().conversations('c-bta').send('How much annual leave do staff get?', {}, { signal: controller.signal });
+  const sentA = recordingFetch();
+  const aborted = client({ requestHandler: { customFetch: sentA.fetch } }).conversations('c-bta').send('How much annual leave do staff get?', {}, { signal: controller.signal });
   for await (const delta of aborted.text()) {
     assert.ok(delta);
     break;
   }
   controller.abort();
-  await leaves('c-bta', 'the signal');
+  await leaves('c-bta', 'the signal', sentA);
   // Leaving an await using block.
+  const sentU = recordingFetch();
   {
-    await using disposed = client().conversations('c-btu').send('How much annual leave do staff get?');
+    await using disposed = client({ requestHandler: { customFetch: sentU.fetch } }).conversations('c-btu').send('How much annual leave do staff get?');
     for await (const delta of disposed.text()) {
       assert.ok(delta);
       break;
     }
   }
-  await leaves('c-btu', 'the end of the await using block');
+  await leaves('c-btu', 'the end of the await using block', sentU);
 });
 
 test("[send.text] a conversation's send() stream has text(), which yields only the answer's text deltas, in order", async () => {
@@ -3813,17 +3820,17 @@ test('[sync.report-shape] the report is the batch as reading it gives it and eve
 });
 
 test('[sync.cancel-report] a cancelled sync’s error carries the report so far: every item with its last status, and the batch’s counts', async () => {
-  await faults({ uploadDelayMs: 150, completeDelayMs: 0 });
+  // Two uploads go through and every later one is held until the client lets go of it, so those stay awaiting_upload.
+  // The cancel comes once a CompleteIngestionBatchUploads call has returned with an item accepted (the progress the
+  // SDK reports after each one): an event, not a timer, and one by which the server has the item as ingesting. A
+  // cancel on seeing the call sent could abort it before the server had read it.
+  await faults({ holdUploadsAfter: 2, completeDelayMs: 0 });
   const controller = new AbortController();
   const files = { 'policy-1.pdf': enc('doc1'), ...someFiles(4, 'leave') };
-  const running = kbScope().ingestion.sync(await syncSource(files), { folder: '/policies/', concurrency: 2, signal: controller.signal }).catch((e) => e);
-  // Cancel once the first two uploads have been reported complete: they are accepted, not yet final.
-  for (const until = Date.now() + 10_000; !(await api()).some((r) => r.path.endsWith('/complete-uploads')); ) {
-    if (Date.now() > until) assert.fail('no upload was reported complete');
-    await new Promise((r) => setTimeout(r, 10));
-  }
-  controller.abort();
-  const err = await running;
+  const onProgress = (p: { phase: string; done: number }) => {
+    if (p.phase === 'queued' && p.done >= 1) controller.abort();
+  };
+  const err = await kbScope().ingestion.sync(await syncSource(files), { folder: '/policies/', concurrency: 2, signal: controller.signal, onProgress }).catch((e) => e);
   assert.equal(err?.name, 'AbortError');
   if (!isSyncAborted(err)) assert.fail('the AbortError, with the report');
   const report = err.report;
@@ -4105,17 +4112,26 @@ test('[client.request-timeout] a call with no response headers within the reques
   assert.equal(err.status, 0);
   assert.match(err.message, /GetKnowledgeBase/, 'the message names the operation');
   assert.match(err.message, /300 ms/, 'and the timeout');
-  assert.equal((await api()).filter((r) => r.path === KB_PATH).length, 3, 'retried as a read is');
-  // The client gave up on each attempt: it aborted its request, which is all a page can do to close it.
+  // Retried as a read is, and each attempt given up on: the client's own record of what it sent, since a page on a
+  // loaded runner can abort an attempt before it reaches the server at all.
   const attempts = sent.requests.filter((r) => new URL(r.url).pathname.endsWith(KB_PATH));
-  assert.equal(attempts.length, 3);
+  assert.equal(attempts.length, 3, 'retried as a read is');
   assert.deepEqual(attempts.map((r) => r.signal.aborted), [true, true, true], 'each timed-out attempt was aborted');
-  // And the connection closed: in Node and the browsers that close an aborted fetch's connection, every one of them.
-  if (!LEAVES_ABORTED_CONNECTIONS_OPEN) assert.equal(await abortsSeen(), 3, 'each timed-out attempt was closed, not left open');
+  // And each attempt that reached the server, it saw closed: in Node and the browsers that close an aborted fetch's
+  // connection. None is left open; waiting for that needs no time limit of its own.
+  const received = (await api()).filter((r) => r.path === KB_PATH).length;
+  assert.ok(received >= 1 && received <= 3, `${received} attempts reached the server`);
+  if (!LEAVES_ABORTED_CONNECTIONS_OPEN) {
+    while ((await mockLog('request-aborted')).length < (await api()).filter((r) => r.path === KB_PATH).length) await pause(20);
+  }
   // A watch whose stream goes quiet but for keep-alives, for longer than the timeout, is not cut: only the headers are timed.
+  // Its own client, with a 2 s timeout: the watch's headers arrive well within it even on a loaded runner (they are
+  // the one thing the timeout times), and the case then waits for the stream to have been quiet for longer than it,
+  // by the mock's own log of the keep-alives it sent, before the change that ends the watch.
   await fetch(`${BASE}/__mock/reset`, { method: 'POST' });
   await faults({ watchKeepAliveMs: 100 });
-  const kb = c.knowledgeBases(KB);
+  const quietFor = 2_000;
+  const kb = client({ requestHandler: { requestTimeout: quietFor } }).knowledgeBases(KB);
   const seen: string[] = [];
   const watching = (async () => {
     for await (const event of kb.watch()) {
@@ -4123,7 +4139,13 @@ test('[client.request-timeout] a call with no response headers within the reques
       if (event.type === 'knowledge_base.updated') return;
     }
   })();
-  await pause(1200);
+  const quiet = async () => {
+    const log = await requests();
+    const opened = log.find((r) => r.method === 'GET' && r.path === `${KB_PATH}/events`)?.at;
+    const kept = log.filter((r) => r.event === 'keep-alive').map((r) => r.at as number);
+    return opened !== undefined && kept.length > 0 && Math.max(...kept) - opened > quietFor;
+  };
+  while (!(await quiet())) await pause(50);
   const current = await kb.get();
   await kb.update({ description: 'Still watching' }, { ifMatch: current.etag! });
   await watching;
@@ -4225,29 +4247,29 @@ test('[watch.snapshot-not-progress] a watch whose connections bring only their s
   assert.equal(err.code, 'STREAM_LOST');
   assert.deepEqual(seen, ['snapshot', 'snapshot', 'snapshot', 'snapshot']);
   assert.equal(await watches(), 4, 'the first connection and three reconnects');
-  // Three such connections, then one that stays open and brings a change: the watch carries on to it.
+  // An event after a snapshot is progress: four connections in a row each end after their snapshot and one change,
+  // and the watch carries on past them all, to a fifth. Each change is made once its connection's snapshot has
+  // arrived, so it lands on that connection, an event rather than a timer. Without the progress, the fourth drop would
+  // end the watch as the four above did. A browser that drops and reopens the long-lived connection on its own costs
+  // one reconnect of the three, never the last one: each change resets the count.
   await fetch(`${BASE}/__mock/reset`, { method: 'POST' });
-  await faults({ watchDrops: { count: 3, afterEvents: 1 } });
-  // The change is made once the watch has yielded the fourth connection's snapshot, the one that stays open, so it
-  // cannot land before that connection: what the case checks does not depend on timing.
-  let changing: Promise<void> | undefined;
+  await faults({ watchDrops: { count: 4, afterEvents: 2 } });
+  let changing: Promise<void> = Promise.resolve();
+  let changes = 0;
   const change = async () => {
     const current = await kb.get();
-    await kb.update({ description: 'Still watching' }, { ifMatch: current.etag! });
+    await kb.update({ description: `Still watching ${++changes}` }, { ifMatch: current.etag! });
   };
   const types: string[] = [];
+  let updates = 0;
   for await (const e of kb.watch()) {
     types.push(e.type);
-    if (e.type === 'snapshot' && types.length === 4) changing = change();
-    if (e.type === 'knowledge_base.updated') break;
+    if (e.type === 'snapshot') changing = changing.then(change);
+    if (e.type === 'knowledge_base.updated' && ++updates === 5) break;
   }
   await changing;
-  // The three snapshot-only reconnects did not end the watch, and the change after them arrived. A browser may drop
-  // and reopen the long-lived connection on its own; each such reconnect starts with a snapshot too, so more than
-  // four snapshots may come first. Only snapshots come before the change.
-  assert.equal(types.at(-1), 'knowledge_base.updated');
-  const snapshots = types.slice(0, -1);
-  assert.ok(snapshots.length >= 4 && snapshots.every((t) => t === 'snapshot'), `before the change: ${snapshots.join(', ')}`);
+  assert.equal(updates, 5, `the watch reached the fifth connection's change: ${types.join(', ')}`);
+  assert.ok(await watches() >= 5, 'four connections cut after their change, then one that stayed open');
 });
 
 test('[batch-upload.policy-sets-key] a policy whose formFields have their own key, as createPresignedPost makes them, uploads each item with one key, the item\'s objectKey (the mock refuses a repeated field)', async () => {
