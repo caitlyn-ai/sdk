@@ -440,8 +440,9 @@ user's build compiles it and a change to it releases nothing.
 mirror, titled with the tag, with the version's section of the tag's `CHANGELOG.md` as its notes
 (`scripts/changelog-section.mjs`). Only the highest version
 tag is marked the latest release. A beta tag (see "Betas") has no section in `CHANGELOG.md`, which only a stable
-release writes: its release is a pre-release, never the latest, and its notes are every change since the last
-stable release, from `scripts/release-notes.mjs notes` on the beta's tree. Running it again edits the release rather than failing. It uses the workflow's
+release writes: its release is a pre-release, never the latest, and its notes are its own changes, since the beta or
+release before it, from `scripts/release-notes.mjs beta` on the beta's tree: the same notes as its GitLab release and
+the Changelog's In beta entry. Running it again edits the release rather than failing. It uses the workflow's
 own `GITHUB_TOKEN` with `contents: write`; there is nothing to set up.
 
 To create or correct a GitHub release by hand, run the workflow from `main` with the tag: in GitHub, Actions →
@@ -483,11 +484,16 @@ SDK"). A beta tag publishes, with no one involved apart from the npm approval:
   when asked for a pre-release;
 - **Rust**: the crates to crates.io as `<next>-beta.<n>`, which Cargo picks only when asked for exactly;
 - **Go**: the tag `go/v<next>-beta.<n>`, which `go get …@latest` passes over;
-- **GitHub**: a release marked as a pre-release, never the latest, with every change since the last stable release as
-  its notes;
+- **GitHub**: a release marked as a pre-release, never the latest;
+- **GitLab**: a release, `v<next>-beta.<n>`, dated by its tag (the tag pipeline's `release:gitlab-beta` job,
+  `scripts/gitlab-release.mjs`); running the job again updates it;
 - **npm**: `release-npm` stages both packages as `<next>-beta.<n>` under the `beta` dist-tag, so `latest` stays the
   last stable release. As for a release, a maintainer approves them on npmjs.com with two-factor authentication
   ("npm", below), the one step that is not automatic.
+
+The GitHub and GitLab releases' notes are that beta's own changes, since the beta or stable release before it, as
+the Changelog's In beta entry has them (`node scripts/release-notes.mjs beta <next>-beta.<n>`). A stable release's
+GitLab release is semantic-release's (the `release` job).
 
 To run `release-npm` again by hand for a tag whose run failed, start it from the tag, not from `main`: the `npm`
 environment allows only `v*` tags, so a run from `main` is refused before it starts.

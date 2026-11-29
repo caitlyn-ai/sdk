@@ -8,6 +8,8 @@
 // and on a release's v* tag, and nowhere else. A build that does not say is treated as a preview: forgetting the
 // variable hides a build from search engines rather than advertising a preview.
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export const LIVE_URL = 'https://build.caitlyn.ai';
 
@@ -39,7 +41,8 @@ export function robotsTxt({ live, base = LIVE_URL }) {
 /**
  * The date each source last changed, from its newest commit (`git log -1 --format=%cI -- <paths>`). `sources` maps a
  * key to the repository paths behind it. A key git cannot date (no repository, as in a container that sees a worktree
- * without its .git directory, or paths no commit touches) gets `fallback`, the build's own date-time; `dated` says
+ * without its .git directory, paths no commit touches, or only the shallow edge of a checkout's history) gets
+ * `fallback`, the build's own date-time; `dated` says
  * which keys came from git.
  */
 export function lastModified(sources, { cwd, fallback, git = gitDate }) {
@@ -55,8 +58,14 @@ export function lastModified(sources, { cwd, fallback, git = gitDate }) {
 
 function gitDate(paths, cwd) {
   try {
-    const out = execFileSync('git', ['log', '-1', '--format=%cI', '--', ...paths], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    return out || null;
+    const out = execFileSync('git', ['log', '-1', '--format=%H %cI', '--', ...paths], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (!out) return null;
+    const [hash, date] = out.split(' ');
+    // A shallow checkout's oldest commit stands in for all the history behind it: it dates nothing
+    const shallowFile = execFileSync('git', ['rev-parse', '--git-path', 'shallow'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const edge = path.resolve(cwd, shallowFile);
+    if (fs.existsSync(edge) && fs.readFileSync(edge, 'utf8').split('\n').includes(hash)) return null;
+    return date;
   } catch {
     return null;
   }

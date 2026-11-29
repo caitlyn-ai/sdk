@@ -502,11 +502,9 @@ docs:mr-title:
 changes:check:
   extends: [.toolchain, .light]
   stage: generate
-  variables:
-    # The model and the change files where the merge request branched, to compare with its own, and the commits a
-    # change file names. The checkout has been 20 deep whatever this asks for (the project's default), so the script
-    # fetches the target branch's whole history itself (scripts/release-notes.mjs targetHistory).
-    GIT_DEPTH: '0'
+  # The checkout is 20 deep (the project's setting, on purpose: no full clones). The script deepens it to what the
+  # check needs (scripts/release-notes.mjs targetHistory, scripts/git-history.mjs): the merge base with the target
+  # branch, and the target branch's history down to its last stable release, where any commit a change file names is.
   script:
     - node scripts/release-notes.mjs check
   rules:
@@ -609,7 +607,8 @@ release:scripts:
     - job: toolchain
       optional: true
   script:
-    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs
+    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs scripts/gitlab-release.test.mjs scripts/git-history.test.mjs
+  # No history: each test makes the repositories it needs
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -662,8 +661,7 @@ model:main:
       optional: true
   interruptible: false
   resource_group: main-push
-  variables:
-    GIT_DEPTH: '0'
+  # scripts/model-main.sh fetches main's newest commit itself and reads the tags' names from ls-remote: no history
   script:
     - scripts/model-main.sh
   artifacts:
@@ -686,10 +684,9 @@ docs:build:
   needs:
     - job: toolchain
       optional: true
-  variables:
-    # The whole history, so each page's sitemap lastmod is its source's newest commit (scripts/docs-sitemap.mjs); a
-    # shallow clone would date every older page at the clone's oldest commit
-    GIT_DEPTH: '0'
+  # The checkout is 20 deep, on purpose. scripts/docs-build-inputs.sh fetches every release tag's own commit and the
+  # history down to the last stable release (and the merge base's, for a merge request); the live build deepens until
+  # every page source has a commit for its sitemap date (scripts/docs-build.mjs). Never the whole history.
   script:
     - scripts/docs-build.sh
   artifacts:
@@ -1088,6 +1085,24 @@ release:version:
     - node scripts/version.mjs check "${CI_COMMIT_TAG#v}"
   rules:
     - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+/
+
+# On a beta tag (model:main's v<x.y.z>-beta.<n>): its GitLab release, with that beta's own notes and the tag's date
+# (scripts/gitlab-release.mjs, the same notes as its GitHub pre-release and the Changelog's In beta entry). A stable
+# tag's GitLab release is semantic-release's (the release job). Here rather than in model:main, so a failed release
+# is a retry of this job alone, not of the regeneration and the suites; running it again updates the release.
+release:gitlab-beta:
+  extends: [.toolchain, .light]
+  stage: release
+  needs:
+    - job: toolchain
+      optional: true
+    - job: release:version
+  # The notes run from the beta before (or the last stable release) to this tag: scripts/release-notes.mjs betaNotes
+  # fetches that tag by name and deepens this one's history to it (scripts/git-history.mjs), no further
+  script:
+    - node scripts/gitlab-release.mjs "${CI_COMMIT_TAG#v}"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$/
 
 # ---------------------------------------------------------------------------- package releases
 

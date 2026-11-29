@@ -480,11 +480,14 @@ test('the check fetches the history a shallow checkout lacks, and says when it s
       return { ok: false, out: `${e.stdout}${e.stderr}` };
     }
   };
-  // It fetches the target branch's history, and the commit is found
+  // It deepens to what it needs, the merge base and the target branch down to its last stable release, and the commit
+  // is found; it never fetches the whole history (scripts/git-history.mjs)
   const fetched = shallowClone('fetched');
   const passed = check(fetched);
   assert.ok(passed.ok, passed.out);
-  assert.equal(gitIn(fetched)('rev-parse', '--is-shallow-repository').trim(), 'false');
+  assert.equal(gitIn(fetched)('rev-parse', '--is-shallow-repository').trim(), 'true', 'it fetched the whole history, not just what it needs');
+  const commits = Number(gitIn(fetched)('rev-list', '--count', '--all').trim());
+  assert.ok(commits < 200, `${commits} commits fetched`);
   // With nothing to fetch from, it says it can't tell, not that the commit isn't on the target branch
   const stranded = shallowClone('stranded');
   gitIn(stranded)('remote', 'set-url', 'origin', path.join(work, 'nowhere'));
