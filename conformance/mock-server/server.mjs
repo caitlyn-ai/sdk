@@ -161,9 +161,11 @@ const DEFAULT_FAULTS = {
   // timestamp: a string ('not a date'), or null to leave the member out (batch-upload.unreadable-expiry). The policy
   // still works. undefined for the usual mock.
   policyExpiresAt: undefined,
-  // The form endpoint reads each upload's body at most this many bytes a second, so a large file arrives slowly but
-  // steadily (files.slow-not-stalled). 0 reads it at once.
-  uploadReadBytesPerSecond: 0,
+  // The form endpoint reads each upload's body this many bytes at a time, each only once the case releases it (POST
+  // /__mock/read-release, answered once those bytes have been read), and never its last bytes until the case lets
+  // the rest through ({"all": true}). A case then paces a slow upload, and decides when it ends, by events rather
+  // than the clock (files.slow-not-stalled). 0 reads it at once.
+  uploadReadOnRelease: 0,
   // Upload reservations on a compressed clock (batch-upload.keep-alive): { policySeconds: 2, reservationSeconds: 2 }.
   // Every upload policy (Start's and each renewal's) expires policySeconds after it is issued, so an SDK's renewal
   // margin (half a short policy's life) falls due 1 second after each issue; the batch's uploadsExpireAt is the latest issue plus
@@ -315,6 +317,13 @@ function reset() {
     // Form POSTs in flight now, and the most there have been at once (GET /__mock/uploads).
     uploadsInFlight: 0,
     uploadsArrived: 0,
+    // uploadReadOnRelease: reads released and not yet made, whether the rest is let through, the bodies being read,
+    // releases waiting for their read, and whether a body is held at its end
+    readCredits: 0,
+    readAll: false,
+    readPumps: new Set(),
+    readConsumed: [],
+    readAtEnd: false,
     policiesAsked: 0,
     maxUploadsInFlight: 0,
   };
@@ -397,17 +406,44 @@ function problem(res, rid, status, code, detail, { extra = {}, fieldErrors } = {
   sendProblem(res, rid, body, extra);
 }
 
-/** Reads a body at most `bytesPerSecond`, pausing the request between chunks, so the client's sends slow to match. */
-function readBodySlowly(req, bytesPerSecond) {
+/** Reads a body `size` bytes per release, never its last bytes until the rest is let through (uploadReadOnRelease). */
+function readBodyOnRelease(req, size) {
   return new Promise((resolve, reject) => {
+    const total = Number(req.headers['content-length']) || Infinity;
     const chunks = [];
-    req.on('data', (c) => {
+    let read = 0;
+    const take = (c) => {
       chunks.push(c);
-      req.pause();
-      setTimeout(() => req.resume(), Math.ceil((c.length / bytesPerSecond) * 1000));
+      read += c.length;
+    };
+    const pump = () => {
+      for (;;) {
+        if (state.readAll) {
+          for (let c = req.read(); c !== null; c = req.read()) take(c);
+          break;
+        }
+        if (state.readCredits <= 0) break;
+        if (read + size >= total) {
+          state.readAtEnd = true;
+          break;
+        }
+        const c = req.read(size);
+        if (c === null) break;
+        state.readCredits--;
+        take(c);
+      }
+      for (const wake of state.readConsumed.splice(0)) wake();
+    };
+    state.readPumps.add(pump);
+    req.on('readable', pump);
+    req.on('end', () => {
+      state.readPumps.delete(pump);
+      resolve(Buffer.concat(chunks));
     });
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', reject);
+    req.on('error', (err) => {
+      state.readPumps.delete(pump);
+      reject(err);
+    });
   });
 }
 
@@ -3886,6 +3922,22 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(204);
       return res.end();
     }
+    if (url.pathname === '/__mock/read-release' && req.method === 'POST') {
+      const { all } = parseJson(await readBody(req));
+      if (all) state.readAll = true;
+      else state.readCredits++;
+      for (const pump of state.readPumps) pump();
+      // A release is answered once its bytes have been read, or once the body is held at its end; letting the rest
+      // through is answered at once
+      if (!all) {
+        await new Promise((resolve) => {
+          const check = () => (state.readCredits === 0 || state.readAtEnd || state.readAll ? resolve() : state.readConsumed.push(check));
+          check();
+        });
+      }
+      res.writeHead(204);
+      return res.end();
+    }
     if (url.pathname === '/__mock/drop' && req.method === 'POST') {
       dropSignalled = true;
       res.writeHead(204);
@@ -3934,7 +3986,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify(primed ? { id: primed.case.id, served: primed.served, mismatches: primed.mismatches } : null));
     }
-    const body = req.method === 'POST' && url.pathname === '/__s3/' && faults.uploadReadBytesPerSecond ? await readBodySlowly(req, faults.uploadReadBytesPerSecond) : await readBody(req);
+    const s3Form = req.method === 'POST' && url.pathname === '/__s3/';
+    const body = s3Form && faults.uploadReadOnRelease ? await readBodyOnRelease(req, faults.uploadReadOnRelease) : await readBody(req);
     const multipart = req.method === 'POST' && url.pathname === '/__s3/' ? parseMultipart(req, body) : null;
     const entry = {
       headerNames: Object.keys(req.headers),

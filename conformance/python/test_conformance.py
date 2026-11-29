@@ -4260,9 +4260,20 @@ async def test_slow_not_stalled(mock: Mock, case_id: str) -> None:
     big = bytes(i % 251 for i in range(32 * 1024 * 1024))
     contents = {"/hand/large.pdf": big}
     batch = await built_batch(c, contents)
-    mock.faults(uploadReadBytesPerSecond=8 * 1024 * 1024)
+    # Storage reads the body 1 KiB per release, each release answered once its bytes are read, and holds its last bytes
+    # until the case lets the rest through. The case releases one read after another until the stall timeout has passed
+    # since the upload began, then lets the rest through: bytes keep moving at the pace of the reads, and the upload
+    # cannot end before the case ends it, so it outlasts the stall timeout by construction. (The mock's helper blocks,
+    # so each release goes from a thread.)
+    mock.faults(uploadReadOnRelease=1024)
     started = time.monotonic()
-    up = await batch.upload(by_path(contents))
+
+    async def release() -> None:
+        while time.monotonic() - started <= 2.5:  # timers: a lower bound, the stall timeout the case must outlast; each step waits on a read
+            await asyncio.to_thread(mock.read_release)
+        await asyncio.to_thread(mock.read_release, True)
+
+    up, _ = await asyncio.gather(batch.upload(by_path(contents)), release())
     assert [(str(i.status), i.failure_code) for i in up.items] == [("ingesting", None)]
     assert time.monotonic() - started > 2.5, "longer than the stall timeout in all"
     assert len(forms(mock)) == 1, "one attempt"

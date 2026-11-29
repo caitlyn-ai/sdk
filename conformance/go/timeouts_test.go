@@ -120,9 +120,28 @@ func init() {
 		}
 		p := "/hand/large.pdf"
 		b := startedBatch(t, c, []caitlyn.IngestionItemInput{described(p, big)})
-		m.faults(t, map[string]any{"uploadReadBytesPerSecond": 8 << 20})
+		// Storage reads the body 1 KiB per release, each release answered once its bytes are read, and holds its last
+		// bytes until the case lets the rest through. The case releases one read after another until the stall timeout
+		// has passed since the upload began, then lets the rest through: bytes keep moving at the pace of the reads,
+		// and the upload cannot end before the case ends it, so it outlasts the stall timeout by construction.
+		m.faults(t, map[string]any{"uploadReadOnRelease": 1024})
+		type result struct {
+			up  *caitlyn.BatchUploadStarted
+			err error
+		}
+		done := make(chan result, 1)
+		ctx := within(t)
 		started := time.Now()
-		up, err := b.Upload(within(t), caitlyn.FilesByPath(map[string]caitlyn.File{p: caitlyn.FileFromBytes("large.pdf", big)}), nil)
+		go func() {
+			up, err := b.Upload(ctx, caitlyn.FilesByPath(map[string]caitlyn.File{p: caitlyn.FileFromBytes("large.pdf", big)}), nil)
+			done <- result{up, err}
+		}()
+		for time.Since(started) <= 2500*time.Millisecond { // timers: a lower bound, the stall timeout the case must outlast; each step waits on a read
+			m.post(t, "/__mock/read-release", map[string]any{"all": false})
+		}
+		m.post(t, "/__mock/read-release", map[string]any{"all": true})
+		r := <-done
+		up, err := r.up, r.err
 		if err != nil {
 			t.Fatal(err)
 		}

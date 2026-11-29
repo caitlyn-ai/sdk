@@ -27,6 +27,10 @@ class Mock:
     def _get(self, path: str) -> Any:
         return json.load(urllib.request.urlopen(self.base + path))
 
+    def read_release(self, all: bool = False) -> None:
+        """uploadReadOnRelease: release one read (answered once it is made), or let the rest of the body through."""
+        self._post("/__mock/read-release", {"all": all})
+
     def reset(self) -> None:
         self._post("/__mock/reset")
 
