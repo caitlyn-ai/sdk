@@ -3045,7 +3045,7 @@ function look(filter) {
 
 // WatchKnowledgeBase: GET /v3/knowledge-bases/{kb}/events[?document=…|?folder=…|?batch=…]. A snapshot first, then
 // each change; it looks again every faults.watchTickMs and stays open until the client closes it (at most 30 s).
-// With watchDrops, the connection is cut after its first events, and the next one starts with a new snapshot.
+// With watchDrops, the connection is ended after its first events, and the next one starts with a new snapshot.
 async function watchKnowledgeBase(req, res, rid, [kbId], url) {
   if (statusFault('WatchKnowledgeBase', res, rid)) return;
   if (state.goneAfterDrop) {
@@ -3084,12 +3084,16 @@ async function watchKnowledgeBase(req, res, rid, [kbId], url) {
   const drop = faults.watchDrops?.count > 0 ? (faults.watchDrops.count--, faults.watchDrops.afterEvents ?? 1) : null;
   let sent = 0;
   const send = (type, data) => {
+    if (closed) return;
     res.write(`id: ${crypto.randomUUID()}\nevent: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
     sent++;
     if (drop !== null && sent >= drop) {
       log.push({ event: 'server-dropped-stream', subject: `kb:${filter.kb}`, at: Date.now() });
       if (faults.watchGoneAfterDrop) state.goneAfterDrop = true;
-      setTimeout(() => res.socket?.destroy(), 20);
+      // Ended, not destroyed: a socket destroyed just after the write could lose the events the client had received but
+      // not yet read (a loaded WebKit page lost the snapshot so, and the watch counted a reconnect with nothing on it,
+      // watch.snapshot-not-progress). A clean end delivers every byte, and a watch that ends is dropped all the same.
+      res.end();
       closed = true;
     }
   };
@@ -3107,6 +3111,8 @@ async function watchKnowledgeBase(req, res, rid, [kbId], url) {
     if (faults.watchKeepAliveMs && Date.now() - keptAlive >= faults.watchKeepAliveMs) {
       res.write(': keep-alive\n\n');
       keptAlive = Date.now();
+      // Logged, so a case can wait for a stream to have been quiet for a while (client.request-timeout)
+      log.push({ event: 'keep-alive', subject: `kb:${filter.kb}`, at: keptAlive });
     }
     look(filter);
     for (; at < (state.kbLog ??= []).length && !closed; at++) {
@@ -3974,4 +3980,9 @@ const server = http.createServer(async (req, res) => {
 });
 
 const port = Number(process.env.PORT ?? 4010);
+// Idle keep-alive sockets stay open until the client closes them, rather than for Node's default 5 s: a client that
+// sent a request on an idle socket just as the server closed it would see the connection reset, which the SDKs rightly
+// count as a dropped connection, so a loaded runner could turn the server's own timer into a failed case
+// (watch.snapshot-not-progress).
+server.keepAliveTimeout = 0;
 server.listen(port, '127.0.0.1', () => console.log(`mock Caitlyn v3 listening on http://127.0.0.1:${port}`));
