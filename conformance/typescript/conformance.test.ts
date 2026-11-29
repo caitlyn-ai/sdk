@@ -4166,15 +4166,25 @@ test('[files.storage-stall] a storage request that sends and receives nothing fo
 });
 
 test('[files.slow-not-stalled] a large upload storage reads slowly but steadily is not abandoned, though it takes longer than the stall timeout', async () => {
-  const c = client({ storageStallTimeoutMs: 2500 });
+  const stallMs = 2500;
+  const c = client({ storageStallTimeoutMs: stallMs });
   const big = new Uint8Array(32 * 1024 * 1024).map((_, i) => i % 251);
   const files = { '/hand/large.pdf': big };
   const batch = await startedWith(c, files);
-  await faults({ uploadReadBytesPerSecond: 8 * 1024 * 1024 });
+  // Storage reads the body 1 KiB per release, each release answered once its bytes are read, and holds its last bytes
+  // until the case lets the rest through. The case releases one read after another until the stall timeout has passed
+  // since the upload began, then lets the rest through: bytes keep moving at the pace of the reads, and the upload
+  // cannot end before the case ends it, so it takes longer than the stall timeout by construction, not by the
+  // runner's speed.
+  await faults({ uploadReadOnRelease: 1024 });
+  const release = (all: boolean) => fetch(`${BASE}/__mock/read-release`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ all }) });
   const started = Date.now();
-  const up = await batch.upload(asUploads(files));
+  const upload = batch.upload(asUploads(files));
+  while (Date.now() - started <= stallMs) await release(false); // timers: a lower bound, the stall timeout the case must outlast; each step waits on a read
+  await release(true);
+  const up = await upload;
   assert.deepEqual(up.items.map((i) => [i.status, i.failureCode]), [['ingesting', undefined]]);
-  assert.ok(Date.now() - started > 2500, `took ${Date.now() - started} ms: longer than the stall timeout in all`);
+  assert.ok(Date.now() - started > stallMs, `took ${Date.now() - started} ms: longer than the stall timeout in all`);
   assert.equal((await forms()).length, 1, 'one attempt');
 });
 

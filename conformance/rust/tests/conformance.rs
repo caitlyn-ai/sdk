@@ -5476,12 +5476,24 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 .map_err(s)?;
             let big: Vec<u8> = (0..32 * 1024 * 1024).map(|i| (i % 251) as u8).collect();
             let batch = hand_batch(&c, vec![ingest_item("/hand/large.pdf", &big)], true).await?;
-            m.faults(json!({"uploadReadBytesPerSecond": 8 * 1024 * 1024})).await;
+            // Storage reads the body 1 KiB per release, each release answered once its bytes are read, and holds its last
+            // bytes until the case lets the rest through. The case releases one read after another until the stall
+            // timeout has passed since the upload began, then lets the rest through: bytes keep moving at the pace of the
+            // reads, and the upload cannot end before the case ends it, so it outlasts the stall timeout by construction.
+            m.faults(json!({"uploadReadOnRelease": 1024})).await;
             let t0 = Instant::now();
-            let up = batch
-                .upload(BatchFiles::by_path([("/hand/large.pdf".to_owned(), pdf("large.pdf", &big))]))
-                .await
-                .map_err(s)?;
+            let releases = async {
+                // timers: a lower bound, the stall timeout the case must outlast; each step waits on a read
+                while t0.elapsed() <= Duration::from_millis(2500) {
+                    m.post("/__mock/read-release", json!({"all": false})).await;
+                }
+                m.post("/__mock/read-release", json!({"all": true})).await;
+            };
+            let (up, ()) = tokio::join!(
+                batch.upload(BatchFiles::by_path([("/hand/large.pdf".to_owned(), pdf("large.pdf", &big))])),
+                releases
+            );
+            let up = up.map_err(s)?;
             let items = &up.result().items;
             ensure!(items.len() == 1 && items[0].status.as_str() == "ingesting", "items {items:?}");
             ensure!(

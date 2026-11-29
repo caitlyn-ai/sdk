@@ -8,7 +8,7 @@
   "conformance/go/things_test.go": 2,
   "conformance/go/timeouts_test.go": 5,
   "conformance/mock-server/auth.mjs": 6,
-  "conformance/mock-server/server.mjs": 60,
+  "conformance/mock-server/server.mjs": 59,
   "conformance/python/test_conformance.py": 51,
   "conformance/rust/tests/conformance.rs": 66,
   "conformance/typescript/browser/node-test.ts": 4,
