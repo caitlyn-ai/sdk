@@ -19,6 +19,8 @@
 //                                                              the section VERSION would have had, from tag FROM to
 //                                                              tag TO, with DIR's change files as if each had come
 //                                                              with that range's releasing commit of its type
+//   node scripts/release-notes.mjs since-beta [BETA_VERSION]  what main has since that beta's tag (or, with none, since
+//                                                             the last stable release): the Changelog's Unreleased entry
 //   node scripts/release-notes.mjs unreleased                 the Unreleased section a merge request's docs preview
 //                                                              shows (scripts/docs-build.mjs), as Markdown
 //
@@ -284,6 +286,21 @@ export function betaNotes(version, { site }) {
   return renderSection({ version, previousTag: from, date: utcDate(git(['log', '-1', '--format=%cI', tag])), ...r });
 }
 
+/**
+ * What main has that no release or beta has yet: every change from the newest beta's tag (`betaVersion`), or, with no
+ * beta since the last stable release, from that release's tag, to `to`. The Changelog shows it as the "Unreleased"
+ * entry on its Beta side, above the "In beta" row, whose notes (betaNotes) stop at the beta's tag. Returns
+ * { markdown, from } (`from` the tag it counts from), or null when nothing that makes a release has merged since.
+ */
+export function sinceBeta(betaVersion, { site, to = 'HEAD', date = utcDate(Date.now()) } = {}) {
+  const betaTag = betaVersion ? `v${betaVersion}` : null;
+  const from = betaTag && resolves(betaTag) ? betaTag : lastTag(to);
+  if (!from) return null;
+  const r = collect({ from, to, site });
+  if (!r.entries.length && !r.apiGroups.length) return null;
+  return { markdown: renderSection({ version: 'Unreleased', date, ...r }), from };
+}
+
 // ------------------------------------------------------------------------------------------------ merge requests
 
 /** The merge request this pipeline runs for, from GitLab's predefined variables (or the given values). */
@@ -452,5 +469,10 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(impo
     const { markdown, thisMr } = unreleased({ site });
     process.stdout.write(markdown);
     if (thisMr.subjects.length) console.error(`This merge request adds: ${thisMr.subjects.join(' | ')}`);
-  } else fail('Usage: node scripts/release-notes.mjs notes|check|dry-run|unreleased …');
+  } else if (cmd === 'since-beta') {
+    const site = await sitePages();
+    const next = sinceBeta(args[0] || null, { site });
+    if (next) process.stdout.write(next.markdown);
+    console.error(next ? `since ${next.from}` : 'nothing since the newest beta or release');
+  } else fail('Usage: node scripts/release-notes.mjs notes|check|dry-run|unreleased|since-beta …');
 }

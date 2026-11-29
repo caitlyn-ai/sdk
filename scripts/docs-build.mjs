@@ -20,7 +20,7 @@ import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publish
 import { documentProblems, lineProblems } from './docs-wording.mjs';
 import { LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
 import { atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases } from './docs-changelog.mjs';
-import { betaNotes, unreleased } from './release-notes.mjs';
+import { betaNotes, sinceBeta, unreleased } from './release-notes.mjs';
 import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandProblems, commandsByOperation, errorSection, llmsFiles, loadCli, swallowedPlaceholders, uncapturedOutput, unrunConsoleBlocks } from './docs-cli.mjs';
 import { ERROR_CODES } from '../docs/error-codes.mjs';
 import { BETA_LABEL, BETA_MARKER, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillInstallBeta, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
@@ -237,6 +237,8 @@ for (const [from, to] of moved) {
 // writes, and every API release in model/changes/ (scripts/model-pull.sh keeps each published model's changes.json
 // there), newest first, with links to the pages each change touches; its Atom feed is written beside it after the build
 const CHANGELOG_FEED = '/changelog/feed.xml';
+// Every release with the betas too, for a reader who follows them (scripts/docs-changelog.mjs atomFeed)
+const CHANGELOG_BETA_FEED = '/changelog/beta.xml';
 const sdkReleases = parseChangelog(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'));
 if (!sdkReleases.length) fail('CHANGELOG.md', 'no release headings the Changelog can read');
 for (const r of sdkReleases) if (!r.changes.length) fail('CHANGELOG.md', `the ${r.version} release lists no change the Changelog can read`);
@@ -257,6 +259,16 @@ if (process.env.DOCS_UNRELEASED === 'on') {
     for (const c of preview.changes) c.thisMr = mine.has(c.subject) || mine.has(c.subject.split(/: | \((?:preview|experimental)\)/)[0]);
     sdkReleases.unshift(preview);
   }
+} else {
+  // Everywhere else, what main has since the newest beta (or, with none since, since the last stable release) is an
+  // Unreleased entry on the Changelog's Beta side, above the In beta row, and in no feed
+  const next = sinceBeta(releaseChannels.beta, { site: { pages, errorCodes, codeOperations } });
+  const [pending] = next ? parseChangelog(next.markdown) : [];
+  if (pending) {
+    pending.since = next.from.replace(/^v/, '');
+    pending.pending = true;
+    sdkReleases.unshift(pending);
+  }
 }
 // While a beta is newer than the latest stable release, the Changelog opens with its notes as one "In beta" row
 // (scripts/release-notes.mjs betaNotes), after a merge request's Unreleased entry; the feed leaves it out
@@ -268,7 +280,7 @@ if (releaseChannels.beta) {
 }
 const releases = mergeReleases(sdkReleases, apiReleases.releases);
 {
-  const { body, siteBody, operations } = changelogPage(releases, pages, { feed: CHANGELOG_FEED, feedUrl: `${PROD_URL}${CHANGELOG_FEED}`, errorCodes, codeOperations });
+  const { body, siteBody, operations } = changelogPage(releases, pages, { feed: CHANGELOG_FEED, feedUrl: `${PROD_URL}${CHANGELOG_FEED}`, betaFeed: CHANGELOG_BETA_FEED, betaFeedUrl: `${PROD_URL}${CHANGELOG_BETA_FEED}`, errorCodes, codeOperations });
   pages.push({
     slug: 'changelog',
     title: 'Changelog',
@@ -341,7 +353,7 @@ for (const p of pages) {
 for (const p of pages) {
   for (const m of p.body.matchAll(/\]\((\/[^)\s]*)\)/g)) {
     const [target, anchor] = m[1].split('#');
-    if (target === '/llms.txt' || target === '/cli/llms.txt' || target === '/api/openapi.json' || target === CHANGELOG_FEED) continue;
+    if (target === '/llms.txt' || target === '/cli/llms.txt' || target === '/api/openapi.json' || target === CHANGELOG_FEED || target === CHANGELOG_BETA_FEED) continue;
     // A command's input and output schemas, which the build publishes beside the CLI's pages (below)
     if (/^\/cli\/schemas\/[\w.-]+\.json$/.test(target) && cliSchemaFiles.has(target)) continue;
     // A file the site publishes as it is, such as a screenshot in docs/site/public/images/
@@ -924,9 +936,16 @@ const llms = [
   ...kind('errors').map((e) => `- [${e.title}](${mdUrl(e)}): ${description(e.page.body)}`),
   '',
 ];
+// The Changelog's entry lists the stable releases (its Markdown copy leaves the betas out): one line under it links
+// the beta feed
+{
+  const at = llms.findIndex((l) => l.includes(`(${PROD_URL}/changelog.md)`));
+  if (at >= 0 && releases.some((r) => r.beta)) llms.splice(at + 1, 0, `  - [The betas' feed](${PROD_URL}${CHANGELOG_BETA_FEED}): every release, betas included (Atom)`);
+}
 fs.writeFileSync(path.join(site, 'llms.txt'), llms.join('\n'));
 // The Changelog's Atom feed, at the address the page and every page's head name (docs/site/astro.config.mjs)
 fs.writeFileSync(path.join(site, CHANGELOG_FEED), atomFeed(releases, pages, { base: PROD_URL, feed: CHANGELOG_FEED, errorCodes, codeOperations }));
+fs.writeFileSync(path.join(site, CHANGELOG_BETA_FEED), atomFeed(releases, pages, { base: PROD_URL, feed: CHANGELOG_BETA_FEED, betas: true, errorCodes, codeOperations }));
 // The CLI's own llms.txt (20.2), within its size budget
 {
   const cliOrder = (list) => {
@@ -938,13 +957,14 @@ fs.writeFileSync(path.join(site, CHANGELOG_FEED), atomFeed(releases, pages, { ba
   fs.mkdirSync(path.join(site, 'cli'), { recursive: true });
   fs.writeFileSync(path.join(site, 'cli/llms.txt'), files.index);
 }
-// Every link in the llms.txt files is a Markdown copy the site publishes (or the other llms.txt): what they index is
-// read as Markdown, never as HTML
+// Every link in the llms.txt files is a Markdown copy the site publishes (or the other llms.txt, or a Changelog feed):
+// what they index is read as Markdown, never as HTML
 for (const file of ['llms.txt', 'cli/llms.txt']) {
   for (const m of fs.readFileSync(path.join(site, file), 'utf8').matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
     if (!m[1].startsWith(`${PROD_URL}/`)) continue;
     const rel = m[1].slice(PROD_URL.length + 1);
-    if (!/\.(md|txt)$/.test(rel) || !fs.existsSync(path.join(site, rel))) fail(`/${file}`, `links ${m[1]}, which is not a Markdown copy the site publishes`);
+    const feed = `/${rel}` === CHANGELOG_FEED || `/${rel}` === CHANGELOG_BETA_FEED;
+    if ((!feed && !/\.(md|txt)$/.test(rel)) || !fs.existsSync(path.join(site, rel))) fail(`/${file}`, `links ${m[1]}, which is not a Markdown copy the site publishes`);
   }
 }
 fs.writeFileSync(

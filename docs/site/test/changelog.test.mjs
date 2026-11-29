@@ -299,3 +299,119 @@ test('the page opens with one sentence and the feed', () => {
   const { body } = changelogPage(parseChangelog(SAMPLE), PAGES);
   assert.equal(body.split('\n')[0], 'Every SDK and API release, newest first. Read a breaking change before you upgrade. Follow them in a feed reader with the [Atom feed](/changelog/feed.xml).');
 });
+
+// A beta is the beta side of the site's Stable | Beta switch: the page shows the stable releases unless the reader picks
+// Beta (one choice site-wide), "On this page" follows it, a reader without scripts gets a link that shows the betas,
+// and the Markdown copy and the main feed have the stable releases alone. The beta feed has the betas too.
+test('a beta is shown only on the switch\'s Beta side, and the stable feed and the Markdown copy leave it out', () => {
+  const withBeta = parseChangelog(`# [0.10.0-beta.1](https://github.com/caitlyn-ai/sdk/compare/v0.9.1...v0.10.0-beta.1) (2026-12-04)
+
+
+### Features
+
+* **typescript:** a beta-only feature ([2222222](https://github.com/caitlyn-ai/sdk/commit/2222222bbb))
+
+${SAMPLE}`);
+  assert.ok(withBeta[0].beta);
+  const betaFeedUrl = 'https://build.caitlyn.ai/changelog/beta.xml';
+  const { body, siteBody } = changelogPage(withBeta, [], { betaFeedUrl });
+  // The site: the beta's row is on the Beta side, with the switch above the releases and the betas' feed beside Slack's
+  const row = siteBody.split('<section ').find((s) => s.includes('0.10.0-beta.1'));
+  assert.match(row, /data-channel-only="beta"/);
+  assert.match(siteBody, /data-set-channel="stable"[^>]*>Stable 0\.9\.1<\/button><button[^>]*data-set-channel="beta"[^>]*>Beta 0\.10\.0-beta\.1</);
+  // One Slack box, following the switch: the stable feed's command, or the beta feed's in its place, each saying which
+  // feed it is; on Beta, that the beta feed has the stable releases too
+  assert.equal(siteBody.match(/<div class="caitlyn-follow">/g).length, 1);
+  const follow = siteBody.slice(siteBody.indexOf('<div class="caitlyn-follow">'), siteBody.indexOf('</div>', siteBody.indexOf('<div class="caitlyn-follow">')));
+  assert.match(follow, /<p data-channel-only="stable"><strong>Get each stable release in Slack\.<\/strong>[^<]*from the stable feed/);
+  assert.match(follow, /<p data-channel-only="beta"><strong>Get each release and beta in Slack\.<\/strong>[^<]*from the beta feed/);
+  assert.match(follow, /<span data-channel-only="stable"><button[^>]*data-copy="\/feed subscribe https:\/\/build\.caitlyn\.ai\/changelog\/feed\.xml"/);
+  assert.match(follow, /<span data-channel-only="beta"><button[^>]*data-copy="\/feed subscribe https:\/\/build\.caitlyn\.ai\/changelog\/beta\.xml"/);
+  assert.match(follow, /<p data-channel-only="beta" class="caitlyn-follow-note">The beta feed has the stable releases too\.<\/p>/);
+  // The lead's feed link follows it too
+  assert.match(siteBody, /<span data-channel-only="stable">\[Atom feed\]\(\/changelog\/feed\.xml\)<\/span><span data-channel-only="beta">\[beta Atom feed\]\(\/changelog\/beta\.xml\)<\/span>/);
+  for (const s of siteBody.split('<section ').slice(1).filter((s) => !s.includes('0.10.0-beta.1'))) assert.doesNotMatch(s.split('>')[0], /data-channel-only/);
+  // Without scripts: a link to the target that shows the betas, and the target itself
+  assert.match(siteBody, /<p class="caitlyn-changelog-nojs"><a href="#betas">Show the betas too<\/a><\/p>/);
+  assert.match(siteBody, /<span id="betas"><\/span>/);
+  // The Markdown copy: stable releases alone, and a line linking the beta feed
+  assert.doesNotMatch(body, /0\.10\.0-beta\.1|In beta/);
+  assert.match(body, /## 0\.9\.1 /);
+  assert.ok(body.includes(`[beta feed](${betaFeedUrl})`));
+  // The feeds: the stable one leaves the beta out, the beta one has it, titled as a beta
+  const stableFeed = atomFeed(withBeta, [], { base: 'https://build.caitlyn.ai' });
+  const betaFeed = atomFeed(withBeta, [], { base: 'https://build.caitlyn.ai', feed: '/changelog/beta.xml', betas: true });
+  assert.doesNotMatch(stableFeed, /0\.10\.0-beta\.1/);
+  assert.match(betaFeed, /<title>Caitlyn SDKs 0\.10\.0-beta\.1 \(beta\)<\/title>/);
+  assert.match(betaFeed, /<title>Caitlyn SDKs 0\.9\.1<\/title>/);
+  assert.match(betaFeed, /rel="self" type="application\/atom\+xml" href="https:\/\/build\.caitlyn\.ai\/changelog\/beta\.xml"/);
+  // No beta: no switch, no line, no target
+  const stableOnly = changelogPage(parseChangelog(SAMPLE), [], { betaFeedUrl });
+  assert.doesNotMatch(stableOnly.siteBody, /data-set-channel|#betas|beta\.xml|data-channel-only/);
+  assert.match(stableOnly.siteBody, /<div class="caitlyn-follow">\n<p><strong>Get each release in Slack\.<\/strong>/);
+  assert.doesNotMatch(stableOnly.body, /beta feed/);
+  // The stylesheet: a beta's "On this page" entry follows the switch, and #betas shows the betas without scripts
+  const css = fs.readFileSync(path.join(import.meta.dirname, '../src/styles/components.css'), 'utf8');
+  assert.match(css, /:root:not\(\[data-channel='beta'\]\):not\(:has\(#betas:target\)\) \[data-channel-only='beta'\]/);
+  assert.match(css, /:is\(starlight-toc, mobile-starlight-toc\) li:has\(> a\[href\^='#v'\]\[href\*='-beta-'\], > a\[href='#unreleased-in-beta'\]\)/);
+  // Following the link without scripts swaps the stable side out, as the switch does
+  assert.match(css, /:root:has\(#betas:target\) \[data-channel-only='stable'\] \{/);
+  // The link is for a reader without scripts, and the switch for one with them (the head script sets data-channel)
+  assert.match(css, /:root:not\(\[data-channel\]\) \.caitlyn-changelog-switch,\s*:root\[data-channel\] \.caitlyn-changelog-nojs \{\s*display: none;/);
+});
+
+// On the Beta side the In beta row has only what its tag has, and what main has merged since sits above it as an
+// Unreleased entry: no install commands, since nothing installs it yet. With no beta since the last stable release,
+// that entry is everything since the release. The stable side, the Markdown copy and both feeds have neither.
+const BETA_NOTES = `# [0.10.0-beta.1](https://github.com/caitlyn-ai/sdk/compare/v0.9.1...v0.10.0-beta.1) (2026-12-04)
+
+
+### Features
+
+* **typescript:** in the beta's tag ([2222222](https://github.com/caitlyn-ai/sdk/commit/2222222bbb))
+`;
+const pendingSince = (since) => {
+  const [r] = parseChangelog(`# Unreleased (2026-12-06)
+
+
+### Features
+
+* **python:** merged since the beta ([3333333](https://github.com/caitlyn-ai/sdk/commit/3333333ccc))
+`);
+  return { ...r, since, pending: true };
+};
+
+test('the Beta side: what main has since the newest beta is an Unreleased entry above the In beta row, which has only its tag', () => {
+  const releases = [pendingSince('0.10.0-beta.1'), ...parseChangelog(BETA_NOTES), ...parseChangelog(SAMPLE)];
+  const { body, siteBody } = changelogPage(releases, []);
+  const rows = siteBody.split('<section ').slice(1);
+  // Unreleased first, then In beta, then the stable releases; the first two on the Beta side alone
+  assert.match(rows[0], /^class="caitlyn-release" data-kind="unreleased" data-channel-only="beta">/);
+  assert.match(rows[0], /## Unreleased \{#unreleased-in-beta\}/);
+  assert.match(rows[0], /Merged since 0\.10\.0-beta\.1, and not in a beta yet: these changes arrive in the next beta or the next stable release\./);
+  assert.match(rows[0], /merged since the beta/i);
+  assert.doesNotMatch(rows[0], /npm install|pip install|cargo add|Install a beta|in the beta's tag/i);
+  assert.match(rows[1], /^class="caitlyn-release" data-kind="beta" data-channel-only="beta">/);
+  assert.match(rows[1], /in the beta's tag/i);
+  assert.doesNotMatch(rows[1], /merged since the beta/i);
+  assert.doesNotMatch(rows[2].split('>')[0], /data-channel-only/);
+  // The stable side's copy and the feeds have neither
+  assert.doesNotMatch(body, /Unreleased|merged since the beta|in the beta's tag/i);
+  const betaFeed = atomFeed(releases, [], { base: 'https://build.caitlyn.ai', feed: '/changelog/beta.xml', betas: true });
+  assert.match(betaFeed, /0\.10\.0-beta\.1/);
+  assert.doesNotMatch(betaFeed, /Unreleased|merged since the beta|unreleased-in-beta/i);
+  assert.doesNotMatch(atomFeed(releases, [], { base: 'https://build.caitlyn.ai' }), /Unreleased|0\.10\.0-beta\.1/);
+});
+
+test('with no beta since the last stable release, the Unreleased entry is everything since that release, and the switch still shows it', () => {
+  const releases = [pendingSince('0.9.1'), ...parseChangelog(SAMPLE)];
+  const { body, siteBody } = changelogPage(releases, []);
+  const rows = siteBody.split('<section ').slice(1);
+  assert.match(rows[0], /^class="caitlyn-release" data-kind="unreleased" data-channel-only="beta">/);
+  assert.match(rows[0], /Merged since 0\.9\.1, and not in a beta yet/);
+  assert.equal(rows.filter((r) => /data-kind="beta"/.test(r)).length, 0);
+  assert.match(siteBody, /data-set-channel="beta"[^>]*>Beta unreleased</);
+  assert.match(siteBody, /<span id="betas"><\/span>/);
+  assert.doesNotMatch(body, /Unreleased|merged since the beta/i);
+  assert.match(body, /beta feed/);
+});

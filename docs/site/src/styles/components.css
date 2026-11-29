@@ -1022,8 +1022,25 @@ main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
 
 /* Stable or beta, where the two differ (scripts/docs-releases.mjs channelSwitch): the stable release is shown unless
    the reader picks the beta (src/scripts/channel-switch.ts sets <html data-channel>) */
-:root:not([data-channel='beta']) [data-channel-only='beta'],
-:root[data-channel='beta'] [data-channel-only='stable'] {
+:root:not([data-channel='beta']):not(:has(#betas:target)) [data-channel-only='beta'],
+:root[data-channel='beta'] [data-channel-only='stable'],
+:root:has(#betas:target) [data-channel-only='stable'] {
+  display: none;
+}
+/* The Changelog's betas (scripts/docs-changelog.mjs changelogPage): their entries in "On this page" follow the switch
+   too, and without scripts the page's "Show the betas too" link (#betas) shows them */
+:root:not([data-channel='beta']):not(:has(#betas:target)):has(.caitlyn-releases) :is(starlight-toc, mobile-starlight-toc) li:has(> a[href^='#v'][href*='-beta-'], > a[href='#unreleased-in-beta']) {
+  display: none;
+}
+.caitlyn-changelog-channel {
+  margin-top: 16px; /* space-4 */
+}
+.caitlyn-changelog-channel p {
+  margin: 0;
+}
+/* The switch needs the site's script, which sets <html data-channel>; without it, the link to #betas does its job */
+:root:not([data-channel]) .caitlyn-changelog-switch,
+:root[data-channel] .caitlyn-changelog-nojs {
   display: none;
 }
 .caitlyn-channel-switch {
@@ -1046,6 +1063,10 @@ main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
 }
 .caitlyn-channel-switch button + button {
   border-left: 1px solid var(--caitlyn-rule);
+}
+/* Starlight spaces a page's blocks apart, buttons included: the switch's two halves are one control */
+.sl-markdown-content .caitlyn-channel-switch button + button {
+  margin-top: 0;
 }
 /* The pressed side follows <html data-channel>, which the head script sets before the page paints, so it is right
    from the first frame and whatever the switch's script does */
