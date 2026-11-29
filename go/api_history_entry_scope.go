@@ -38,7 +38,7 @@ func (s *HistoryEntryScope) ID() string { return s.historyEntryID }
 // agent's version access grant, gets the entry without it. It is also absent when that version was
 // deleted through an older API that does not protect versions named in live history.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *HistoryEntryScope) Get(ctx context.Context, opts ...CallOption) (*HistoryEntry, error) {
 	p := &getHistoryEntryParams{}
 	p.AgentID = s.agentID

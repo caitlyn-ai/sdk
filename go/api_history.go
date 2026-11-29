@@ -33,7 +33,7 @@ func newHistory(c *Client, agentID string) *History {
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *History) List(ctx context.Context, in *ListHistoryEntriesInput, opts ...CallOption) iter.Seq2[HistoryEntry, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListHistoryEntriesPage) []HistoryEntry { return p.Items })
 }

@@ -33,7 +33,7 @@ func newAgents(c *Client) *Agents {
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *Agents) List(ctx context.Context, in *ListAgentsInput, opts ...CallOption) iter.Seq2[Agent, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListAgentsPage) []Agent { return p.Items })
 }
@@ -62,7 +62,7 @@ func (s *Agents) ListPage(ctx context.Context, in *ListAgentsInput, opts ...Call
 //
 // It returns the new agent's scope, with the response as Result.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *Agents) Create(ctx context.Context, in *CreateAgentInput, opts ...CallOption) (*CreatedAgent, error) {
 	p := &createAgentParams{}
 	if in != nil {

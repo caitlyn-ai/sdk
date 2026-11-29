@@ -52,7 +52,7 @@ BATCH_CREATE_INGESTION_BATCH_ITEMS: Final = OperationSpec(
     retry_safe=False,
     since="5.149.0",
     ranges=(("body", "/items/*/byteSize", 1, None),),
-    stability="beta",
+    stability="preview",
 )
 
 BATCH_DELETE_DOCUMENTS: Final = OperationSpec(
@@ -68,7 +68,7 @@ BATCH_DELETE_DOCUMENTS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 CANCEL_DOCUMENT_PROCESSING: Final = OperationSpec(
@@ -84,7 +84,7 @@ CANCEL_DOCUMENT_PROCESSING: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -102,7 +102,7 @@ CANCEL_INGESTION_BATCH: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -121,7 +121,7 @@ CANCEL_INGESTION_BATCH_ITEM: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -138,7 +138,7 @@ CANCEL_OPERATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -156,7 +156,7 @@ COMPARE_AGENT_VERSIONS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 COMPLETE_INGESTION_BATCH_UPLOADS: Final = OperationSpec(
@@ -173,7 +173,7 @@ COMPLETE_INGESTION_BATCH_UPLOADS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 CREATE_AGENT: Final = OperationSpec(
@@ -193,7 +193,7 @@ CREATE_AGENT: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/configuration/models/answer/temperature", 0, 1), ("body", "/configuration/models/answer/topP", 0, 1), ("body", "/configuration/models/answer/topK", 0, 250), ("body", "/configuration/models/answer/maxOutputTokens", 1, 16384), ("body", "/configuration/models/answer/maxAttempts", 1, 10), ("body", "/configuration/models/answer/maxContinuations", 0, 5), ("body", "/configuration/models/planning/temperature", 0, 1), ("body", "/configuration/models/planning/topP", 0, 1), ("body", "/configuration/models/planning/topK", 0, 250), ("body", "/configuration/models/planning/maxOutputTokens", 1, 16384), ("body", "/configuration/models/planning/maxAttempts", 1, 10), ("body", "/configuration/models/summary/temperature", 0, 1), ("body", "/configuration/models/summary/topP", 0, 1), ("body", "/configuration/models/summary/topK", 0, 250), ("body", "/configuration/models/summary/maxOutputTokens", 1, 16384), ("body", "/configuration/models/summary/maxAttempts", 1, 10), ("body", "/configuration/models/classification/temperature", 0, 1), ("body", "/configuration/models/classification/topP", 0, 1), ("body", "/configuration/models/classification/topK", 0, 250), ("body", "/configuration/models/classification/maxOutputTokens", 1, 16384), ("body", "/configuration/models/classification/maxAttempts", 1, 10), ("body", "/configuration/models/searchTopics/temperature", 0, 1), ("body", "/configuration/models/searchTopics/topP", 0, 1), ("body", "/configuration/models/searchTopics/topK", 0, 250), ("body", "/configuration/models/searchTopics/maxOutputTokens", 1, 16384), ("body", "/configuration/models/searchTopics/maxAttempts", 1, 10), ("body", "/configuration/models/title/maxOutputTokens", 1, 512), ("body", "/configuration/models/title/maxAttempts", 1, 10), ("body", "/configuration/knowledgeBases/*/maxQueries", 1, 20), ("body", "/configuration/knowledgeBases/*/numberOfResults", 1, 50), ("body", "/configuration/knowledgeBases/*/minimumScore", 0, 1), ("body", "/configuration/knowledgeBases/*/minimumRelevance", 0, 1), ("body", "/configuration/knowledgeBases/*/evaluation/maxSearchResults", 1, 100), ("body", "/configuration/knowledgeBases/*/evaluation/maxResults", 1, 100), ("body", "/configuration/knowledgeBases/*/evaluation/judge/temperature", 0, 1), ("body", "/configuration/knowledgeBases/*/evaluation/judge/topP", 0, 1), ("body", "/configuration/knowledgeBases/*/evaluation/judge/topK", 0, 250), ("body", "/configuration/knowledgeBases/*/evaluation/judge/maxOutputTokens", 1, 16384), ("body", "/configuration/knowledgeBases/*/evaluation/judge/maxAttempts", 1, 10), ("body", "/configuration/workflow/phases/*/maxSteps", 1, 50), ("body", "/configuration/workflow/phases/*/toolCallChecks/maxRetries", 0, 10), ("body", "/configuration/workflow/phases/*/attributionChecks/maxRetries", 0, 10), ("body", "/configuration/workflow/phases/*/fields/*/maxByteSize", 1, None), ("body", "/configuration/answers/mediaEmbeds/reservedResults", 0, 10), ("body", "/configuration/attachments/maxFiles", 1, 10), ("body", "/configuration/attachments/maxByteSize", 102400, 10485760), ("body", "/configuration/memory/minimumRelevance", 0, 1), ("body", "/configuration/memory/maxResults", 1, 100), ("body", "/configuration/liveAvatar/holdingPhrases/intervalMs", 1000, 60000), ("body", "/configuration/liveAvatar/holdingPhrases/skipChance", 0, 1), ("body", "/configuration/liveAvatar/inactivityTimeoutMs", 0, None), ("body", "/configuration/liveAvatar/voiceTuning/speed", 0.8, 1.2), ("body", "/configuration/liveAvatar/voiceTuning/stability", 0, 1), ("body", "/configuration/liveAvatar/voiceTuning/style", 0, 1), ("body", "/configuration/liveAvatar/pauseAndResume/pausedTimeoutMs", 60000, 3600000),),
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -212,7 +212,7 @@ CREATE_CONVERSATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -236,7 +236,7 @@ CREATE_DOCUMENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 CREATE_DOCUMENT_VERSION: Final = OperationSpec(
@@ -256,7 +256,7 @@ CREATE_DOCUMENT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 CREATE_FIELD: Final = OperationSpec(
@@ -283,7 +283,7 @@ CREATE_FIELD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -301,7 +301,7 @@ CREATE_FOLDER: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 CREATE_INGESTION_BATCH: Final = OperationSpec(
@@ -324,7 +324,7 @@ CREATE_INGESTION_BATCH: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/items/*/byteSize", 1, None), ("body", "/uploadWindowSeconds", 60, 3600),),
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -342,7 +342,7 @@ CREATE_INGESTION_BATCH_UPLOAD_POLICY: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 CREATE_KNOWLEDGE_BASE: Final = OperationSpec(
@@ -363,7 +363,7 @@ CREATE_KNOWLEDGE_BASE: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/retrieval/resultsPerSearch", 1, 50), ("body", "/retrieval/minimumMatch", 0, 1), ("body", "/retrieval/minimumRelevance", 0, 1), ("body", "/features/nearbyPassages/count", 0, 2),),
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -386,7 +386,7 @@ CREATE_UPLOAD: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/byteSize", 1, None), ("body", "/expiresInSeconds", 60, 3600),),
-    stability="beta",
+    stability="preview",
 )
 
 DELETE_AGENT: Final = OperationSpec(
@@ -401,7 +401,7 @@ DELETE_AGENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 DELETE_AGENT_VERSION: Final = OperationSpec(
@@ -417,7 +417,7 @@ DELETE_AGENT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 DELETE_DOCUMENT: Final = OperationSpec(
@@ -433,7 +433,7 @@ DELETE_DOCUMENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -451,7 +451,7 @@ DELETE_DOCUMENT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 DELETE_FIELD: Final = OperationSpec(
@@ -467,7 +467,7 @@ DELETE_FIELD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 DELETE_FOLDER: Final = OperationSpec(
@@ -483,7 +483,7 @@ DELETE_FOLDER: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 DELETE_KNOWLEDGE_BASE: Final = OperationSpec(
@@ -498,7 +498,7 @@ DELETE_KNOWLEDGE_BASE: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 ENABLE_LAYOUT_AWARE_SEARCH: Final = OperationSpec(
@@ -513,7 +513,7 @@ ENABLE_LAYOUT_AWARE_SEARCH: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=False,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 ESTIMATE_DOCUMENT_VERSION: Final = OperationSpec(
@@ -532,7 +532,7 @@ ESTIMATE_DOCUMENT_VERSION: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/file/byteSize", 1, None), ("body", "/file/hints/pages", 0, 1000000), ("body", "/file/hints/textPages", 0, 1000000), ("body", "/file/hints/graphicPages", 0, 1000000), ("body", "/file/hints/scannedPages", 0, 1000000), ("body", "/file/hints/pictures", 0, 10000000), ("body", "/file/hints/mediaSeconds", 0, 10000000), ("body", "/file/hints/characters", 0, 1000000000),),
-    stability="beta",
+    stability="preview",
 )
 
 ESTIMATE_FILL_IN_FIELDS: Final = OperationSpec(
@@ -548,7 +548,7 @@ ESTIMATE_FILL_IN_FIELDS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 ESTIMATE_INGESTION: Final = OperationSpec(
@@ -565,7 +565,7 @@ ESTIMATE_INGESTION: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/documents/*/byteSize", 1, None), ("body", "/documents/*/hints/pages", 0, 1000000), ("body", "/documents/*/hints/textPages", 0, 1000000), ("body", "/documents/*/hints/graphicPages", 0, 1000000), ("body", "/documents/*/hints/scannedPages", 0, 1000000), ("body", "/documents/*/hints/pictures", 0, 10000000), ("body", "/documents/*/hints/mediaSeconds", 0, 10000000), ("body", "/documents/*/hints/characters", 0, 1000000000),),
-    stability="beta",
+    stability="preview",
 )
 
 ESTIMATE_LAYOUT_AWARE_SEARCH: Final = OperationSpec(
@@ -580,7 +580,7 @@ ESTIMATE_LAYOUT_AWARE_SEARCH: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 ESTIMATE_REPROCESS_DOCUMENTS: Final = OperationSpec(
@@ -597,7 +597,7 @@ ESTIMATE_REPROCESS_DOCUMENTS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 FILL_IN_FIELDS: Final = OperationSpec(
@@ -614,7 +614,7 @@ FILL_IN_FIELDS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 GET_ACCESS: Final = OperationSpec(
@@ -631,7 +631,7 @@ GET_ACCESS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -647,7 +647,7 @@ GET_AGENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -664,7 +664,7 @@ GET_AGENT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -679,7 +679,7 @@ GET_CALLER: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 GET_CONVERSATION: Final = OperationSpec(
@@ -694,7 +694,7 @@ GET_CONVERSATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -711,7 +711,7 @@ GET_DOCUMENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -729,7 +729,7 @@ GET_DOCUMENT_CONTENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 GET_DOCUMENT_DOWNLOAD: Final = OperationSpec(
@@ -746,7 +746,7 @@ GET_DOCUMENT_DOWNLOAD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 GET_DOCUMENT_VERSION: Final = OperationSpec(
@@ -763,7 +763,7 @@ GET_DOCUMENT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -780,7 +780,7 @@ GET_FIELD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -797,7 +797,7 @@ GET_HISTORY_ENTRY: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -814,7 +814,7 @@ GET_INGESTION_BATCH: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -832,7 +832,7 @@ GET_INGESTION_BATCH_ITEM: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -848,7 +848,7 @@ GET_KNOWLEDGE_BASE: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -865,7 +865,7 @@ GET_OPERATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -881,7 +881,7 @@ GET_UPLOAD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -899,7 +899,7 @@ LIST_AGENTS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_AGENT_VERSIONS: Final = OperationSpec(
@@ -917,7 +917,7 @@ LIST_AGENT_VERSIONS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_CONVERSATIONS: Final = OperationSpec(
@@ -935,7 +935,7 @@ LIST_CONVERSATIONS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_DOCUMENTS: Final = OperationSpec(
@@ -963,7 +963,7 @@ LIST_DOCUMENTS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_DOCUMENT_VERSIONS: Final = OperationSpec(
@@ -982,7 +982,7 @@ LIST_DOCUMENT_VERSIONS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_FIELDS: Final = OperationSpec(
@@ -1000,7 +1000,7 @@ LIST_FIELDS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_FOLDERS: Final = OperationSpec(
@@ -1021,7 +1021,7 @@ LIST_FOLDERS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_GUARDRAILS: Final = OperationSpec(
@@ -1038,7 +1038,7 @@ LIST_GUARDRAILS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_HISTORY_ENTRIES: Final = OperationSpec(
@@ -1056,7 +1056,7 @@ LIST_HISTORY_ENTRIES: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_INGESTION_BATCHES: Final = OperationSpec(
@@ -1075,7 +1075,7 @@ LIST_INGESTION_BATCHES: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_INGESTION_BATCH_ITEMS: Final = OperationSpec(
@@ -1098,7 +1098,7 @@ LIST_INGESTION_BATCH_ITEMS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 1000),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_KNOWLEDGE_BASES: Final = OperationSpec(
@@ -1116,7 +1116,7 @@ LIST_KNOWLEDGE_BASES: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_MEMORY_STORES: Final = OperationSpec(
@@ -1133,7 +1133,7 @@ LIST_MEMORY_STORES: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_MESSAGES: Final = OperationSpec(
@@ -1151,7 +1151,7 @@ LIST_MESSAGES: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_MODELS: Final = OperationSpec(
@@ -1168,7 +1168,7 @@ LIST_MODELS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_OPERATIONS: Final = OperationSpec(
@@ -1190,7 +1190,7 @@ LIST_OPERATIONS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_TOOLS: Final = OperationSpec(
@@ -1207,7 +1207,7 @@ LIST_TOOLS: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 LIST_VOICES: Final = OperationSpec(
@@ -1224,7 +1224,7 @@ LIST_VOICES: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("query", "limit", 1, 100),),
-    stability="beta",
+    stability="preview",
 )
 
 PUBLISH_AGENT_VERSION: Final = OperationSpec(
@@ -1245,7 +1245,7 @@ PUBLISH_AGENT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 PUT_ACCESS: Final = OperationSpec(
@@ -1265,7 +1265,7 @@ PUT_ACCESS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1299,7 +1299,7 @@ REPLACE_DRAFT_VERSION: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/models/answer/temperature", 0, 1), ("body", "/models/answer/topP", 0, 1), ("body", "/models/answer/topK", 0, 250), ("body", "/models/answer/maxOutputTokens", 1, 16384), ("body", "/models/answer/maxAttempts", 1, 10), ("body", "/models/answer/maxContinuations", 0, 5), ("body", "/models/planning/temperature", 0, 1), ("body", "/models/planning/topP", 0, 1), ("body", "/models/planning/topK", 0, 250), ("body", "/models/planning/maxOutputTokens", 1, 16384), ("body", "/models/planning/maxAttempts", 1, 10), ("body", "/models/summary/temperature", 0, 1), ("body", "/models/summary/topP", 0, 1), ("body", "/models/summary/topK", 0, 250), ("body", "/models/summary/maxOutputTokens", 1, 16384), ("body", "/models/summary/maxAttempts", 1, 10), ("body", "/models/classification/temperature", 0, 1), ("body", "/models/classification/topP", 0, 1), ("body", "/models/classification/topK", 0, 250), ("body", "/models/classification/maxOutputTokens", 1, 16384), ("body", "/models/classification/maxAttempts", 1, 10), ("body", "/models/searchTopics/temperature", 0, 1), ("body", "/models/searchTopics/topP", 0, 1), ("body", "/models/searchTopics/topK", 0, 250), ("body", "/models/searchTopics/maxOutputTokens", 1, 16384), ("body", "/models/searchTopics/maxAttempts", 1, 10), ("body", "/models/title/maxOutputTokens", 1, 512), ("body", "/models/title/maxAttempts", 1, 10), ("body", "/knowledgeBases/*/maxQueries", 1, 20), ("body", "/knowledgeBases/*/numberOfResults", 1, 50), ("body", "/knowledgeBases/*/minimumScore", 0, 1), ("body", "/knowledgeBases/*/minimumRelevance", 0, 1), ("body", "/knowledgeBases/*/evaluation/maxSearchResults", 1, 100), ("body", "/knowledgeBases/*/evaluation/maxResults", 1, 100), ("body", "/knowledgeBases/*/evaluation/judge/temperature", 0, 1), ("body", "/knowledgeBases/*/evaluation/judge/topP", 0, 1), ("body", "/knowledgeBases/*/evaluation/judge/topK", 0, 250), ("body", "/knowledgeBases/*/evaluation/judge/maxOutputTokens", 1, 16384), ("body", "/knowledgeBases/*/evaluation/judge/maxAttempts", 1, 10), ("body", "/workflow/phases/*/maxSteps", 1, 50), ("body", "/workflow/phases/*/toolCallChecks/maxRetries", 0, 10), ("body", "/workflow/phases/*/attributionChecks/maxRetries", 0, 10), ("body", "/workflow/phases/*/fields/*/maxByteSize", 1, None), ("body", "/answers/mediaEmbeds/reservedResults", 0, 10), ("body", "/attachments/maxFiles", 1, 10), ("body", "/attachments/maxByteSize", 102400, 10485760), ("body", "/memory/minimumRelevance", 0, 1), ("body", "/memory/maxResults", 1, 100), ("body", "/liveAvatar/holdingPhrases/intervalMs", 1000, 60000), ("body", "/liveAvatar/holdingPhrases/skipChance", 0, 1), ("body", "/liveAvatar/inactivityTimeoutMs", 0, None), ("body", "/liveAvatar/voiceTuning/speed", 0.8, 1.2), ("body", "/liveAvatar/voiceTuning/stability", 0, 1), ("body", "/liveAvatar/voiceTuning/style", 0, 1), ("body", "/liveAvatar/pauseAndResume/pausedTimeoutMs", 60000, 3600000),),
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1318,7 +1318,7 @@ REPROCESS_DOCUMENTS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 RESET_DRAFT_VERSION: Final = OperationSpec(
@@ -1336,7 +1336,7 @@ RESET_DRAFT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1353,7 +1353,7 @@ RETRY_DOCUMENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=False,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 SAVE_DRAFT_VERSION: Final = OperationSpec(
@@ -1372,7 +1372,7 @@ SAVE_DRAFT_VERSION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1391,7 +1391,7 @@ SEND_MESSAGE: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=False,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     streaming=True,
 )
 
@@ -1409,7 +1409,7 @@ START_INGESTION_BATCH: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=False,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 UPDATE_AGENT: Final = OperationSpec(
@@ -1429,7 +1429,7 @@ UPDATE_AGENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1454,7 +1454,7 @@ UPDATE_DOCUMENT: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 UPDATE_DRAFT_VERSION: Final = OperationSpec(
@@ -1488,7 +1488,7 @@ UPDATE_DRAFT_VERSION: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/models/answer/temperature", 0, 1), ("body", "/models/answer/topP", 0, 1), ("body", "/models/answer/topK", 0, 250), ("body", "/models/answer/maxOutputTokens", 1, 16384), ("body", "/models/answer/maxAttempts", 1, 10), ("body", "/models/answer/maxContinuations", 0, 5), ("body", "/models/planning/temperature", 0, 1), ("body", "/models/planning/topP", 0, 1), ("body", "/models/planning/topK", 0, 250), ("body", "/models/planning/maxOutputTokens", 1, 16384), ("body", "/models/planning/maxAttempts", 1, 10), ("body", "/models/summary/temperature", 0, 1), ("body", "/models/summary/topP", 0, 1), ("body", "/models/summary/topK", 0, 250), ("body", "/models/summary/maxOutputTokens", 1, 16384), ("body", "/models/summary/maxAttempts", 1, 10), ("body", "/models/classification/temperature", 0, 1), ("body", "/models/classification/topP", 0, 1), ("body", "/models/classification/topK", 0, 250), ("body", "/models/classification/maxOutputTokens", 1, 16384), ("body", "/models/classification/maxAttempts", 1, 10), ("body", "/models/searchTopics/temperature", 0, 1), ("body", "/models/searchTopics/topP", 0, 1), ("body", "/models/searchTopics/topK", 0, 250), ("body", "/models/searchTopics/maxOutputTokens", 1, 16384), ("body", "/models/searchTopics/maxAttempts", 1, 10), ("body", "/models/title/maxOutputTokens", 1, 512), ("body", "/models/title/maxAttempts", 1, 10), ("body", "/knowledgeBases/*/maxQueries", 1, 20), ("body", "/knowledgeBases/*/numberOfResults", 1, 50), ("body", "/knowledgeBases/*/minimumScore", 0, 1), ("body", "/knowledgeBases/*/minimumRelevance", 0, 1), ("body", "/knowledgeBases/*/evaluation/maxSearchResults", 1, 100), ("body", "/knowledgeBases/*/evaluation/maxResults", 1, 100), ("body", "/knowledgeBases/*/evaluation/judge/temperature", 0, 1), ("body", "/knowledgeBases/*/evaluation/judge/topP", 0, 1), ("body", "/knowledgeBases/*/evaluation/judge/topK", 0, 250), ("body", "/knowledgeBases/*/evaluation/judge/maxOutputTokens", 1, 16384), ("body", "/knowledgeBases/*/evaluation/judge/maxAttempts", 1, 10), ("body", "/workflow/phases/*/maxSteps", 1, 50), ("body", "/workflow/phases/*/toolCallChecks/maxRetries", 0, 10), ("body", "/workflow/phases/*/attributionChecks/maxRetries", 0, 10), ("body", "/workflow/phases/*/fields/*/maxByteSize", 1, None), ("body", "/answers/mediaEmbeds/reservedResults", 0, 10), ("body", "/attachments/maxFiles", 1, 10), ("body", "/attachments/maxByteSize", 102400, 10485760), ("body", "/memory/minimumRelevance", 0, 1), ("body", "/memory/maxResults", 1, 100), ("body", "/liveAvatar/holdingPhrases/intervalMs", 1000, 60000), ("body", "/liveAvatar/holdingPhrases/skipChance", 0, 1), ("body", "/liveAvatar/inactivityTimeoutMs", 0, None), ("body", "/liveAvatar/voiceTuning/speed", 0.8, 1.2), ("body", "/liveAvatar/voiceTuning/stability", 0, 1), ("body", "/liveAvatar/voiceTuning/style", 0, 1), ("body", "/liveAvatar/pauseAndResume/pausedTimeoutMs", 60000, 3600000),),
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1516,7 +1516,7 @@ UPDATE_FIELD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1536,7 +1536,7 @@ UPDATE_FOLDER: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
 )
 
 UPDATE_INGESTION_BATCH: Final = OperationSpec(
@@ -1554,7 +1554,7 @@ UPDATE_INGESTION_BATCH: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1574,7 +1574,7 @@ UPDATE_INGESTION_BATCH_ITEM: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1598,7 +1598,7 @@ UPDATE_KNOWLEDGE_BASE: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/retrieval/resultsPerSearch", 1, 50), ("body", "/retrieval/minimumMatch", 0, 1), ("body", "/retrieval/minimumRelevance", 0, 1), ("body", "/features/nearbyPassages/count", 0, 2),),
-    stability="beta",
+    stability="preview",
     thing=True,
 )
 
@@ -1615,7 +1615,7 @@ WATCH_CONVERSATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     streaming=True,
 )
 
@@ -1634,7 +1634,7 @@ WATCH_KNOWLEDGE_BASE: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     streaming=True,
 )
 
@@ -1652,7 +1652,7 @@ WATCH_OPERATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     streaming=True,
 )
 
@@ -1671,7 +1671,7 @@ WATCH_WORKSPACE_EVENTS: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
-    stability="beta",
+    stability="preview",
     streaming=True,
 )
 

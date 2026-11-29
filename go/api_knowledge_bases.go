@@ -32,7 +32,7 @@ func newKnowledgeBases(c *Client) *KnowledgeBases {
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *KnowledgeBases) List(ctx context.Context, in *ListKnowledgeBasesInput, opts ...CallOption) iter.Seq2[KnowledgeBase, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListKnowledgeBasesPage) []KnowledgeBase { return p.Items })
 }
@@ -62,7 +62,7 @@ func (s *KnowledgeBases) ListPage(ctx context.Context, in *ListKnowledgeBasesInp
 // It returns the new knowledge base's scope, with the response as Result. Wait follows the work the
 // call started.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *KnowledgeBases) Create(ctx context.Context, in *CreateKnowledgeBaseInput, opts ...CallOption) (*CreatedKnowledgeBase, error) {
 	p := &createKnowledgeBaseParams{}
 	if in != nil {

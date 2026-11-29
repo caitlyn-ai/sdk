@@ -26,7 +26,7 @@ func newCoreDocuments(c *Client) *CoreDocuments {
 // or with `curl -L`. A browser script cannot read a redirect's address: it calls
 // GetDocumentDownload, which answers with the address as JSON, as the SDKs' `doc.download()` does.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *CoreDocuments) Content(ctx context.Context, knowledgeBaseID string, documentID string, in *GetDocumentContentInput, opts ...CallOption) (*DocumentContent, error) {
 	p := &getDocumentContentParams{}
 	if in != nil {

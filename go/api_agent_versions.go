@@ -34,7 +34,7 @@ func newAgentVersions(c *Client, agentID string) *AgentVersions {
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *AgentVersions) List(ctx context.Context, in *ListAgentVersionsInput, opts ...CallOption) iter.Seq2[AgentVersion, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListAgentVersionsPage) []AgentVersion { return p.Items })
 }

@@ -75,7 +75,7 @@ func (c *Client) KnowledgeBase(knowledgeBaseID string) *KnowledgeBaseScope {
 // credential before doing anything else. It only describes the credential that made the request;
 // it never reads another person's or client's record.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (c *Client) Me(ctx context.Context, opts ...CallOption) (*Caller, error) {
 	p := &getCallerParams{}
 	return c.callGetCaller(ctx, p, opts)

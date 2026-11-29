@@ -31,7 +31,7 @@ func newBatches(c *Client, knowledgeBaseID string) *Batches {
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *Batches) List(ctx context.Context, in *ListIngestionBatchesInput, opts ...CallOption) iter.Seq2[IngestionBatch, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListIngestionBatchesPage) []IngestionBatch { return p.Items })
 }
@@ -75,7 +75,7 @@ func (s *Batches) ListPage(ctx context.Context, in *ListIngestionBatchesInput, o
 // It returns the new batch's scope, with the response as Result. Wait follows the work the call
 // started.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *Batches) Create(ctx context.Context, in *CreateIngestionBatchInput, opts ...CallOption) (*CreatedBatch, error) {
 	p := &createIngestionBatchParams{}
 	if in != nil {

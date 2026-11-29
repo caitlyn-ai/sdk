@@ -31,7 +31,7 @@ func newCoreIngestion(c *Client) *CoreIngestion {
 // while the batch has items awaiting upload, and goes through the same checks; only an item whose
 // bytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *CoreIngestion) CompleteUploads(ctx context.Context, knowledgeBaseID string, ingestionBatchID string, in *CompleteIngestionBatchUploadsInput, opts ...CallOption) (*CompleteIngestionBatchUploadsResult, error) {
 	p := &completeIngestionBatchUploadsParams{}
 	if in != nil {
@@ -51,7 +51,7 @@ func (s *CoreIngestion) CompleteUploads(ctx context.Context, knowledgeBaseID str
 // first did. The SDKs renew when less than 5 minutes, or half the policy's lifetime when that is
 // shorter, are left.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *CoreIngestion) UploadPolicy(ctx context.Context, knowledgeBaseID string, ingestionBatchID string, opts ...CallOption) (*IngestionBatchUploadPolicy, error) {
 	p := &createIngestionBatchUploadPolicyParams{}
 	p.KnowledgeBaseID = knowledgeBaseID
@@ -66,7 +66,7 @@ func (s *CoreIngestion) UploadPolicy(ctx context.Context, knowledgeBaseID string
 // the item, or `failed` with a problem (for example 422 `BATCH_ITEM_CONTENT_AMBIGUOUS`). One bad
 // item never refuses the rest. A batch that is not `draft` is refused with 409 `CONFLICT`.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *CoreIngestion) AddItems(ctx context.Context, knowledgeBaseID string, ingestionBatchID string, in *BatchCreateIngestionBatchItemsInput, opts ...CallOption) (*BatchCreateIngestionBatchItemsResult, error) {
 	p := &batchCreateIngestionBatchItemsParams{}
 	if in != nil {

@@ -52,7 +52,7 @@ func (s *BatchScope) Item(itemID string) *ItemScope {
 // In the SDKs, `batch.planned()` waits until every item has an outcome, and `batch.wait()` until every
 // item has finished, both through the knowledge base's watch.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *BatchScope) Get(ctx context.Context, opts ...CallOption) (*IngestionBatch, error) {
 	p := &getIngestionBatchParams{}
 	p.KnowledgeBaseID = s.knowledgeBaseID
@@ -70,7 +70,7 @@ func (s *BatchScope) Get(ctx context.Context, opts ...CallOption) (*IngestionBat
 // with an input error before anything is sent. WithIfMatch("*") (any version) is sent only when you
 // pass it yourself: no helper fills it in.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *BatchScope) Update(ctx context.Context, in *UpdateIngestionBatchInput, opts ...CallOption) (*IngestionBatch, error) {
 	p := &updateIngestionBatchParams{}
 	if in != nil {
@@ -91,7 +91,7 @@ func (s *BatchScope) Update(ctx context.Context, in *UpdateIngestionBatchInput, 
 //
 // It returns the response, as Result, with Wait, which follows the work the call started.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *BatchScope) Cancel(ctx context.Context, in *CancelIngestionBatchInput, opts ...CallOption) (*CancelIngestionBatchStarted, error) {
 	p := &cancelIngestionBatchParams{}
 	if in != nil {
@@ -156,7 +156,7 @@ func (r *CancelIngestionBatchStarted) Wait(ctx context.Context, opts ...WaitOpti
 // it, a stale ETag is refused with 412. WithIfMatch("*") (any version) is sent only when you pass it
 // yourself: no helper fills it in.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *BatchScope) Start(ctx context.Context, opts ...CallOption) (*StartIngestionBatchStarted, error) {
 	p := &startIngestionBatchParams{}
 	p.KnowledgeBaseID = s.knowledgeBaseID

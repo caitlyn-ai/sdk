@@ -39,7 +39,7 @@ func (s *ConversationScope) ID() string { return s.conversationID }
 // Read its messages with ListMessages, and follow it with WatchConversation. A conversation the
 // caller may not see is 404, as one that does not exist is.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *ConversationScope) Get(ctx context.Context, opts ...CallOption) (*Conversation, error) {
 	p := &getConversationParams{}
 	p.ConversationID = s.conversationID
@@ -68,7 +68,7 @@ func (s *ConversationScope) Get(ctx context.Context, opts ...CallOption) (*Conve
 // request is returned at once; errors during the stream (an error event, a connection that could not
 // be resumed, cancellation) end Events with that error.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *ConversationScope) send(ctx context.Context, in *SendMessageInput, opts ...CallOption) (*ConversationEventStream, error) {
 	p := &sendMessageParams{}
 	if in != nil {
@@ -101,7 +101,7 @@ func (s *ConversationScope) send(ctx context.Context, in *SendMessageInput, opts
 // request is returned at once; errors during the stream (an error event, a connection that could not
 // be resumed, cancellation) end Events with that error.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *ConversationScope) Watch(ctx context.Context, in *WatchConversationInput, opts ...CallOption) (*WatchConversationStream, error) {
 	p := &watchConversationParams{}
 	if in != nil {

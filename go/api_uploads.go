@@ -30,7 +30,7 @@ func newUploads(c *Client) *Uploads {
 // this, and their document and attachment helpers call it for you. Many files at once go through an
 // ingestion batch instead, which signs one upload policy for them all.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *Uploads) Reserve(ctx context.Context, in *CreateUploadInput, opts ...CallOption) (*CreateUploadResult, error) {
 	p := &createUploadParams{}
 	if in != nil {

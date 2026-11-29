@@ -35,7 +35,7 @@ func newDocumentVersions(c *Client, knowledgeBaseID, documentID string) *Documen
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *DocumentVersions) List(ctx context.Context, in *ListDocumentVersionsInput, opts ...CallOption) iter.Seq2[DocumentVersion, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListDocumentVersionsPage) []DocumentVersion { return p.Items })
 }

@@ -31,7 +31,7 @@ func newAgentConversations(c *Client, agentID string) *AgentConversations {
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
 //
-// Since Caitlyn 5.149.0; beta.
+// Since Caitlyn 5.149.0; preview.
 func (s *AgentConversations) List(ctx context.Context, in *ListConversationsInput, opts ...CallOption) iter.Seq2[Conversation, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListConversationsPage) []Conversation { return p.Items })
 }
