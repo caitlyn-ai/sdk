@@ -185,7 +185,9 @@ export class SseStream<E extends { type: string }, F = never> implements AsyncIt
           // WebKit can keep delivering a body after its fetch was aborted: cancelling ends the stream here regardless.
           if (this.signal?.aborted) throw this.aborted();
           const first = onConnection++ === 0;
-          if (msg.id) {
+          // Only an event with an id of its own can be a repeat (PROTOCOL.md 5.3). One sent without an `id:` is reported
+          // with the previous event's id, the standard's last event ID buffer, and is never dropped.
+          if (msg.ownId && msg.id) {
             if (this.seen.has(msg.id)) continue;
             this.seen.add(msg.id);
             this.lastEventId = msg.id;
@@ -204,7 +206,7 @@ export class SseStream<E extends { type: string }, F = never> implements AsyncIt
           }
           // PROTOCOL.md 5.5: a failure event ends only a stream with a final event. On a watch it is delivered.
           if (msg.event === this.spec.errorEvent && this.spec.final) throw this.spec.toError(data);
-          const event = { ...data, type: msg.event, eventId: msg.id } as unknown as E;
+          const event = { ...data, type: msg.event, eventId: msg.ownId && msg.id ? msg.id : undefined } as unknown as E;
           this.spec.decorate?.(event as unknown as Record<string, unknown>);
           yield event;
           if (msg.event === this.spec.final?.event) {

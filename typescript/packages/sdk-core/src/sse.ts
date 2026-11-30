@@ -1,7 +1,13 @@
 // Server-sent events parser (WHATWG HTML "event stream interpretation"), over any async iterable of bytes.
 // Hand-written runtime: Smithy's generators only speak AWS's binary event-stream framing.
 export interface SseMessage {
+  /**
+   * The last event ID in effect when this message was dispatched (the standard's last event ID buffer): the event's own
+   * `id:`, or, when it had none, the one before it. What a reconnect sends as Last-Event-ID.
+   */
   id?: string;
+  /** Whether this message carried its own `id:` field. Only such a message can be a repeat (PROTOCOL.md 5.3). */
+  ownId: boolean;
   event: string;
   data: string;
 }
@@ -28,6 +34,7 @@ export async function* parseSse(body: AsyncIterable<Uint8Array | string> | Reada
   const decoder = new TextDecoder();
   let buffer = '';
   let id: string | undefined;
+  let ownId = false;
   let event = '';
   let data: string[] = [];
   for await (const chunk of chunks(body)) {
@@ -37,9 +44,10 @@ export async function* parseSse(body: AsyncIterable<Uint8Array | string> | Reada
       const line = buffer.slice(0, nl);
       buffer = buffer.slice(nl + (buffer[nl] === '\r' && buffer[nl + 1] === '\n' ? 2 : 1));
       if (line === '') {
-        if (data.length) yield { id, event: event || 'message', data: data.join('\n') };
+        if (data.length) yield { id, ownId, event: event || 'message', data: data.join('\n') };
         event = '';
         data = [];
+        ownId = false;
         continue;
       }
       if (line.startsWith(':')) continue;
@@ -49,7 +57,10 @@ export async function* parseSse(body: AsyncIterable<Uint8Array | string> | Reada
       if (value.startsWith(' ')) value = value.slice(1);
       if (field === 'data') data.push(value);
       else if (field === 'event') event = value;
-      else if (field === 'id' && !value.includes('\0')) id = value;
+      else if (field === 'id' && !value.includes('\0')) {
+        id = value;
+        ownId = true;
+      }
     }
   }
 }

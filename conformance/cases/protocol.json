@@ -28,6 +28,8 @@
     {"id": "sse.long-connection-resets-count", "section": "5.6", "title": "A connection that stayed open at least a minute before it ended starts the reconnect count again: a quiet watch reconnects as often as the server ends it, without STREAM_LOST"},
     {"id": "sse.short-connections-stream-lost", "section": "5.6", "title": "Three reconnects in a row whose connections each stayed open under a minute, with no new event, still end in STREAM_LOST"},
     {"id": "sse.duplicate-not-progress", "section": "5.6", "title": "A replayed duplicate is not a new event: reconnects that bring only duplicates still end in STREAM_LOST"},
+    {"id": "sse.unidentified-not-duplicate", "section": "5.3", "title": "An event with no id: of its own is never dropped as a repeat, although the SSE standard reports it with the previous event's id: after an identified event, two events without one are both delivered, and neither has an eventId"},
+    {"id": "sse.repeat-dropped", "section": "5.3", "title": "An event sent again with the same id: of its own is a repeat: it is delivered once"},
     {"id": "sse.watch-failed-answer", "section": "5.5", "title": "On a watch, message.failed is delivered as an event and the watch carries on to the next answer"},
     {"id": "sse.request-id-and-type", "section": "5.10", "title": "A stream exposes its request id, and every event its SSE event name"},
     {"id": "sse.message-failed", "section": "5.5", "title": "On a stream with a final event, message.failed raises the typed error for its status and ends the stream"},

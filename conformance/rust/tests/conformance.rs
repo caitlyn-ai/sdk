@@ -207,6 +207,18 @@ async fn collect<E, F: Clone>(s: &mut caitlyn_sdk_core::Stream<E, F, Error>) -> 
     (evs, None)
 }
 
+/// The mock's answer, by event type: what sse.typed-events reads.
+const ANSWER_EVENTS: [&str; 8] = [
+    "MessageStarted",
+    "ProgressUpdated",
+    "ToolStarted",
+    "ToolFinished",
+    "TextDelta",
+    "CitationAdded",
+    "TextDelta",
+    "MessageCompleted",
+];
+
 fn event_name(e: &ConversationEvent) -> &'static str {
     match e {
         ConversationEvent::MessageStarted(_) => "MessageStarted",
@@ -1043,6 +1055,25 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 matches!((failed, completed), (Some(f), Some(c)) if f < c),
                 "message.failed at {failed:?}, message.completed at {completed:?}; want the failure delivered, then the next answer"
             );
+            Ok(())
+        }),
+        "sse.unidentified-not-duplicate" => Box::pin(async move {
+            // MessageStarted has an id; the two after it have none, so the SSE standard reports them with its id.
+            m.faults(json!({"idlessEvents": ["progress.updated", "tool.started"]})).await;
+            let mut stream = send(&client(m), "c-idless").await.map_err(s)?;
+            let (events, err) = collect(&mut stream).await;
+            let names: Vec<_> = events.iter().map(event_name).collect();
+            ensure!(err.is_none() && names == ANSWER_EVENTS, "err {err:?} events {names:?}");
+            let ids: Vec<_> = events.iter().take(3).map(|e| e.event_id()).collect();
+            ensure!(ids[0].is_some() && ids[1].is_none() && ids[2].is_none(), "event ids {ids:?}");
+            Ok(())
+        }),
+        "sse.repeat-dropped" => Box::pin(async move {
+            m.faults(json!({"repeatEvent": "tool.started"})).await;
+            let mut stream = send(&client(m), "c-repeat").await.map_err(s)?;
+            let (events, err) = collect(&mut stream).await;
+            let names: Vec<_> = events.iter().map(event_name).collect();
+            ensure!(err.is_none() && names == ANSWER_EVENTS, "err {err:?} events {names:?}");
             Ok(())
         }),
         "sse.clean-end-resumes" => Box::pin(async move {

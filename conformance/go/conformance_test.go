@@ -137,6 +137,9 @@ func collect[E, F any](s *core.Stream[E, F]) ([]E, error) {
 	return evs, nil
 }
 
+// answerEvents are the mock's answer, by event type: what sse.typed-events reads.
+var answerEvents = []string{"MessageStarted", "ProgressUpdated", "ToolStarted", "ToolFinished", "TextDelta", "CitationAdded", "TextDelta", "MessageCompleted"}
+
 func eventName(ev caitlyn.ConversationEvent) string { return reflect.TypeOf(ev).Elem().Name() }
 
 func status(op string, faults ...map[string]any) map[string]any {
@@ -829,6 +832,32 @@ var protocol = map[string]func(t *testing.T, m mock){
 		}
 		if failedAt < 0 || completedAt < failedAt {
 			t.Fatalf("message.failed at %d, message.completed at %d; want the failure delivered, then the next answer", failedAt, completedAt)
+		}
+	},
+	"sse.unidentified-not-duplicate": func(t *testing.T, m mock) {
+		// MessageStarted has an id; the two after it have none, so the SSE standard reports them with MessageStarted's.
+		m.faults(t, map[string]any{"idlessEvents": []string{"progress.updated", "tool.started"}})
+		events, err := collect(send(t, client(t, m), context.Background(), "c-idless"))
+		var names []string
+		for _, ev := range events {
+			names = append(names, eventName(ev))
+		}
+		if err != nil || !reflect.DeepEqual(names, answerEvents) {
+			t.Fatalf("err %v events %v", err, names)
+		}
+		if events[0].EventID() == "" || events[1].EventID() != "" || events[2].EventID() != "" {
+			t.Fatalf("event ids %q %q %q", events[0].EventID(), events[1].EventID(), events[2].EventID())
+		}
+	},
+	"sse.repeat-dropped": func(t *testing.T, m mock) {
+		m.faults(t, map[string]any{"repeatEvent": "tool.started"})
+		events, err := collect(send(t, client(t, m), context.Background(), "c-repeat"))
+		var names []string
+		for _, ev := range events {
+			names = append(names, eventName(ev))
+		}
+		if err != nil || !reflect.DeepEqual(names, answerEvents) {
+			t.Fatalf("err %v events %v", err, names)
 		}
 	},
 	"sse.clean-end-resumes": func(t *testing.T, m mock) {
