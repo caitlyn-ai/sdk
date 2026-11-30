@@ -109,8 +109,8 @@ SDK does not know; they are skipped, so an older SDK keeps working.
 
 A proxy or load balancer can cut a long-lived connection. When the connection fails, or ends before the final
 event, the SDK re-attaches with [WatchConversation](/reference/watch-conversation/), sending the ID
-of the last event it saw (`Last-Event-ID`). The server replays what came after, and the SDK drops any event it
-has already seen, so no event is lost or repeated. Before each reconnection it waits a little longer than the
+of the last event it saw (`Last-Event-ID`). The server replays what came after, and the SDK drops any event whose ID
+it has already seen, so no event is lost or repeated. An event the server sends without an ID is never dropped. Before each reconnection it waits a little longer than the
 last time (a quarter to half a second, then up to one second, then up to two), and after three in a row that bring
 no new event, the stream raises `STREAM_LOST`. A connection that stayed open for a minute or more starts that count
 again. Caitlyn ends every stream after at most an hour, and the SDK reconnects as it does after any clean end, so a

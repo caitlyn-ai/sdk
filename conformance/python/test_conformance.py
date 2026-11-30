@@ -612,6 +612,28 @@ async def test_sse_typed_events(mock: Mock, case_id: str) -> None:
     assert send["headers"]["accept"] == "text/event-stream"
 
 
+ANSWER_TYPES = ["message.started", "progress.updated", "tool.started", "tool.finished", "text.delta", "citation.added", "text.delta", "message.completed"]
+
+
+@case("sse.unidentified-not-duplicate")
+async def test_sse_unidentified_not_duplicate(mock: Mock, case_id: str) -> None:
+    # message.started has an id; the two after it have none, so the SSE standard reports them with message.started's.
+    mock.faults(idlessEvents=["progress.updated", "tool.started"])
+    async with await client(mock).conversations("c-idless").send("hi") as stream:
+        events = await collect(stream)
+    assert [e.type for e in events] == ANSWER_TYPES
+    assert events[0].event_id, "the identified event keeps its id"
+    assert (events[1].event_id, events[2].event_id) == (None, None)
+
+
+@case("sse.repeat-dropped")
+async def test_sse_repeat_dropped(mock: Mock, case_id: str) -> None:
+    mock.faults(repeatEvent="tool.started")
+    async with await client(mock).conversations("c-repeat").send("hi") as stream:
+        events = await collect(stream)
+    assert [e.type for e in events] == ANSWER_TYPES
+
+
 @case("sse.resume")
 async def test_sse_resume(mock: Mock, case_id: str) -> None:
     mock.faults(dropAfterEvents=3)

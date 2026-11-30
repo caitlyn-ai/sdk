@@ -74,6 +74,11 @@ const DEFAULT_FAULTS = {
   endAfterEvents: null,
   // Insert an event type the model does not define.
   unknownEvent: false,
+  // Send these answer events (by SSE event name) with no `id:` field of their own, as a server may send an event it
+  // gives no id (sse.unidentified-not-duplicate). The SSE standard reports such an event with the previous event's id.
+  idlessEvents: [],
+  // Send this answer event (by SSE event name) twice in a row with the same `id:`, a true repeat (sse.repeat-dropped).
+  repeatEvent: null,
   // End the chat stream with message.failed instead of message.completed.
   failStream: false,
   // Put an enum value the model does not define on one document, and on the draft's version source.
@@ -721,7 +726,9 @@ function chatEvents() {
   }
   let n = 0;
   // Keep-alives are SSE comments (PROTOCOL.md 5.5): they carry no id and are not events.
-  return ev.map(([type, data]) => (type === 'keep-alive' ? { comment: 'keep-alive' } : { id: `${messageId}:${++n}`, type, data }));
+  return ev
+    .map(([type, data]) => (type === 'keep-alive' ? { comment: 'keep-alive' } : { id: `${messageId}:${++n}`, type, data }))
+    .flatMap((e) => (faults.idlessEvents.includes(e.type) ? [{ type: e.type, data: e.data }] : e.type === faults.repeatEvent ? [e, e] : [e]));
 }
 
 async function streamEvents(req, res, rid, conversationId, events, startIndex, firstStream, holdOpen = false) {
@@ -749,7 +756,7 @@ async function streamEvents(req, res, rid, conversationId, events, startIndex, f
       res.write(`: ${e.comment}\n\n`);
       continue;
     }
-    res.write(`id: ${e.id}\nevent: ${e.type}\ndata: ${JSON.stringify(e.data)}\n\n`);
+    res.write(`${e.id === undefined ? '' : `id: ${e.id}\n`}event: ${e.type}\ndata: ${JSON.stringify(e.data)}\n\n`);
     sent++;
     if (faults.holdAfterEvents != null && sent === faults.holdAfterEvents) {
       log.push({ event: 'server-holding-stream', conversationId, afterEventId: e.id, at: Date.now() });

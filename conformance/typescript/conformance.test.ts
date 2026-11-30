@@ -533,6 +533,24 @@ test('[sse.typed-events] typed events, keep-alive comments ignored, finalMessage
   assert.equal(send.headers.accept, 'text/event-stream');
 });
 
+const ANSWER_TYPES = ['message.started', 'progress.updated', 'tool.started', 'tool.finished', 'text.delta', 'citation.added', 'text.delta', 'message.completed'];
+
+test('[sse.unidentified-not-duplicate] an event with no id of its own is never dropped as a repeat', async () => {
+  // message.started has an id; the two after it have none, so the SSE standard reports them with message.started's.
+  await faults({ idlessEvents: ['progress.updated', 'tool.started'] });
+  const events = await collect(client().conversations('c-idless').send('hi'));
+  assert.deepEqual(events.map((e) => e.type), ANSWER_TYPES);
+  assert.ok(events[0]!.eventId, 'the identified event keeps its id');
+  assert.equal(events[1]!.eventId, undefined);
+  assert.equal(events[2]!.eventId, undefined);
+});
+
+test('[sse.repeat-dropped] an event sent again with the same id of its own is delivered once', async () => {
+  await faults({ repeatEvent: 'tool.started' });
+  const events = await collect(client().conversations('c-repeat').send('hi'));
+  assert.deepEqual(events.map((e) => e.type), ANSWER_TYPES);
+});
+
 test('[sse.resume] a dropped stream resumes with Last-Event-ID, without duplicates', async () => {
   // The mock holds the connection after the third event until the harness signals the drop, which it does once
   // the SDK has delivered that event: a browser discards events still queued when a connection fails, so a drop on
