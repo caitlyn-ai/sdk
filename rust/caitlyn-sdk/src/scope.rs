@@ -105,6 +105,28 @@ impl Client {
         Core::from_ids(self.core.clone(), vec![])
     }
 
+    /// The unattended_runs: `list`, `create` and the calls on all of them. One of them is
+    /// `unattended_run(…)`.
+    pub fn unattended_runs(&self) -> UnattendedRuns {
+        UnattendedRuns::from_ids(self.core.clone(), vec![])
+    }
+
+    /// One of the unattended_runs, by its unattendedRunId. It sends nothing.
+    pub fn unattended_run(&self, unattended_run_id: impl Into<String>) -> UnattendedRunScope {
+        UnattendedRunScope::from_ids(self.core.clone(), vec![unattended_run_id.into()])
+    }
+
+    /// The unattended_run_triggers: `list`, `create` and the calls on all of them. One of them is
+    /// `unattended_run_trigger(…)`.
+    pub fn unattended_run_triggers(&self) -> UnattendedRunTriggers {
+        UnattendedRunTriggers::from_ids(self.core.clone(), vec![])
+    }
+
+    /// One of the unattended_run_triggers, by its unattendedRunTriggerId. It sends nothing.
+    pub fn unattended_run_trigger(&self, unattended_run_trigger_id: impl Into<String>) -> UnattendedRunTriggerScope {
+        UnattendedRunTriggerScope::from_ids(self.core.clone(), vec![unattended_run_trigger_id.into()])
+    }
+
     /// Describes the caller: who the credential belongs to, what kind of credential it is, its scopes
     /// and its organisation.
     ///
@@ -541,6 +563,16 @@ impl AgentDraftScope {
         AgentDraftConversations::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
     }
 
+    /// The calls under `caitlyn.agents(agentId).draft.unattendedRuns`.
+    pub fn unattended_runs(&self) -> AgentDraftUnattendedRuns {
+        AgentDraftUnattendedRuns::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// The calls under `caitlyn.agents(agentId).draft.unattendedRunTriggers`.
+    pub fn unattended_run_triggers(&self) -> AgentDraftUnattendedRunTriggers {
+        AgentDraftUnattendedRunTriggers::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
+    }
+
     /// Replaces the draft with a whole configuration; `If-Match` is optional.
     ///
     /// The draft becomes exactly the configuration sent, with defaults for every absent member: this is
@@ -713,6 +745,9 @@ impl AgentDraftConversations {
 
     /// Starts a conversation with one version of an agent: `live`, `draft` or a version name.
     ///
+    /// `live` on an agent with no live version, because none has been published or chosen yet, is 404
+    /// `NO_LIVE_VERSION`: name a version instead.
+    ///
     /// The version in the path is the one that answers, for the whole conversation. Send messages to it
     /// with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
     /// created it: the person, or the API client's own credential.
@@ -731,6 +766,126 @@ impl AgentDraftConversations {
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();
         CreateConversationRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+}
+
+/// The calls under `caitlyn.agents(agentId).draft.unattendedRuns`.
+#[derive(Clone, Debug)]
+pub struct AgentDraftUnattendedRuns {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) agent_id: String,
+    pub(crate) version: String,
+}
+
+impl AgentDraftUnattendedRuns {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AgentDraftUnattendedRuns {
+            core,
+            agent_id: ids.next().unwrap_or_default(),
+            version: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+    ///
+    /// The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+    /// `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+    /// `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+    ///
+    /// The run acts as the role the version names in `runAs`: that role's permissions and document access,
+    /// not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+    /// workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+    /// no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+    ///
+    /// Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+    /// your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+    /// duplicate run.
+    ///
+    /// Documents go in `attachments`, each an upload reserved for this agent version
+    /// (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+    /// If any attachment is refused, nothing starts.
+    ///
+    /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
+    /// has ended (PROTOCOL.md 16).
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn create(&self, message: impl Into<String>) -> CreateUnattendedRunRequest {
+        let mut input = CreateUnattendedRunInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        input.message = message.into();
+        CreateUnattendedRunRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+}
+
+/// The calls under `caitlyn.agents(agentId).draft.unattendedRunTriggers`.
+#[derive(Clone, Debug)]
+pub struct AgentDraftUnattendedRunTriggers {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) agent_id: String,
+    pub(crate) version: String,
+}
+
+impl AgentDraftUnattendedRunTriggers {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AgentDraftUnattendedRunTriggers {
+            core,
+            agent_id: ids.next().unwrap_or_default(),
+            version: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+    /// schedule, or when a signed webhook arrives.
+    ///
+    /// Each firing starts an ordinary run with the trigger's message, context and documents, whose
+    /// `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+    /// does; that role needs no permission to start runs.
+    ///
+    /// A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+    /// `owner`. For a personal access token that is its person, and for a service token the person who
+    /// created its API client. Changing the trigger later does not change its owner: only `owner` does.
+    /// Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+    /// (and the version's access, for a version other than live), that their token or API client is not
+    /// revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+    /// (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can.
+    /// A firing the version cannot run (no role to run as, or no phase that runs
+    /// unattended) is skipped and reported, and the trigger stays enabled.
+    ///
+    /// A webhook trigger answers with its signing secret, once. Send deliveries to
+    /// SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+    ///
+    /// The version must be able to run unattended now: one that names no role to run as is refused with
+    /// 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+    /// `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+    /// version live points at when it fires; live can be moved but never cleared, so it always has one.
+    ///
+    /// It returns the new thing's scope, with the response as `output`.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn create(&self, title: impl Into<String>, message: impl Into<String>) -> CreateUnattendedRunTriggerRequest {
+        let mut input = CreateUnattendedRunTriggerInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        input.title = title.into();
+        input.message = message.into();
+        CreateUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 }
 
@@ -904,6 +1059,16 @@ impl AgentVersionScope {
         AgentVersionConversations::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
     }
 
+    /// The calls under `caitlyn.agents(agentId).versions(version).unattendedRuns`.
+    pub fn unattended_runs(&self) -> AgentVersionUnattendedRuns {
+        AgentVersionUnattendedRuns::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// The calls under `caitlyn.agents(agentId).versions(version).unattendedRunTriggers`.
+    pub fn unattended_run_triggers(&self) -> AgentVersionUnattendedRunTriggers {
+        AgentVersionUnattendedRunTriggers::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
+    }
+
     /// Gets one version of an agent, with its full configuration and its ETag.
     ///
     /// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
@@ -1017,6 +1182,9 @@ impl AgentVersionConversations {
 
     /// Starts a conversation with one version of an agent: `live`, `draft` or a version name.
     ///
+    /// `live` on an agent with no live version, because none has been published or chosen yet, is 404
+    /// `NO_LIVE_VERSION`: name a version instead.
+    ///
     /// The version in the path is the one that answers, for the whole conversation. Send messages to it
     /// with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
     /// created it: the person, or the API client's own credential.
@@ -1035,6 +1203,126 @@ impl AgentVersionConversations {
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();
         CreateConversationRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+}
+
+/// The calls under `caitlyn.agents(agentId).versions(version).unattendedRuns`.
+#[derive(Clone, Debug)]
+pub struct AgentVersionUnattendedRuns {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) agent_id: String,
+    pub(crate) version: String,
+}
+
+impl AgentVersionUnattendedRuns {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AgentVersionUnattendedRuns {
+            core,
+            agent_id: ids.next().unwrap_or_default(),
+            version: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+    ///
+    /// The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+    /// `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+    /// `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+    ///
+    /// The run acts as the role the version names in `runAs`: that role's permissions and document access,
+    /// not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+    /// workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+    /// no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+    ///
+    /// Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+    /// your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+    /// duplicate run.
+    ///
+    /// Documents go in `attachments`, each an upload reserved for this agent version
+    /// (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+    /// If any attachment is refused, nothing starts.
+    ///
+    /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
+    /// has ended (PROTOCOL.md 16).
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn create(&self, message: impl Into<String>) -> CreateUnattendedRunRequest {
+        let mut input = CreateUnattendedRunInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        input.message = message.into();
+        CreateUnattendedRunRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+}
+
+/// The calls under `caitlyn.agents(agentId).versions(version).unattendedRunTriggers`.
+#[derive(Clone, Debug)]
+pub struct AgentVersionUnattendedRunTriggers {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) agent_id: String,
+    pub(crate) version: String,
+}
+
+impl AgentVersionUnattendedRunTriggers {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AgentVersionUnattendedRunTriggers {
+            core,
+            agent_id: ids.next().unwrap_or_default(),
+            version: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+    /// schedule, or when a signed webhook arrives.
+    ///
+    /// Each firing starts an ordinary run with the trigger's message, context and documents, whose
+    /// `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+    /// does; that role needs no permission to start runs.
+    ///
+    /// A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+    /// `owner`. For a personal access token that is its person, and for a service token the person who
+    /// created its API client. Changing the trigger later does not change its owner: only `owner` does.
+    /// Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+    /// (and the version's access, for a version other than live), that their token or API client is not
+    /// revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+    /// (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can.
+    /// A firing the version cannot run (no role to run as, or no phase that runs
+    /// unattended) is skipped and reported, and the trigger stays enabled.
+    ///
+    /// A webhook trigger answers with its signing secret, once. Send deliveries to
+    /// SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+    ///
+    /// The version must be able to run unattended now: one that names no role to run as is refused with
+    /// 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+    /// `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+    /// version live points at when it fires; live can be moved but never cleared, so it always has one.
+    ///
+    /// It returns the new thing's scope, with the response as `output`.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn create(&self, title: impl Into<String>, message: impl Into<String>) -> CreateUnattendedRunTriggerRequest {
+        let mut input = CreateUnattendedRunTriggerInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        input.title = title.into();
+        input.message = message.into();
+        CreateUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 }
 
@@ -1070,6 +1358,16 @@ impl AgentLiveScope {
     /// The calls under `caitlyn.agents(agentId).live.conversations`.
     pub fn conversations(&self) -> AgentLiveConversations {
         AgentLiveConversations::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// The calls under `caitlyn.agents(agentId).live.unattendedRuns`.
+    pub fn unattended_runs(&self) -> AgentLiveUnattendedRuns {
+        AgentLiveUnattendedRuns::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// The calls under `caitlyn.agents(agentId).live.unattendedRunTriggers`.
+    pub fn unattended_run_triggers(&self) -> AgentLiveUnattendedRunTriggers {
+        AgentLiveUnattendedRunTriggers::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
     }
 
     /// Gets one version of an agent, with its full configuration and its ETag.
@@ -1136,6 +1434,9 @@ impl AgentLiveConversations {
 
     /// Starts a conversation with one version of an agent: `live`, `draft` or a version name.
     ///
+    /// `live` on an agent with no live version, because none has been published or chosen yet, is 404
+    /// `NO_LIVE_VERSION`: name a version instead.
+    ///
     /// The version in the path is the one that answers, for the whole conversation. Send messages to it
     /// with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
     /// created it: the person, or the API client's own credential.
@@ -1154,6 +1455,126 @@ impl AgentLiveConversations {
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();
         CreateConversationRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+}
+
+/// The calls under `caitlyn.agents(agentId).live.unattendedRuns`.
+#[derive(Clone, Debug)]
+pub struct AgentLiveUnattendedRuns {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) agent_id: String,
+    pub(crate) version: String,
+}
+
+impl AgentLiveUnattendedRuns {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AgentLiveUnattendedRuns {
+            core,
+            agent_id: ids.next().unwrap_or_default(),
+            version: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+    ///
+    /// The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+    /// `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+    /// `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+    ///
+    /// The run acts as the role the version names in `runAs`: that role's permissions and document access,
+    /// not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+    /// workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+    /// no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+    ///
+    /// Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+    /// your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+    /// duplicate run.
+    ///
+    /// Documents go in `attachments`, each an upload reserved for this agent version
+    /// (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+    /// If any attachment is refused, nothing starts.
+    ///
+    /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
+    /// has ended (PROTOCOL.md 16).
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn create(&self, message: impl Into<String>) -> CreateUnattendedRunRequest {
+        let mut input = CreateUnattendedRunInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        input.message = message.into();
+        CreateUnattendedRunRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+}
+
+/// The calls under `caitlyn.agents(agentId).live.unattendedRunTriggers`.
+#[derive(Clone, Debug)]
+pub struct AgentLiveUnattendedRunTriggers {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) agent_id: String,
+    pub(crate) version: String,
+}
+
+impl AgentLiveUnattendedRunTriggers {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AgentLiveUnattendedRunTriggers {
+            core,
+            agent_id: ids.next().unwrap_or_default(),
+            version: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+    /// schedule, or when a signed webhook arrives.
+    ///
+    /// Each firing starts an ordinary run with the trigger's message, context and documents, whose
+    /// `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+    /// does; that role needs no permission to start runs.
+    ///
+    /// A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+    /// `owner`. For a personal access token that is its person, and for a service token the person who
+    /// created its API client. Changing the trigger later does not change its owner: only `owner` does.
+    /// Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+    /// (and the version's access, for a version other than live), that their token or API client is not
+    /// revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+    /// (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can.
+    /// A firing the version cannot run (no role to run as, or no phase that runs
+    /// unattended) is skipped and reported, and the trigger stays enabled.
+    ///
+    /// A webhook trigger answers with its signing secret, once. Send deliveries to
+    /// SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+    ///
+    /// The version must be able to run unattended now: one that names no role to run as is refused with
+    /// 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+    /// `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+    /// version live points at when it fires; live can be moved but never cleared, so it always has one.
+    ///
+    /// It returns the new thing's scope, with the response as `output`.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn create(&self, title: impl Into<String>, message: impl Into<String>) -> CreateUnattendedRunTriggerRequest {
+        let mut input = CreateUnattendedRunTriggerInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        input.title = title.into();
+        input.message = message.into();
+        CreateUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 }
 
@@ -1191,8 +1612,8 @@ impl ConversationScope {
     }
 
     /// One of the messages, by its messageId. It sends nothing.
-    pub fn message(&self, message_id: impl Into<String>) -> MessageScope {
-        MessageScope::from_ids(self.core.clone(), vec![self.conversation_id.clone(), message_id.into()])
+    pub fn message(&self, message_id: impl Into<String>) -> ConversationMessageScope {
+        ConversationMessageScope::from_ids(self.core.clone(), vec![self.conversation_id.clone(), message_id.into()])
     }
 
     /// Gets a conversation: its agent and version, its title and whether it is answering.
@@ -1311,17 +1732,17 @@ impl ConversationMessages {
 /// A scope, `caitlyn.conversations(conversationId).messages(messageId)`: one thing, with every call
 /// about it. Making it sends nothing.
 #[derive(Clone, Debug)]
-pub struct MessageScope {
+pub struct ConversationMessageScope {
     #[allow(dead_code)]
     pub(crate) core: rt::Client,
     pub(crate) conversation_id: String,
     pub(crate) message_id: String,
 }
 
-impl MessageScope {
+impl ConversationMessageScope {
     pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
         let mut ids = ids.into_iter();
-        MessageScope {
+        ConversationMessageScope {
             core,
             conversation_id: ids.next().unwrap_or_default(),
             message_id: ids.next().unwrap_or_default(),
@@ -1359,12 +1780,18 @@ impl EventsScope {
 
     /// Streams the workspace's events the caller asks for, from a cursor or from now.
     ///
-    /// A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
-    /// Every event is about a subject (a conversation, for now), and the caller receives it only when
-    /// it may read that subject, decided per event as a read of the subject would be: the same
+    /// A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+    /// Each event type takes the subject filters that fit what it is about: `conversationId` for a
+    /// conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+    /// type that takes all the filters it names. Naming a filter that a type you asked for does not take
+    /// is refused with 400, which names the type and the filter.
+    /// Every event is about a subject (a conversation or an unattended run), and the caller receives it
+    /// only when it may read that subject, decided per event as a read of the subject would be: the same
     /// permission and, for a token, the same scope. An answer, a tool call or an input request needs
     /// what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
-    /// none of them.
+    /// none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+    /// `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+    /// carries what the run cost.
     ///
     /// Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
     /// carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -4105,6 +4532,700 @@ impl UploadScope {
         let mut input = GetUploadInput::default();
         input.upload_id = self.upload_id.clone();
         GetUploadRequest::new(self.core.clone(), input, vec![self.upload_id.clone()])
+    }
+}
+
+/// The collection `caitlyn.unattendedRuns`: its list, create and other calls on all of them.
+#[derive(Clone, Debug)]
+pub struct UnattendedRuns {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+}
+
+impl UnattendedRuns {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let _ = ids;
+        UnattendedRuns { core }
+    }
+
+    /// Lists unattended runs, newest first, across the agents the caller may see.
+    ///
+    /// Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+    /// `triggerId`) and a window on `startedAt`.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn list(&self) -> ListUnattendedRunsRequest {
+        let mut input = ListUnattendedRunsInput::default();
+        ListUnattendedRunsRequest::new(self.core.clone(), input, vec![])
+    }
+}
+
+/// A scope, `caitlyn.unattendedRuns(unattendedRunId)`: one thing, with every call about it. Making it
+/// sends nothing.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+}
+
+impl UnattendedRunScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunScope {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// The `unattendedRunId` this scope holds.
+    pub fn unattended_run_id(&self) -> &str {
+        &self.unattended_run_id
+    }
+
+    /// The identifier of the thing this scope is.
+    pub fn id(&self) -> &str {
+        &self.unattended_run_id
+    }
+
+    /// The calls under `caitlyn.unattendedRuns(unattendedRunId).policyReviews`.
+    pub fn policy_reviews(&self) -> UnattendedRunPolicyReviews {
+        UnattendedRunPolicyReviews::from_ids(self.core.clone(), vec![self.unattended_run_id.clone()])
+    }
+
+    /// The artefacts: `list`, `create` and the calls on all of them. One of them is `artefact(…)`.
+    pub fn artefacts(&self) -> UnattendedRunArtefacts {
+        UnattendedRunArtefacts::from_ids(self.core.clone(), vec![self.unattended_run_id.clone()])
+    }
+
+    /// One of the artefacts, by its artefactId. It sends nothing.
+    pub fn artefact(&self, artefact_id: impl Into<String>) -> ArtefactScope {
+        ArtefactScope::from_ids(self.core.clone(), vec![self.unattended_run_id.clone(), artefact_id.into()])
+    }
+
+    /// The attachments: `list`, `create` and the calls on all of them. One of them is `attachment(…)`.
+    pub fn attachments(&self) -> UnattendedRunAttachments {
+        UnattendedRunAttachments::from_ids(self.core.clone(), vec![self.unattended_run_id.clone()])
+    }
+
+    /// One of the attachments, by its attachmentId. It sends nothing.
+    pub fn attachment(&self, attachment_id: impl Into<String>) -> AttachmentScope {
+        AttachmentScope::from_ids(self.core.clone(), vec![self.unattended_run_id.clone(), attachment_id.into()])
+    }
+
+    /// The messages: `list`, `create` and the calls on all of them. One of them is `message(…)`.
+    pub fn messages(&self) -> UnattendedRunMessages {
+        UnattendedRunMessages::from_ids(self.core.clone(), vec![self.unattended_run_id.clone()])
+    }
+
+    /// One of the messages, by its messageId. It sends nothing.
+    pub fn message(&self, message_id: impl Into<String>) -> UnattendedRunMessageScope {
+        UnattendedRunMessageScope::from_ids(self.core.clone(), vec![self.unattended_run_id.clone(), message_id.into()])
+    }
+
+    /// Gets an unattended run: where it is, why it failed, its answer, and what it cost.
+    ///
+    /// A run the caller may not see is 404, as one that does not exist is.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn get(&self) -> GetUnattendedRunRequest {
+        let mut input = GetUnattendedRunInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        GetUnattendedRunRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+
+    /// Renames an unattended run.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn update(&self, title: impl Into<String>) -> UpdateUnattendedRunRequest {
+        let mut input = UpdateUnattendedRunInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        input.title = title.into();
+        UpdateUnattendedRunRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+
+    /// Deletes an unattended run with its transcript, attachments and artefacts.
+    ///
+    /// A run that has not ended is refused with 409 `CONFLICT`: cancel it first with CancelUnattendedRun.
+    /// A run reported `interrupted` whose server came back and is still writing to it is refused with 409
+    /// `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn delete(&self) -> DeleteUnattendedRunRequest {
+        let mut input = DeleteUnattendedRunInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        DeleteUnattendedRunRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+
+    /// Cancels an unattended run: it stops at its next step and ends `cancelled`.
+    ///
+    /// Answers 202 with the run as it stands; it ends shortly after. A run that has already ended is
+    /// returned as it is.
+    ///
+    /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
+    /// (PROTOCOL.md 16).
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn cancel(&self) -> CancelUnattendedRunRequest {
+        let mut input = CancelUnattendedRunInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        CancelUnattendedRunRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+
+    /// Starts a new run with the same message and documents as an earlier one.
+    ///
+    /// The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
+    /// or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+    /// it was, and the new run's `replayedFrom` names it.
+    ///
+    /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
+    /// has ended (PROTOCOL.md 16).
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn replay(&self) -> ReplayUnattendedRunRequest {
+        let mut input = ReplayUnattendedRunInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        ReplayUnattendedRunRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+
+    /// Watches an unattended run: how it stands, the answer being written, and each change of status,
+    /// until the run ends.
+    ///
+    /// Every connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves
+    /// the caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a
+    /// conversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating
+    /// text; an answer too long to replay is sent as `stream.reset`, and read with
+    /// ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
+    /// whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
+    /// ends; a run that had already ended gets it straight after the snapshot.
+    ///
+    /// A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
+    /// stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs'
+    /// `run.wait()`
+    /// is built on this watch, and returns the run whatever its status.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn watch(&self) -> WatchUnattendedRunRequest {
+        let mut input = WatchUnattendedRunInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        WatchUnattendedRunRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+
+    /// Waits until the run has ended, and returns it as `get` would, whatever its status: succeeded,
+    /// failed, cancelled, interrupted or untracked (PROTOCOL.md 16). A run's failure is data on the run
+    /// (`failure`), never an error. Set a time limit with `.timeout(…)`: past it, the wait fails with
+    /// [`Error::Timeout`].
+    pub fn wait(&self) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        self.follow_job(None)
+    }
+
+    /// Waits for the job a call started (or, with `None`, until no job runs), as `wait` does.
+    pub(crate) fn follow_job(&self, job: Option<String>) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        self.follow_until(job, rt::watch::Until::Idle)
+    }
+
+    /// A cancel's own wait (PROTOCOL.md 16): as `follow_job`, but the work ending cancelled returns the thing, not
+    /// `CANCELLED`.
+    #[allow(dead_code)]
+    pub(crate) fn follow_cancel(
+        &self,
+        job: Option<String>,
+    ) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        self.follow_until(job, rt::watch::Until::Cancelling(Box::new(rt::watch::Until::Idle)))
+    }
+
+    fn follow_until(
+        &self,
+        job: Option<String>,
+        until: rt::watch::Until,
+    ) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        let this = self.clone();
+        rt::Waiting::new(move |wopts, progress| {
+            Box::pin(async move {
+                let watch = this.watch();
+                let rules = rt::watch::Rules {
+                    thing: "unattendedRun",
+                    gone_when: None,
+                    job,
+                    until,
+                    codes: crate::error::ERROR_CODES,
+                    observe: progress.map(|f| crate::operations::Processing::observer(f, "job", this.unattended_run_id.clone())),
+                };
+                match rt::watch::follow(move |o| watch.options(o).send(), rules, wopts.clone(), Error::is_not_found).await? {
+                    rt::watch::Outcome::Ready(v) => {
+                        let _ = &v;
+                        this.get().options(wopts.call_options()).send().await
+                    }
+                    rt::watch::Outcome::Gone => Err(Error::from(rt::Error::sdk("NOT_FOUND", "The thing is gone", None))),
+                }
+            })
+        })
+    }
+}
+
+impl rt::Follow for UnattendedRunScope {
+    type Output = crate::types::UnattendedRun;
+    type Error = Error;
+    type Progress = crate::operations::Processing;
+
+    fn follow(&self, job: Option<String>) -> rt::Waiting<Self::Output, Error, crate::operations::Processing> {
+        self.follow_job(job)
+    }
+}
+
+/// The calls under `caitlyn.unattendedRuns(unattendedRunId).policyReviews`.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunPolicyReviews {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+}
+
+impl UnattendedRunPolicyReviews {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunPolicyReviews {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Lists the policy reviews an unattended run wrote: its structured findings, one per report.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn list(&self) -> ListUnattendedRunPolicyReviewsRequest {
+        let mut input = ListUnattendedRunPolicyReviewsInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        ListUnattendedRunPolicyReviewsRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+}
+
+/// The collection `caitlyn.unattendedRuns(unattendedRunId).artefacts`: its list, create and other calls
+/// on all of them.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunArtefacts {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+}
+
+impl UnattendedRunArtefacts {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunArtefacts {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Lists the files an unattended run produced, such as a report, oldest first.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn list(&self) -> ListUnattendedRunArtefactsRequest {
+        let mut input = ListUnattendedRunArtefactsInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        ListUnattendedRunArtefactsRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+}
+
+/// A scope, `caitlyn.unattendedRuns(unattendedRunId).artefacts(artefactId)`: one thing, with every call
+/// about it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct ArtefactScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+    pub(crate) artefact_id: String,
+}
+
+impl ArtefactScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        ArtefactScope {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+            artefact_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// The `unattendedRunId` this scope holds.
+    pub fn unattended_run_id(&self) -> &str {
+        &self.unattended_run_id
+    }
+
+    /// The `artefactId` this scope holds.
+    pub fn artefact_id(&self) -> &str {
+        &self.artefact_id
+    }
+
+    /// The identifier of the thing this scope is.
+    pub fn id(&self) -> &str {
+        &self.artefact_id
+    }
+
+    /// Gets a short-lived address for an artefact's bytes, as JSON.
+    ///
+    /// Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+    /// secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn download(&self) -> GetUnattendedRunArtefactDownloadRequest {
+        let mut input = GetUnattendedRunArtefactDownloadInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        input.artefact_id = self.artefact_id.clone();
+        GetUnattendedRunArtefactDownloadRequest::new(
+            self.core.clone(),
+            input,
+            vec![self.unattended_run_id.clone(), self.artefact_id.clone()],
+        )
+    }
+}
+
+/// The collection `caitlyn.unattendedRuns(unattendedRunId).attachments`: its list, create and other
+/// calls on all of them.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunAttachments {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+}
+
+impl UnattendedRunAttachments {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunAttachments {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Lists the documents an unattended run started with, in the order they were attached.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn list(&self) -> ListUnattendedRunAttachmentsRequest {
+        let mut input = ListUnattendedRunAttachmentsInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        ListUnattendedRunAttachmentsRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+}
+
+/// A scope, `caitlyn.unattendedRuns(unattendedRunId).attachments(attachmentId)`: one thing, with every
+/// call about it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct AttachmentScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+    pub(crate) attachment_id: String,
+}
+
+impl AttachmentScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        AttachmentScope {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+            attachment_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// The `unattendedRunId` this scope holds.
+    pub fn unattended_run_id(&self) -> &str {
+        &self.unattended_run_id
+    }
+
+    /// The `attachmentId` this scope holds.
+    pub fn attachment_id(&self) -> &str {
+        &self.attachment_id
+    }
+
+    /// The identifier of the thing this scope is.
+    pub fn id(&self) -> &str {
+        &self.attachment_id
+    }
+
+    /// Gets a short-lived address for an attachment's bytes, as JSON.
+    ///
+    /// Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+    /// secret, and `expiresAt`.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn download(&self) -> GetUnattendedRunAttachmentDownloadRequest {
+        let mut input = GetUnattendedRunAttachmentDownloadInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        input.attachment_id = self.attachment_id.clone();
+        GetUnattendedRunAttachmentDownloadRequest::new(
+            self.core.clone(),
+            input,
+            vec![self.unattended_run_id.clone(), self.attachment_id.clone()],
+        )
+    }
+}
+
+/// The collection `caitlyn.unattendedRuns(unattendedRunId).messages`: its list, create and other calls
+/// on all of them.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunMessages {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+}
+
+impl UnattendedRunMessages {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunMessages {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// Lists an unattended run's messages, oldest first: the message it started from and the agent's
+    /// answers.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn list(&self) -> ListUnattendedRunMessagesRequest {
+        let mut input = ListUnattendedRunMessagesInput::default();
+        input.unattended_run_id = self.unattended_run_id.clone();
+        ListUnattendedRunMessagesRequest::new(self.core.clone(), input, vec![self.unattended_run_id.clone()])
+    }
+}
+
+/// A scope, `caitlyn.unattendedRuns(unattendedRunId).messages(messageId)`: one thing, with every call
+/// about it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunMessageScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_id: String,
+    pub(crate) message_id: String,
+}
+
+impl UnattendedRunMessageScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunMessageScope {
+            core,
+            unattended_run_id: ids.next().unwrap_or_default(),
+            message_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// The `unattendedRunId` this scope holds.
+    pub fn unattended_run_id(&self) -> &str {
+        &self.unattended_run_id
+    }
+
+    /// The `messageId` this scope holds.
+    pub fn message_id(&self) -> &str {
+        &self.message_id
+    }
+
+    /// The identifier of the thing this scope is.
+    pub fn id(&self) -> &str {
+        &self.message_id
+    }
+}
+
+/// The collection `caitlyn.unattendedRunTriggers`: its list, create and other calls on all of them.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunTriggers {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+}
+
+impl UnattendedRunTriggers {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let _ = ids;
+        UnattendedRunTriggers { core }
+    }
+
+    /// Lists triggers, newest first, across the agents the caller may see.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
+    /// other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn list(&self) -> ListUnattendedRunTriggersRequest {
+        let mut input = ListUnattendedRunTriggersInput::default();
+        ListUnattendedRunTriggersRequest::new(self.core.clone(), input, vec![])
+    }
+}
+
+/// A scope, `caitlyn.unattendedRunTriggers(unattendedRunTriggerId)`: one thing, with every call about
+/// it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct UnattendedRunTriggerScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) unattended_run_trigger_id: String,
+}
+
+impl UnattendedRunTriggerScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        UnattendedRunTriggerScope {
+            core,
+            unattended_run_trigger_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// The `unattendedRunTriggerId` this scope holds.
+    pub fn unattended_run_trigger_id(&self) -> &str {
+        &self.unattended_run_trigger_id
+    }
+
+    /// The identifier of the thing this scope is.
+    pub fn id(&self) -> &str {
+        &self.unattended_run_trigger_id
+    }
+
+    /// Gets a trigger: its agent, its schedule or webhook, and when it fires next.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn get(&self) -> GetUnattendedRunTriggerRequest {
+        let mut input = GetUnattendedRunTriggerInput::default();
+        input.unattended_run_trigger_id = self.unattended_run_trigger_id.clone();
+        GetUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.unattended_run_trigger_id.clone()])
+    }
+
+    /// Changes a trigger: its title, message, context, schedule or delivery limit, or whether it fires.
+    ///
+    /// Only the members sent change. A trigger cannot change kind: delete it and create another.
+    ///
+    /// To change it you must be able to start its runs yourself: `unattended-runs.create`, the agent's
+    /// read grant and, for a version other than live, its version access, or the change is refused with
+    /// 403 (404 when you may not see the agent). A change does not move its `owner`: set `owner` to make
+    /// yourself the owner, or another person whose access is within your own and who can sign in now
+    /// (403 otherwise). Resuming a paused trigger (`enabled` true) clears its `pausedReason`. Resuming one
+    /// whose owner still cannot start its runs is refused with 409 `TRIGGER_CANNOT_START`, whose detail
+    /// says why; make yourself or another person its owner in the same change to resume it. Resuming one
+    /// whose start fields no longer suit its version is refused with 422 `FIELD_VALUE_INVALID`, and a
+    /// change to a trigger whose version has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// [`Error::PreconditionRequired`] (428), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn update(&self) -> UpdateUnattendedRunTriggerRequest {
+        let mut input = UpdateUnattendedRunTriggerInput::default();
+        input.unattended_run_trigger_id = self.unattended_run_trigger_id.clone();
+        UpdateUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.unattended_run_trigger_id.clone()])
+    }
+
+    /// Deletes a trigger. It fires no more; the runs it started are kept.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn delete(&self) -> DeleteUnattendedRunTriggerRequest {
+        let mut input = DeleteUnattendedRunTriggerInput::default();
+        input.unattended_run_trigger_id = self.unattended_run_trigger_id.clone();
+        DeleteUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.unattended_run_trigger_id.clone()])
+    }
+
+    /// Rotates what a trigger is reached with: a webhook trigger's signing secret now (an email trigger's
+    /// address, when there are email triggers).
+    ///
+    /// A webhook trigger gets a new signing secret, in the response, this once. The previous secret is
+    /// still accepted for 24 hours, so the sender can change over without missing a delivery. A schedule
+    /// trigger, which is reached with nothing, is refused with 400, as a schedule given to a webhook
+    /// trigger's update is.
+    ///
+    /// Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
+    /// trigger's owner.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.163.0; preview.
+    pub fn rotate(&self) -> RotateUnattendedRunTriggerRequest {
+        let mut input = RotateUnattendedRunTriggerInput::default();
+        input.unattended_run_trigger_id = self.unattended_run_trigger_id.clone();
+        RotateUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.unattended_run_trigger_id.clone()])
     }
 }
 

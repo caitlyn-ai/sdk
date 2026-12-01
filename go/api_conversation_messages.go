@@ -10,14 +10,15 @@ import (
 	"github.com/caitlyn-ai/sdk/go/core"
 )
 
-// Messages holds the calls on caitlyn.conversations(conversationId).messages as a whole (List).
-type Messages struct {
+// ConversationMessages holds the calls on caitlyn.conversations(conversationId).messages as a whole
+// (List).
+type ConversationMessages struct {
 	c              *Client
 	conversationID string
 }
 
-func newMessages(c *Client, conversationID string) *Messages {
-	return &Messages{
+func newConversationMessages(c *Client, conversationID string) *ConversationMessages {
+	return &ConversationMessages{
 		c:              c,
 		conversationID: conversationID,
 	}
@@ -31,12 +32,12 @@ func newMessages(c *Client, conversationID string) *Messages {
 // one.
 //
 // Since Caitlyn 5.149.0; preview.
-func (s *Messages) List(ctx context.Context, in *ListMessagesInput, opts ...CallOption) iter.Seq2[Message, error] {
+func (s *ConversationMessages) List(ctx context.Context, in *ListMessagesInput, opts ...CallOption) iter.Seq2[Message, error] {
 	return core.Items(s.ListPages(ctx, in, opts...), func(p *ListMessagesPage) []Message { return p.Items })
 }
 
 // ListPages yields the pages of List, from the input's Cursor (normally unset) to the last page.
-func (s *Messages) ListPages(ctx context.Context, in *ListMessagesInput, opts ...CallOption) iter.Seq2[*ListMessagesPage, error] {
+func (s *ConversationMessages) ListPages(ctx context.Context, in *ListMessagesInput, opts ...CallOption) iter.Seq2[*ListMessagesPage, error] {
 	p := &listMessagesParams{}
 	if in != nil {
 		p.Limit = in.Limit
@@ -48,7 +49,7 @@ func (s *Messages) ListPages(ctx context.Context, in *ListMessagesInput, opts ..
 
 // ListPage reads one page of List, from the input's Cursor (the first page when it is unset): exactly
 // one request. The page's NextCursor, given as Cursor, reads the page after it.
-func (s *Messages) ListPage(ctx context.Context, in *ListMessagesInput, opts ...CallOption) (*ListMessagesPage, error) {
+func (s *ConversationMessages) ListPage(ctx context.Context, in *ListMessagesInput, opts ...CallOption) (*ListMessagesPage, error) {
 	return core.First(s.ListPages(ctx, in, opts...))
 }
 

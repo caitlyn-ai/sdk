@@ -10,6 +10,7 @@ import { CancelDocumentProcessingCommand } from "../commands/CancelDocumentProce
 import { CancelIngestionBatchCommand } from "../commands/CancelIngestionBatchCommand";
 import { CancelIngestionBatchItemCommand } from "../commands/CancelIngestionBatchItemCommand";
 import { CancelOperationCommand } from "../commands/CancelOperationCommand";
+import { CancelUnattendedRunCommand } from "../commands/CancelUnattendedRunCommand";
 import { CompareAgentVersionsCommand } from "../commands/CompareAgentVersionsCommand";
 import { CompleteIngestionBatchUploadsCommand } from "../commands/CompleteIngestionBatchUploadsCommand";
 import { CreateAgentCommand } from "../commands/CreateAgentCommand";
@@ -21,6 +22,9 @@ import { CreateFolderCommand } from "../commands/CreateFolderCommand";
 import { CreateIngestionBatchCommand } from "../commands/CreateIngestionBatchCommand";
 import { CreateIngestionBatchUploadPolicyCommand } from "../commands/CreateIngestionBatchUploadPolicyCommand";
 import { CreateKnowledgeBaseCommand } from "../commands/CreateKnowledgeBaseCommand";
+import { CreateUnattendedRunCommand } from "../commands/CreateUnattendedRunCommand";
+import { uploadAttachments, type AttachmentInput } from "@caitlyn-ai/sdk-core";
+import { CreateUnattendedRunTriggerCommand } from "../commands/CreateUnattendedRunTriggerCommand";
 import { CreateUploadCommand } from "../commands/CreateUploadCommand";
 import { DeleteAgentCommand } from "../commands/DeleteAgentCommand";
 import { DeleteAgentVersionCommand } from "../commands/DeleteAgentVersionCommand";
@@ -29,6 +33,8 @@ import { DeleteDocumentVersionCommand } from "../commands/DeleteDocumentVersionC
 import { DeleteFieldCommand } from "../commands/DeleteFieldCommand";
 import { DeleteFolderCommand } from "../commands/DeleteFolderCommand";
 import { DeleteKnowledgeBaseCommand } from "../commands/DeleteKnowledgeBaseCommand";
+import { DeleteUnattendedRunCommand } from "../commands/DeleteUnattendedRunCommand";
+import { DeleteUnattendedRunTriggerCommand } from "../commands/DeleteUnattendedRunTriggerCommand";
 import { EnableLayoutAwareSearchCommand } from "../commands/EnableLayoutAwareSearchCommand";
 import { EstimateDocumentVersionCommand } from "../commands/EstimateDocumentVersionCommand";
 import { EstimateFillInFieldsCommand } from "../commands/EstimateFillInFieldsCommand";
@@ -51,6 +57,10 @@ import { GetIngestionBatchCommand } from "../commands/GetIngestionBatchCommand";
 import { GetIngestionBatchItemCommand } from "../commands/GetIngestionBatchItemCommand";
 import { GetKnowledgeBaseCommand } from "../commands/GetKnowledgeBaseCommand";
 import { GetOperationCommand } from "../commands/GetOperationCommand";
+import { GetUnattendedRunCommand } from "../commands/GetUnattendedRunCommand";
+import { GetUnattendedRunArtefactDownloadCommand } from "../commands/GetUnattendedRunArtefactDownloadCommand";
+import { GetUnattendedRunAttachmentDownloadCommand } from "../commands/GetUnattendedRunAttachmentDownloadCommand";
+import { GetUnattendedRunTriggerCommand } from "../commands/GetUnattendedRunTriggerCommand";
 import { GetUploadCommand } from "../commands/GetUploadCommand";
 import { ListAgentVersionsCommand } from "../commands/ListAgentVersionsCommand";
 import { paginateListAgentVersions } from "../pagination/ListAgentVersionsPaginator";
@@ -87,18 +97,32 @@ import { ListOperationsCommand } from "../commands/ListOperationsCommand";
 import { paginateListOperations } from "../pagination/ListOperationsPaginator";
 import { ListToolsCommand } from "../commands/ListToolsCommand";
 import { paginateListTools } from "../pagination/ListToolsPaginator";
+import { ListUnattendedRunArtefactsCommand } from "../commands/ListUnattendedRunArtefactsCommand";
+import { paginateListUnattendedRunArtefacts } from "../pagination/ListUnattendedRunArtefactsPaginator";
+import { ListUnattendedRunAttachmentsCommand } from "../commands/ListUnattendedRunAttachmentsCommand";
+import { paginateListUnattendedRunAttachments } from "../pagination/ListUnattendedRunAttachmentsPaginator";
+import { ListUnattendedRunMessagesCommand } from "../commands/ListUnattendedRunMessagesCommand";
+import { paginateListUnattendedRunMessages } from "../pagination/ListUnattendedRunMessagesPaginator";
+import { ListUnattendedRunPolicyReviewsCommand } from "../commands/ListUnattendedRunPolicyReviewsCommand";
+import { paginateListUnattendedRunPolicyReviews } from "../pagination/ListUnattendedRunPolicyReviewsPaginator";
+import { ListUnattendedRunTriggersCommand } from "../commands/ListUnattendedRunTriggersCommand";
+import { paginateListUnattendedRunTriggers } from "../pagination/ListUnattendedRunTriggersPaginator";
+import { ListUnattendedRunsCommand } from "../commands/ListUnattendedRunsCommand";
+import { paginateListUnattendedRuns } from "../pagination/ListUnattendedRunsPaginator";
 import { ListVoicesCommand } from "../commands/ListVoicesCommand";
 import { paginateListVoices } from "../pagination/ListVoicesPaginator";
 import { PublishAgentVersionCommand } from "../commands/PublishAgentVersionCommand";
 import { PutAccessCommand } from "../commands/PutAccessCommand";
 import { ReplaceDraftVersionCommand } from "../commands/ReplaceDraftVersionCommand";
+import { ReplayUnattendedRunCommand } from "../commands/ReplayUnattendedRunCommand";
 import { ReprocessDocumentsCommand } from "../commands/ReprocessDocumentsCommand";
 import { ResetDraftVersionCommand } from "../commands/ResetDraftVersionCommand";
 import { RetryDocumentCommand } from "../commands/RetryDocumentCommand";
+import { RotateUnattendedRunTriggerCommand } from "../commands/RotateUnattendedRunTriggerCommand";
 import { SaveDraftVersionCommand } from "../commands/SaveDraftVersionCommand";
 import { SendMessageCommand } from "../commands/SendMessageCommand";
 import { WatchConversationCommand } from "../commands/WatchConversationCommand";
-import { uploadAttachments, type AttachmentInput } from "@caitlyn-ai/sdk-core";
+import { SendUnattendedRunTriggerDeliveryCommand } from "../commands/SendUnattendedRunTriggerDeliveryCommand";
 import { StartIngestionBatchCommand } from "../commands/StartIngestionBatchCommand";
 import { UpdateAgentCommand } from "../commands/UpdateAgentCommand";
 import { UpdateDocumentCommand } from "../commands/UpdateDocumentCommand";
@@ -108,16 +132,19 @@ import { UpdateFolderCommand } from "../commands/UpdateFolderCommand";
 import { UpdateIngestionBatchCommand } from "../commands/UpdateIngestionBatchCommand";
 import { UpdateIngestionBatchItemCommand } from "../commands/UpdateIngestionBatchItemCommand";
 import { UpdateKnowledgeBaseCommand } from "../commands/UpdateKnowledgeBaseCommand";
+import { UpdateUnattendedRunCommand } from "../commands/UpdateUnattendedRunCommand";
+import { UpdateUnattendedRunTriggerCommand } from "../commands/UpdateUnattendedRunTriggerCommand";
 import { WatchKnowledgeBaseCommand } from "../commands/WatchKnowledgeBaseCommand";
 import { withProcessing, type KnowledgeBaseWatchAccessor } from "@caitlyn-ai/sdk-core";
 import { WatchOperationCommand } from "../commands/WatchOperationCommand";
+import { WatchUnattendedRunCommand } from "../commands/WatchUnattendedRunCommand";
 import { WatchWorkspaceEventsCommand } from "../commands/WatchWorkspaceEventsCommand";
 import { sendFile, resolveUploadTarget, type FileInput } from "@caitlyn-ai/sdk-core";
-import type { Access, Agent, AgentAvatarInput, AgentMarkInput, AgentVersion, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, Folder, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetCallerInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUploadInput, GuardrailSummary, HistoryEntry, IngestionBatch, IngestionBatchItem, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListVoicesInput, ListVoicesOutput, MemoryStoreSummary, Message, ModelSummary, Operation, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReprocessDocumentsInput, ResetDraftVersionInput, RetryDocumentInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, ToolSummary, UpdateAgentInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, Upload, VoiceSummary, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
-import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, Caller, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UpdateDocumentResult, UpdateFolderResult } from "./results";
-import { ConversationEventNames, KnowledgeBaseEventNames, OperationEventNames, WorkspaceEventNames, type ConversationEvent, type KnowledgeBaseEvent, type OperationEvent, type WorkspaceEvent } from "./events";
+import type { Access, Agent, AgentAvatarInput, AgentMarkInput, AgentVersion, Artefact, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, Folder, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetCallerInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GuardrailSummary, HistoryEntry, IngestionBatch, IngestionBatchItem, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, MemoryStoreSummary, Message, ModelSummary, Operation, PolicyReviewSummary, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, RunAttachment, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, SendUnattendedRunTriggerDeliveryInput, StartIngestionBatchInput, ToolSummary, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, VoiceSummary, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
+import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, Caller, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
+import { ConversationEventNames, KnowledgeBaseEventNames, OperationEventNames, UnattendedRunEventNames, WorkspaceEventNames, type ConversationEvent, type KnowledgeBaseEvent, type OperationEvent, type UnattendedRunEvent, type WorkspaceEvent } from "./events";
 import type { EventPlan } from "@caitlyn-ai/sdk-core";
-import { Citation$, Document$, DocumentProcessing$, FieldError$, Folder$, IngestionBatch$, Job$, KnowledgeBase$, Message$, Operation$ } from "../schemas/schemas_0";
+import { Citation$, Document$, DocumentProcessing$, FieldError$, Folder$, IngestionBatch$, Job$, KnowledgeBase$, Message$, Operation$, UnattendedRun$ } from "../schemas/schemas_0";
 
 /** How each ConversationEvent is read: its members that are the model's types. */
 const ConversationEventReads: Record<string, EventPlan> = { "citation.added": { "citation": Citation$ }, "message.completed": { "message": Message$ }, "message.failed": { "errors": [1, "ai.caitlyn.v3", "FieldErrorList", 0, () => FieldError$] } };
@@ -128,8 +155,11 @@ const KnowledgeBaseEventReads: Record<string, EventPlan> = { "snapshot": { "know
 /** How each OperationEvent is read: its members that are the model's types. */
 const OperationEventReads: Record<string, EventPlan> = { "operation.updated": { "operation": Operation$ }, "operation.finished": { "operation": Operation$ } };
 
+/** How each UnattendedRunEvent is read: its members that are the model's types. */
+const UnattendedRunEventReads: Record<string, EventPlan> = { "snapshot": { "unattendedRun": UnattendedRun$ }, "citation.added": { "citation": Citation$ }, "message.completed": { "message": Message$ }, "unattended_run.status_changed": { "unattendedRun": UnattendedRun$ }, "unattended_run.ended": { "unattendedRun": UnattendedRun$ } };
+
 /** How each WorkspaceEvent is read: its members that are the model's types. */
-const WorkspaceEventReads: Record<string, EventPlan> = { "message.completed": { "data": { $fields: { "message": Message$ } } }, "message.failed": { "data": { $fields: { "errors": [1, "ai.caitlyn.v3", "FieldErrorList", 0, () => FieldError$] } } } };
+const WorkspaceEventReads: Record<string, EventPlan> = { "message.completed": { "data": { $fields: { "message": Message$ } } }, "message.failed": { "data": { $fields: { "errors": [1, "ai.caitlyn.v3", "FieldErrorList", 0, () => FieldError$] } } }, "unattended_run.status_changed": { "data": { $fields: { "unattendedRun": UnattendedRun$ } } } };
 
 /** Adds up to 10,000 more items to a batch that is still `draft`, with a result for each.
  * 
@@ -216,6 +246,15 @@ export function cancelOperation(client: CaitlynClient, input: CancelOperationInp
   return client.send(new CancelOperationCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<Operation & __MetadataBearer>>(out, "operation")) as Promise<WithRaw<Operation & __MetadataBearer>>;
 }
 
+/** Cancels an unattended run: it stops at its next step and ends `cancelled`.
+ * 
+ * Answers 202 with the run as it stands; it ends shortly after. A run that has already ended is
+ * returned as it is. */
+export function cancelUnattendedRun(client: CaitlynClient, input: CancelUnattendedRunInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new CancelUnattendedRunCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRun & __MetadataBearer>>(out, "unattendedRun")) as Promise<WithRaw<UnattendedRun & __MetadataBearer>>;
+}
+
 /** Compares two versions of an agent, member by member.
  * 
  * Returns one change per member that differs, from `version` to `with`, each with its value before
@@ -255,6 +294,9 @@ export async function createAgent(client: CaitlynClient, input: Omit<Omit<Create
 }
 
 /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
+ * 
+ * `live` on an agent with no live version, because none has been published or chosen yet, is 404
+ * `NO_LIVE_VERSION`: name a version instead.
  * 
  * The version in the path is the one that answers, for the whole conversation. Send messages to it
  * with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
@@ -353,6 +395,59 @@ export function createKnowledgeBase(client: CaitlynClient, input: Omit<CreateKno
   return client.send(new CreateKnowledgeBaseCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<KnowledgeBase & __MetadataBearer>>(out, "knowledgeBase")) as Promise<WithRaw<KnowledgeBase & __MetadataBearer>>;
 }
 
+/** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+ * 
+ * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+ * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+ * `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+ * 
+ * The run acts as the role the version names in `runAs`: that role's permissions and document access,
+ * not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+ * workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+ * no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+ * 
+ * Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+ * your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+ * duplicate run.
+ * 
+ * Documents go in `attachments`, each an upload reserved for this agent version
+ * (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+ * If any attachment is refused, nothing starts. */
+export async function createUnattendedRun(client: CaitlynClient, input: Omit<Omit<CreateUnattendedRunInput, "idempotencyKey">, "attachments"> & { attachments?: AttachmentInput[] }, options: CallOptions & { idempotencyKey?: string } = {}): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  const attachments = await uploadAttachments(input.attachments, (file) => sendUpload(client, file, { purpose: { unattendedRun: { agentId: input.agentId, version: input.version } } }, { signal }));
+  return client.send(new CreateUnattendedRunCommand({ ...input, attachments, ...rest } as CreateUnattendedRunInput), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRun & __MetadataBearer>>(out, "unattendedRun")) as Promise<WithRaw<UnattendedRun & __MetadataBearer>>;
+}
+
+/** Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+ * schedule, or when a signed webhook arrives.
+ * 
+ * Each firing starts an ordinary run with the trigger's message, context and documents, whose
+ * `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+ * does; that role needs no permission to start runs.
+ * 
+ * A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+ * `owner`. For a personal access token that is its person, and for a service token the person who
+ * created its API client. Changing the trigger later does not change its owner: only `owner` does.
+ * Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+ * (and the version's access, for a version other than live), that their token or API client is not
+ * revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+ * (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+ * unattended) is skipped and reported, and the trigger stays enabled.
+ * 
+ * A webhook trigger answers with its signing secret, once. Send deliveries to
+ * SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+ * 
+ * The version must be able to run unattended now: one that names no role to run as is refused with
+ * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+ * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+ * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+export async function createUnattendedRunTrigger(client: CaitlynClient, input: Omit<Omit<CreateUnattendedRunTriggerInput, "idempotencyKey">, "attachments"> & { attachments?: AttachmentInput[] }, options: CallOptions & { idempotencyKey?: string } = {}): Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  const attachments = await uploadAttachments(input.attachments, (file) => sendUpload(client, file, { purpose: { unattendedRun: { agentId: input.agentId, version: input.version } } }, { signal }));
+  return client.send(new CreateUnattendedRunTriggerCommand({ ...input, attachments, ...rest } as CreateUnattendedRunTriggerInput), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRunTrigger & __MetadataBearer>>(out, "unattendedRunTrigger")) as Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>>;
+}
+
 /** Reserves a short-lived slot for a file's bytes and returns a presigned URL bound to their
  * checksum.
  * 
@@ -447,6 +542,22 @@ export function deleteFolder(client: CaitlynClient, input: DeleteFolderInput, op
 export function deleteKnowledgeBase(client: CaitlynClient, input: DeleteKnowledgeBaseInput, options: CallOptions = {}): Promise<WithRaw<DeleteKnowledgeBaseResult & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new DeleteKnowledgeBaseCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<DeleteKnowledgeBaseResult & __MetadataBearer>>;
+}
+
+/** Deletes an unattended run with its transcript, attachments and artefacts.
+ * 
+ * A run that has not ended is refused with 409 `CONFLICT`: cancel it first with CancelUnattendedRun.
+ * A run reported `interrupted` whose server came back and is still writing to it is refused with 409
+ * `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing. */
+export function deleteUnattendedRun(client: CaitlynClient, input: DeleteUnattendedRunInput, options: CallOptions = {}): Promise<WithRaw<DeleteUnattendedRunResult & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new DeleteUnattendedRunCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<DeleteUnattendedRunResult & __MetadataBearer>>;
+}
+
+/** Deletes a trigger. It fires no more; the runs it started are kept. */
+export function deleteUnattendedRunTrigger(client: CaitlynClient, input: DeleteUnattendedRunTriggerInput, options: CallOptions = {}): Promise<WithRaw<DeleteUnattendedRunTriggerResult & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new DeleteUnattendedRunTriggerCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<DeleteUnattendedRunTriggerResult & __MetadataBearer>>;
 }
 
 /** Switches a knowledge base to layout-aware search; rebuilding its passages continues after the
@@ -668,6 +779,38 @@ export function getKnowledgeBase(client: CaitlynClient, input: GetKnowledgeBaseI
 export function getOperation(client: CaitlynClient, input: GetOperationInput, options: CallOptions = {}): Promise<WithRaw<Operation & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new GetOperationCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<Operation & __MetadataBearer>>(out, "operation")) as Promise<WithRaw<Operation & __MetadataBearer>>;
+}
+
+/** Gets an unattended run: where it is, why it failed, its answer, and what it cost.
+ * 
+ * A run the caller may not see is 404, as one that does not exist is. */
+export function getUnattendedRun(client: CaitlynClient, input: GetUnattendedRunInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new GetUnattendedRunCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRun & __MetadataBearer>>(out, "unattendedRun")) as Promise<WithRaw<UnattendedRun & __MetadataBearer>>;
+}
+
+/** Gets a short-lived address for an artefact's bytes, as JSON.
+ * 
+ * Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+ * secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes. */
+export function getUnattendedRunArtefactDownload(client: CaitlynClient, input: GetUnattendedRunArtefactDownloadInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRunArtefactDownload & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new GetUnattendedRunArtefactDownloadCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<UnattendedRunArtefactDownload & __MetadataBearer>>;
+}
+
+/** Gets a short-lived address for an attachment's bytes, as JSON.
+ * 
+ * Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+ * secret, and `expiresAt`. */
+export function getUnattendedRunAttachmentDownload(client: CaitlynClient, input: GetUnattendedRunAttachmentDownloadInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRunAttachmentDownload & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new GetUnattendedRunAttachmentDownloadCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<UnattendedRunAttachmentDownload & __MetadataBearer>>;
+}
+
+/** Gets a trigger: its agent, its schedule or webhook, and when it fires next. */
+export function getUnattendedRunTrigger(client: CaitlynClient, input: GetUnattendedRunTriggerInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new GetUnattendedRunTriggerCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRunTrigger & __MetadataBearer>>(out, "unattendedRunTrigger")) as Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>>;
 }
 
 /** Gets an upload's status and when its upload URL expires.
@@ -913,6 +1056,70 @@ export function listTools(client: CaitlynClient, input: ListToolsInput, options:
   );
 }
 
+/** Lists the files an unattended run produced, such as a report, oldest first. */
+export function listUnattendedRunArtefacts(client: CaitlynClient, input: ListUnattendedRunArtefactsInput, options: CallOptions = {}): Paginated<WithRaw<ListUnattendedRunArtefactsOutput & __MetadataBearer>, WithRaw<Artefact>> {
+  const { signal, ...rest } = options;
+  return paginated(
+    (cursor) => paginateListUnattendedRunArtefacts({ client, pageSize: input.limit }, { ...input, ...rest, ...(cursor === undefined ? {} : { cursor: cursor }) }, { abortSignal: signal }) as AsyncIterable<WithRaw<ListUnattendedRunArtefactsOutput & __MetadataBearer>>,
+    (page) => (page.items ?? []) as WithRaw<Artefact>[],
+    (page) => page.nextCursor,
+  );
+}
+
+/** Lists the documents an unattended run started with, in the order they were attached. */
+export function listUnattendedRunAttachments(client: CaitlynClient, input: ListUnattendedRunAttachmentsInput, options: CallOptions = {}): Paginated<WithRaw<ListUnattendedRunAttachmentsOutput & __MetadataBearer>, WithRaw<RunAttachment>> {
+  const { signal, ...rest } = options;
+  return paginated(
+    (cursor) => paginateListUnattendedRunAttachments({ client, pageSize: input.limit }, { ...input, ...rest, ...(cursor === undefined ? {} : { cursor: cursor }) }, { abortSignal: signal }) as AsyncIterable<WithRaw<ListUnattendedRunAttachmentsOutput & __MetadataBearer>>,
+    (page) => (page.items ?? []) as WithRaw<RunAttachment>[],
+    (page) => page.nextCursor,
+  );
+}
+
+/** Lists an unattended run's messages, oldest first: the message it started from and the agent's
+ * answers. */
+export function listUnattendedRunMessages(client: CaitlynClient, input: ListUnattendedRunMessagesInput, options: CallOptions = {}): Paginated<WithRaw<ListUnattendedRunMessagesOutput & __MetadataBearer>, WithRaw<Message>> {
+  const { signal, ...rest } = options;
+  return paginated(
+    (cursor) => paginateListUnattendedRunMessages({ client, pageSize: input.limit }, { ...input, ...rest, ...(cursor === undefined ? {} : { cursor: cursor }) }, { abortSignal: signal }) as AsyncIterable<WithRaw<ListUnattendedRunMessagesOutput & __MetadataBearer>>,
+    (page) => (page.items ?? []) as WithRaw<Message>[],
+    (page) => page.nextCursor,
+  );
+}
+
+/** Lists the policy reviews an unattended run wrote: its structured findings, one per report. */
+export function listUnattendedRunPolicyReviews(client: CaitlynClient, input: ListUnattendedRunPolicyReviewsInput, options: CallOptions = {}): Paginated<WithRaw<ListUnattendedRunPolicyReviewsOutput & __MetadataBearer>, WithRaw<PolicyReviewSummary>> {
+  const { signal, ...rest } = options;
+  return paginated(
+    (cursor) => paginateListUnattendedRunPolicyReviews({ client, pageSize: input.limit }, { ...input, ...rest, ...(cursor === undefined ? {} : { cursor: cursor }) }, { abortSignal: signal }) as AsyncIterable<WithRaw<ListUnattendedRunPolicyReviewsOutput & __MetadataBearer>>,
+    (page) => (page.items ?? []) as WithRaw<PolicyReviewSummary>[],
+    (page) => page.nextCursor,
+  );
+}
+
+/** Lists triggers, newest first, across the agents the caller may see. */
+export function listUnattendedRunTriggers(client: CaitlynClient, input: ListUnattendedRunTriggersInput, options: CallOptions = {}): Paginated<WithRaw<ListUnattendedRunTriggersOutput & __MetadataBearer>, WithRaw<UnattendedRunTrigger>> {
+  const { signal, ...rest } = options;
+  return paginated(
+    (cursor) => paginateListUnattendedRunTriggers({ client, pageSize: input.limit }, { ...input, ...rest, ...(cursor === undefined ? {} : { cursor: cursor }) }, { abortSignal: signal }) as AsyncIterable<WithRaw<ListUnattendedRunTriggersOutput & __MetadataBearer>>,
+    (page) => (page.items ?? []) as WithRaw<UnattendedRunTrigger>[],
+    (page) => page.nextCursor,
+  );
+}
+
+/** Lists unattended runs, newest first, across the agents the caller may see.
+ * 
+ * Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+ * `triggerId`) and a window on `startedAt`. */
+export function listUnattendedRuns(client: CaitlynClient, input: ListUnattendedRunsInput, options: CallOptions = {}): Paginated<WithRaw<ListUnattendedRunsOutput & __MetadataBearer>, WithRaw<UnattendedRun>> {
+  const { signal, ...rest } = options;
+  return paginated(
+    (cursor) => paginateListUnattendedRuns({ client, pageSize: input.limit }, { ...input, ...rest, ...(cursor === undefined ? {} : { cursor: cursor }) }, { abortSignal: signal }) as AsyncIterable<WithRaw<ListUnattendedRunsOutput & __MetadataBearer>>,
+    (page) => (page.items ?? []) as WithRaw<UnattendedRun>[],
+    (page) => page.nextCursor,
+  );
+}
+
 /** Lists the cloud voices an agent can speak its answers in.
  * 
  * An agent's `voice.voiceId` names one of these when `voice.provider` is `cloud`. */
@@ -980,6 +1187,16 @@ export function replaceDraftVersion(client: CaitlynClient, input: Omit<ReplaceDr
   return client.send(new ReplaceDraftVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
 }
 
+/** Starts a new run with the same message and documents as an earlier one.
+ * 
+ * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
+ * or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+ * it was, and the new run's `replayedFrom` names it. */
+export function replayUnattendedRun(client: CaitlynClient, input: Omit<ReplayUnattendedRunInput, "idempotencyKey">, options: CallOptions & { idempotencyKey?: string } = {}): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new ReplayUnattendedRunCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRun & __MetadataBearer>>(out, "unattendedRun")) as Promise<WithRaw<UnattendedRun & __MetadataBearer>>;
+}
+
 /** Processes documents again the newest way; the work continues after the response.
  * 
  * Give `outOfDate: true` for every document processed in an older way than the newest, or
@@ -1009,6 +1226,21 @@ export function resetDraftVersion(client: CaitlynClient, input: Omit<ResetDraftV
 export function retryDocument(client: CaitlynClient, input: RetryDocumentInput, options: CallOptions = {}): Promise<WithRaw<RetryDocumentResult & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new RetryDocumentCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<RetryDocumentResult & __MetadataBearer>>;
+}
+
+/** Rotates what a trigger is reached with: a webhook trigger's signing secret now (an email trigger's
+ * address, when there are email triggers).
+ * 
+ * A webhook trigger gets a new signing secret, in the response, this once. The previous secret is
+ * still accepted for 24 hours, so the sender can change over without missing a delivery. A schedule
+ * trigger, which is reached with nothing, is refused with 400, as a schedule given to a webhook
+ * trigger's update is.
+ * 
+ * Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
+ * trigger's owner. */
+export function rotateUnattendedRunTrigger(client: CaitlynClient, input: RotateUnattendedRunTriggerInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new RotateUnattendedRunTriggerCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRunTrigger & __MetadataBearer>>(out, "unattendedRunTrigger")) as Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>>;
 }
 
 /** Saves the draft as a new named version, without changing live.
@@ -1046,6 +1278,33 @@ export function sendMessage(client: CaitlynClient, input: Omit<SendMessageInput,
       client.send(new WatchConversationCommand({ conversationId: (input as unknown as Record<string, string>).conversationId, lastEventId: lastEventId }), { abortSignal: streamSignal }),
     signal,
   ) as SseStream<ConversationEvent, Message> & AsyncDisposableStream;
+}
+
+/** Delivers a webhook to a webhook trigger, which starts a run.
+ * 
+ * Sign it as Standard Webhooks describes, with the trigger's secret: the `webhook-id`,
+ * `webhook-timestamp` and `webhook-signature` headers. A delivery whose signature does not match, or
+ * whose timestamp is more than five minutes before or after it arrives, is refused with 401, as is a
+ * delivery to an address that is not a webhook trigger's (an unknown trigger, or a schedule): nothing
+ * about a trigger is told before the signature is proven. The body must be JSON of at most 16 KB. Its
+ * `fields` are the run's start fields, the same map CreateUnattendedRun takes (`{"fields":
+ * {"agentId": "AG1"}}`), for every field the trigger does not fix; each is checked as
+ * CreateUnattendedRun checks it, and a missing or unsuitable one is refused with 422
+ * `FIELD_VALUE_INVALID`. A field the trigger fixes keeps its fixed value. The rest of the body is
+ * added to the run's context as a `webhook` item, beside the trigger's own context: so a run a
+ * delivery starts can carry one item, and 16 KB, more than a trigger's context may hold. The same `webhook-id` sent again returns
+ * the run it started, not a second one, and does not count towards the limit; while that run is still
+ * starting, it is refused with 409, and sent again shortly returns it. A disabled trigger refuses
+ * every delivery with 409, a repeated `webhook-id` too. One that cannot start a run now is refused with
+ * 409 `TRIGGER_CANNOT_START`, whose detail says why: its client was revoked, or the owner it was set
+ * up with can no longer start these runs (the trigger is then paused, with `pausedReason`). A
+ * delivery to a trigger whose version names no role to run as is refused with 403
+ * `RUN_AS_REQUIRED`, and one whose version has no phase that runs unattended with 422
+ * `NO_UNATTENDED_PHASE`. One over its
+ * `maxDeliveriesPerMinute` with 429 and `Retry-After`. */
+export function sendUnattendedRunTriggerDelivery(client: CaitlynClient, input: SendUnattendedRunTriggerDeliveryInput, options: CallOptions = {}): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new SendUnattendedRunTriggerDeliveryCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRun & __MetadataBearer>>(out, "unattendedRun")) as Promise<WithRaw<UnattendedRun & __MetadataBearer>>;
 }
 
 /** Starts a planned ingestion batch, and returns the upload policy for the items that need bytes.
@@ -1164,6 +1423,30 @@ export function updateKnowledgeBase(client: CaitlynClient, input: Omit<UpdateKno
   return client.send(new UpdateKnowledgeBaseCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<KnowledgeBase & __MetadataBearer>>(out, "knowledgeBase")) as Promise<WithRaw<KnowledgeBase & __MetadataBearer>>;
 }
 
+/** Renames an unattended run. */
+export function updateUnattendedRun(client: CaitlynClient, input: Omit<UpdateUnattendedRunInput, "ifMatch">, options: CallOptions & { ifMatch: string }): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new UpdateUnattendedRunCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRun & __MetadataBearer>>(out, "unattendedRun")) as Promise<WithRaw<UnattendedRun & __MetadataBearer>>;
+}
+
+/** Changes a trigger: its title, message, context, schedule or delivery limit, or whether it fires.
+ * 
+ * Only the members sent change. A trigger cannot change kind: delete it and create another.
+ * 
+ * To change it you must be able to start its runs yourself: `unattended-runs.create`, the agent's
+ * read grant and, for a version other than live, its version access, or the change is refused with
+ * 403 (404 when you may not see the agent). A change does not move its `owner`: set `owner` to make
+ * yourself the owner, or another person whose access is within your own and who can sign in now
+ * (403 otherwise). Resuming a paused trigger (`enabled` true) clears its `pausedReason`. Resuming one
+ * whose owner still cannot start its runs is refused with 409 `TRIGGER_CANNOT_START`, whose detail
+ * says why; make yourself or another person its owner in the same change to resume it. Resuming one
+ * whose start fields no longer suit its version is refused with 422 `FIELD_VALUE_INVALID`, and a
+ * change to a trigger whose version has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. */
+export function updateUnattendedRunTrigger(client: CaitlynClient, input: Omit<UpdateUnattendedRunTriggerInput, "ifMatch">, options: CallOptions & { ifMatch: string }): Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new UpdateUnattendedRunTriggerCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<UnattendedRunTrigger & __MetadataBearer>>(out, "unattendedRunTrigger")) as Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>>;
+}
+
 /** Watches a conversation: the answer being written, if any, then every answer after it, until the
  * caller closes the stream. An answer whose stream ended moments before the watch opened may still
  * be delivered, from its `message.started` event; match answers on your own message ID.
@@ -1231,14 +1514,45 @@ export function watchOperation(client: CaitlynClient, input: WatchOperationInput
   ) as SseStream<OperationEvent, Operation> & AsyncDisposableStream;
 }
 
+/** Watches an unattended run: how it stands, the answer being written, and each change of status,
+ * until the run ends.
+ * 
+ * Every connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves
+ * the caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a
+ * conversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating
+ * text; an answer too long to replay is sent as `stream.reset`, and read with
+ * ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
+ * whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
+ * ends; a run that had already ended gets it straight after the snapshot.
+ * 
+ * A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
+ * stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
+ * is built on this watch, and returns the run whatever its status. */
+export function watchUnattendedRun(client: CaitlynClient, input: WatchUnattendedRunInput, options: CallOptions = {}): SseStream<UnattendedRunEvent, UnattendedRun> & AsyncDisposableStream {
+  const { signal, ...rest } = options;
+  return new SseStream<UnattendedRunEvent, UnattendedRun>(
+    { known: UnattendedRunEventNames, final: { event: "unattended_run.ended", member: "unattendedRun" }, errorEvent: undefined, toError, read: UnattendedRunEventReads },
+    (streamSignal) => client.send(new WatchUnattendedRunCommand({ ...input, ...rest }), { abortSignal: streamSignal }),
+    (lastEventId, streamSignal) =>
+      client.send(new WatchUnattendedRunCommand({ ...input, ...rest, lastEventId: lastEventId }), { abortSignal: streamSignal }),
+    signal,
+  ) as SseStream<UnattendedRunEvent, UnattendedRun> & AsyncDisposableStream;
+}
+
 /** Streams the workspace's events the caller asks for, from a cursor or from now.
  * 
- * A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
- * Every event is about a subject (a conversation, for now), and the caller receives it only when
- * it may read that subject, decided per event as a read of the subject would be: the same
+ * A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+ * Each event type takes the subject filters that fit what it is about: `conversationId` for a
+ * conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+ * type that takes all the filters it names. Naming a filter that a type you asked for does not take
+ * is refused with 400, which names the type and the filter.
+ * Every event is about a subject (a conversation or an unattended run), and the caller receives it
+ * only when it may read that subject, decided per event as a read of the subject would be: the same
  * permission and, for a token, the same scope. An answer, a tool call or an input request needs
  * what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
- * none of them.
+ * none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+ * `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+ * carries what the run cost.
  * 
  * Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
  * carry on from it without missing or repeating an event; without either, the stream starts now.

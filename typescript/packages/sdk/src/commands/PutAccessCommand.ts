@@ -116,12 +116,16 @@ export interface PutAccessCommandOutput extends PutAccessOutput, __MetadataBeare
  *
  * @throws {@link NotFoundError} (client fault)
  *  The record does not exist, or the caller may not see it. The two are deliberately the same, so
- * identifiers cannot be probed.
+ * identifiers cannot be probed. An agent that has no live version, because none has been published
+ * or chosen yet, answers `NO_LIVE_VERSION` wherever `live` is asked for: name a version instead, or
+ * publish one to make it live.
  *
  * @throws {@link PermissionDeniedError} (client fault)
  *  The caller may not call this operation: it lacks the permission, its credential type may not
  * call it, or the operation is served only on the organisation's primary workspace. Decided before
- * any record is read. A record the caller may not see is 404 instead.
+ * any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+ * run unattended, which is known once the version is read. A record the caller may not see is 404
+ * instead.
  *
  * @throws {@link PreconditionFailedError} (client fault)
  *  `If-Match` does not match the resource's current ETag: it changed since the caller read it.
@@ -132,9 +136,12 @@ export interface PutAccessCommandOutput extends PutAccessOutput, __MetadataBeare
  * `METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one
  * entry per field in `errors`; an ingestion batch item gives both or neither of its content's
  * description and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused
- * a file (`CONTENT_REJECTED`); or a grant of a knowledge base to a role that guests or anonymous
- * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
- * for what the caller lacks.
+ * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
+ * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
+ * body, or a trigger being resumed, does not give a start field a value it accepts
+ * (`FIELD_VALUE_INVALID`); or a
+ * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
+ * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.

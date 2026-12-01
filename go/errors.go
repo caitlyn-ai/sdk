@@ -16,7 +16,9 @@ func (e *InternalError) Unwrap() error { return e.APIError }
 
 // NotFoundError is returned for HTTP 404 (NotFoundError in the model). The record does not exist, or
 // the caller may not see it. The two are deliberately the same, so
-// identifiers cannot be probed. It embeds *Error, so errors.As works with either type, and its fields
+// identifiers cannot be probed. An agent that has no live version, because none has been published
+// or chosen yet, answers `NO_LIVE_VERSION` wherever `live` is asked for: name a version instead, or
+// publish one to make it live. It embeds *Error, so errors.As works with either type, and its fields
 // (Status, Code, RequestID…) read directly.
 type NotFoundError struct{ *core.APIError }
 
@@ -26,8 +28,10 @@ func (e *NotFoundError) Unwrap() error { return e.APIError }
 // PermissionDeniedError is returned for HTTP 403 (PermissionDeniedError in the model). The caller may
 // not call this operation: it lacks the permission, its credential type may not
 // call it, or the operation is served only on the organisation's primary workspace. Decided before
-// any record is read. A record the caller may not see is 404 instead. It embeds *Error, so errors.As
-// works with either type, and its fields (Status, Code, RequestID…) read directly.
+// any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+// run unattended, which is known once the version is read. A record the caller may not see is 404
+// instead. It embeds *Error, so errors.As works with either type, and its fields (Status, Code,
+// RequestID…) read directly.
 type PermissionDeniedError struct{ *core.APIError }
 
 // Unwrap returns the embedded *Error.
@@ -84,10 +88,14 @@ func (e *PreconditionFailedError) Unwrap() error { return e.APIError }
 // `METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one
 // entry per field in `errors`; an ingestion batch item gives both or neither of its content's
 // description and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused
-// a file (`CONTENT_REJECTED`); or a grant of a knowledge base to a role that guests or anonymous
-// visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
-// for what the caller lacks. It embeds *Error, so errors.As works with either type, and its fields
-// (Status, Code, RequestID…) read directly.
+// a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
+// an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
+// body, or a trigger being resumed, does not give a start field a value it accepts
+// (`FIELD_VALUE_INVALID`); or a
+// grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
+// (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks. It embeds
+// *Error, so errors.As works with either type, and its fields (Status, Code, RequestID…) read
+// directly.
 type UnprocessableContentError struct{ *core.APIError }
 
 // Unwrap returns the embedded *Error.
@@ -106,8 +114,12 @@ func (e *UnprocessableContentError) Unwrap() error { return e.APIError }
 // else took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and
 // `TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's
 // reservation. A document whose versions are not numbered yet cannot have one deleted by number
-// (`VERSIONS_NOT_NUMBERED`). It embeds *Error, so errors.As works with either type, and its fields
-// (Status, Code, RequestID…) read directly.
+// (`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change
+// that resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up
+// with can no longer start these runs (and the trigger is paused); the detail says which.
+// An unattended run that has been reported `interrupted` but whose server came back and is still
+// writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`). It embeds *Error, so errors.As
+// works with either type, and its fields (Status, Code, RequestID…) read directly.
 type ConflictError struct{ *core.APIError }
 
 // Unwrap returns the embedded *Error.

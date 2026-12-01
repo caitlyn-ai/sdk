@@ -17,9 +17,9 @@ import { CompleteIngestionBatchUploadsCommand } from "../commands/CompleteIngest
 import { CancelIngestionBatchCommand } from "../commands/CancelIngestionBatchCommand";
 import { ListDocumentsCommand } from "../commands/ListDocumentsCommand";
 import { EstimateIngestionCommand } from "../commands/EstimateIngestionCommand";
-import type { Access, Agent, AgentVersion, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUploadInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListVoicesInput, ListVoicesOutput, Operation, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReprocessDocumentsInput, ResetDraftVersionInput, RetryDocumentInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UpdateAgentInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
-import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UpdateDocumentResult, UpdateFolderResult } from "./results";
-import type { KnowledgeBaseEvent, KnowledgeBaseSnapshot } from "./events";
+import type { Access, Agent, AgentVersion, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
+import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
+import type { KnowledgeBaseEvent, KnowledgeBaseSnapshot, UnattendedRunEvent } from "./events";
 
 /** The identifiers a scope holds, by name. */
 type Ids = Record<string, string>;
@@ -217,16 +217,72 @@ export interface AgentDraftScope {
    * it is. Returns live, the version published, and the history entry the publish wrote. */
   publish(input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion>;
   readonly conversations: AgentDraftConversationsNamespace;
+  readonly unattendedRuns: AgentDraftUnattendedRunsNamespace;
+  readonly unattendedRunTriggers: AgentDraftUnattendedRunTriggersNamespace;
 }
 
 /** `caitlyn.agents(agentId).draft.conversations`. */
 export interface AgentDraftConversationsNamespace {
   /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
    * 
+   * `live` on an agent with no live version, because none has been published or chosen yet, is 404
+   * `NO_LIVE_VERSION`: name a version instead.
+   * 
    * The version in the path is the one that answers, for the whole conversation. Send messages to it
    * with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
    * created it: the person, or the API client's own credential. */
   create(input?: Omit<CreateConversationInput, "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<ConversationScope, Out<Conversation>>>;
+}
+
+/** `caitlyn.agents(agentId).draft.unattendedRuns`. */
+export interface AgentDraftUnattendedRunsNamespace {
+  /** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+   * 
+   * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+   * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+   * `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+   * 
+   * The run acts as the role the version names in `runAs`: that role's permissions and document access,
+   * not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+   * workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+   * no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+   * 
+   * Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+   * your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+   * duplicate run.
+   * 
+   * Documents go in `attachments`, each an upload reserved for this agent version
+   * (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+   * If any attachment is refused, nothing starts. */
+  create(input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent>;
+}
+
+/** `caitlyn.agents(agentId).draft.unattendedRunTriggers`. */
+export interface AgentDraftUnattendedRunTriggersNamespace {
+  /** Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+   * schedule, or when a signed webhook arrives.
+   * 
+   * Each firing starts an ordinary run with the trigger's message, context and documents, whose
+   * `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+   * does; that role needs no permission to start runs.
+   * 
+   * A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+   * `owner`. For a personal access token that is its person, and for a service token the person who
+   * created its API client. Changing the trigger later does not change its owner: only `owner` does.
+   * Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+   * (and the version's access, for a version other than live), that their token or API client is not
+   * revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+   * (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+   * unattended) is skipped and reported, and the trigger stays enabled.
+   * 
+   * A webhook trigger answers with its signing secret, once. Send deliveries to
+   * SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+   * 
+   * The version must be able to run unattended now: one that names no role to run as is refused with
+   * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+   * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+   * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+  create(input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>>;
 }
 
 /** `caitlyn.agents(agentId).history`: call it with an identifier for one thing's scope; its methods act on the collection. */
@@ -308,16 +364,72 @@ export interface AgentVersionScope {
    * it is. Returns live, the version published, and the history entry the publish wrote. */
   publish(input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion>;
   readonly conversations: AgentVersionConversationsNamespace;
+  readonly unattendedRuns: AgentVersionUnattendedRunsNamespace;
+  readonly unattendedRunTriggers: AgentVersionUnattendedRunTriggersNamespace;
 }
 
 /** `caitlyn.agents(agentId).versions(version).conversations`. */
 export interface AgentVersionConversationsNamespace {
   /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
    * 
+   * `live` on an agent with no live version, because none has been published or chosen yet, is 404
+   * `NO_LIVE_VERSION`: name a version instead.
+   * 
    * The version in the path is the one that answers, for the whole conversation. Send messages to it
    * with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
    * created it: the person, or the API client's own credential. */
   create(input?: Omit<CreateConversationInput, "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<ConversationScope, Out<Conversation>>>;
+}
+
+/** `caitlyn.agents(agentId).versions(version).unattendedRuns`. */
+export interface AgentVersionUnattendedRunsNamespace {
+  /** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+   * 
+   * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+   * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+   * `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+   * 
+   * The run acts as the role the version names in `runAs`: that role's permissions and document access,
+   * not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+   * workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+   * no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+   * 
+   * Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+   * your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+   * duplicate run.
+   * 
+   * Documents go in `attachments`, each an upload reserved for this agent version
+   * (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+   * If any attachment is refused, nothing starts. */
+  create(input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent>;
+}
+
+/** `caitlyn.agents(agentId).versions(version).unattendedRunTriggers`. */
+export interface AgentVersionUnattendedRunTriggersNamespace {
+  /** Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+   * schedule, or when a signed webhook arrives.
+   * 
+   * Each firing starts an ordinary run with the trigger's message, context and documents, whose
+   * `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+   * does; that role needs no permission to start runs.
+   * 
+   * A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+   * `owner`. For a personal access token that is its person, and for a service token the person who
+   * created its API client. Changing the trigger later does not change its owner: only `owner` does.
+   * Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+   * (and the version's access, for a version other than live), that their token or API client is not
+   * revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+   * (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+   * unattended) is skipped and reported, and the trigger stays enabled.
+   * 
+   * A webhook trigger answers with its signing secret, once. Send deliveries to
+   * SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+   * 
+   * The version must be able to run unattended now: one that names no role to run as is refused with
+   * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+   * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+   * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+  create(input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>>;
 }
 
 /** `caitlyn.agents(agentId).live`: a scope; making it sends nothing. */
@@ -340,16 +452,72 @@ export interface AgentLiveScope {
    * need the same access as reading them. */
   compare(withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions>;
   readonly conversations: AgentLiveConversationsNamespace;
+  readonly unattendedRuns: AgentLiveUnattendedRunsNamespace;
+  readonly unattendedRunTriggers: AgentLiveUnattendedRunTriggersNamespace;
 }
 
 /** `caitlyn.agents(agentId).live.conversations`. */
 export interface AgentLiveConversationsNamespace {
   /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
    * 
+   * `live` on an agent with no live version, because none has been published or chosen yet, is 404
+   * `NO_LIVE_VERSION`: name a version instead.
+   * 
    * The version in the path is the one that answers, for the whole conversation. Send messages to it
    * with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
    * created it: the person, or the API client's own credential. */
   create(input?: Omit<CreateConversationInput, "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<ConversationScope, Out<Conversation>>>;
+}
+
+/** `caitlyn.agents(agentId).live.unattendedRuns`. */
+export interface AgentLiveUnattendedRunsNamespace {
+  /** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+   * 
+   * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+   * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+   * `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+   * 
+   * The run acts as the role the version names in `runAs`: that role's permissions and document access,
+   * not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+   * workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+   * no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+   * 
+   * Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+   * your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+   * duplicate run.
+   * 
+   * Documents go in `attachments`, each an upload reserved for this agent version
+   * (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+   * If any attachment is refused, nothing starts. */
+  create(input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent>;
+}
+
+/** `caitlyn.agents(agentId).live.unattendedRunTriggers`. */
+export interface AgentLiveUnattendedRunTriggersNamespace {
+  /** Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+   * schedule, or when a signed webhook arrives.
+   * 
+   * Each firing starts an ordinary run with the trigger's message, context and documents, whose
+   * `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+   * does; that role needs no permission to start runs.
+   * 
+   * A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+   * `owner`. For a personal access token that is its person, and for a service token the person who
+   * created its API client. Changing the trigger later does not change its owner: only `owner` does.
+   * Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+   * (and the version's access, for a version other than live), that their token or API client is not
+   * revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+   * (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+   * unattended) is skipped and reported, and the trigger stays enabled.
+   * 
+   * A webhook trigger answers with its signing secret, once. Send deliveries to
+   * SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+   * 
+   * The version must be able to run unattended now: one that names no role to run as is refused with
+   * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+   * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+   * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+  create(input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>>;
 }
 
 /** `caitlyn.conversations`: call it with an identifier for one thing's scope; its methods act on the collection. */
@@ -420,12 +588,18 @@ export interface ConversationMessageScope {
 export interface EventsScope {
   /** Streams the workspace's events the caller asks for, from a cursor or from now.
    * 
-   * A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
-   * Every event is about a subject (a conversation, for now), and the caller receives it only when
-   * it may read that subject, decided per event as a read of the subject would be: the same
+   * A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+   * Each event type takes the subject filters that fit what it is about: `conversationId` for a
+   * conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+   * type that takes all the filters it names. Naming a filter that a type you asked for does not take
+   * is refused with 400, which names the type and the filter.
+   * Every event is about a subject (a conversation or an unattended run), and the caller receives it
+   * only when it may read that subject, decided per event as a read of the subject would be: the same
    * permission and, for a token, the same scope. An answer, a tool call or an input request needs
    * what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
-   * none of them.
+   * none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+   * `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+   * carries what the run cost.
    * 
    * Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
    * carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -1168,6 +1342,177 @@ export interface CoreUploadScope {
   get(options?: CallOptions): ReturnType<typeof ops.getUpload>;
 }
 
+/** `caitlyn.unattendedRuns`: call it with an identifier for one thing's scope; its methods act on the collection. */
+export interface UnattendedRunsCollection {
+  (unattendedRunId: string): UnattendedRunScope;
+  /** Lists unattended runs, newest first, across the agents the caller may see.
+   * 
+   * Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+   * `triggerId`) and a window on `startedAt`. */
+  list(input?: ListUnattendedRunsInput, options?: CallOptions): ReturnType<typeof ops.listUnattendedRuns>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId)`: a scope; making it sends nothing. */
+export interface UnattendedRunScope {
+  readonly unattendedRunId: string;
+  /** Gets an unattended run: where it is, why it failed, its answer, and what it cost.
+   * 
+   * A run the caller may not see is 404, as one that does not exist is. */
+  get(options?: CallOptions): ReturnType<typeof ops.getUnattendedRun>;
+  /** Renames an unattended run. */
+  update(title: UpdateUnattendedRunInput["title"], options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateUnattendedRun>;
+  /** Deletes an unattended run with its transcript, attachments and artefacts.
+   * 
+   * A run that has not ended is refused with 409 `CONFLICT`: cancel it first with CancelUnattendedRun.
+   * A run reported `interrupted` whose server came back and is still writing to it is refused with 409
+   * `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing. */
+  delete(options?: CallOptions): ReturnType<typeof ops.deleteUnattendedRun>;
+  /** Cancels an unattended run: it stops at its next step and ends `cancelled`.
+   * 
+   * Answers 202 with the run as it stands; it ends shortly after. A run that has already ended is
+   * returned as it is. */
+  cancel(options?: CallOptions): WorkPromise<Awaited<ReturnType<typeof ops.cancelUnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent>;
+  /** Starts a new run with the same message and documents as an earlier one.
+   * 
+   * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
+   * or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+   * it was, and the new run's `replayedFrom` names it. */
+  replay(input?: Omit<ReplayUnattendedRunInput, "unattendedRunId" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent>;
+  /** Watches an unattended run: how it stands, the answer being written, and each change of status,
+   * until the run ends.
+   * 
+   * Every connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves
+   * the caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a
+   * conversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating
+   * text; an answer too long to replay is sent as `stream.reset`, and read with
+   * ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
+   * whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
+   * ends; a run that had already ended gets it straight after the snapshot.
+   * 
+   * A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
+   * stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
+   * is built on this watch, and returns the run whatever its status. */
+  watch(input?: Omit<WatchUnattendedRunInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.watchUnattendedRun>;
+  /**
+   * Returns the run, as its get would, once it has ended, whatever its status: succeeded, failed, cancelled,
+   * interrupted or untracked. A run's failure is data on the run (`failure`), never raised; a 404 when it is gone.
+   */
+  wait(options?: WaitOptions): Promise<Out<UnattendedRun>>;
+  readonly policyReviews: UnattendedRunPolicyReviewsNamespace;
+  readonly artefacts: UnattendedRunArtefactsCollection;
+  readonly attachments: UnattendedRunAttachmentsCollection;
+  readonly messages: UnattendedRunMessagesCollection;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).policyReviews`. */
+export interface UnattendedRunPolicyReviewsNamespace {
+  /** Lists the policy reviews an unattended run wrote: its structured findings, one per report. */
+  list(input?: Omit<ListUnattendedRunPolicyReviewsInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunPolicyReviews>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).artefacts`: call it with an identifier for one thing's scope; its methods act on the collection. */
+export interface UnattendedRunArtefactsCollection {
+  (artefactId: string): UnattendedRunArtefactScope;
+  /** Lists the files an unattended run produced, such as a report, oldest first. */
+  list(input?: Omit<ListUnattendedRunArtefactsInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunArtefacts>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).artefacts(artefactId)`: a scope; making it sends nothing. */
+export interface UnattendedRunArtefactScope {
+  readonly unattendedRunId: string;
+  readonly artefactId: string;
+  /** Gets a short-lived address for an artefact's bytes, as JSON.
+   * 
+   * Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+   * secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes. */
+  download(options?: CallOptions): ReturnType<typeof ops.getUnattendedRunArtefactDownload>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).attachments`: call it with an identifier for one thing's scope; its methods act on the collection. */
+export interface UnattendedRunAttachmentsCollection {
+  (attachmentId: string): UnattendedRunAttachmentScope;
+  /** Lists the documents an unattended run started with, in the order they were attached. */
+  list(input?: Omit<ListUnattendedRunAttachmentsInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunAttachments>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).attachments(attachmentId)`: a scope; making it sends nothing. */
+export interface UnattendedRunAttachmentScope {
+  readonly unattendedRunId: string;
+  readonly attachmentId: string;
+  /** Gets a short-lived address for an attachment's bytes, as JSON.
+   * 
+   * Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+   * secret, and `expiresAt`. */
+  download(options?: CallOptions): ReturnType<typeof ops.getUnattendedRunAttachmentDownload>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).messages`: call it with an identifier for one thing's scope; its methods act on the collection. */
+export interface UnattendedRunMessagesCollection {
+  (messageId: string): UnattendedRunMessageScope;
+  /** Lists an unattended run's messages, oldest first: the message it started from and the agent's
+   * answers. */
+  list(input?: Omit<ListUnattendedRunMessagesInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunMessages>;
+}
+
+/** `caitlyn.unattendedRuns(unattendedRunId).messages(messageId)`: a scope; making it sends nothing. */
+export interface UnattendedRunMessageScope {
+  readonly unattendedRunId: string;
+  readonly messageId: string;
+}
+
+/** `caitlyn.unattendedRunTriggers`: call it with an identifier for one thing's scope; its methods act on the collection. */
+export interface UnattendedRunTriggersCollection {
+  (unattendedRunTriggerId: string): UnattendedRunTriggerScope;
+  /** Lists triggers, newest first, across the agents the caller may see. */
+  list(input?: ListUnattendedRunTriggersInput, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunTriggers>;
+}
+
+/** `caitlyn.unattendedRunTriggers(unattendedRunTriggerId)`: a scope; making it sends nothing. */
+export interface UnattendedRunTriggerScope {
+  readonly unattendedRunTriggerId: string;
+  /** Gets a trigger: its agent, its schedule or webhook, and when it fires next. */
+  get(options?: CallOptions): ReturnType<typeof ops.getUnattendedRunTrigger>;
+  /** Changes a trigger: its title, message, context, schedule or delivery limit, or whether it fires.
+   * 
+   * Only the members sent change. A trigger cannot change kind: delete it and create another.
+   * 
+   * To change it you must be able to start its runs yourself: `unattended-runs.create`, the agent's
+   * read grant and, for a version other than live, its version access, or the change is refused with
+   * 403 (404 when you may not see the agent). A change does not move its `owner`: set `owner` to make
+   * yourself the owner, or another person whose access is within your own and who can sign in now
+   * (403 otherwise). Resuming a paused trigger (`enabled` true) clears its `pausedReason`. Resuming one
+   * whose owner still cannot start its runs is refused with 409 `TRIGGER_CANNOT_START`, whose detail
+   * says why; make yourself or another person its owner in the same change to resume it. Resuming one
+   * whose start fields no longer suit its version is refused with 422 `FIELD_VALUE_INVALID`, and a
+   * change to a trigger whose version has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. */
+  update(input: Omit<UpdateUnattendedRunTriggerInput, "unattendedRunTriggerId" | "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateUnattendedRunTrigger>;
+  /** Deletes a trigger. It fires no more; the runs it started are kept. */
+  delete(options?: CallOptions): ReturnType<typeof ops.deleteUnattendedRunTrigger>;
+  /** Rotates what a trigger is reached with: a webhook trigger's signing secret now (an email trigger's
+   * address, when there are email triggers).
+   * 
+   * A webhook trigger gets a new signing secret, in the response, this once. The previous secret is
+   * still accepted for 24 hours, so the sender can change over without missing a delivery. A schedule
+   * trigger, which is reached with nothing, is refused with 400, as a schedule given to a webhook
+   * trigger's update is.
+   * 
+   * Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
+   * trigger's owner. */
+  rotate(options?: CallOptions): ReturnType<typeof ops.rotateUnattendedRunTrigger>;
+}
+
+/** How `caitlyn.unattendedRuns(unattendedRunId)` is waited on: its watch, and its get. */
+function specUnattendedRunScope(c: CaitlynClient, ids: Ids): WaitSpec<Out<UnattendedRun>> {
+  return {
+    watch: (signal: AbortSignal) => ops.watchUnattendedRun(c, { unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], { signal }) as AsyncIterable<Record<string, any>>,
+    kind: "unattendedRun",
+    id: ids.unattendedRunId,
+    get: (signal: AbortSignal) => ops.getUnattendedRun(c, { unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.getUnattendedRun>[1], { signal }),
+    toError,
+    jobError,
+  };
+}
+
 /** How `caitlyn.knowledgeBases(knowledgeBaseId).ingestion.batches(ingestionBatchId)` is waited on: its watch, and its get. */
 function specKnowledgeBaseIngestionBatchScope(c: CaitlynClient, ids: Ids): WaitSpec<Out<IngestionBatch>> {
   return {
@@ -1270,12 +1615,32 @@ function makeAgentDraftScope(c: CaitlynClient, ids: Ids): AgentDraftScope {
     compare: (withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions> => ops.compareAgentVersions(c, { withVersion, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.compareAgentVersions>[1], options),
     publish: (input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion> => ops.publishAgentVersion(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.publishAgentVersion>[1], options),
     conversations: makeAgentDraftConversationsNamespace(c, ids),
+    unattendedRuns: makeAgentDraftUnattendedRunsNamespace(c, ids),
+    unattendedRunTriggers: makeAgentDraftUnattendedRunTriggersNamespace(c, ids),
   };
 }
 
 function makeAgentDraftConversationsNamespace(c: CaitlynClient, ids: Ids): AgentDraftConversationsNamespace {
   return {
     create: (input?: Omit<CreateConversationInput, "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<ConversationScope, Out<Conversation>>> => ops.createConversation(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createConversation>[1], options).then((out) => withFields(makeConversationScope(c, { ...ids, conversationId: out.id }), out) as unknown as Created<ConversationScope, Out<Conversation>>),
+  };
+}
+
+function makeAgentDraftUnattendedRunsNamespace(c: CaitlynClient, ids: Ids): AgentDraftUnattendedRunsNamespace {
+  return {
+    create: (input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent> => new WorkPromise(ops.createUnattendedRun(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRun>[1], options).then((out) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
+      const out = created as unknown as Out<UnattendedRun>;
+      return {
+        wait: async (o?: WaitOptions) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out, (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) ?? out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>,
+        watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
+      };
+    }),
+  };
+}
+
+function makeAgentDraftUnattendedRunTriggersNamespace(c: CaitlynClient, ids: Ids): AgentDraftUnattendedRunTriggersNamespace {
+  return {
+    create: (input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>> => ops.createUnattendedRunTrigger(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRunTrigger>[1], options).then((out) => withFields(makeUnattendedRunTriggerScope(c, { ...ids, unattendedRunTriggerId: out.id }), out) as unknown as Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>),
   };
 }
 
@@ -1308,12 +1673,32 @@ function makeAgentVersionScope(c: CaitlynClient, ids: Ids): AgentVersionScope {
     compare: (withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions> => ops.compareAgentVersions(c, { withVersion, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.compareAgentVersions>[1], options),
     publish: (input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion> => ops.publishAgentVersion(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.publishAgentVersion>[1], options),
     conversations: makeAgentVersionConversationsNamespace(c, ids),
+    unattendedRuns: makeAgentVersionUnattendedRunsNamespace(c, ids),
+    unattendedRunTriggers: makeAgentVersionUnattendedRunTriggersNamespace(c, ids),
   };
 }
 
 function makeAgentVersionConversationsNamespace(c: CaitlynClient, ids: Ids): AgentVersionConversationsNamespace {
   return {
     create: (input?: Omit<CreateConversationInput, "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<ConversationScope, Out<Conversation>>> => ops.createConversation(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createConversation>[1], options).then((out) => withFields(makeConversationScope(c, { ...ids, conversationId: out.id }), out) as unknown as Created<ConversationScope, Out<Conversation>>),
+  };
+}
+
+function makeAgentVersionUnattendedRunsNamespace(c: CaitlynClient, ids: Ids): AgentVersionUnattendedRunsNamespace {
+  return {
+    create: (input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent> => new WorkPromise(ops.createUnattendedRun(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRun>[1], options).then((out) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
+      const out = created as unknown as Out<UnattendedRun>;
+      return {
+        wait: async (o?: WaitOptions) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out, (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) ?? out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>,
+        watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
+      };
+    }),
+  };
+}
+
+function makeAgentVersionUnattendedRunTriggersNamespace(c: CaitlynClient, ids: Ids): AgentVersionUnattendedRunTriggersNamespace {
+  return {
+    create: (input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>> => ops.createUnattendedRunTrigger(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRunTrigger>[1], options).then((out) => withFields(makeUnattendedRunTriggerScope(c, { ...ids, unattendedRunTriggerId: out.id }), out) as unknown as Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>),
   };
 }
 
@@ -1324,12 +1709,32 @@ function makeAgentLiveScope(c: CaitlynClient, ids: Ids): AgentLiveScope {
     get: (options?: CallOptions): ReturnType<typeof ops.getAgentVersion> => ops.getAgentVersion(c, { agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.getAgentVersion>[1], options),
     compare: (withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions> => ops.compareAgentVersions(c, { withVersion, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.compareAgentVersions>[1], options),
     conversations: makeAgentLiveConversationsNamespace(c, ids),
+    unattendedRuns: makeAgentLiveUnattendedRunsNamespace(c, ids),
+    unattendedRunTriggers: makeAgentLiveUnattendedRunTriggersNamespace(c, ids),
   };
 }
 
 function makeAgentLiveConversationsNamespace(c: CaitlynClient, ids: Ids): AgentLiveConversationsNamespace {
   return {
     create: (input?: Omit<CreateConversationInput, "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<ConversationScope, Out<Conversation>>> => ops.createConversation(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createConversation>[1], options).then((out) => withFields(makeConversationScope(c, { ...ids, conversationId: out.id }), out) as unknown as Created<ConversationScope, Out<Conversation>>),
+  };
+}
+
+function makeAgentLiveUnattendedRunsNamespace(c: CaitlynClient, ids: Ids): AgentLiveUnattendedRunsNamespace {
+  return {
+    create: (input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent> => new WorkPromise(ops.createUnattendedRun(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRun>[1], options).then((out) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
+      const out = created as unknown as Out<UnattendedRun>;
+      return {
+        wait: async (o?: WaitOptions) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out, (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) ?? out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>,
+        watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
+      };
+    }),
+  };
+}
+
+function makeAgentLiveUnattendedRunTriggersNamespace(c: CaitlynClient, ids: Ids): AgentLiveUnattendedRunTriggersNamespace {
+  return {
+    create: (input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>> => ops.createUnattendedRunTrigger(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRunTrigger>[1], options).then((out) => withFields(makeUnattendedRunTriggerScope(c, { ...ids, unattendedRunTriggerId: out.id }), out) as unknown as Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>),
   };
 }
 
@@ -1680,6 +2085,101 @@ function makeCoreUploadScope(c: CaitlynClient, ids: Ids): CoreUploadScope {
   };
 }
 
+function makeUnattendedRunsCollection(c: CaitlynClient, ids: Ids): UnattendedRunsCollection {
+  return Object.assign((unattendedRunId: string) => makeUnattendedRunScope(c, { ...ids, unattendedRunId }), {
+    list: (input?: ListUnattendedRunsInput, options?: CallOptions): ReturnType<typeof ops.listUnattendedRuns> => ops.listUnattendedRuns(c, { ...input } as Parameters<typeof ops.listUnattendedRuns>[1], options),
+  });
+}
+
+function makeUnattendedRunScope(c: CaitlynClient, ids: Ids): UnattendedRunScope {
+  return {
+    unattendedRunId: ids.unattendedRunId,
+    get: (options?: CallOptions): ReturnType<typeof ops.getUnattendedRun> => ops.getUnattendedRun(c, { unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.getUnattendedRun>[1], options),
+    update: (title: UpdateUnattendedRunInput["title"], options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateUnattendedRun> => ops.updateUnattendedRun(c, { title, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.updateUnattendedRun>[1], options),
+    delete: (options?: CallOptions): ReturnType<typeof ops.deleteUnattendedRun> => ops.deleteUnattendedRun(c, { unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.deleteUnattendedRun>[1], options),
+    cancel: (options?: CallOptions): WorkPromise<Awaited<ReturnType<typeof ops.cancelUnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent> => new WorkPromise(ops.cancelUnattendedRun(c, { unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.cancelUnattendedRun>[1], options), (out) => ({
+        wait: async (o?: WaitOptions) => (await waitFor({ ...specUnattendedRunScope(c, ids), cancelling: true }, o)) as Out<UnattendedRun>,
+        watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
+      })),
+    replay: (input?: Omit<ReplayUnattendedRunInput, "unattendedRunId" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent> => new WorkPromise(ops.replayUnattendedRun(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.replayUnattendedRun>[1], options).then((out) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
+      const out = created as unknown as Out<UnattendedRun>;
+      return {
+        wait: async (o?: WaitOptions) => withFields(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out, (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) ?? out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>,
+        watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
+      };
+    }),
+    watch: (input?: Omit<WatchUnattendedRunInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.watchUnattendedRun> => eager(ops.watchUnattendedRun(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], options)),
+    wait: async (options?: WaitOptions) => (await waitFor(specUnattendedRunScope(c, ids), options)) as Out<UnattendedRun>,
+    policyReviews: makeUnattendedRunPolicyReviewsNamespace(c, ids),
+    artefacts: makeUnattendedRunArtefactsCollection(c, ids),
+    attachments: makeUnattendedRunAttachmentsCollection(c, ids),
+    messages: makeUnattendedRunMessagesCollection(c, ids),
+  };
+}
+
+function makeUnattendedRunPolicyReviewsNamespace(c: CaitlynClient, ids: Ids): UnattendedRunPolicyReviewsNamespace {
+  return {
+    list: (input?: Omit<ListUnattendedRunPolicyReviewsInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunPolicyReviews> => ops.listUnattendedRunPolicyReviews(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.listUnattendedRunPolicyReviews>[1], options),
+  };
+}
+
+function makeUnattendedRunArtefactsCollection(c: CaitlynClient, ids: Ids): UnattendedRunArtefactsCollection {
+  return Object.assign((artefactId: string) => makeUnattendedRunArtefactScope(c, { ...ids, artefactId }), {
+    list: (input?: Omit<ListUnattendedRunArtefactsInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunArtefacts> => ops.listUnattendedRunArtefacts(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.listUnattendedRunArtefacts>[1], options),
+  });
+}
+
+function makeUnattendedRunArtefactScope(c: CaitlynClient, ids: Ids): UnattendedRunArtefactScope {
+  return {
+    unattendedRunId: ids.unattendedRunId,
+    artefactId: ids.artefactId,
+    download: (options?: CallOptions): ReturnType<typeof ops.getUnattendedRunArtefactDownload> => ops.getUnattendedRunArtefactDownload(c, { unattendedRunId: ids.unattendedRunId, artefactId: ids.artefactId } as Parameters<typeof ops.getUnattendedRunArtefactDownload>[1], options),
+  };
+}
+
+function makeUnattendedRunAttachmentsCollection(c: CaitlynClient, ids: Ids): UnattendedRunAttachmentsCollection {
+  return Object.assign((attachmentId: string) => makeUnattendedRunAttachmentScope(c, { ...ids, attachmentId }), {
+    list: (input?: Omit<ListUnattendedRunAttachmentsInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunAttachments> => ops.listUnattendedRunAttachments(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.listUnattendedRunAttachments>[1], options),
+  });
+}
+
+function makeUnattendedRunAttachmentScope(c: CaitlynClient, ids: Ids): UnattendedRunAttachmentScope {
+  return {
+    unattendedRunId: ids.unattendedRunId,
+    attachmentId: ids.attachmentId,
+    download: (options?: CallOptions): ReturnType<typeof ops.getUnattendedRunAttachmentDownload> => ops.getUnattendedRunAttachmentDownload(c, { unattendedRunId: ids.unattendedRunId, attachmentId: ids.attachmentId } as Parameters<typeof ops.getUnattendedRunAttachmentDownload>[1], options),
+  };
+}
+
+function makeUnattendedRunMessagesCollection(c: CaitlynClient, ids: Ids): UnattendedRunMessagesCollection {
+  return Object.assign((messageId: string) => makeUnattendedRunMessageScope(c, { ...ids, messageId }), {
+    list: (input?: Omit<ListUnattendedRunMessagesInput, "unattendedRunId">, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunMessages> => ops.listUnattendedRunMessages(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.listUnattendedRunMessages>[1], options),
+  });
+}
+
+function makeUnattendedRunMessageScope(c: CaitlynClient, ids: Ids): UnattendedRunMessageScope {
+  return {
+    unattendedRunId: ids.unattendedRunId,
+    messageId: ids.messageId,
+  };
+}
+
+function makeUnattendedRunTriggersCollection(c: CaitlynClient, ids: Ids): UnattendedRunTriggersCollection {
+  return Object.assign((unattendedRunTriggerId: string) => makeUnattendedRunTriggerScope(c, { ...ids, unattendedRunTriggerId }), {
+    list: (input?: ListUnattendedRunTriggersInput, options?: CallOptions): ReturnType<typeof ops.listUnattendedRunTriggers> => ops.listUnattendedRunTriggers(c, { ...input } as Parameters<typeof ops.listUnattendedRunTriggers>[1], options),
+  });
+}
+
+function makeUnattendedRunTriggerScope(c: CaitlynClient, ids: Ids): UnattendedRunTriggerScope {
+  return {
+    unattendedRunTriggerId: ids.unattendedRunTriggerId,
+    get: (options?: CallOptions): ReturnType<typeof ops.getUnattendedRunTrigger> => ops.getUnattendedRunTrigger(c, { unattendedRunTriggerId: ids.unattendedRunTriggerId } as Parameters<typeof ops.getUnattendedRunTrigger>[1], options),
+    update: (input: Omit<UpdateUnattendedRunTriggerInput, "unattendedRunTriggerId" | "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateUnattendedRunTrigger> => ops.updateUnattendedRunTrigger(c, { ...input, unattendedRunTriggerId: ids.unattendedRunTriggerId } as Parameters<typeof ops.updateUnattendedRunTrigger>[1], options),
+    delete: (options?: CallOptions): ReturnType<typeof ops.deleteUnattendedRunTrigger> => ops.deleteUnattendedRunTrigger(c, { unattendedRunTriggerId: ids.unattendedRunTriggerId } as Parameters<typeof ops.deleteUnattendedRunTrigger>[1], options),
+    rotate: (options?: CallOptions): ReturnType<typeof ops.rotateUnattendedRunTrigger> => ops.rotateUnattendedRunTrigger(c, { unattendedRunTriggerId: ids.unattendedRunTriggerId } as Parameters<typeof ops.rotateUnattendedRunTrigger>[1], options),
+  };
+}
+
 /** The Caitlyn client: every operation, as scopes (`caitlyn.knowledgeBases(id).documents.create(file)`). */
 export class Caitlyn {
   readonly client: CaitlynClient;
@@ -1690,6 +2190,8 @@ export class Caitlyn {
   readonly events: EventsScope;
   readonly knowledgeBases: KnowledgeBasesCollection;
   readonly core: CoreNamespace;
+  readonly unattendedRuns: UnattendedRunsCollection;
+  readonly unattendedRunTriggers: UnattendedRunTriggersCollection;
 
   constructor(options: CaitlynOptions) {
     this.auth = createAuth(options);
@@ -1700,6 +2202,8 @@ export class Caitlyn {
     this.events = makeEventsScope(c, {});
     this.knowledgeBases = makeKnowledgeBasesCollection(c, {});
     this.core = makeCoreNamespace(c, {});
+    this.unattendedRuns = makeUnattendedRunsCollection(c, {});
+    this.unattendedRunTriggers = makeUnattendedRunTriggersCollection(c, {});
   }
 
   /** Describes the caller: who the credential belongs to, what kind of credential it is, its scopes

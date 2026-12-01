@@ -50,6 +50,12 @@ function createSmithyApiHttpBearerAuthHttpAuthOption(authParameters: CaitlynHttp
   };
 }
 
+function createSmithyApiNoAuthHttpAuthOption(authParameters: CaitlynHttpAuthSchemeParameters): HttpAuthOption {
+  return {
+    schemeId: "smithy.api#noAuth",
+  };
+}
+
 /**
  * @internal
  */
@@ -61,6 +67,11 @@ export interface CaitlynHttpAuthSchemeProvider extends HttpAuthSchemeProvider<Ca
 export const defaultCaitlynHttpAuthSchemeProvider: CaitlynHttpAuthSchemeProvider = (authParameters) => {
   const options: HttpAuthOption[] = [];
   switch (authParameters.operation) {
+    case "SendUnattendedRunTriggerDelivery": {
+      options.push(createSmithyApiHttpBearerAuthHttpAuthOption(authParameters));
+      options.push(createSmithyApiNoAuthHttpAuthOption(authParameters));
+      break;
+    };
     default: {
       options.push(createSmithyApiHttpBearerAuthHttpAuthOption(authParameters));
     }

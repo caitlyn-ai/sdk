@@ -14,10 +14,12 @@ import (
 // c.KnowledgeBase(id) for one knowledge base, whose calls fill its identifier in, such as
 // c.KnowledgeBase(id).Document(docID).Get(ctx). Making a scope sends nothing.
 type Client struct {
-	Agents         *Agents
-	Events         *Events
-	KnowledgeBases *KnowledgeBases
-	Core           *Core
+	Agents                *Agents
+	Events                *Events
+	KnowledgeBases        *KnowledgeBases
+	Core                  *Core
+	UnattendedRuns        *UnattendedRuns
+	UnattendedRunTriggers *UnattendedRunTriggers
 
 	core *core.Client
 }
@@ -37,6 +39,8 @@ func NewClient(workspace string, auth Auth, opts ...Option) (*Client, error) {
 	c.Events = newEvents(c)
 	c.KnowledgeBases = newKnowledgeBases(c)
 	c.Core = newCore(c)
+	c.UnattendedRuns = newUnattendedRuns(c)
+	c.UnattendedRunTriggers = newUnattendedRunTriggers(c)
 	return c, nil
 }
 
@@ -66,6 +70,18 @@ func (c *Client) Conversation(conversationID string) *ConversationScope {
 // sending anything, whose calls fill it in.
 func (c *Client) KnowledgeBase(knowledgeBaseID string) *KnowledgeBaseScope {
 	return newKnowledgeBaseScope(c, knowledgeBaseID)
+}
+
+// UnattendedRun is one of caitlyn.unattendedRuns by its unattended run id: a reference made without
+// sending anything, whose calls fill it in.
+func (c *Client) UnattendedRun(unattendedRunID string) *UnattendedRunScope {
+	return newUnattendedRunScope(c, unattendedRunID)
+}
+
+// UnattendedRunTrigger is one of caitlyn.unattendedRunTriggers by its unattended run trigger id: a
+// reference made without sending anything, whose calls fill it in.
+func (c *Client) UnattendedRunTrigger(unattendedRunTriggerID string) *UnattendedRunTriggerScope {
+	return newUnattendedRunTriggerScope(c, unattendedRunTriggerID)
 }
 
 // Me describes the caller: who the credential belongs to, what kind of credential it is, its scopes
@@ -161,17 +177,17 @@ func statusForCode(code string) int {
 		return 400
 	case "UNAUTHENTICATED":
 		return 401
-	case "PERMISSION_DENIED", "NOT_AVAILABLE_TO_CREDENTIALS", "PRIMARY_WORKSPACE_REQUIRED":
+	case "PERMISSION_DENIED", "NOT_AVAILABLE_TO_CREDENTIALS", "PRIMARY_WORKSPACE_REQUIRED", "RUN_AS_REQUIRED":
 		return 403
-	case "NOT_FOUND":
+	case "NOT_FOUND", "NO_LIVE_VERSION":
 		return 404
-	case "CONFLICT", "ALREADY_EXISTS", "IDEMPOTENCY_KEY_IN_USE", "OPERATION_NOT_CANCELLABLE", "VERSION_IN_USE", "VERSION_IN_HISTORY", "DOCUMENT_INGESTION_IN_PROGRESS", "INGESTION_BATCH_UNRESOLVED", "TARGET_IN_USE", "VERSIONS_NOT_NUMBERED":
+	case "CONFLICT", "ALREADY_EXISTS", "IDEMPOTENCY_KEY_IN_USE", "OPERATION_NOT_CANCELLABLE", "VERSION_IN_USE", "VERSION_IN_HISTORY", "DOCUMENT_INGESTION_IN_PROGRESS", "INGESTION_BATCH_UNRESOLVED", "TARGET_IN_USE", "VERSIONS_NOT_NUMBERED", "TRIGGER_CANNOT_START", "RUN_STILL_WRITING":
 		return 409
 	case "PRECONDITION_FAILED":
 		return 412
 	case "PAYLOAD_TOO_LARGE":
 		return 413
-	case "IDEMPOTENCY_KEY_REUSED", "METADATA_FIELD_UNDEFINED", "METADATA_VALUE_INVALID", "METADATA_FIELD_PASSAGE_SCOPED", "METADATA_LIMIT_EXCEEDED", "BATCH_ITEM_CONTENT_AMBIGUOUS", "CONTENT_REJECTED", "RBAC_NOT_GUEST_SAFE":
+	case "IDEMPOTENCY_KEY_REUSED", "METADATA_FIELD_UNDEFINED", "METADATA_VALUE_INVALID", "METADATA_FIELD_PASSAGE_SCOPED", "METADATA_LIMIT_EXCEEDED", "BATCH_ITEM_CONTENT_AMBIGUOUS", "CONTENT_REJECTED", "NO_UNATTENDED_PHASE", "FIELD_VALUE_INVALID", "RBAC_NOT_GUEST_SAFE":
 		return 422
 	case "PRECONDITION_REQUIRED":
 		return 428
@@ -206,6 +222,8 @@ const (
 	ErrorCodeContentRejected ErrorCode = "CONTENT_REJECTED"
 	// ErrorCodeDocumentIngestionInProgress is DOCUMENT_INGESTION_IN_PROGRESS, raised as *ConflictError (409).
 	ErrorCodeDocumentIngestionInProgress ErrorCode = "DOCUMENT_INGESTION_IN_PROGRESS"
+	// ErrorCodeFieldValueInvalid is FIELD_VALUE_INVALID, raised as *UnprocessableContentError (422).
+	ErrorCodeFieldValueInvalid ErrorCode = "FIELD_VALUE_INVALID"
 	// ErrorCodeIdempotencyKeyInUse is IDEMPOTENCY_KEY_IN_USE, raised as *ConflictError (409).
 	ErrorCodeIdempotencyKeyInUse ErrorCode = "IDEMPOTENCY_KEY_IN_USE"
 	// ErrorCodeIdempotencyKeyReused is IDEMPOTENCY_KEY_REUSED, raised as *UnprocessableContentError (422).
@@ -228,6 +246,10 @@ const (
 	ErrorCodeNotAvailableToCredentials ErrorCode = "NOT_AVAILABLE_TO_CREDENTIALS"
 	// ErrorCodeNotFound is NOT_FOUND, raised as *NotFoundError (404).
 	ErrorCodeNotFound ErrorCode = "NOT_FOUND"
+	// ErrorCodeNoLiveVersion is NO_LIVE_VERSION, raised as *NotFoundError (404).
+	ErrorCodeNoLiveVersion ErrorCode = "NO_LIVE_VERSION"
+	// ErrorCodeNoUnattendedPhase is NO_UNATTENDED_PHASE, raised as *UnprocessableContentError (422).
+	ErrorCodeNoUnattendedPhase ErrorCode = "NO_UNATTENDED_PHASE"
 	// ErrorCodeOperationNotCancellable is OPERATION_NOT_CANCELLABLE, raised as *ConflictError (409).
 	ErrorCodeOperationNotCancellable ErrorCode = "OPERATION_NOT_CANCELLABLE"
 	// ErrorCodePayloadTooLarge is PAYLOAD_TOO_LARGE, raised as *PayloadTooLargeError (413).
@@ -244,10 +266,16 @@ const (
 	ErrorCodeRateLimited ErrorCode = "RATE_LIMITED"
 	// ErrorCodeRbacNotGuestSafe is RBAC_NOT_GUEST_SAFE, raised as *UnprocessableContentError (422).
 	ErrorCodeRbacNotGuestSafe ErrorCode = "RBAC_NOT_GUEST_SAFE"
+	// ErrorCodeRunAsRequired is RUN_AS_REQUIRED, raised as *PermissionDeniedError (403).
+	ErrorCodeRunAsRequired ErrorCode = "RUN_AS_REQUIRED"
+	// ErrorCodeRunStillWriting is RUN_STILL_WRITING, raised as *ConflictError (409).
+	ErrorCodeRunStillWriting ErrorCode = "RUN_STILL_WRITING"
 	// ErrorCodeServiceUnavailable is SERVICE_UNAVAILABLE, raised as *ServiceUnavailableError (503).
 	ErrorCodeServiceUnavailable ErrorCode = "SERVICE_UNAVAILABLE"
 	// ErrorCodeTargetInUse is TARGET_IN_USE, raised as *ConflictError (409).
 	ErrorCodeTargetInUse ErrorCode = "TARGET_IN_USE"
+	// ErrorCodeTriggerCannotStart is TRIGGER_CANNOT_START, raised as *ConflictError (409).
+	ErrorCodeTriggerCannotStart ErrorCode = "TRIGGER_CANNOT_START"
 	// ErrorCodeUnauthenticated is UNAUTHENTICATED, raised as *UnauthenticatedError (401).
 	ErrorCodeUnauthenticated ErrorCode = "UNAUTHENTICATED"
 	// ErrorCodeUnknownField is UNKNOWN_FIELD, raised as *ValidationError (400).
@@ -407,6 +435,36 @@ type CreatedConversation struct {
 
 // MarshalJSON writes the new Conversation.
 func (s *CreatedConversation) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+
+// CreatedUnattendedRun is what CreateUnattendedRun returns: the new thing's scope
+// (UnattendedRunScope), embedded, and the new UnattendedRun, with the response's metadata, as Result.
+type CreatedUnattendedRun struct {
+	*UnattendedRunScope
+	// Result is the new UnattendedRun, as the call returned it.
+	Result *UnattendedRun
+
+	job string
+}
+
+// MarshalJSON writes the new UnattendedRun.
+func (s *CreatedUnattendedRun) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+
+// Wait waits until the work CreateUnattendedRun started is done, then returns the thing as Get returns it, as UnattendedRunScope.Wait does.
+func (s *CreatedUnattendedRun) Wait(ctx context.Context, opts ...WaitOption) (*UnattendedRun, error) {
+	return s.UnattendedRunScope.wait(ctx, s.job, false, opts)
+}
+
+// CreatedUnattendedRunTrigger is what CreateUnattendedRunTrigger returns: the new thing's scope
+// (UnattendedRunTriggerScope), embedded, and the new UnattendedRunTrigger, with the response's
+// metadata, as Result.
+type CreatedUnattendedRunTrigger struct {
+	*UnattendedRunTriggerScope
+	// Result is the new UnattendedRunTrigger, as the call returned it.
+	Result *UnattendedRunTrigger
+}
+
+// MarshalJSON writes the new UnattendedRunTrigger.
+func (s *CreatedUnattendedRunTrigger) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
 
 // CreatedKnowledgeBase is what CreateKnowledgeBase returns: the new thing's scope
 // (KnowledgeBaseScope), embedded, and the new KnowledgeBase, with the response's metadata, as Result.

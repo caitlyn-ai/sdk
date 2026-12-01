@@ -25,6 +25,9 @@ func newDraftConversations(c *Client, agentID string) *DraftConversations {
 
 // Create starts a conversation with one version of an agent: `live`, `draft` or a version name.
 //
+// `live` on an agent with no live version, because none has been published or chosen yet, is 404
+// `NO_LIVE_VERSION`: name a version instead.
+//
 // The version in the path is the one that answers, for the whole conversation. Send messages to it
 // with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
 // created it: the person, or the API client's own credential.

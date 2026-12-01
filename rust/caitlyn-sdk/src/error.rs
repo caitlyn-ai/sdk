@@ -24,11 +24,15 @@ pub enum Error {
     /// HTTP 403 (`PermissionDeniedError` in the model). The caller may not call this operation: it lacks
     /// the permission, its credential type may not
     /// call it, or the operation is served only on the organisation's primary workspace. Decided before
-    /// any record is read. A record the caller may not see is 404 instead.
+    /// any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+    /// run unattended, which is known once the version is read. A record the caller may not see is 404
+    /// instead.
     PermissionDenied(Box<rt::ApiError>),
     /// HTTP 404 (`NotFoundError` in the model). The record does not exist, or the caller may not see it.
     /// The two are deliberately the same, so
-    /// identifiers cannot be probed.
+    /// identifiers cannot be probed. An agent that has no live version, because none has been published
+    /// or chosen yet, answers `NO_LIVE_VERSION` wherever `live` is asked for: name a version instead, or
+    /// publish one to make it live.
     NotFound(Box<rt::ApiError>),
     /// HTTP 409 (`ConflictError` in the model). The resource's state does not allow the request, a unique
     /// name is taken, or a request with the
@@ -43,7 +47,11 @@ pub enum Error {
     /// else took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and
     /// `TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's
     /// reservation. A document whose versions are not numbered yet cannot have one deleted by number
-    /// (`VERSIONS_NOT_NUMBERED`).
+    /// (`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change
+    /// that resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up
+    /// with can no longer start these runs (and the trigger is paused); the detail says which.
+    /// An unattended run that has been reported `interrupted` but whose server came back and is still
+    /// writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`).
     Conflict(Box<rt::ApiError>),
     /// HTTP 412 (`PreconditionFailedError` in the model). `If-Match` does not match the resource's current
     /// ETag: it changed since the caller read it.
@@ -57,9 +65,12 @@ pub enum Error {
     /// `METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one
     /// entry per field in `errors`; an ingestion batch item gives both or neither of its content's
     /// description and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused
-    /// a file (`CONTENT_REJECTED`); or a grant of a knowledge base to a role that guests or anonymous
-    /// visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
-    /// for what the caller lacks.
+    /// a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
+    /// an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
+    /// body, or a trigger being resumed, does not give a start field a value it accepts
+    /// (`FIELD_VALUE_INVALID`); or a
+    /// grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
+    /// (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
     UnprocessableContent(Box<rt::ApiError>),
     /// HTTP 428 (`PreconditionRequiredError` in the model). The update sent no `If-Match` header; read the
     /// resource and send its ETag.
@@ -255,7 +266,9 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("PERMISSION_DENIED", 403),
     ("NOT_AVAILABLE_TO_CREDENTIALS", 403),
     ("PRIMARY_WORKSPACE_REQUIRED", 403),
+    ("RUN_AS_REQUIRED", 403),
     ("NOT_FOUND", 404),
+    ("NO_LIVE_VERSION", 404),
     ("CONFLICT", 409),
     ("ALREADY_EXISTS", 409),
     ("IDEMPOTENCY_KEY_IN_USE", 409),
@@ -266,6 +279,8 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("INGESTION_BATCH_UNRESOLVED", 409),
     ("TARGET_IN_USE", 409),
     ("VERSIONS_NOT_NUMBERED", 409),
+    ("TRIGGER_CANNOT_START", 409),
+    ("RUN_STILL_WRITING", 409),
     ("PRECONDITION_FAILED", 412),
     ("PAYLOAD_TOO_LARGE", 413),
     ("IDEMPOTENCY_KEY_REUSED", 422),
@@ -275,6 +290,8 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("METADATA_LIMIT_EXCEEDED", 422),
     ("BATCH_ITEM_CONTENT_AMBIGUOUS", 422),
     ("CONTENT_REJECTED", 422),
+    ("NO_UNATTENDED_PHASE", 422),
+    ("FIELD_VALUE_INVALID", 422),
     ("RBAC_NOT_GUEST_SAFE", 422),
     ("PRECONDITION_REQUIRED", 428),
     ("RATE_LIMITED", 429),
@@ -304,6 +321,8 @@ impl ErrorCode {
     pub const CONTENT_REJECTED: &'static str = "CONTENT_REJECTED";
     /// `DOCUMENT_INGESTION_IN_PROGRESS`: raised as [`Error::Conflict`] (409).
     pub const DOCUMENT_INGESTION_IN_PROGRESS: &'static str = "DOCUMENT_INGESTION_IN_PROGRESS";
+    /// `FIELD_VALUE_INVALID`: raised as [`Error::UnprocessableContent`] (422).
+    pub const FIELD_VALUE_INVALID: &'static str = "FIELD_VALUE_INVALID";
     /// `IDEMPOTENCY_KEY_IN_USE`: raised as [`Error::Conflict`] (409).
     pub const IDEMPOTENCY_KEY_IN_USE: &'static str = "IDEMPOTENCY_KEY_IN_USE";
     /// `IDEMPOTENCY_KEY_REUSED`: raised as [`Error::UnprocessableContent`] (422).
@@ -326,6 +345,10 @@ impl ErrorCode {
     pub const NOT_AVAILABLE_TO_CREDENTIALS: &'static str = "NOT_AVAILABLE_TO_CREDENTIALS";
     /// `NOT_FOUND`: raised as [`Error::NotFound`] (404).
     pub const NOT_FOUND: &'static str = "NOT_FOUND";
+    /// `NO_LIVE_VERSION`: raised as [`Error::NotFound`] (404).
+    pub const NO_LIVE_VERSION: &'static str = "NO_LIVE_VERSION";
+    /// `NO_UNATTENDED_PHASE`: raised as [`Error::UnprocessableContent`] (422).
+    pub const NO_UNATTENDED_PHASE: &'static str = "NO_UNATTENDED_PHASE";
     /// `OPERATION_NOT_CANCELLABLE`: raised as [`Error::Conflict`] (409).
     pub const OPERATION_NOT_CANCELLABLE: &'static str = "OPERATION_NOT_CANCELLABLE";
     /// `PAYLOAD_TOO_LARGE`: raised as [`Error::PayloadTooLarge`] (413).
@@ -342,10 +365,16 @@ impl ErrorCode {
     pub const RATE_LIMITED: &'static str = "RATE_LIMITED";
     /// `RBAC_NOT_GUEST_SAFE`: raised as [`Error::UnprocessableContent`] (422).
     pub const RBAC_NOT_GUEST_SAFE: &'static str = "RBAC_NOT_GUEST_SAFE";
+    /// `RUN_AS_REQUIRED`: raised as [`Error::PermissionDenied`] (403).
+    pub const RUN_AS_REQUIRED: &'static str = "RUN_AS_REQUIRED";
+    /// `RUN_STILL_WRITING`: raised as [`Error::Conflict`] (409).
+    pub const RUN_STILL_WRITING: &'static str = "RUN_STILL_WRITING";
     /// `SERVICE_UNAVAILABLE`: raised as [`Error::ServiceUnavailable`] (503).
     pub const SERVICE_UNAVAILABLE: &'static str = "SERVICE_UNAVAILABLE";
     /// `TARGET_IN_USE`: raised as [`Error::Conflict`] (409).
     pub const TARGET_IN_USE: &'static str = "TARGET_IN_USE";
+    /// `TRIGGER_CANNOT_START`: raised as [`Error::Conflict`] (409).
+    pub const TRIGGER_CANNOT_START: &'static str = "TRIGGER_CANNOT_START";
     /// `UNAUTHENTICATED`: raised as [`Error::Unauthenticated`] (401).
     pub const UNAUTHENTICATED: &'static str = "UNAUTHENTICATED";
     /// `UNKNOWN_FIELD`: raised as [`Error::Validation`] (400).

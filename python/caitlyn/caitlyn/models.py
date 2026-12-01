@@ -831,6 +831,14 @@ class PhaseFieldType(OpenEnum):
     """Free text."""
     DOCUMENT = "document"
     """An attached document."""
+    DATE = "date"
+    """A day, a month or a year, such as a deadline or a date of birth, written `2024-03-15`,
+    `2024-03` or `2024`.
+    """
+    NUMBER = "number"
+    """A quantity, such as an amount or a count. Kept as its text, such as `42` or `3.5`."""
+    BOOLEAN = "boolean"
+    """A yes-or-no answer, such as whether someone consents. Kept as `true` or `false`."""
 
 
 class PhaseField(CaitlynModel):
@@ -1463,6 +1471,103 @@ class ListAgentsPage(CaitlynPage):
     """
 
 
+class AgentWorkActivity(CaitlynModel):
+    """The work an agent did on one answer."""
+
+    steps: int | None = None
+    """The model calls the agent made: the main measure of how much work the answer took."""
+    tool_calls: int | None = None
+    """The tools the agent called."""
+    failed_tool_calls: int | None = None
+    """Tool calls that reported a failure."""
+    continuations: int | None = None
+    """Times the agent was set going again after it stopped before the work was done."""
+    phase_changes: int | None = None
+    """Times the workflow moved to another phase, whether the agent moved it or it moved by itself."""
+    automatic_phase_changes: int | None = None
+    """Phase changes the workflow made by itself through an alternative exit, with no request from
+    the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
+    """
+    evidence_gate_refusals: int | None = None
+    """Times a phase's evidence gate refused to let the agent leave it."""
+    evidence_gate_give_ups: int | None = None
+    """Phase changes the evidence gate let through without agreeing they were earned: its judge was
+    unavailable or failed, or the phase had used up its refusals. Each is also a phase change. More
+    than none means a phase was left without passing on its evidence, which the answer's status
+    alone does not show.
+    """
+    provenance_refusals: int | None = None
+    """Field saves refused because the value matched none of the sources the field allows."""
+    completion_refusals: int | None = None
+    """Claims that a phase's work was complete which its own record refused: required fields
+    missing, its action not taken, or policy verdicts still outstanding.
+    """
+    attribution_retries: int | None = None
+    """Field saves the attribution check sent back for the agent to correct."""
+    attribution_blocks: int | None = None
+    """Field saves the attribution check refused outright, because its budget was spent or its judge
+    was unavailable.
+    """
+    out_of_phase_tool_calls: int | None = None
+    """Tool calls refused because the tool belongs to another phase of the workflow."""
+    stalls: int | None = None
+    """Times the agent stopped with neither the work done nor anything handed back."""
+    permission_refusals: int | None = None
+    """Tool calls refused because the role the agent acted as may not make them."""
+    connector_calls: int | None = None
+    """Calls to the tools of a connected service."""
+    tool_calls_by_name: dict[str, int] | None = None
+    """Tool calls by tool name: which tools the agent relied on."""
+
+
+class AgentWorkGovernance(CaitlynModel):
+    """What access control, the answer's sources and the tool-call audit came to on one answer."""
+
+    denied_documents: int | None = None
+    """Documents the agent asked for that knowledge-base access control refused it."""
+    denied_knowledge_bases: int | None = None
+    """Knowledge bases the agent asked for that access control refused it."""
+    citations: int | None = None
+    """The citations the answer carried."""
+    attachments: int | None = None
+    """The documents attached when the answer began."""
+    audit_allowed: int | None = None
+    """Tool calls the tool-call audit allowed."""
+    audit_allowed_unchecked: int | None = None
+    """Tool calls allowed because the audit itself failed. The audit lets a call through rather than
+    stop the work, so these were never checked.
+    """
+    audit_refusals: int | None = None
+    """Tool calls the audit refused with a reason, which the agent could correct and try again."""
+    audit_blocks: int | None = None
+    """Tool calls the audit blocked once the agent had used up its tries."""
+
+
+class AgentWorkLatency(CaitlynModel):
+    """How long an answer took, from the moment the agent started planning it."""
+
+    first_answer_ms: int | None = None
+    """Milliseconds until the first words of the answer: how long a person watching waited."""
+    total_ms: int | None = None
+    """Milliseconds until the answer ended."""
+
+
+class AgentWork(CaitlynModel):
+    """What an agent did while it wrote an answer: how long it took, the work it did, and what access
+    control and the answer's sources came to. Each figure is absent when it was not counted, for
+    example on an answer written before Caitlyn kept it.
+    """
+
+    latency: AgentWorkLatency | None = None
+    """How long the answer took."""
+    activity: AgentWorkActivity | None = None
+    """The work the agent did: its steps, tool calls and workflow phases, and the checks that sent
+    work back or let it through.
+    """
+    governance: AgentWorkGovernance | None = None
+    """What access control refused, what the answer cited, and what the tool-call audit decided."""
+
+
 class ConversationStatus(OpenEnum):
     """Whether a conversation is answering. Open: new values may be added.
 
@@ -1492,6 +1597,13 @@ class Conversation(CaitlynModel):
     """When the conversation was created."""
     updated_at: datetime | None = None
     """When the last message was written."""
+    latest_work: AgentWork | None = None
+    """What the agent did writing its latest answer: how long it took, its steps, tool calls and
+    phases, and what access control refused. Present once that answer has ended, to a caller who
+    may read the conversation's version, as an agent's builders can.
+
+    Added in Caitlyn 5.163.0.
+    """
 
 
 class ListConversationsPage(CaitlynPage):
@@ -1565,6 +1677,412 @@ class CompareAgentVersionsResult(CaitlynResult):
 
     From the `Caitlyn-Api-Version` response header.
     """
+
+
+class AttachmentReference(CaitlynModel):
+    """An upload attached to a message."""
+
+    upload_id: str
+    """The upload holding the document."""
+
+
+class ContextItem(CaitlynModel):
+    """One item of structured context, for example the page or record the person is looking at."""
+
+    type: str
+    """What kind of thing the item describes, for example `page`."""
+    label: str
+    """A short label the agent can refer to."""
+    uri: str | None = None
+    """Where the item lives, when it has an address."""
+    data: JsonValue | None = None
+    """The item's data, as JSON. Counts towards the 16 KB limit."""
+
+
+class UnattendedRunAgent(CaitlynModel):
+    """The agent a run is of, and its version as it was asked for."""
+
+    id: str
+    """The agent that runs; GetAgent reads it."""
+    version: str
+    """The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
+    `agentVersion` says which version that was when it started.
+    """
+
+
+class UnattendedRunFailureCode(OpenEnum):
+    """What kind of failure ended a run. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    AGENT_ABORTED = "agent_aborted"
+    """The agent gave up, for a reason its `detail` gives, for example that no documents were
+    attached.
+    """
+    NEEDS_PERSON = "needs_person"
+    """The workflow reached a phase that needs a person, which a run cannot drive. Its `phase`
+    names it.
+    """
+    STEP_LIMIT_REACHED = "step_limit_reached"
+    """The workflow ran out of steps in a phase that runs unattended before the phase finished.
+    Its `phase` names it.
+    """
+    CONTENT_BLOCKED = "content_blocked"
+    """A guardrail blocked the content."""
+    OUTPUT_TOO_LONG = "output_too_long"
+    """The answer reached its output limit before it ended."""
+    INTERNAL = "internal"
+    """Something went wrong in Caitlyn. Quote the run's identifier when you report it."""
+
+
+class UnattendedRunFailure(CaitlynModel):
+    """Why a run failed."""
+
+    code: UnattendedRunFailureCode
+    """What kind of failure it was."""
+    detail: str | None = None
+    """What happened, in words."""
+    phase: str | None = None
+    """The workflow phase the run stopped in, where that explains the failure."""
+
+
+class MessageAttachment(CaitlynModel):
+    """A document a message carries."""
+
+    name: str
+    """The document's name, as it was on the sender's machine."""
+    content_type: str
+    """The document's media type."""
+    byte_size: int
+    """The document's size in bytes."""
+
+
+class Citation(CaitlynModel):
+    """A passage the answer cites."""
+
+    number: int
+    """The citation's number in the answer text, starting at 1."""
+    document_id: str | None = None
+    """The cited document."""
+    knowledge_base_id: str | None = None
+    """The knowledge base the document is in."""
+    document_name: str | None = None
+    """The cited document's name."""
+    page_number: int | None = None
+    """The page the passage is on, starting at 1, for paged documents."""
+
+
+class MessageRole(OpenEnum):
+    """Who wrote a message. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    USER = "user"
+    """The person or client that sent it."""
+    ASSISTANT = "assistant"
+    """The agent."""
+
+
+class Message(CaitlynModel):
+    """A message in a conversation."""
+
+    id: str
+    """The identifier that matches the message across its events and ListMessages."""
+    role: MessageRole
+    """Who wrote the message."""
+    text: str
+    """What the message says. For an answer, the whole text the deltas built up."""
+    agent_version: str | None = None
+    """The agent version that wrote an answer."""
+    citations: list[Citation] | None = None
+    """The passages an answer cites, in citation number order."""
+    attachments: list[MessageAttachment] | None = None
+    """The documents the message carries, in the order they were sent."""
+    created_at: datetime
+    """When the message was written."""
+
+
+class UnattendedRunStarterType(OpenEnum):
+    """The kind of thing that started a run. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    PERSON = "person"
+    """A person, signed in to the Caitlyn app."""
+    PERSONAL_ACCESS_TOKEN = "personal_access_token"
+    """A person's personal access token."""
+    API_CLIENT = "api_client"
+    """An API client: a service token, or an application acting for a person."""
+    TRIGGER = "trigger"
+    """A trigger: a schedule or a webhook."""
+
+
+class UnattendedRunStarter(CaitlynModel):
+    """What started a run."""
+
+    type: UnattendedRunStarterType
+    """The kind of starter."""
+    id: str | None = None
+    """The person, the personal access token, the API client or the trigger. Absent on a run
+    recorded without it.
+    """
+    display_name: str | None = None
+    """The starter's name as people saw it when the run started: the person's name, the token's or
+    API client's name, or the trigger's title. Absent on runs recorded before v3 kept it.
+    """
+
+
+class UnattendedRunStatus(OpenEnum):
+    """Where an unattended run is. Open: new values may be added. `succeeded`, `failed`, `cancelled`,
+    `interrupted` and `untracked` are final.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    PENDING = "pending"
+    """Accepted; the workflow has not started its first phase."""
+    RUNNING = "running"
+    """The workflow is working through its phases. `heartbeatAt` is how recently its server
+    confirmed that.
+    """
+    SUCCEEDED = "succeeded"
+    """The workflow finished its last phase."""
+    FAILED = "failed"
+    """The run stopped short; `failure` says why."""
+    CANCELLED = "cancelled"
+    """Someone cancelled the run with CancelUnattendedRun."""
+    INTERRUPTED = "interrupted"
+    """The server running it went away before it ended. Run it again with ReplayUnattendedRun."""
+    UNTRACKED = "untracked"
+    """A run from before runs recorded their state."""
+
+
+class UnattendedRunUsage(CaitlynModel):
+    """The tokens a run used."""
+
+    input_tokens: int
+    """Input tokens, including those read from the prompt cache."""
+    output_tokens: int
+    """The tokens the model wrote: the answers, the tool calls and the reasoning between them."""
+    cache_read_tokens: int | None = None
+    """Input tokens read from the prompt cache."""
+    cache_write_tokens: int | None = None
+    """Input tokens written to the prompt cache."""
+    model: str | None = None
+    """The model that did most of the work."""
+
+
+class UnattendedRun(CaitlynModel):
+    """An unattended run of an agent."""
+
+    id: str
+    """The identifier every call about this run takes; it never changes."""
+    agent: UnattendedRunAgent
+    """The agent that runs, and the version as it was asked for: `live`, `draft` or a version name."""
+    agent_version: str | None = None
+    """The version the run used: for `live`, the version that was live when the run started."""
+    run_as: RunAs | None = None
+    """The role the run acts as: its permissions and document access."""
+    started_by: UnattendedRunStarter | None = None
+    """What started the run: a person in the Caitlyn app, a personal access token, an API client or a
+    trigger. Absent on runs started before v3 recorded it.
+    """
+    authorised_by: Actor | None = None
+    """Whose authority the run was started with: the person behind a personal access token or a
+    browser sign-in, the person who created the API client a service token belongs to (with the
+    client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
+    before v3 recorded it.
+    """
+    prompt: str
+    """What the run was asked to do."""
+    title: str | None = None
+    """The run's title."""
+    status: UnattendedRunStatus
+    """Where the run is. `pending` and `running` mean it has not ended yet."""
+    failure: UnattendedRunFailure | None = None
+    """Why the run failed. Present only when `status` is `failed`."""
+    result: Message | None = None
+    """The agent's last message: its answer, with the passages it cites. Present once the run has
+    ended with an answer, to a caller who may read the run's messages (`chat-session-messages.read`):
+    it is part of the run's transcript, as ListUnattendedRunMessages gives it.
+    """
+    usage: UnattendedRunUsage | None = None
+    """The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
+    counts and the model name are enough to work the cost out.
+    """
+    cost_usd: float | None = None
+    """What the run cost, in US dollars. Present only for callers who may see cost."""
+    work: AgentWork | None = None
+    """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
+    checks that held it back or let it through. Present once the run has ended.
+    """
+    replayed_from: str | None = None
+    """The run this one repeats, when it was started with ReplayUnattendedRun."""
+    fields_: dict[str, str] | None = None
+    """The start fields the run began with, by field ID. A replay starts with the same ones."""
+    started_at: datetime
+    """When the run started."""
+    heartbeat_at: datetime | None = None
+    """When the server running it last confirmed it was still working. Present while it runs."""
+    ended_at: datetime | None = None
+    """When the run ended."""
+    etag: str
+    """The run's ETag; send it as `If-Match` to rename it."""
+
+
+class TriggerFieldValue(CaitlynModel):
+    """A trigger's start field: its fixed value."""
+
+    value: str
+    """The value, the same for every run."""
+
+
+class TriggerOwner(CaitlynModel):
+    """Whose access a trigger's runs start with: a person, by their user ID."""
+
+    user_id: str
+    """The person. Yourself, or someone whose access is within your own."""
+
+
+class TriggerSchedule(CaitlynModel):
+    """When a schedule trigger fires."""
+
+    expression: str
+    """An EventBridge Scheduler expression: `cron(minutes hours day-of-month month day-of-week year)`
+    or `rate(value unit)`, at least five minutes apart.
+    """
+    time_zone: str | None = None
+    """The time zone a `cron` expression is read in, as an IANA name. Absent means UTC."""
+
+
+class TriggerWebhook(CaitlynModel):
+    """A webhook trigger's settings, when it is created or changed."""
+
+    max_deliveries_per_minute: int | None = None
+    """The most deliveries it accepts in a minute, from 1 to 60. Defaults to 10. A delivery over the
+    limit is refused with 429 and `Retry-After`.
+    """
+
+
+class RunAttachment(CaitlynModel):
+    """A document a run started with."""
+
+    id: str
+    """The attachment's identifier, which GetUnattendedRunAttachmentDownload takes."""
+    name: str
+    """The document's name, as it was on the sender's machine."""
+    content_type: str
+    """The document's media type."""
+    byte_size: int | None = None
+    """The document's size in bytes."""
+
+
+class UnattendedRunTriggerKind(OpenEnum):
+    """How a trigger fires. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    SCHEDULE = "schedule"
+    """On a schedule."""
+    WEBHOOK = "webhook"
+    """When a signed webhook arrives."""
+
+
+class UnattendedRunTriggerPausedReason(OpenEnum):
+    """Why Caitlyn paused a trigger. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    TOKEN_REVOKED = "token_revoked"
+    """The personal access token that set it up was revoked or deleted."""
+    TOKEN_EXPIRED = "token_expired"
+    """The personal access token that set it up has expired."""
+    CLIENT_REVOKED = "client_revoked"
+    """The API client that set it up was revoked."""
+    SERVICE_ROLE_MISSING = "service_role_missing"
+    """The API client that set it up has no role to act as: its service role was deleted."""
+    CANNOT_SIGN_IN = "cannot_sign_in"
+    """The person who set it up can no longer sign in: removed, or their sign-in disconnected."""
+    OWNER_SUSPENDED = "owner_suspended"
+    """The person who set it up is suspended in this workspace."""
+    CANNOT_START_RUNS = "cannot_start_runs"
+    """Whoever set it up no longer holds `unattended-runs.create`."""
+    NO_AGENT_ACCESS = "no_agent_access"
+    """Whoever set it up can no longer see the agent, or the version for one other than live."""
+    INVALID_FIELDS = "invalid_fields"
+    """Its start fields no longer suit the version: a field it gives is gone, one it needs is
+    missing, or a value is no longer allowed.
+    """
+
+
+class TriggerWebhookDetails(CaitlynModel):
+    """A webhook trigger's address and secret."""
+
+    url: str
+    """Where to send deliveries: SendUnattendedRunTriggerDelivery's address for this trigger."""
+    secret: str | None = None
+    """The signing secret, as Standard Webhooks gives it (`whsec_…`). Present only in the response
+    that created or rotated it, and in a retry of the create with the same `Idempotency-Key`, which
+    answers the trigger's current secret. No other response shows it.
+    """
+    max_deliveries_per_minute: int
+    """The most deliveries it accepts in a minute."""
+    rotation_overlap_ends_at: datetime | None = None
+    """When the previous signing key stops being accepted, after a rotation."""
+
+
+class UnattendedRunTrigger(CaitlynModel):
+    """A trigger that starts unattended runs."""
+
+    id: str
+    """The identifier every call about this trigger takes; it never changes."""
+    agent: UnattendedRunAgent
+    """The agent the trigger runs, and its version as it was asked for."""
+    title: str
+    """The trigger's name."""
+    message: str
+    """What each run is asked to do."""
+    context: list[ContextItem] | None = None
+    """Structured context each run starts with."""
+    attachments: list[RunAttachment] | None = None
+    """The documents each run starts with."""
+    kind: UnattendedRunTriggerKind
+    """How the trigger fires."""
+    schedule: TriggerSchedule | None = None
+    """The schedule, for a `schedule` trigger."""
+    webhook: TriggerWebhookDetails | None = None
+    """The webhook's address and secret, for a `webhook` trigger."""
+    enabled: bool
+    """Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret."""
+    paused_reason: UnattendedRunTriggerPausedReason | None = None
+    """Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
+    start these runs. Present only while it is paused for that reason; resuming it clears it.
+    """
+    fields_: dict[str, TriggerFieldValue] | None = None
+    """The start fields each run begins with, by field ID."""
+    created_by: Actor | None = None
+    """Who created the trigger. Absent on triggers created before v3 recorded it."""
+    owner: Actor | None = None
+    """Whose access the trigger's runs start with. Changes only when `owner` is set."""
+    last_edited_by: Actor | None = None
+    """Who last changed the trigger, resuming it included. Absent on a trigger never changed."""
+    last_edited_at: datetime | None = None
+    """When `lastEditedBy` changed it."""
+    next_firing_at: datetime | None = None
+    """When a schedule trigger fires next, while it is enabled."""
+    last_fired_at: datetime | None = None
+    """When the trigger last started a run."""
+    created_at: datetime
+    """When the trigger was created."""
+    updated_at: datetime | None = None
+    """When the trigger was last changed."""
+    etag: str
+    """The trigger's ETag; send it as `If-Match` to change it."""
 
 
 class DeleteAgentVersionResult(CaitlynResult):
@@ -1667,11 +2185,19 @@ class PublishAgentVersionResult(CaitlynResult):
     """Live's new ETag. From the `ETag` response header."""
 
 
-class AttachmentReference(CaitlynModel):
-    """An upload attached to a message."""
+class Artefact(CaitlynModel):
+    """A file a run produced."""
 
-    upload_id: str
-    """The upload holding the document."""
+    id: str
+    """The identifier GetUnattendedRunArtefactDownload takes to fetch the file."""
+    file_name: str
+    """The name to save the file under, as the run gave it, for example `supplier-contract-review.pdf`."""
+    content_type: str
+    """The file's media type."""
+    byte_size: int | None = None
+    """The file's size in bytes."""
+    created_at: datetime
+    """When the run produced it."""
 
 
 class IngestionItemAction(OpenEnum):
@@ -2048,63 +2574,6 @@ class BatchDeleteDocumentsResult(CaitlynResult):
     """
 
 
-class MessageAttachment(CaitlynModel):
-    """A document a message carries."""
-
-    name: str
-    """The document's name, as it was on the sender's machine."""
-    content_type: str
-    """The document's media type."""
-    byte_size: int
-    """The document's size in bytes."""
-
-
-class Citation(CaitlynModel):
-    """A passage the answer cites."""
-
-    number: int
-    """The citation's number in the answer text, starting at 1."""
-    document_id: str | None = None
-    """The cited document."""
-    knowledge_base_id: str | None = None
-    """The knowledge base the document is in."""
-    document_name: str | None = None
-    """The cited document's name."""
-    page_number: int | None = None
-    """The page the passage is on, starting at 1, for paged documents."""
-
-
-class MessageRole(OpenEnum):
-    """Who wrote a message. Open: new values may be added.
-
-    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
-    """
-
-    USER = "user"
-    """The person or client that sent it."""
-    ASSISTANT = "assistant"
-    """The agent."""
-
-
-class Message(CaitlynModel):
-    """A message in a conversation."""
-
-    id: str
-    """The identifier that matches the message across its events and ListMessages."""
-    role: MessageRole
-    """Who wrote the message."""
-    text: str
-    """What the message says. For an answer, the whole text the deltas built up."""
-    agent_version: str | None = None
-    """The agent version that wrote an answer."""
-    citations: list[Citation] | None = None
-    """The passages an answer cites, in citation number order."""
-    attachments: list[MessageAttachment] | None = None
-    """The documents the message carries, in the order they were sent."""
-    created_at: datetime
-    """When the message was written."""
-
-
 class ListMessagesPage(CaitlynPage):
     """One page of results. Lists a conversation's messages, oldest first: the caller's and the agent's.
 
@@ -2127,19 +2596,6 @@ class ListMessagesPage(CaitlynPage):
 
     From the `Caitlyn-Api-Version` response header.
     """
-
-
-class ContextItem(CaitlynModel):
-    """One item of structured context, for example the page or record the person is looking at."""
-
-    type: str
-    """What kind of thing the item describes, for example `page`."""
-    label: str
-    """A short label the agent can refer to."""
-    uri: str | None = None
-    """Where the item lives, when it has an address."""
-    data: JsonValue | None = None
-    """The item's data, as JSON. Counts towards the 16 KB limit."""
 
 
 class CredentialKind(OpenEnum):
@@ -4522,6 +4978,280 @@ class ListVoicesPage(CaitlynPage):
     """
 
 
+class DeleteUnattendedRunResult(CaitlynResult):
+    """The result: Deletes an unattended run with its transcript, attachments and artefacts.
+
+    A run that has not ended is refused with 409 `CONFLICT`: cancel it first with CancelUnattendedRun.
+    A run reported `interrupted` whose server came back and is still writing to it is refused with 409
+    `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing.
+    """
+
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class PolicyVerdict(OpenEnum):
+    """Whether a document met a rule. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    MET = "met"
+    """It met the rule."""
+    NOT_MET = "not_met"
+    """It did not."""
+    PARTIALLY_MET = "partially_met"
+    """It met part of the rule."""
+    NOT_APPLICABLE = "not_applicable"
+    """The rule does not apply to it."""
+    UNCLEAR = "unclear"
+    """The review could not tell."""
+
+
+class PolicyFinding(CaitlynModel):
+    """What a review found for one rule."""
+
+    rule: str
+    """The rule the finding is about, as `<policy>/<rule>`."""
+    verdict: PolicyVerdict
+    """Whether the document met the rule."""
+    summary: str | None = None
+    """The finding, in words."""
+
+
+class PolicyReviewSummary(CaitlynModel):
+    """A review of a document against a policy, as a run wrote it: one finding per rule."""
+
+    id: str
+    """The review's identifier among the run's policy reviews: the artefact the review was written as."""
+    artefact_id: str | None = None
+    """The artefact the review's report is in."""
+    title: str | None = None
+    """The review's title."""
+    findings: list[PolicyFinding]
+    """What the review found, one entry per rule it judged."""
+    created_at: datetime
+    """When the run wrote it."""
+
+
+class ListUnattendedRunPolicyReviewsPage(CaitlynPage):
+    """One page of results. Lists the policy reviews an unattended run wrote: its structured findings, one per report."""
+
+    items: list[PolicyReviewSummary]
+    """This page of policy reviews, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class ListUnattendedRunsPage(CaitlynPage):
+    """One page of results. Lists unattended runs, newest first, across the agents the caller may see.
+
+    Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+    `triggerId`) and a window on `startedAt`.
+    """
+
+    items: list[UnattendedRun]
+    """This page of runs, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class UnattendedRunArtefactDownload(CaitlynResult):
+    """The result: Gets a short-lived address for an artefact's bytes, as JSON.
+
+    Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+    secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes.
+    """
+
+    url: str
+    """The address of the bytes. It needs no credential."""
+    expires_at: datetime
+    """When the address stops working."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class ListUnattendedRunArtefactsPage(CaitlynPage):
+    """One page of results. Lists the files an unattended run produced, such as a report, oldest first."""
+
+    items: list[Artefact]
+    """This page of artefacts, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class UnattendedRunAttachmentDownload(CaitlynResult):
+    """The result: Gets a short-lived address for an attachment's bytes, as JSON.
+
+    Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+    secret, and `expiresAt`.
+    """
+
+    url: str
+    """The address of the bytes. It needs no credential."""
+    expires_at: datetime
+    """When the address stops working."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class ListUnattendedRunAttachmentsPage(CaitlynPage):
+    """One page of results. Lists the documents an unattended run started with, in the order they were attached."""
+
+    items: list[RunAttachment]
+    """This page of attachments, in the order they were attached."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class ListUnattendedRunMessagesPage(CaitlynPage):
+    """One page of results. Lists an unattended run's messages, oldest first: the message it started from and the agent's
+    answers.
+    """
+
+    items: list[Message]
+    """This page of messages, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class DeleteUnattendedRunTriggerResult(CaitlynResult):
+    """The result: Deletes a trigger. It fires no more; the runs it started are kept."""
+
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class ListUnattendedRunTriggersPage(CaitlynPage):
+    """One page of results. Lists triggers, newest first, across the agents the caller may see."""
+
+    items: list[UnattendedRunTrigger]
+    """This page of triggers, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class UnattendedRunUploadPurpose(CaitlynModel):
+    """The agent version a run will be started on, for an upload reserved for it."""
+
+    agent_id: str
+    """The agent the run will be of; its attachment settings decide whether the file is accepted."""
+    version: str
+    """The version the run will be started on: `live`, `draft` or a version name."""
+
+
 class UploadPurpose(CaitlynModel):
     """What an upload is for. At most one member is set."""
 
@@ -4538,6 +5268,16 @@ class UploadPurpose(CaitlynModel):
     conversation it may not see. Its agent's attachment settings (whether it takes attachments, how
     many, how large and which types) are checked before the upload is reserved, and a file they
     refuse is refused with 400 `ATTACHMENTS_NOT_ACCEPTED` or `VALIDATION_FAILED`.
+    """
+    unattended_run: UnattendedRunUploadPurpose | None = None
+    """The agent version whose unattended run will start with the file: for CreateUnattendedRun's or
+    CreateUnattendedRunTrigger's `attachments`. The caller needs `unattended-runs.create` (otherwise
+    403) and the agent's read grant and, for a version other than live, its version access
+    (otherwise 404).
+    The version's attachment settings are checked before the upload is reserved, as for a
+    conversation.
+
+    Added in Caitlyn 5.163.0.
     """
 
 
@@ -4623,6 +5363,8 @@ class ActorType(OpenEnum):
     """An API client acting for no person."""
     GUEST = "guest"
     """A widget guest."""
+    TRIGGER = "trigger"
+    """A trigger: a schedule or a webhook, starting an unattended run."""
 
 
 class ConversationCreated(CaitlynModel):
@@ -4651,7 +5393,7 @@ class EventSubject(CaitlynModel):
     """What an event is about."""
 
     type: str
-    """The kind of thing. Open: `conversation` today."""
+    """The kind of thing. Open: `conversation` or `unattended_run` today."""
     id: str
     """The identifier of the thing the event is about, of the kind `type` names."""
 
@@ -4747,3 +5489,10 @@ class DocumentProgress(CaitlynModel):
     """The document whose processing moved on."""
     processing: DocumentProcessing
     """How far the document's processing has got."""
+
+
+class UnattendedRunStatusChanged(CaitlynModel):
+    """The data of `unattended_run.status_changed`, on the run's stream and the workspace stream alike."""
+
+    unattended_run: UnattendedRun
+    """The run, with its new status."""

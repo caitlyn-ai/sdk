@@ -15,7 +15,9 @@ import (
 // version scope `draft` (`agent.draft`), so `agent.draft.get()` and `agent.draft.update(…)` sit
 // together. Its paths fix `/versions/draft`, which is why it is a resource of its own.
 type DraftScope struct {
-	Conversations *DraftConversations
+	Conversations         *DraftConversations
+	UnattendedRuns        *DraftUnattendedRuns
+	UnattendedRunTriggers *DraftUnattendedRunTriggers
 
 	c       *Client
 	agentID string
@@ -24,10 +26,12 @@ type DraftScope struct {
 
 func newDraftScope(c *Client, agentID string) *DraftScope {
 	return &DraftScope{
-		Conversations: newDraftConversations(c, agentID),
-		c:             c,
-		agentID:       agentID,
-		version:       "draft",
+		Conversations:         newDraftConversations(c, agentID),
+		UnattendedRuns:        newDraftUnattendedRuns(c, agentID),
+		UnattendedRunTriggers: newDraftUnattendedRunTriggers(c, agentID),
+		c:                     c,
+		agentID:               agentID,
+		version:               "draft",
 	}
 }
 

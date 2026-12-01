@@ -17,7 +17,7 @@ import (
 // conversation is given the owner grant on it, and sharing a conversation grants others a level
 // on it, so shared conversations need no second mechanism.
 type ConversationScope struct {
-	Messages *Messages
+	Messages *ConversationMessages
 
 	c              *Client
 	conversationID string
@@ -25,7 +25,7 @@ type ConversationScope struct {
 
 func newConversationScope(c *Client, conversationID string) *ConversationScope {
 	return &ConversationScope{
-		Messages:       newMessages(c, conversationID),
+		Messages:       newConversationMessages(c, conversationID),
 		c:              c,
 		conversationID: conversationID,
 	}

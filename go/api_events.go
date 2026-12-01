@@ -24,12 +24,18 @@ func newEvents(c *Client) *Events {
 
 // Watch streams the workspace's events the caller asks for, from a cursor or from now.
 //
-// A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
-// Every event is about a subject (a conversation, for now), and the caller receives it only when
-// it may read that subject, decided per event as a read of the subject would be: the same
+// A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+// Each event type takes the subject filters that fit what it is about: `conversationId` for a
+// conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+// type that takes all the filters it names. Naming a filter that a type you asked for does not take
+// is refused with 400, which names the type and the filter.
+// Every event is about a subject (a conversation or an unattended run), and the caller receives it
+// only when it may read that subject, decided per event as a read of the subject would be: the same
 // permission and, for a token, the same scope. An answer, a tool call or an input request needs
 // what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
-// none of them.
+// none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+// `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+// carries what the run cost.
 //
 // Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
 // carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -50,6 +56,7 @@ func (s *Events) Watch(ctx context.Context, in *WatchWorkspaceEventsInput, opts 
 	if in != nil {
 		p.Types = in.Types
 		p.ConversationIDs = in.ConversationIDs
+		p.AgentIDs = in.AgentIDs
 		p.After = in.After
 		p.LastEventID = in.LastEventID
 	}
@@ -65,6 +72,11 @@ type WatchWorkspaceEventsInput struct {
 	// The conversations to receive events about.
 	// Sent as the query parameter conversationId.
 	ConversationIDs []string `json:"-"`
+	// The agents whose unattended runs to receive events about, for example to follow one agent's
+	// runs as they start and end.
+	// Since Caitlyn 5.163.0: refused before sending to an older server.
+	// Sent as the query parameter agentId.
+	AgentIDs []string `json:"-"`
 	// Carry on after this event. Absent means from now.
 	// Sent as the query parameter after.
 	After *string `json:"-"`
@@ -77,6 +89,7 @@ type WatchWorkspaceEventsInput struct {
 type watchWorkspaceEventsParams struct {
 	Types           []string `json:"-"`
 	ConversationIDs []string `json:"-"`
+	AgentIDs        []string `json:"-"`
 	After           *string  `json:"-"`
 	LastEventID     *string  `json:"-"`
 }
@@ -99,11 +112,17 @@ func buildWatchWorkspaceEvents(in *watchWorkspaceEventsParams) (*core.Request, e
 	for _, v := range in.ConversationIDs {
 		req.Query.Add("conversationId", v)
 	}
+	for _, v := range in.AgentIDs {
+		req.Query.Add("agentId", v)
+	}
 	if in.After != nil {
 		req.Query.Add("after", *in.After)
 	}
 	if in.LastEventID != nil {
 		req.Header.Add("Last-Event-ID", *in.LastEventID)
+	}
+	if len(in.AgentIDs) > 0 {
+		req.Set = append(req.Set, core.Since{Member: "agentIds", Version: "5.163.0"})
 	}
 	return req, nil
 }

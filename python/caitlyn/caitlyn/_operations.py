@@ -31,10 +31,20 @@ from caitlyn.events import (
     OPERATION_EVENT_TYPES,
     OperationEvent,
     OperationFinishedEvent,
+    UNATTENDED_RUN_EVENT_TYPES,
+    UnattendedRunEndedEvent,
+    UnattendedRunEvent,
     WORKSPACE_EVENT_TYPES,
     WorkspaceEvent,
 )
-from caitlyn.models import EstimateIngestionResult, IngestionBatch, IngestionBatchItem, Message, Operation
+from caitlyn.models import (
+    EstimateIngestionResult,
+    IngestionBatch,
+    IngestionBatchItem,
+    Message,
+    Operation,
+    UnattendedRun,
+)
 
 BATCH_CREATE_INGESTION_BATCH_ITEMS: Final = OperationSpec(
     name="BatchCreateIngestionBatchItems",
@@ -138,6 +148,22 @@ CANCEL_OPERATION: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
+    stability="preview",
+    thing=True,
+)
+
+CANCEL_UNATTENDED_RUN: Final = OperationSpec(
+    name="CancelUnattendedRun",
+    method="POST",
+    uri="/v3/unattended-runs/{unattendedRunId}/cancel",
+    code=202,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
     stability="preview",
     thing=True,
 )
@@ -367,6 +393,57 @@ CREATE_KNOWLEDGE_BASE: Final = OperationSpec(
     thing=True,
 )
 
+CREATE_UNATTENDED_RUN: Final = OperationSpec(
+    name="CreateUnattendedRun",
+    method="POST",
+    uri="/v3/agents/{agentId}/versions/{version}/unattended-runs",
+    code=202,
+    members=(
+        Member("agent_id", "agentId", "label"),
+        Member("version", "version", "label"),
+        Member("message", "message", "body"),
+        Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
+        Member("context", "context", "body"),
+        Member("attachments", "attachments", "body"),
+        Member("title", "title", "body"),
+        Member("fields", "fields", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("location", "Location"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+    thing=True,
+)
+
+CREATE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
+    name="CreateUnattendedRunTrigger",
+    method="POST",
+    uri="/v3/agents/{agentId}/versions/{version}/unattended-run-triggers",
+    code=201,
+    members=(
+        Member("agent_id", "agentId", "label"),
+        Member("version", "version", "label"),
+        Member("title", "title", "body"),
+        Member("message", "message", "body"),
+        Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
+        Member("context", "context", "body"),
+        Member("attachments", "attachments", "body"),
+        Member("schedule", "schedule", "body"),
+        Member("webhook", "webhook", "body"),
+        Member("fields", "fields", "body"),
+        Member("owner", "owner", "body"),
+        Member("enabled", "enabled", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("location", "Location"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("body", "/webhook/maxDeliveriesPerMinute", 1, 60),),
+    stability="preview",
+    thing=True,
+)
+
 CREATE_UPLOAD: Final = OperationSpec(
     name="CreateUpload",
     method="POST",
@@ -498,6 +575,36 @@ DELETE_KNOWLEDGE_BASE: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
+    stability="preview",
+)
+
+DELETE_UNATTENDED_RUN: Final = OperationSpec(
+    name="DeleteUnattendedRun",
+    method="DELETE",
+    uri="/v3/unattended-runs/{unattendedRunId}",
+    code=204,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+)
+
+DELETE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
+    name="DeleteUnattendedRunTrigger",
+    method="DELETE",
+    uri="/v3/unattended-run-triggers/{unattendedRunTriggerId}",
+    code=204,
+    members=(
+        Member("unattended_run_trigger_id", "unattendedRunTriggerId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
     stability="preview",
 )
 
@@ -869,6 +976,70 @@ GET_OPERATION: Final = OperationSpec(
     thing=True,
 )
 
+GET_UNATTENDED_RUN: Final = OperationSpec(
+    name="GetUnattendedRun",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+    thing=True,
+)
+
+GET_UNATTENDED_RUN_ARTEFACT_DOWNLOAD: Final = OperationSpec(
+    name="GetUnattendedRunArtefactDownload",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/artefacts/{artefactId}/download",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("artefact_id", "artefactId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+)
+
+GET_UNATTENDED_RUN_ATTACHMENT_DOWNLOAD: Final = OperationSpec(
+    name="GetUnattendedRunAttachmentDownload",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/attachments/{attachmentId}/download",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("attachment_id", "attachmentId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+)
+
+GET_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
+    name="GetUnattendedRunTrigger",
+    method="GET",
+    uri="/v3/unattended-run-triggers/{unattendedRunTriggerId}",
+    code=200,
+    members=(
+        Member("unattended_run_trigger_id", "unattendedRunTriggerId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+    thing=True,
+)
+
 GET_UPLOAD: Final = OperationSpec(
     name="GetUpload",
     method="GET",
@@ -1210,6 +1381,120 @@ LIST_TOOLS: Final = OperationSpec(
     stability="preview",
 )
 
+LIST_UNATTENDED_RUN_ARTEFACTS: Final = OperationSpec(
+    name="ListUnattendedRunArtefacts",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/artefacts",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("limit", "limit", "query"),
+        Member("cursor", "cursor", "query"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("query", "limit", 1, 100),),
+    stability="preview",
+)
+
+LIST_UNATTENDED_RUN_ATTACHMENTS: Final = OperationSpec(
+    name="ListUnattendedRunAttachments",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/attachments",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("limit", "limit", "query"),
+        Member("cursor", "cursor", "query"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("query", "limit", 1, 100),),
+    stability="preview",
+)
+
+LIST_UNATTENDED_RUN_MESSAGES: Final = OperationSpec(
+    name="ListUnattendedRunMessages",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/messages",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("limit", "limit", "query"),
+        Member("cursor", "cursor", "query"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("query", "limit", 1, 100),),
+    stability="preview",
+)
+
+LIST_UNATTENDED_RUN_POLICY_REVIEWS: Final = OperationSpec(
+    name="ListUnattendedRunPolicyReviews",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/policy-reviews",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("limit", "limit", "query"),
+        Member("cursor", "cursor", "query"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("query", "limit", 1, 100),),
+    stability="preview",
+)
+
+LIST_UNATTENDED_RUNS: Final = OperationSpec(
+    name="ListUnattendedRuns",
+    method="GET",
+    uri="/v3/unattended-runs",
+    code=200,
+    members=(
+        Member("agent_id", "agentId", "query"),
+        Member("status", "status", "query"),
+        Member("trigger_id", "triggerId", "query"),
+        Member("agent_version", "agentVersion", "query"),
+        Member("started_by_trigger", "startedByTrigger", "query"),
+        Member("earliest_started_at", "earliestStartedAt", "query"),
+        Member("latest_started_at", "latestStartedAt", "query"),
+        Member("limit", "limit", "query"),
+        Member("cursor", "cursor", "query"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("query", "limit", 1, 100),),
+    stability="preview",
+)
+
+LIST_UNATTENDED_RUN_TRIGGERS: Final = OperationSpec(
+    name="ListUnattendedRunTriggers",
+    method="GET",
+    uri="/v3/unattended-run-triggers",
+    code=200,
+    members=(
+        Member("agent_id", "agentId", "query"),
+        Member("limit", "limit", "query"),
+        Member("cursor", "cursor", "query"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("query", "limit", 1, 100),),
+    stability="preview",
+)
+
 LIST_VOICES: Final = OperationSpec(
     name="ListVoices",
     method="GET",
@@ -1303,6 +1588,24 @@ REPLACE_DRAFT_VERSION: Final = OperationSpec(
     thing=True,
 )
 
+REPLAY_UNATTENDED_RUN: Final = OperationSpec(
+    name="ReplayUnattendedRun",
+    method="POST",
+    uri="/v3/unattended-runs/{unattendedRunId}/replay",
+    code=202,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
+        Member("version", "version", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("location", "Location"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+    thing=True,
+)
+
 REPROCESS_DOCUMENTS: Final = OperationSpec(
     name="ReprocessDocuments",
     method="POST",
@@ -1354,6 +1657,22 @@ RETRY_DOCUMENT: Final = OperationSpec(
     retry_safe=False,
     since="5.149.0",
     stability="preview",
+)
+
+ROTATE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
+    name="RotateUnattendedRunTrigger",
+    method="POST",
+    uri="/v3/unattended-run-triggers/{unattendedRunTriggerId}/rotate",
+    code=200,
+    members=(
+        Member("unattended_run_trigger_id", "unattendedRunTriggerId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=False,
+    since="5.163.0",
+    stability="preview",
+    thing=True,
 )
 
 SAVE_DRAFT_VERSION: Final = OperationSpec(
@@ -1602,6 +1921,50 @@ UPDATE_KNOWLEDGE_BASE: Final = OperationSpec(
     thing=True,
 )
 
+UPDATE_UNATTENDED_RUN: Final = OperationSpec(
+    name="UpdateUnattendedRun",
+    method="PATCH",
+    uri="/v3/unattended-runs/{unattendedRunId}",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("if_match", "If-Match", "header"),
+        Member("title", "title", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+    thing=True,
+)
+
+UPDATE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
+    name="UpdateUnattendedRunTrigger",
+    method="PATCH",
+    uri="/v3/unattended-run-triggers/{unattendedRunTriggerId}",
+    code=200,
+    members=(
+        Member("unattended_run_trigger_id", "unattendedRunTriggerId", "label"),
+        Member("if_match", "If-Match", "header"),
+        Member("title", "title", "body"),
+        Member("message", "message", "body"),
+        Member("context", "context", "body"),
+        Member("enabled", "enabled", "body"),
+        Member("schedule", "schedule", "body"),
+        Member("webhook", "webhook", "body"),
+        Member("fields", "fields", "body"),
+        Member("owner", "owner", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    ranges=(("body", "/webhook/maxDeliveriesPerMinute", 1, 60),),
+    stability="preview",
+    thing=True,
+)
+
 WATCH_CONVERSATION: Final = OperationSpec(
     name="WatchConversation",
     method="GET",
@@ -1656,6 +2019,23 @@ WATCH_OPERATION: Final = OperationSpec(
     streaming=True,
 )
 
+WATCH_UNATTENDED_RUN: Final = OperationSpec(
+    name="WatchUnattendedRun",
+    method="GET",
+    uri="/v3/unattended-runs/{unattendedRunId}/stream",
+    code=200,
+    members=(
+        Member("unattended_run_id", "unattendedRunId", "label"),
+        Member("last_event_id", "Last-Event-ID", "header"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.163.0",
+    stability="preview",
+    streaming=True,
+)
+
 WATCH_WORKSPACE_EVENTS: Final = OperationSpec(
     name="WatchWorkspaceEvents",
     method="GET",
@@ -1664,6 +2044,7 @@ WATCH_WORKSPACE_EVENTS: Final = OperationSpec(
     members=(
         Member("types", "type", "query"),
         Member("conversation_ids", "conversationId", "query"),
+        Member("agent_ids", "agentId", "query", since="5.163.0"),
         Member("after", "after", "query"),
         Member("last_event_id", "Last-Event-ID", "header"),
     ),
@@ -1704,6 +2085,13 @@ def _watch_operation_final(event: OperationEvent) -> Operation | None:
 WATCH_OPERATION_EVENTS: Final = EventDecoder[OperationEvent, Operation](OPERATION_EVENT_TYPES, _watch_operation_final, None, has_final=True)
 
 
+def _watch_unattended_run_final(event: UnattendedRunEvent) -> UnattendedRun | None:
+    return event.unattended_run if isinstance(event, UnattendedRunEndedEvent) else None
+
+
+WATCH_UNATTENDED_RUN_EVENTS: Final = EventDecoder[UnattendedRunEvent, UnattendedRun](UNATTENDED_RUN_EVENT_TYPES, _watch_unattended_run_final, None, has_final=True)
+
+
 def _watch_workspace_events_final(event: WorkspaceEvent) -> None:
     return None
 
@@ -1719,6 +2107,7 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "CONFLICT": ConflictError,
     "CONTENT_REJECTED": UnprocessableContentError,
     "DOCUMENT_INGESTION_IN_PROGRESS": ConflictError,
+    "FIELD_VALUE_INVALID": UnprocessableContentError,
     "IDEMPOTENCY_KEY_IN_USE": ConflictError,
     "IDEMPOTENCY_KEY_REUSED": UnprocessableContentError,
     "INGESTION_BATCH_UNRESOLVED": ConflictError,
@@ -1730,6 +2119,8 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "METADATA_VALUE_INVALID": UnprocessableContentError,
     "NOT_AVAILABLE_TO_CREDENTIALS": PermissionDeniedError,
     "NOT_FOUND": NotFoundError,
+    "NO_LIVE_VERSION": NotFoundError,
+    "NO_UNATTENDED_PHASE": UnprocessableContentError,
     "OPERATION_NOT_CANCELLABLE": ConflictError,
     "PAYLOAD_TOO_LARGE": PayloadTooLargeError,
     "PERMISSION_DENIED": PermissionDeniedError,
@@ -1738,8 +2129,11 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "PRIMARY_WORKSPACE_REQUIRED": PermissionDeniedError,
     "RATE_LIMITED": TooManyRequestsError,
     "RBAC_NOT_GUEST_SAFE": UnprocessableContentError,
+    "RUN_AS_REQUIRED": PermissionDeniedError,
+    "RUN_STILL_WRITING": ConflictError,
     "SERVICE_UNAVAILABLE": ServiceUnavailableError,
     "TARGET_IN_USE": ConflictError,
+    "TRIGGER_CANNOT_START": ConflictError,
     "UNAUTHENTICATED": UnauthenticatedError,
     "UNKNOWN_FIELD": ValidationError,
     "UNKNOWN_FILTER": ValidationError,

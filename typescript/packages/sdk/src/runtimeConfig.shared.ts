@@ -1,6 +1,6 @@
 // smithy-typescript generated code
 import { caitlynEndpointProvider, CaitlynRestJsonProtocol, CaitlynRetryStrategy } from "@caitlyn-ai/sdk-core";
-import { HttpBearerAuthSigner } from "@smithy/core";
+import { HttpBearerAuthSigner, NoAuthSigner } from "@smithy/core";
 import { NoOpLogger } from "@smithy/core/client";
 import { parseUrl } from "@smithy/core/protocols";
 import { fromBase64, fromUtf8, sdkStreamMixin, toBase64, toUtf8 } from "@smithy/core/serde";
@@ -18,7 +18,7 @@ export const getRuntimeConfig = (config: CaitlynClientConfig) => {
     apiVersion: "3.0.0",
     base64Decoder: config?.base64Decoder ?? fromBase64,
     base64Encoder: config?.base64Encoder ?? toBase64,
-    caitlynSdkVersion: config?.caitlynSdkVersion ?? "0.12.0",
+    caitlynSdkVersion: config?.caitlynSdkVersion ?? "0.13.0-beta.1",
     disableHostPrefix: config?.disableHostPrefix ?? false,
     endpointProvider: config?.endpointProvider ?? caitlynEndpointProvider,
     extensions: config?.extensions ?? [],
@@ -29,6 +29,12 @@ export const getRuntimeConfig = (config: CaitlynClientConfig) => {
         identityProvider: (ipc: IdentityProviderConfig) =>
           ipc.getIdentityProvider("smithy.api#httpBearerAuth"),
         signer: new HttpBearerAuthSigner(),
+      },
+      {
+        schemeId: "smithy.api#noAuth",
+        identityProvider: (ipc: IdentityProviderConfig) =>
+          ipc.getIdentityProvider("smithy.api#noAuth") || (async () => ({})),
+        signer: new NoAuthSigner(),
       },
     ],
     logger: config?.logger ?? new NoOpLogger(),

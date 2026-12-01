@@ -16,7 +16,9 @@ import (
 // and `agent.live` are the same scope with the name fixed. Live is read-only: it cannot be deleted
 // or published, only pointed at another version by publishing that one.
 type AgentVersionScope struct {
-	Conversations *AgentVersionConversations
+	Conversations         *AgentVersionConversations
+	UnattendedRuns        *AgentVersionUnattendedRuns
+	UnattendedRunTriggers *AgentVersionUnattendedRunTriggers
 
 	c       *Client
 	agentID string
@@ -25,10 +27,12 @@ type AgentVersionScope struct {
 
 func newAgentVersionScope(c *Client, agentID, version string) *AgentVersionScope {
 	return &AgentVersionScope{
-		Conversations: newAgentVersionConversations(c, agentID, version),
-		c:             c,
-		agentID:       agentID,
-		version:       version,
+		Conversations:         newAgentVersionConversations(c, agentID, version),
+		UnattendedRuns:        newAgentVersionUnattendedRuns(c, agentID, version),
+		UnattendedRunTriggers: newAgentVersionUnattendedRunTriggers(c, agentID, version),
+		c:                     c,
+		agentID:               agentID,
+		version:               version,
 	}
 }
 

@@ -14,7 +14,9 @@ import (
 // and `agent.live` are the same scope with the name fixed. Live is read-only: it cannot be deleted
 // or published, only pointed at another version by publishing that one.
 type LiveScope struct {
-	Conversations *LiveConversations
+	Conversations         *LiveConversations
+	UnattendedRuns        *LiveUnattendedRuns
+	UnattendedRunTriggers *LiveUnattendedRunTriggers
 
 	c       *Client
 	agentID string
@@ -23,10 +25,12 @@ type LiveScope struct {
 
 func newLiveScope(c *Client, agentID string) *LiveScope {
 	return &LiveScope{
-		Conversations: newLiveConversations(c, agentID),
-		c:             c,
-		agentID:       agentID,
-		version:       "live",
+		Conversations:         newLiveConversations(c, agentID),
+		UnattendedRuns:        newLiveUnattendedRuns(c, agentID),
+		UnattendedRunTriggers: newLiveUnattendedRunTriggers(c, agentID),
+		c:                     c,
+		agentID:               agentID,
+		version:               "live",
 	}
 }
 

@@ -39,6 +39,11 @@ import {
   CancelOperationCommand,
 } from "./commands/CancelOperationCommand";
 import {
+  type CancelUnattendedRunCommandInput,
+  type CancelUnattendedRunCommandOutput,
+  CancelUnattendedRunCommand,
+} from "./commands/CancelUnattendedRunCommand";
+import {
   type CompareAgentVersionsCommandInput,
   type CompareAgentVersionsCommandOutput,
   CompareAgentVersionsCommand,
@@ -94,6 +99,16 @@ import {
   CreateKnowledgeBaseCommand,
 } from "./commands/CreateKnowledgeBaseCommand";
 import {
+  type CreateUnattendedRunCommandInput,
+  type CreateUnattendedRunCommandOutput,
+  CreateUnattendedRunCommand,
+} from "./commands/CreateUnattendedRunCommand";
+import {
+  type CreateUnattendedRunTriggerCommandInput,
+  type CreateUnattendedRunTriggerCommandOutput,
+  CreateUnattendedRunTriggerCommand,
+} from "./commands/CreateUnattendedRunTriggerCommand";
+import {
   type CreateUploadCommandInput,
   type CreateUploadCommandOutput,
   CreateUploadCommand,
@@ -133,6 +148,16 @@ import {
   type DeleteKnowledgeBaseCommandOutput,
   DeleteKnowledgeBaseCommand,
 } from "./commands/DeleteKnowledgeBaseCommand";
+import {
+  type DeleteUnattendedRunCommandInput,
+  type DeleteUnattendedRunCommandOutput,
+  DeleteUnattendedRunCommand,
+} from "./commands/DeleteUnattendedRunCommand";
+import {
+  type DeleteUnattendedRunTriggerCommandInput,
+  type DeleteUnattendedRunTriggerCommandOutput,
+  DeleteUnattendedRunTriggerCommand,
+} from "./commands/DeleteUnattendedRunTriggerCommand";
 import {
   type EnableLayoutAwareSearchCommandInput,
   type EnableLayoutAwareSearchCommandOutput,
@@ -227,6 +252,26 @@ import {
   type GetOperationCommandOutput,
   GetOperationCommand,
 } from "./commands/GetOperationCommand";
+import {
+  type GetUnattendedRunArtefactDownloadCommandInput,
+  type GetUnattendedRunArtefactDownloadCommandOutput,
+  GetUnattendedRunArtefactDownloadCommand,
+} from "./commands/GetUnattendedRunArtefactDownloadCommand";
+import {
+  type GetUnattendedRunAttachmentDownloadCommandInput,
+  type GetUnattendedRunAttachmentDownloadCommandOutput,
+  GetUnattendedRunAttachmentDownloadCommand,
+} from "./commands/GetUnattendedRunAttachmentDownloadCommand";
+import {
+  type GetUnattendedRunCommandInput,
+  type GetUnattendedRunCommandOutput,
+  GetUnattendedRunCommand,
+} from "./commands/GetUnattendedRunCommand";
+import {
+  type GetUnattendedRunTriggerCommandInput,
+  type GetUnattendedRunTriggerCommandOutput,
+  GetUnattendedRunTriggerCommand,
+} from "./commands/GetUnattendedRunTriggerCommand";
 import { type GetUploadCommandInput, type GetUploadCommandOutput, GetUploadCommand } from "./commands/GetUploadCommand";
 import {
   type ListAgentsCommandInput,
@@ -310,6 +355,36 @@ import {
 } from "./commands/ListOperationsCommand";
 import { type ListToolsCommandInput, type ListToolsCommandOutput, ListToolsCommand } from "./commands/ListToolsCommand";
 import {
+  type ListUnattendedRunArtefactsCommandInput,
+  type ListUnattendedRunArtefactsCommandOutput,
+  ListUnattendedRunArtefactsCommand,
+} from "./commands/ListUnattendedRunArtefactsCommand";
+import {
+  type ListUnattendedRunAttachmentsCommandInput,
+  type ListUnattendedRunAttachmentsCommandOutput,
+  ListUnattendedRunAttachmentsCommand,
+} from "./commands/ListUnattendedRunAttachmentsCommand";
+import {
+  type ListUnattendedRunMessagesCommandInput,
+  type ListUnattendedRunMessagesCommandOutput,
+  ListUnattendedRunMessagesCommand,
+} from "./commands/ListUnattendedRunMessagesCommand";
+import {
+  type ListUnattendedRunPolicyReviewsCommandInput,
+  type ListUnattendedRunPolicyReviewsCommandOutput,
+  ListUnattendedRunPolicyReviewsCommand,
+} from "./commands/ListUnattendedRunPolicyReviewsCommand";
+import {
+  type ListUnattendedRunsCommandInput,
+  type ListUnattendedRunsCommandOutput,
+  ListUnattendedRunsCommand,
+} from "./commands/ListUnattendedRunsCommand";
+import {
+  type ListUnattendedRunTriggersCommandInput,
+  type ListUnattendedRunTriggersCommandOutput,
+  ListUnattendedRunTriggersCommand,
+} from "./commands/ListUnattendedRunTriggersCommand";
+import {
   type ListVoicesCommandInput,
   type ListVoicesCommandOutput,
   ListVoicesCommand,
@@ -326,6 +401,11 @@ import {
   ReplaceDraftVersionCommand,
 } from "./commands/ReplaceDraftVersionCommand";
 import {
+  type ReplayUnattendedRunCommandInput,
+  type ReplayUnattendedRunCommandOutput,
+  ReplayUnattendedRunCommand,
+} from "./commands/ReplayUnattendedRunCommand";
+import {
   type ReprocessDocumentsCommandInput,
   type ReprocessDocumentsCommandOutput,
   ReprocessDocumentsCommand,
@@ -341,6 +421,11 @@ import {
   RetryDocumentCommand,
 } from "./commands/RetryDocumentCommand";
 import {
+  type RotateUnattendedRunTriggerCommandInput,
+  type RotateUnattendedRunTriggerCommandOutput,
+  RotateUnattendedRunTriggerCommand,
+} from "./commands/RotateUnattendedRunTriggerCommand";
+import {
   type SaveDraftVersionCommandInput,
   type SaveDraftVersionCommandOutput,
   SaveDraftVersionCommand,
@@ -350,6 +435,11 @@ import {
   type SendMessageCommandOutput,
   SendMessageCommand,
 } from "./commands/SendMessageCommand";
+import {
+  type SendUnattendedRunTriggerDeliveryCommandInput,
+  type SendUnattendedRunTriggerDeliveryCommandOutput,
+  SendUnattendedRunTriggerDeliveryCommand,
+} from "./commands/SendUnattendedRunTriggerDeliveryCommand";
 import {
   type StartIngestionBatchCommandInput,
   type StartIngestionBatchCommandOutput,
@@ -396,6 +486,16 @@ import {
   UpdateKnowledgeBaseCommand,
 } from "./commands/UpdateKnowledgeBaseCommand";
 import {
+  type UpdateUnattendedRunCommandInput,
+  type UpdateUnattendedRunCommandOutput,
+  UpdateUnattendedRunCommand,
+} from "./commands/UpdateUnattendedRunCommand";
+import {
+  type UpdateUnattendedRunTriggerCommandInput,
+  type UpdateUnattendedRunTriggerCommandOutput,
+  UpdateUnattendedRunTriggerCommand,
+} from "./commands/UpdateUnattendedRunTriggerCommand";
+import {
   type WatchConversationCommandInput,
   type WatchConversationCommandOutput,
   WatchConversationCommand,
@@ -410,6 +510,11 @@ import {
   type WatchOperationCommandOutput,
   WatchOperationCommand,
 } from "./commands/WatchOperationCommand";
+import {
+  type WatchUnattendedRunCommandInput,
+  type WatchUnattendedRunCommandOutput,
+  WatchUnattendedRunCommand,
+} from "./commands/WatchUnattendedRunCommand";
 import {
   type WatchWorkspaceEventsCommandInput,
   type WatchWorkspaceEventsCommandOutput,
@@ -432,6 +537,12 @@ import { paginateListMessages } from "./pagination/ListMessagesPaginator";
 import { paginateListModels } from "./pagination/ListModelsPaginator";
 import { paginateListOperations } from "./pagination/ListOperationsPaginator";
 import { paginateListTools } from "./pagination/ListToolsPaginator";
+import { paginateListUnattendedRunArtefacts } from "./pagination/ListUnattendedRunArtefactsPaginator";
+import { paginateListUnattendedRunAttachments } from "./pagination/ListUnattendedRunAttachmentsPaginator";
+import { paginateListUnattendedRunMessages } from "./pagination/ListUnattendedRunMessagesPaginator";
+import { paginateListUnattendedRunPolicyReviews } from "./pagination/ListUnattendedRunPolicyReviewsPaginator";
+import { paginateListUnattendedRuns } from "./pagination/ListUnattendedRunsPaginator";
+import { paginateListUnattendedRunTriggers } from "./pagination/ListUnattendedRunTriggersPaginator";
 import { paginateListVoices } from "./pagination/ListVoicesPaginator";
 
 const commands = {
@@ -441,6 +552,7 @@ const commands = {
   CancelIngestionBatchCommand,
   CancelIngestionBatchItemCommand,
   CancelOperationCommand,
+  CancelUnattendedRunCommand,
   CompareAgentVersionsCommand,
   CompleteIngestionBatchUploadsCommand,
   CreateAgentCommand,
@@ -452,6 +564,8 @@ const commands = {
   CreateIngestionBatchCommand,
   CreateIngestionBatchUploadPolicyCommand,
   CreateKnowledgeBaseCommand,
+  CreateUnattendedRunCommand,
+  CreateUnattendedRunTriggerCommand,
   CreateUploadCommand,
   DeleteAgentCommand,
   DeleteAgentVersionCommand,
@@ -460,6 +574,8 @@ const commands = {
   DeleteFieldCommand,
   DeleteFolderCommand,
   DeleteKnowledgeBaseCommand,
+  DeleteUnattendedRunCommand,
+  DeleteUnattendedRunTriggerCommand,
   EnableLayoutAwareSearchCommand,
   EstimateDocumentVersionCommand,
   EstimateFillInFieldsCommand,
@@ -482,6 +598,10 @@ const commands = {
   GetIngestionBatchItemCommand,
   GetKnowledgeBaseCommand,
   GetOperationCommand,
+  GetUnattendedRunCommand,
+  GetUnattendedRunArtefactDownloadCommand,
+  GetUnattendedRunAttachmentDownloadCommand,
+  GetUnattendedRunTriggerCommand,
   GetUploadCommand,
   ListAgentsCommand,
   ListAgentVersionsCommand,
@@ -500,15 +620,24 @@ const commands = {
   ListModelsCommand,
   ListOperationsCommand,
   ListToolsCommand,
+  ListUnattendedRunArtefactsCommand,
+  ListUnattendedRunAttachmentsCommand,
+  ListUnattendedRunMessagesCommand,
+  ListUnattendedRunPolicyReviewsCommand,
+  ListUnattendedRunsCommand,
+  ListUnattendedRunTriggersCommand,
   ListVoicesCommand,
   PublishAgentVersionCommand,
   PutAccessCommand,
   ReplaceDraftVersionCommand,
+  ReplayUnattendedRunCommand,
   ReprocessDocumentsCommand,
   ResetDraftVersionCommand,
   RetryDocumentCommand,
+  RotateUnattendedRunTriggerCommand,
   SaveDraftVersionCommand,
   SendMessageCommand,
+  SendUnattendedRunTriggerDeliveryCommand,
   StartIngestionBatchCommand,
   UpdateAgentCommand,
   UpdateDocumentCommand,
@@ -518,9 +647,12 @@ const commands = {
   UpdateIngestionBatchCommand,
   UpdateIngestionBatchItemCommand,
   UpdateKnowledgeBaseCommand,
+  UpdateUnattendedRunCommand,
+  UpdateUnattendedRunTriggerCommand,
   WatchConversationCommand,
   WatchKnowledgeBaseCommand,
   WatchOperationCommand,
+  WatchUnattendedRunCommand,
   WatchWorkspaceEventsCommand,
 };
 const paginators = {
@@ -541,6 +673,12 @@ const paginators = {
   paginateListModels,
   paginateListOperations,
   paginateListTools,
+  paginateListUnattendedRunArtefacts,
+  paginateListUnattendedRunAttachments,
+  paginateListUnattendedRunMessages,
+  paginateListUnattendedRunPolicyReviews,
+  paginateListUnattendedRuns,
+  paginateListUnattendedRunTriggers,
   paginateListVoices,
 };
 
@@ -652,6 +790,23 @@ export interface Caitlyn {
     args: CancelOperationCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: CancelOperationCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link CancelUnattendedRunCommand}
+   */
+  cancelUnattendedRun(
+    args: CancelUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<CancelUnattendedRunCommandOutput>;
+  cancelUnattendedRun(
+    args: CancelUnattendedRunCommandInput,
+    cb: (err: any, data?: CancelUnattendedRunCommandOutput) => void
+  ): void;
+  cancelUnattendedRun(
+    args: CancelUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: CancelUnattendedRunCommandOutput) => void
   ): void;
 
   /**
@@ -842,6 +997,40 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link CreateUnattendedRunCommand}
+   */
+  createUnattendedRun(
+    args: CreateUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<CreateUnattendedRunCommandOutput>;
+  createUnattendedRun(
+    args: CreateUnattendedRunCommandInput,
+    cb: (err: any, data?: CreateUnattendedRunCommandOutput) => void
+  ): void;
+  createUnattendedRun(
+    args: CreateUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: CreateUnattendedRunCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link CreateUnattendedRunTriggerCommand}
+   */
+  createUnattendedRunTrigger(
+    args: CreateUnattendedRunTriggerCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<CreateUnattendedRunTriggerCommandOutput>;
+  createUnattendedRunTrigger(
+    args: CreateUnattendedRunTriggerCommandInput,
+    cb: (err: any, data?: CreateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+  createUnattendedRunTrigger(
+    args: CreateUnattendedRunTriggerCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: CreateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link CreateUploadCommand}
    */
   createUpload(
@@ -975,6 +1164,40 @@ export interface Caitlyn {
     args: DeleteKnowledgeBaseCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: DeleteKnowledgeBaseCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link DeleteUnattendedRunCommand}
+   */
+  deleteUnattendedRun(
+    args: DeleteUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<DeleteUnattendedRunCommandOutput>;
+  deleteUnattendedRun(
+    args: DeleteUnattendedRunCommandInput,
+    cb: (err: any, data?: DeleteUnattendedRunCommandOutput) => void
+  ): void;
+  deleteUnattendedRun(
+    args: DeleteUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: DeleteUnattendedRunCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link DeleteUnattendedRunTriggerCommand}
+   */
+  deleteUnattendedRunTrigger(
+    args: DeleteUnattendedRunTriggerCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<DeleteUnattendedRunTriggerCommandOutput>;
+  deleteUnattendedRunTrigger(
+    args: DeleteUnattendedRunTriggerCommandInput,
+    cb: (err: any, data?: DeleteUnattendedRunTriggerCommandOutput) => void
+  ): void;
+  deleteUnattendedRunTrigger(
+    args: DeleteUnattendedRunTriggerCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: DeleteUnattendedRunTriggerCommandOutput) => void
   ): void;
 
   /**
@@ -1353,6 +1576,74 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link GetUnattendedRunCommand}
+   */
+  getUnattendedRun(
+    args: GetUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetUnattendedRunCommandOutput>;
+  getUnattendedRun(
+    args: GetUnattendedRunCommandInput,
+    cb: (err: any, data?: GetUnattendedRunCommandOutput) => void
+  ): void;
+  getUnattendedRun(
+    args: GetUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetUnattendedRunCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link GetUnattendedRunArtefactDownloadCommand}
+   */
+  getUnattendedRunArtefactDownload(
+    args: GetUnattendedRunArtefactDownloadCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetUnattendedRunArtefactDownloadCommandOutput>;
+  getUnattendedRunArtefactDownload(
+    args: GetUnattendedRunArtefactDownloadCommandInput,
+    cb: (err: any, data?: GetUnattendedRunArtefactDownloadCommandOutput) => void
+  ): void;
+  getUnattendedRunArtefactDownload(
+    args: GetUnattendedRunArtefactDownloadCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetUnattendedRunArtefactDownloadCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link GetUnattendedRunAttachmentDownloadCommand}
+   */
+  getUnattendedRunAttachmentDownload(
+    args: GetUnattendedRunAttachmentDownloadCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetUnattendedRunAttachmentDownloadCommandOutput>;
+  getUnattendedRunAttachmentDownload(
+    args: GetUnattendedRunAttachmentDownloadCommandInput,
+    cb: (err: any, data?: GetUnattendedRunAttachmentDownloadCommandOutput) => void
+  ): void;
+  getUnattendedRunAttachmentDownload(
+    args: GetUnattendedRunAttachmentDownloadCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetUnattendedRunAttachmentDownloadCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link GetUnattendedRunTriggerCommand}
+   */
+  getUnattendedRunTrigger(
+    args: GetUnattendedRunTriggerCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetUnattendedRunTriggerCommandOutput>;
+  getUnattendedRunTrigger(
+    args: GetUnattendedRunTriggerCommandInput,
+    cb: (err: any, data?: GetUnattendedRunTriggerCommandOutput) => void
+  ): void;
+  getUnattendedRunTrigger(
+    args: GetUnattendedRunTriggerCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetUnattendedRunTriggerCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link GetUploadCommand}
    */
   getUpload(
@@ -1665,6 +1956,110 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link ListUnattendedRunArtefactsCommand}
+   */
+  listUnattendedRunArtefacts(
+    args: ListUnattendedRunArtefactsCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ListUnattendedRunArtefactsCommandOutput>;
+  listUnattendedRunArtefacts(
+    args: ListUnattendedRunArtefactsCommandInput,
+    cb: (err: any, data?: ListUnattendedRunArtefactsCommandOutput) => void
+  ): void;
+  listUnattendedRunArtefacts(
+    args: ListUnattendedRunArtefactsCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ListUnattendedRunArtefactsCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link ListUnattendedRunAttachmentsCommand}
+   */
+  listUnattendedRunAttachments(
+    args: ListUnattendedRunAttachmentsCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ListUnattendedRunAttachmentsCommandOutput>;
+  listUnattendedRunAttachments(
+    args: ListUnattendedRunAttachmentsCommandInput,
+    cb: (err: any, data?: ListUnattendedRunAttachmentsCommandOutput) => void
+  ): void;
+  listUnattendedRunAttachments(
+    args: ListUnattendedRunAttachmentsCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ListUnattendedRunAttachmentsCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link ListUnattendedRunMessagesCommand}
+   */
+  listUnattendedRunMessages(
+    args: ListUnattendedRunMessagesCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ListUnattendedRunMessagesCommandOutput>;
+  listUnattendedRunMessages(
+    args: ListUnattendedRunMessagesCommandInput,
+    cb: (err: any, data?: ListUnattendedRunMessagesCommandOutput) => void
+  ): void;
+  listUnattendedRunMessages(
+    args: ListUnattendedRunMessagesCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ListUnattendedRunMessagesCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link ListUnattendedRunPolicyReviewsCommand}
+   */
+  listUnattendedRunPolicyReviews(
+    args: ListUnattendedRunPolicyReviewsCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ListUnattendedRunPolicyReviewsCommandOutput>;
+  listUnattendedRunPolicyReviews(
+    args: ListUnattendedRunPolicyReviewsCommandInput,
+    cb: (err: any, data?: ListUnattendedRunPolicyReviewsCommandOutput) => void
+  ): void;
+  listUnattendedRunPolicyReviews(
+    args: ListUnattendedRunPolicyReviewsCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ListUnattendedRunPolicyReviewsCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link ListUnattendedRunsCommand}
+   */
+  listUnattendedRuns(): Promise<ListUnattendedRunsCommandOutput>;
+  listUnattendedRuns(
+    args: ListUnattendedRunsCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ListUnattendedRunsCommandOutput>;
+  listUnattendedRuns(
+    args: ListUnattendedRunsCommandInput,
+    cb: (err: any, data?: ListUnattendedRunsCommandOutput) => void
+  ): void;
+  listUnattendedRuns(
+    args: ListUnattendedRunsCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ListUnattendedRunsCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link ListUnattendedRunTriggersCommand}
+   */
+  listUnattendedRunTriggers(): Promise<ListUnattendedRunTriggersCommandOutput>;
+  listUnattendedRunTriggers(
+    args: ListUnattendedRunTriggersCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ListUnattendedRunTriggersCommandOutput>;
+  listUnattendedRunTriggers(
+    args: ListUnattendedRunTriggersCommandInput,
+    cb: (err: any, data?: ListUnattendedRunTriggersCommandOutput) => void
+  ): void;
+  listUnattendedRunTriggers(
+    args: ListUnattendedRunTriggersCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ListUnattendedRunTriggersCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link ListVoicesCommand}
    */
   listVoices(): Promise<ListVoicesCommandOutput>;
@@ -1734,6 +2129,23 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link ReplayUnattendedRunCommand}
+   */
+  replayUnattendedRun(
+    args: ReplayUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ReplayUnattendedRunCommandOutput>;
+  replayUnattendedRun(
+    args: ReplayUnattendedRunCommandInput,
+    cb: (err: any, data?: ReplayUnattendedRunCommandOutput) => void
+  ): void;
+  replayUnattendedRun(
+    args: ReplayUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ReplayUnattendedRunCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link ReprocessDocumentsCommand}
    */
   reprocessDocuments(
@@ -1785,6 +2197,23 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link RotateUnattendedRunTriggerCommand}
+   */
+  rotateUnattendedRunTrigger(
+    args: RotateUnattendedRunTriggerCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<RotateUnattendedRunTriggerCommandOutput>;
+  rotateUnattendedRunTrigger(
+    args: RotateUnattendedRunTriggerCommandInput,
+    cb: (err: any, data?: RotateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+  rotateUnattendedRunTrigger(
+    args: RotateUnattendedRunTriggerCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: RotateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link SaveDraftVersionCommand}
    */
   saveDraftVersion(
@@ -1816,6 +2245,23 @@ export interface Caitlyn {
     args: SendMessageCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: SendMessageCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link SendUnattendedRunTriggerDeliveryCommand}
+   */
+  sendUnattendedRunTriggerDelivery(
+    args: SendUnattendedRunTriggerDeliveryCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<SendUnattendedRunTriggerDeliveryCommandOutput>;
+  sendUnattendedRunTriggerDelivery(
+    args: SendUnattendedRunTriggerDeliveryCommandInput,
+    cb: (err: any, data?: SendUnattendedRunTriggerDeliveryCommandOutput) => void
+  ): void;
+  sendUnattendedRunTriggerDelivery(
+    args: SendUnattendedRunTriggerDeliveryCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: SendUnattendedRunTriggerDeliveryCommandOutput) => void
   ): void;
 
   /**
@@ -1972,6 +2418,40 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link UpdateUnattendedRunCommand}
+   */
+  updateUnattendedRun(
+    args: UpdateUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<UpdateUnattendedRunCommandOutput>;
+  updateUnattendedRun(
+    args: UpdateUnattendedRunCommandInput,
+    cb: (err: any, data?: UpdateUnattendedRunCommandOutput) => void
+  ): void;
+  updateUnattendedRun(
+    args: UpdateUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: UpdateUnattendedRunCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link UpdateUnattendedRunTriggerCommand}
+   */
+  updateUnattendedRunTrigger(
+    args: UpdateUnattendedRunTriggerCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<UpdateUnattendedRunTriggerCommandOutput>;
+  updateUnattendedRunTrigger(
+    args: UpdateUnattendedRunTriggerCommandInput,
+    cb: (err: any, data?: UpdateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+  updateUnattendedRunTrigger(
+    args: UpdateUnattendedRunTriggerCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: UpdateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link WatchConversationCommand}
    */
   watchConversation(
@@ -2020,6 +2500,23 @@ export interface Caitlyn {
     args: WatchOperationCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: WatchOperationCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link WatchUnattendedRunCommand}
+   */
+  watchUnattendedRun(
+    args: WatchUnattendedRunCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<WatchUnattendedRunCommandOutput>;
+  watchUnattendedRun(
+    args: WatchUnattendedRunCommandInput,
+    cb: (err: any, data?: WatchUnattendedRunCommandOutput) => void
+  ): void;
+  watchUnattendedRun(
+    args: WatchUnattendedRunCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: WatchUnattendedRunCommandOutput) => void
   ): void;
 
   /**
@@ -2226,6 +2723,72 @@ export interface Caitlyn {
     args?: ListToolsCommandInput,
     paginationConfig?: Omit<PaginationConfiguration, "client">
   ): Paginator<ListToolsCommandOutput>;
+
+  /**
+   * @see {@link ListUnattendedRunArtefactsCommand}
+   * @param args - command input.
+   * @param paginationConfig - optional pagination config.
+   * @returns AsyncIterable of {@link ListUnattendedRunArtefactsCommandOutput}.
+   */
+  paginateListUnattendedRunArtefacts(
+    args: ListUnattendedRunArtefactsCommandInput,
+    paginationConfig?: Omit<PaginationConfiguration, "client">
+  ): Paginator<ListUnattendedRunArtefactsCommandOutput>;
+
+  /**
+   * @see {@link ListUnattendedRunAttachmentsCommand}
+   * @param args - command input.
+   * @param paginationConfig - optional pagination config.
+   * @returns AsyncIterable of {@link ListUnattendedRunAttachmentsCommandOutput}.
+   */
+  paginateListUnattendedRunAttachments(
+    args: ListUnattendedRunAttachmentsCommandInput,
+    paginationConfig?: Omit<PaginationConfiguration, "client">
+  ): Paginator<ListUnattendedRunAttachmentsCommandOutput>;
+
+  /**
+   * @see {@link ListUnattendedRunMessagesCommand}
+   * @param args - command input.
+   * @param paginationConfig - optional pagination config.
+   * @returns AsyncIterable of {@link ListUnattendedRunMessagesCommandOutput}.
+   */
+  paginateListUnattendedRunMessages(
+    args: ListUnattendedRunMessagesCommandInput,
+    paginationConfig?: Omit<PaginationConfiguration, "client">
+  ): Paginator<ListUnattendedRunMessagesCommandOutput>;
+
+  /**
+   * @see {@link ListUnattendedRunPolicyReviewsCommand}
+   * @param args - command input.
+   * @param paginationConfig - optional pagination config.
+   * @returns AsyncIterable of {@link ListUnattendedRunPolicyReviewsCommandOutput}.
+   */
+  paginateListUnattendedRunPolicyReviews(
+    args: ListUnattendedRunPolicyReviewsCommandInput,
+    paginationConfig?: Omit<PaginationConfiguration, "client">
+  ): Paginator<ListUnattendedRunPolicyReviewsCommandOutput>;
+
+  /**
+   * @see {@link ListUnattendedRunsCommand}
+   * @param args - command input.
+   * @param paginationConfig - optional pagination config.
+   * @returns AsyncIterable of {@link ListUnattendedRunsCommandOutput}.
+   */
+  paginateListUnattendedRuns(
+    args?: ListUnattendedRunsCommandInput,
+    paginationConfig?: Omit<PaginationConfiguration, "client">
+  ): Paginator<ListUnattendedRunsCommandOutput>;
+
+  /**
+   * @see {@link ListUnattendedRunTriggersCommand}
+   * @param args - command input.
+   * @param paginationConfig - optional pagination config.
+   * @returns AsyncIterable of {@link ListUnattendedRunTriggersCommandOutput}.
+   */
+  paginateListUnattendedRunTriggers(
+    args?: ListUnattendedRunTriggersCommandInput,
+    paginationConfig?: Omit<PaginationConfiguration, "client">
+  ): Paginator<ListUnattendedRunTriggersCommandOutput>;
 
   /**
    * @see {@link ListVoicesCommand}

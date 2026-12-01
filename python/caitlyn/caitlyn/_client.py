@@ -58,7 +58,7 @@ from pydantic import JsonValue
 
 from caitlyn import _operations
 from caitlyn._version import SDK_MODEL, __version__
-from caitlyn.events import ConversationEvent, KnowledgeBaseEvent, OperationEvent, WorkspaceEvent
+from caitlyn.events import ConversationEvent, KnowledgeBaseEvent, OperationEvent, UnattendedRunEvent, WorkspaceEvent
 from caitlyn.models import (
     Access,
     Actor,
@@ -69,8 +69,10 @@ from caitlyn.models import (
     AgentGuidance,
     AgentModels,
     AgentVersion,
+    AgentWork,
     AgentWorkflow,
     AnswerSettings,
+    Artefact,
     AttachmentReference,
     AttachmentSettings,
     BatchCreateIngestionBatchItemsResult,
@@ -98,6 +100,8 @@ from caitlyn.models import (
     DeleteFieldResult,
     DeleteFolderResult,
     DeleteKnowledgeBaseResult,
+    DeleteUnattendedRunResult,
+    DeleteUnattendedRunTriggerResult,
     Document,
     DocumentContent,
     DocumentCounts,
@@ -158,6 +162,12 @@ from caitlyn.models import (
     ListModelsPage,
     ListOperationsPage,
     ListToolsPage,
+    ListUnattendedRunArtefactsPage,
+    ListUnattendedRunAttachmentsPage,
+    ListUnattendedRunMessagesPage,
+    ListUnattendedRunPolicyReviewsPage,
+    ListUnattendedRunTriggersPage,
+    ListUnattendedRunsPage,
     ListVoicesPage,
     LiveAvatarSettings,
     MemorySettings,
@@ -171,6 +181,7 @@ from caitlyn.models import (
     OperationTargetType,
     PartialDates,
     PolicyBinding,
+    PolicyReviewSummary,
     PublishAgentVersionResult,
     Readers,
     ReprocessDocumentsResult,
@@ -178,9 +189,26 @@ from caitlyn.models import (
     RetryDocumentResult,
     RoleAccess,
     RunAs,
+    RunAttachment,
     StartIngestionBatchResult,
     StartMode,
     ToolSummary,
+    TriggerFieldValue,
+    TriggerOwner,
+    TriggerSchedule,
+    TriggerWebhook,
+    TriggerWebhookDetails,
+    UnattendedRun,
+    UnattendedRunAgent,
+    UnattendedRunArtefactDownload,
+    UnattendedRunAttachmentDownload,
+    UnattendedRunFailure,
+    UnattendedRunStarter,
+    UnattendedRunStatus,
+    UnattendedRunTrigger,
+    UnattendedRunTriggerKind,
+    UnattendedRunTriggerPausedReason,
+    UnattendedRunUsage,
     UpdateDocumentResult,
     UpdateFolderResult,
     Upload,
@@ -699,11 +727,15 @@ class DraftScope:
     """
 
     conversations: DraftConversationsNamespace
+    unattended_runs: DraftUnattendedRunsNamespace
+    unattended_run_triggers: DraftUnattendedRunTriggersNamespace
 
     def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
         self.conversations = DraftConversationsNamespace(core, self._ids)
+        self.unattended_runs = DraftUnattendedRunsNamespace(core, self._ids)
+        self.unattended_run_triggers = DraftUnattendedRunTriggersNamespace(core, self._ids)
 
     @property
     def agent_id(self) -> str:
@@ -1087,6 +1119,9 @@ class DraftConversationsNamespace:
     def create(self, *, idempotency_key: str | None = None, title: str | None = None) -> CreatedConversationScope:
         """Starts a conversation with one version of an agent: `live`, `draft` or a version name.
 
+        `live` on an agent with no live version, because none has been published or chosen yet, is 404
+        `NO_LIVE_VERSION`: name a version instead.
+
         The version in the path is the one that answers, for the whole conversation. Send messages to it
         with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
         created it: the person, or the API client's own credential.
@@ -1118,6 +1153,176 @@ class DraftConversationsNamespace:
             Conversation,
         )
         return CreatedConversationScope(self._core, {**self._ids, "conversationId": out.id}, out)
+
+
+class DraftUnattendedRunsNamespace:
+    """`caitlyn.agents(agent_id).draft.unattended_runs`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def create(
+        self,
+        message: str,
+        *,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        title: str | None = None,
+        fields: Mapping[str, str] | None = None,
+    ) -> CreatedUnattendedRunScope:
+        """Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+
+        The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+        `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+        `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+
+        The run acts as the role the version names in `runAs`: that role's permissions and document access,
+        not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+        workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+        no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+
+        Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+        your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+        duplicate run.
+
+        Documents go in `attachments`, each an upload reserved for this agent version
+        (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+        If any attachment is refused, nothing starts.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-runs` (CreateUnattendedRun).
+
+        Args:
+            message: What the run is asked to do, at most 32,000 characters.
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
+                generate one per call when the caller does not supply one; pass your own business key so
+                that a retried webhook or a repeated schedule never starts a second run.
+            context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+                reads without asking anyone.
+            attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
+                must be the caller's, reserved for this agent version (CreateUpload with
+                `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+                `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+            title: A title for the run. Absent means the message, cut to fit.
+            fields: The run's start fields: a value for each field the version's entry phase gathers, by field
+                ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+                never asks for them. A field that is not optional must be given. An unknown field, a missing
+                or empty value, or a value outside the field's allowed values is refused with 400
+                `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PayloadTooLargeError: HTTP 413.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = self._core.request(
+            _operations.CREATE_UNATTENDED_RUN,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            UnattendedRun,
+        )
+        return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+
+class DraftUnattendedRunTriggersNamespace:
+    """`caitlyn.agents(agent_id).draft.unattended_run_triggers`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def create(
+        self,
+        *,
+        title: str,
+        message: str,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+        enabled: bool | None = None,
+    ) -> CreatedUnattendedRunTriggerScope:
+        """Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+        schedule, or when a signed webhook arrives.
+
+        Each firing starts an ordinary run with the trigger's message, context and documents, whose
+        `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+        does; that role needs no permission to start runs.
+
+        A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+        `owner`. For a personal access token that is its person, and for a service token the person who
+        created its API client. Changing the trigger later does not change its owner: only `owner` does.
+        Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+        (and the version's access, for a version other than live), that their token or API client is not
+        revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+        (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+        unattended) is skipped and reported, and the trigger stays enabled.
+
+        A webhook trigger answers with its signing secret, once. Send deliveries to
+        SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+
+        The version must be able to run unattended now: one that names no role to run as is refused with
+        403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+        `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+        version live points at when it fires; live can be moved but never cleared, so it always has one.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
+
+        Args:
+            title: A name for the trigger, as people see it.
+            message: What each run is asked to do.
+            idempotency_key: Makes the request safe to retry.
+            context: Structured context each run starts with. A webhook delivery's body is added to it.
+            attachments: Documents each run starts with, each an upload reserved for this agent version
+                (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+                attaches them to its run.
+            schedule: Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+            webhook: Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+            fields: The start fields each run begins with, by field ID, each a fixed value. Checked as
+                CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+                trigger's requests send the rest in their body's `fields`.
+            owner: Whose access the trigger's runs start with. Absent: you. Another person only when their
+                access is within your own and they can sign in now, or the trigger is refused with 403.
+            enabled: Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+                it keeps its schedule and secret and starts nothing until it is resumed.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        """
+        attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = self._core.request(
+            _operations.CREATE_UNATTENDED_RUN_TRIGGER,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            UnattendedRunTrigger,
+        )
+        return CreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
 
 
 class HistoryCollection:
@@ -1284,11 +1489,15 @@ class AgentVersionScope:
     """
 
     conversations: VersionConversationsNamespace
+    unattended_runs: VersionUnattendedRunsNamespace
+    unattended_run_triggers: VersionUnattendedRunTriggersNamespace
 
     def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
         self.conversations = VersionConversationsNamespace(core, self._ids)
+        self.unattended_runs = VersionUnattendedRunsNamespace(core, self._ids)
+        self.unattended_run_triggers = VersionUnattendedRunTriggersNamespace(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -1462,6 +1671,9 @@ class VersionConversationsNamespace:
     def create(self, *, idempotency_key: str | None = None, title: str | None = None) -> CreatedConversationScope:
         """Starts a conversation with one version of an agent: `live`, `draft` or a version name.
 
+        `live` on an agent with no live version, because none has been published or chosen yet, is 404
+        `NO_LIVE_VERSION`: name a version instead.
+
         The version in the path is the one that answers, for the whole conversation. Send messages to it
         with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
         created it: the person, or the API client's own credential.
@@ -1495,6 +1707,176 @@ class VersionConversationsNamespace:
         return CreatedConversationScope(self._core, {**self._ids, "conversationId": out.id}, out)
 
 
+class VersionUnattendedRunsNamespace:
+    """`caitlyn.agents(agent_id).versions(version).unattended_runs`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def create(
+        self,
+        message: str,
+        *,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        title: str | None = None,
+        fields: Mapping[str, str] | None = None,
+    ) -> CreatedUnattendedRunScope:
+        """Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+
+        The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+        `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+        `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+
+        The run acts as the role the version names in `runAs`: that role's permissions and document access,
+        not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+        workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+        no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+
+        Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+        your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+        duplicate run.
+
+        Documents go in `attachments`, each an upload reserved for this agent version
+        (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+        If any attachment is refused, nothing starts.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-runs` (CreateUnattendedRun).
+
+        Args:
+            message: What the run is asked to do, at most 32,000 characters.
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
+                generate one per call when the caller does not supply one; pass your own business key so
+                that a retried webhook or a repeated schedule never starts a second run.
+            context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+                reads without asking anyone.
+            attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
+                must be the caller's, reserved for this agent version (CreateUpload with
+                `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+                `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+            title: A title for the run. Absent means the message, cut to fit.
+            fields: The run's start fields: a value for each field the version's entry phase gathers, by field
+                ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+                never asks for them. A field that is not optional must be given. An unknown field, a missing
+                or empty value, or a value outside the field's allowed values is refused with 400
+                `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PayloadTooLargeError: HTTP 413.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = self._core.request(
+            _operations.CREATE_UNATTENDED_RUN,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            UnattendedRun,
+        )
+        return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+
+class VersionUnattendedRunTriggersNamespace:
+    """`caitlyn.agents(agent_id).versions(version).unattended_run_triggers`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def create(
+        self,
+        *,
+        title: str,
+        message: str,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+        enabled: bool | None = None,
+    ) -> CreatedUnattendedRunTriggerScope:
+        """Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+        schedule, or when a signed webhook arrives.
+
+        Each firing starts an ordinary run with the trigger's message, context and documents, whose
+        `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+        does; that role needs no permission to start runs.
+
+        A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+        `owner`. For a personal access token that is its person, and for a service token the person who
+        created its API client. Changing the trigger later does not change its owner: only `owner` does.
+        Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+        (and the version's access, for a version other than live), that their token or API client is not
+        revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+        (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+        unattended) is skipped and reported, and the trigger stays enabled.
+
+        A webhook trigger answers with its signing secret, once. Send deliveries to
+        SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+
+        The version must be able to run unattended now: one that names no role to run as is refused with
+        403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+        `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+        version live points at when it fires; live can be moved but never cleared, so it always has one.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
+
+        Args:
+            title: A name for the trigger, as people see it.
+            message: What each run is asked to do.
+            idempotency_key: Makes the request safe to retry.
+            context: Structured context each run starts with. A webhook delivery's body is added to it.
+            attachments: Documents each run starts with, each an upload reserved for this agent version
+                (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+                attaches them to its run.
+            schedule: Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+            webhook: Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+            fields: The start fields each run begins with, by field ID, each a fixed value. Checked as
+                CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+                trigger's requests send the rest in their body's `fields`.
+            owner: Whose access the trigger's runs start with. Absent: you. Another person only when their
+                access is within your own and they can sign in now, or the trigger is refused with 403.
+            enabled: Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+                it keeps its schedule and secret and starts nothing until it is resumed.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        """
+        attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = self._core.request(
+            _operations.CREATE_UNATTENDED_RUN_TRIGGER,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            UnattendedRunTrigger,
+        )
+        return CreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
+
+
 class LiveScope:
     """`caitlyn.agents(agent_id).live`: One version of an agent, addressed by `draft`, `live` or a version name.
 
@@ -1502,11 +1884,15 @@ class LiveScope:
     """
 
     conversations: LiveConversationsNamespace
+    unattended_runs: LiveUnattendedRunsNamespace
+    unattended_run_triggers: LiveUnattendedRunTriggersNamespace
 
     def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
         self.conversations = LiveConversationsNamespace(core, self._ids)
+        self.unattended_runs = LiveUnattendedRunsNamespace(core, self._ids)
+        self.unattended_run_triggers = LiveUnattendedRunTriggersNamespace(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -1591,6 +1977,9 @@ class LiveConversationsNamespace:
     def create(self, *, idempotency_key: str | None = None, title: str | None = None) -> CreatedConversationScope:
         """Starts a conversation with one version of an agent: `live`, `draft` or a version name.
 
+        `live` on an agent with no live version, because none has been published or chosen yet, is 404
+        `NO_LIVE_VERSION`: name a version instead.
+
         The version in the path is the one that answers, for the whole conversation. Send messages to it
         with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
         created it: the person, or the API client's own credential.
@@ -1624,6 +2013,176 @@ class LiveConversationsNamespace:
         return CreatedConversationScope(self._core, {**self._ids, "conversationId": out.id}, out)
 
 
+class LiveUnattendedRunsNamespace:
+    """`caitlyn.agents(agent_id).live.unattended_runs`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def create(
+        self,
+        message: str,
+        *,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        title: str | None = None,
+        fields: Mapping[str, str] | None = None,
+    ) -> CreatedUnattendedRunScope:
+        """Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+
+        The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+        `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+        `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+
+        The run acts as the role the version names in `runAs`: that role's permissions and document access,
+        not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+        workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+        no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+
+        Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+        your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+        duplicate run.
+
+        Documents go in `attachments`, each an upload reserved for this agent version
+        (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+        If any attachment is refused, nothing starts.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-runs` (CreateUnattendedRun).
+
+        Args:
+            message: What the run is asked to do, at most 32,000 characters.
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
+                generate one per call when the caller does not supply one; pass your own business key so
+                that a retried webhook or a repeated schedule never starts a second run.
+            context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+                reads without asking anyone.
+            attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
+                must be the caller's, reserved for this agent version (CreateUpload with
+                `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+                `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+            title: A title for the run. Absent means the message, cut to fit.
+            fields: The run's start fields: a value for each field the version's entry phase gathers, by field
+                ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+                never asks for them. A field that is not optional must be given. An unknown field, a missing
+                or empty value, or a value outside the field's allowed values is refused with 400
+                `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PayloadTooLargeError: HTTP 413.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = self._core.request(
+            _operations.CREATE_UNATTENDED_RUN,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            UnattendedRun,
+        )
+        return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+
+class LiveUnattendedRunTriggersNamespace:
+    """`caitlyn.agents(agent_id).live.unattended_run_triggers`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def create(
+        self,
+        *,
+        title: str,
+        message: str,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+        enabled: bool | None = None,
+    ) -> CreatedUnattendedRunTriggerScope:
+        """Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+        schedule, or when a signed webhook arrives.
+
+        Each firing starts an ordinary run with the trigger's message, context and documents, whose
+        `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+        does; that role needs no permission to start runs.
+
+        A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+        `owner`. For a personal access token that is its person, and for a service token the person who
+        created its API client. Changing the trigger later does not change its owner: only `owner` does.
+        Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+        (and the version's access, for a version other than live), that their token or API client is not
+        revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+        (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+        unattended) is skipped and reported, and the trigger stays enabled.
+
+        A webhook trigger answers with its signing secret, once. Send deliveries to
+        SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+
+        The version must be able to run unattended now: one that names no role to run as is refused with
+        403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+        `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+        version live points at when it fires; live can be moved but never cleared, so it always has one.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
+
+        Args:
+            title: A name for the trigger, as people see it.
+            message: What each run is asked to do.
+            idempotency_key: Makes the request safe to retry.
+            context: Structured context each run starts with. A webhook delivery's body is added to it.
+            attachments: Documents each run starts with, each an upload reserved for this agent version
+                (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+                attaches them to its run.
+            schedule: Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+            webhook: Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+            fields: The start fields each run begins with, by field ID, each a fixed value. Checked as
+                CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+                trigger's requests send the rest in their body's `fields`.
+            owner: Whose access the trigger's runs start with. Absent: you. Another person only when their
+                access is within your own and they can sign in now, or the trigger is refused with 403.
+            enabled: Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+                it keeps its schedule and secret and starts nothing until it is resumed.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        """
+        attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = self._core.request(
+            _operations.CREATE_UNATTENDED_RUN_TRIGGER,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            UnattendedRunTrigger,
+        )
+        return CreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
+
+
 class ConversationsCollection:
     """`caitlyn.conversations`: Call it with conversation_id for one of them."""
 
@@ -1643,12 +2202,12 @@ class ConversationScope:
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
     """
 
-    messages: MessagesCollection
+    messages: ConversationMessagesCollection
 
     def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
-        self.messages = MessagesCollection(core, self._ids)
+        self.messages = ConversationMessagesCollection(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -1837,8 +2396,18 @@ class CreatedConversationScope(ConversationScope):
         """When the last message was written."""
         return self.result.updated_at
 
+    @property
+    def latest_work(self) -> AgentWork | None:
+        """What the agent did writing its latest answer: how long it took, its steps, tool calls and
+        phases, and what access control refused. Present once that answer has ended, to a caller who
+        may read the conversation's version, as an agent's builders can.
 
-class MessagesCollection:
+        Added in Caitlyn 5.163.0.
+        """
+        return self.result.latest_work
+
+
+class ConversationMessagesCollection:
     """`caitlyn.conversations(conversation_id).messages`: Call it with message_id for one of them; the calls on the collection are below."""
 
 
@@ -1846,9 +2415,9 @@ class MessagesCollection:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
 
-    def __call__(self, message_id: str) -> MessageScope:
+    def __call__(self, message_id: str) -> ConversationMessageScope:
         """The scope of one: `caitlyn.conversations(conversation_id).messages(message_id)`. Sends nothing."""
-        return MessageScope(self._core, {**self._ids, "messageId": message_id})
+        return ConversationMessageScope(self._core, {**self._ids, "messageId": message_id})
 
     def list(self, *, limit: int | None = None, cursor: str | None = None) -> Paginator[ListMessagesPage, Message]:
         """Lists a conversation's messages, oldest first: the caller's and the agent's.
@@ -1882,7 +2451,7 @@ class MessagesCollection:
         return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
 
-class MessageScope:
+class ConversationMessageScope:
     """`caitlyn.conversations(conversation_id).messages(message_id)`: The messages of a conversation, in the order they were written.
 
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
@@ -1925,17 +2494,24 @@ class EventsScope:
         *,
         types: Sequence[str] | None = None,
         conversation_ids: Sequence[str] | None = None,
+        agent_ids: Sequence[str] | None = None,
         after: str | None = None,
         last_event_id: str | None = None,
     ) -> EventStream[WorkspaceEvent, None]:
         """Streams the workspace's events the caller asks for, from a cursor or from now.
 
-        A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
-        Every event is about a subject (a conversation, for now), and the caller receives it only when
-        it may read that subject, decided per event as a read of the subject would be: the same
+        A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+        Each event type takes the subject filters that fit what it is about: `conversationId` for a
+        conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+        type that takes all the filters it names. Naming a filter that a type you asked for does not take
+        is refused with 400, which names the type and the filter.
+        Every event is about a subject (a conversation or an unattended run), and the caller receives it
+        only when it may read that subject, decided per event as a read of the subject would be: the same
         permission and, for a token, the same scope. An answer, a tool call or an input request needs
         what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
-        none of them.
+        none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+        `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+        carries what the run cost.
 
         Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
         carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -1951,6 +2527,10 @@ class EventsScope:
         Args:
             types: The event types to receive.
             conversation_ids: The conversations to receive events about.
+            agent_ids: The agents whose unattended runs to receive events about, for example to follow one agent's
+                runs as they start and end.
+
+                Added in Caitlyn 5.163.0.
             after: Carry on after this event. Absent means from now.
             last_event_id: The `id` of the last event received, sent by a reconnecting client in place of `after`.
 
@@ -1966,12 +2546,12 @@ class EventsScope:
         Returns:
             The event stream: `with` it, iterate it. Unknown event types are skipped; a dropped connection is resumed.
         """
-        params: dict[str, object] = {"types": types, "conversation_ids": conversation_ids, "after": after, "last_event_id": last_event_id}
+        params: dict[str, object] = {"types": types, "conversation_ids": conversation_ids, "agent_ids": agent_ids, "after": after, "last_event_id": last_event_id}
         return self._core.stream(
             _operations.WATCH_WORKSPACE_EVENTS,
             params,
             _operations.WATCH_WORKSPACE_EVENTS_EVENTS,
-            Resume(_operations.WATCH_WORKSPACE_EVENTS, {"types": params["types"], "conversation_ids": params["conversation_ids"], "after": params["after"]}, "last_event_id"),
+            Resume(_operations.WATCH_WORKSPACE_EVENTS, {"types": params["types"], "conversation_ids": params["conversation_ids"], "agent_ids": params["agent_ids"], "after": params["after"]}, "last_event_id"),
         )
 
 
@@ -5700,6 +6280,1059 @@ class UploadScope:
         return self._core.request(_operations.GET_UPLOAD, {"upload_id": self._ids["uploadId"]}, Upload)
 
 
+class UnattendedRunsCollection:
+    """`caitlyn.unattended_runs`: Call it with unattended_run_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, unattended_run_id: str) -> UnattendedRunScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id)`. Sends nothing."""
+        return UnattendedRunScope(self._core, {**self._ids, "unattendedRunId": unattended_run_id})
+
+    def list(
+        self,
+        *,
+        agent_id: str | None = None,
+        status: Literal["pending", "running", "succeeded", "failed", "cancelled", "interrupted", "untracked"] | UnattendedRunStatus | None = None,
+        trigger_id: str | None = None,
+        agent_version: str | None = None,
+        started_by_trigger: bool | None = None,
+        earliest_started_at: datetime | None = None,
+        latest_started_at: datetime | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Paginator[ListUnattendedRunsPage, UnattendedRun]:
+        """Lists unattended runs, newest first, across the agents the caller may see.
+
+        Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+        `triggerId`) and a window on `startedAt`.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs` (ListUnattendedRuns).
+
+        Args:
+            agent_id: Only the runs of this agent.
+            status: Only runs with this status.
+            trigger_id: Only the runs this trigger started.
+            agent_version: Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+                or `live` for the version that is live now. Give it with `agentId`; a version other than
+                live needs its version access grant, as reading the version does. `live` on an agent with
+                no live version is 404 `NO_LIVE_VERSION`.
+            started_by_trigger: Only the runs a trigger started (`true`), or only those a person or an API client started
+                (`false`). To narrow it to one trigger, give `triggerId` instead.
+            earliest_started_at: Only runs started at or after this time.
+            latest_started_at: Only runs started before this time.
+            limit: The most runs to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
+
+        def fetch(token: str | None) -> ListUnattendedRunsPage:
+            return self._core.request(_operations.LIST_UNATTENDED_RUNS, {**params, "cursor": token}, ListUnattendedRunsPage)
+
+        return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class UnattendedRunScope:
+    """`caitlyn.unattended_runs(unattended_run_id)`: The resource behind the UnattendedRun structure ("Resource" is dropped from SDK names): a run of an agent that no person is chatting with.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+    policy_reviews: PolicyReviewsNamespace
+    artefacts: ArtefactsCollection
+    attachments: AttachmentsCollection
+    messages: UnattendedRunMessagesCollection
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+        self.policy_reviews = PolicyReviewsNamespace(core, self._ids)
+        self.artefacts = ArtefactsCollection(core, self._ids)
+        self.attachments = AttachmentsCollection(core, self._ids)
+        self.messages = UnattendedRunMessagesCollection(core, self._ids)
+
+    @property
+    def id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    def get(self) -> UnattendedRun:
+        """Gets an unattended run: where it is, why it failed, its answer, and what it cost.
+
+        A run the caller may not see is 404, as one that does not exist is.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}` (GetUnattendedRun).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"]},
+            UnattendedRun,
+        )
+
+    def update(self, title: str, *, if_match: str) -> UnattendedRun:
+        """Renames an unattended run.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `PATCH /v3/unattended-runs/{unattendedRunId}` (UpdateUnattendedRun).
+
+        Args:
+            if_match: The run's current ETag. A stale value is refused with 412; a missing one with 428.
+            title: The run's new title.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return self._core.request(
+            _operations.UPDATE_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"], "if_match": if_match, "title": title},
+            UnattendedRun,
+        )
+
+    def delete(self) -> DeleteUnattendedRunResult:
+        """Deletes an unattended run with its transcript, attachments and artefacts.
+
+        A run that has not ended is refused with 409 `CONFLICT`: cancel it first with CancelUnattendedRun.
+        A run reported `interrupted` whose server came back and is still writing to it is refused with 409
+        `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `DELETE /v3/unattended-runs/{unattendedRunId}` (DeleteUnattendedRun).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.DELETE_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"]},
+            DeleteUnattendedRunResult,
+        )
+
+    def cancel(self) -> Started[UnattendedRun, UnattendedRun]:
+        """Cancels an unattended run: it stops at its next step and ends `cancelled`.
+
+        Answers 202 with the run as it stands; it ends shortly after. A run that has already ended is
+        returned as it is.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/unattended-runs/{unattendedRunId}/cancel` (CancelUnattendedRun).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the response with `.wait()`, which waits for the work the call started, and `.watch()`.
+        """
+        out = self._core.request(
+            _operations.CANCEL_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"]},
+            UnattendedRun,
+        )
+        follow = _follow_unattended_run_scope(self._core, self._ids)
+        return Started(out, lambda timeout, on_progress: follow.wait(job_id=None, timeout=timeout, on_progress=on_progress, cancelled_ok=True), follow.watch)
+
+    def replay(
+        self,
+        *,
+        idempotency_key: str | None = None,
+        version: str | None = None,
+    ) -> CreatedUnattendedRunScope:
+        """Starts a new run with the same message and documents as an earlier one.
+
+        The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
+        or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+        it was, and the new run's `replayedFrom` names it.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/unattended-runs/{unattendedRunId}/replay` (ReplayUnattendedRun).
+
+        Args:
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started.
+            version: The version to run: `live`, `draft` or a version name. Absent means the version the earlier
+                run used.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        out = self._core.request(
+            _operations.REPLAY_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"], "idempotency_key": idempotency_key, "version": version},
+            UnattendedRun,
+        )
+        return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+    def watch(self, *, last_event_id: str | None = None) -> EventStream[UnattendedRunEvent, UnattendedRun]:
+        """Watches an unattended run: how it stands, the answer being written, and each change of status,
+        until the run ends.
+
+        Every connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves
+        the caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a
+        conversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating
+        text; an answer too long to replay is sent as `stream.reset`, and read with
+        ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
+        whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
+        ends; a run that had already ended gets it straight after the snapshot.
+
+        A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
+        stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
+        is built on this watch, and returns the run whatever its status.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/stream` (WatchUnattendedRun).
+
+        Args:
+            last_event_id: The `id` of the last event received. Absent means from the run as it stands.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            The event stream: `with` it, iterate it, then `final_message()`. Unknown event types are skipped; a dropped connection is resumed.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "last_event_id": last_event_id}
+        return self._core.stream(
+            _operations.WATCH_UNATTENDED_RUN,
+            params,
+            _operations.WATCH_UNATTENDED_RUN_EVENTS,
+            Resume(_operations.WATCH_UNATTENDED_RUN, {"unattended_run_id": params["unattended_run_id"]}, "last_event_id"),
+        )
+
+    def wait(
+        self,
+        *,
+        timeout: float | None = None,
+        on_progress: Callable[[object], object] | None = None,
+    ) -> UnattendedRun:
+        """Waits until the run has ended, and returns it as `get()` does, whatever its status: succeeded, failed,
+        cancelled, interrupted or untracked. A run's failure is data on the run (`failure`), never raised. If it is gone,
+        raises the 404. `timeout` (seconds, no limit by default) raises `TimeoutError`.
+        """
+        return _follow_unattended_run_scope(self._core, self._ids).wait(timeout=timeout, on_progress=on_progress)
+
+
+class CreatedUnattendedRunScope(UnattendedRunScope):
+    """The scope a `create` returns: `caitlyn.unattended_runs(unattended_run_id)`, with the call's result.
+
+    `result` is what the call returned (the new thing itself, where the call returns one);
+    its fields are also readable here, except where the scope has a name of its own.
+    """
+
+    result: UnattendedRun
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: UnattendedRun) -> None:
+        super().__init__(core, ids)
+        self.result = result
+
+    @property
+    def agent(self) -> UnattendedRunAgent:
+        """The agent that runs, and the version as it was asked for: `live`, `draft` or a version name."""
+        return self.result.agent
+
+    @property
+    def agent_version(self) -> str | None:
+        """The version the run used: for `live`, the version that was live when the run started."""
+        return self.result.agent_version
+
+    @property
+    def run_as(self) -> RunAs | None:
+        """The role the run acts as: its permissions and document access."""
+        return self.result.run_as
+
+    @property
+    def started_by(self) -> UnattendedRunStarter | None:
+        """What started the run: a person in the Caitlyn app, a personal access token, an API client or a
+        trigger. Absent on runs started before v3 recorded it.
+        """
+        return self.result.started_by
+
+    @property
+    def authorised_by(self) -> Actor | None:
+        """Whose authority the run was started with: the person behind a personal access token or a
+        browser sign-in, the person who created the API client a service token belongs to (with the
+        client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
+        before v3 recorded it.
+        """
+        return self.result.authorised_by
+
+    @property
+    def prompt(self) -> str:
+        """What the run was asked to do."""
+        return self.result.prompt
+
+    @property
+    def title(self) -> str | None:
+        """The run's title."""
+        return self.result.title
+
+    @property
+    def status(self) -> UnattendedRunStatus:
+        """Where the run is. `pending` and `running` mean it has not ended yet."""
+        return self.result.status
+
+    @property
+    def failure(self) -> UnattendedRunFailure | None:
+        """Why the run failed. Present only when `status` is `failed`."""
+        return self.result.failure
+
+    @property
+    def usage(self) -> UnattendedRunUsage | None:
+        """The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
+        counts and the model name are enough to work the cost out.
+        """
+        return self.result.usage
+
+    @property
+    def cost_usd(self) -> float | None:
+        """What the run cost, in US dollars. Present only for callers who may see cost."""
+        return self.result.cost_usd
+
+    @property
+    def work(self) -> AgentWork | None:
+        """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
+        checks that held it back or let it through. Present once the run has ended.
+        """
+        return self.result.work
+
+    @property
+    def replayed_from(self) -> str | None:
+        """The run this one repeats, when it was started with ReplayUnattendedRun."""
+        return self.result.replayed_from
+
+    @property
+    def fields_(self) -> dict[str, str] | None:
+        """The start fields the run began with, by field ID. A replay starts with the same ones."""
+        return self.result.fields_
+
+    @property
+    def started_at(self) -> datetime:
+        """When the run started."""
+        return self.result.started_at
+
+    @property
+    def heartbeat_at(self) -> datetime | None:
+        """When the server running it last confirmed it was still working. Present while it runs."""
+        return self.result.heartbeat_at
+
+    @property
+    def ended_at(self) -> datetime | None:
+        """When the run ended."""
+        return self.result.ended_at
+
+    @property
+    def etag(self) -> str:
+        """The run's ETag; send it as `If-Match` to rename it."""
+        return self.result.etag
+
+
+def _follow_unattended_run_scope(core: SyncClientCore, ids: Mapping[str, Any]) -> Follow[UnattendedRun]:
+    """How `caitlyn.unattended_runs(unattended_run_id)` follows its thing through WatchUnattendedRun."""
+    watched = Watched(_operations.WATCH_UNATTENDED_RUN, {"unattended_run_id": ids["unattendedRunId"]}, _operations.WATCH_UNATTENDED_RUN_EVENTS, None, None, thing="unattendedRun", last_event_id="last_event_id")
+    return Follow(core, watched, _operations.CODE_ERRORS, UnattendedRunScope(core, ids).get)
+
+
+class PolicyReviewsNamespace:
+    """`caitlyn.unattended_runs(unattended_run_id).policy_reviews`: A group of calls."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Paginator[ListUnattendedRunPolicyReviewsPage, PolicyReviewSummary]:
+        """Lists the policy reviews an unattended run wrote: its structured findings, one per report.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/policy-reviews` (ListUnattendedRunPolicyReviews).
+
+        Args:
+            limit: The most policy reviews to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        def fetch(token: str | None) -> ListUnattendedRunPolicyReviewsPage:
+            return self._core.request(_operations.LIST_UNATTENDED_RUN_POLICY_REVIEWS, {**params, "cursor": token}, ListUnattendedRunPolicyReviewsPage)
+
+        return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class ArtefactsCollection:
+    """`caitlyn.unattended_runs(unattended_run_id).artefacts`: Call it with artefact_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, artefact_id: str) -> ArtefactScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id).artefacts(artefact_id)`. Sends nothing."""
+        return ArtefactScope(self._core, {**self._ids, "artefactId": artefact_id})
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Paginator[ListUnattendedRunArtefactsPage, Artefact]:
+        """Lists the files an unattended run produced, such as a report, oldest first.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/artefacts` (ListUnattendedRunArtefacts).
+
+        Args:
+            limit: The most artefacts to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        def fetch(token: str | None) -> ListUnattendedRunArtefactsPage:
+            return self._core.request(_operations.LIST_UNATTENDED_RUN_ARTEFACTS, {**params, "cursor": token}, ListUnattendedRunArtefactsPage)
+
+        return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class ArtefactScope:
+    """`caitlyn.unattended_runs(unattended_run_id).artefacts(artefact_id)`: The files a run produced, such as a report.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `artefactId` this scope holds."""
+        return self._ids["artefactId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def artefact_id(self) -> str:
+        """The `artefactId` this scope holds."""
+        return self._ids["artefactId"]
+
+    def download(self) -> UnattendedRunArtefactDownload:
+        """Gets a short-lived address for an artefact's bytes, as JSON.
+
+        Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+        secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/artefacts/{artefactId}/download` (GetUnattendedRunArtefactDownload).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_UNATTENDED_RUN_ARTEFACT_DOWNLOAD,
+            {"unattended_run_id": self._ids["unattendedRunId"], "artefact_id": self._ids["artefactId"]},
+            UnattendedRunArtefactDownload,
+        )
+
+
+class AttachmentsCollection:
+    """`caitlyn.unattended_runs(unattended_run_id).attachments`: Call it with attachment_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, attachment_id: str) -> AttachmentScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id).attachments(attachment_id)`. Sends nothing."""
+        return AttachmentScope(self._core, {**self._ids, "attachmentId": attachment_id})
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Paginator[ListUnattendedRunAttachmentsPage, RunAttachment]:
+        """Lists the documents an unattended run started with, in the order they were attached.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/attachments` (ListUnattendedRunAttachments).
+
+        Args:
+            limit: The most attachments to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        def fetch(token: str | None) -> ListUnattendedRunAttachmentsPage:
+            return self._core.request(_operations.LIST_UNATTENDED_RUN_ATTACHMENTS, {**params, "cursor": token}, ListUnattendedRunAttachmentsPage)
+
+        return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AttachmentScope:
+    """`caitlyn.unattended_runs(unattended_run_id).attachments(attachment_id)`: The documents a run was started with.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `attachmentId` this scope holds."""
+        return self._ids["attachmentId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def attachment_id(self) -> str:
+        """The `attachmentId` this scope holds."""
+        return self._ids["attachmentId"]
+
+    def download(self) -> UnattendedRunAttachmentDownload:
+        """Gets a short-lived address for an attachment's bytes, as JSON.
+
+        Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+        secret, and `expiresAt`.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/attachments/{attachmentId}/download` (GetUnattendedRunAttachmentDownload).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_UNATTENDED_RUN_ATTACHMENT_DOWNLOAD,
+            {"unattended_run_id": self._ids["unattendedRunId"], "attachment_id": self._ids["attachmentId"]},
+            UnattendedRunAttachmentDownload,
+        )
+
+
+class UnattendedRunMessagesCollection:
+    """`caitlyn.unattended_runs(unattended_run_id).messages`: Call it with message_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, message_id: str) -> UnattendedRunMessageScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id).messages(message_id)`. Sends nothing."""
+        return UnattendedRunMessageScope(self._core, {**self._ids, "messageId": message_id})
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Paginator[ListUnattendedRunMessagesPage, Message]:
+        """Lists an unattended run's messages, oldest first: the message it started from and the agent's
+        answers.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/messages` (ListUnattendedRunMessages).
+
+        Args:
+            limit: The most messages to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        def fetch(token: str | None) -> ListUnattendedRunMessagesPage:
+            return self._core.request(_operations.LIST_UNATTENDED_RUN_MESSAGES, {**params, "cursor": token}, ListUnattendedRunMessagesPage)
+
+        return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class UnattendedRunMessageScope:
+    """`caitlyn.unattended_runs(unattended_run_id).messages(message_id)`: A run's transcript: the message it started from and every answer, in the order they were written.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `messageId` this scope holds."""
+        return self._ids["messageId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def message_id(self) -> str:
+        """The `messageId` this scope holds."""
+        return self._ids["messageId"]
+
+
+class UnattendedRunTriggersCollection:
+    """`caitlyn.unattended_run_triggers`: Call it with unattended_run_trigger_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, unattended_run_trigger_id: str) -> UnattendedRunTriggerScope:
+        """The scope of one: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`. Sends nothing."""
+        return UnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": unattended_run_trigger_id})
+
+    def list(
+        self,
+        *,
+        agent_id: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> Paginator[ListUnattendedRunTriggersPage, UnattendedRunTrigger]:
+        """Lists triggers, newest first, across the agents the caller may see.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-run-triggers` (ListUnattendedRunTriggers).
+
+        Args:
+            agent_id: Only the triggers of this agent.
+            limit: The most triggers to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"agent_id": agent_id, "limit": limit}
+
+        def fetch(token: str | None) -> ListUnattendedRunTriggersPage:
+            return self._core.request(_operations.LIST_UNATTENDED_RUN_TRIGGERS, {**params, "cursor": token}, ListUnattendedRunTriggersPage)
+
+        return Paginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class UnattendedRunTriggerScope:
+    """`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`: The resource behind the UnattendedRunTrigger structure: something that starts unattended runs of one agent version by itself: on a schedule, or when a signed webhook arrives.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `unattendedRunTriggerId` this scope holds."""
+        return self._ids["unattendedRunTriggerId"]
+
+    @property
+    def unattended_run_trigger_id(self) -> str:
+        """The `unattendedRunTriggerId` this scope holds."""
+        return self._ids["unattendedRunTriggerId"]
+
+    def get(self) -> UnattendedRunTrigger:
+        """Gets a trigger: its agent, its schedule or webhook, and when it fires next.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-run-triggers/{unattendedRunTriggerId}` (GetUnattendedRunTrigger).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"]},
+            UnattendedRunTrigger,
+        )
+
+    def update(
+        self,
+        *,
+        if_match: str,
+        title: str | None = None,
+        message: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        enabled: bool | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+    ) -> UnattendedRunTrigger:
+        """Changes a trigger: its title, message, context, schedule or delivery limit, or whether it fires.
+
+        Only the members sent change. A trigger cannot change kind: delete it and create another.
+
+        To change it you must be able to start its runs yourself: `unattended-runs.create`, the agent's
+        read grant and, for a version other than live, its version access, or the change is refused with
+        403 (404 when you may not see the agent). A change does not move its `owner`: set `owner` to make
+        yourself the owner, or another person whose access is within your own and who can sign in now
+        (403 otherwise). Resuming a paused trigger (`enabled` true) clears its `pausedReason`. Resuming one
+        whose owner still cannot start its runs is refused with 409 `TRIGGER_CANNOT_START`, whose detail
+        says why; make yourself or another person its owner in the same change to resume it. Resuming one
+        whose start fields no longer suit its version is refused with 422 `FIELD_VALUE_INVALID`, and a
+        change to a trigger whose version has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `PATCH /v3/unattended-run-triggers/{unattendedRunTriggerId}` (UpdateUnattendedRunTrigger).
+
+        Args:
+            if_match: The trigger's current ETag. A stale value is refused with 412; a missing one with 428.
+            title: The trigger's new name.
+            message: What each run is asked to do from now on.
+            context: The structured context each run starts with from now on.
+            enabled: Whether the trigger fires.
+            schedule: The new schedule, for a `schedule` trigger.
+            webhook: The new delivery limit, for a `webhook` trigger.
+            fields: The start fields each run begins with. Replaces them all; checked as on create.
+            owner: The trigger's new owner: yourself, or another person whose access is within your own.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return self._core.request(
+            _operations.UPDATE_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"], "if_match": if_match, "title": title, "message": message, "context": context, "enabled": enabled, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner},
+            UnattendedRunTrigger,
+        )
+
+    def delete(self) -> DeleteUnattendedRunTriggerResult:
+        """Deletes a trigger. It fires no more; the runs it started are kept.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `DELETE /v3/unattended-run-triggers/{unattendedRunTriggerId}` (DeleteUnattendedRunTrigger).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.DELETE_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"]},
+            DeleteUnattendedRunTriggerResult,
+        )
+
+    def rotate(self) -> UnattendedRunTrigger:
+        """Rotates what a trigger is reached with: a webhook trigger's signing secret now (an email trigger's
+        address, when there are email triggers).
+
+        A webhook trigger gets a new signing secret, in the response, this once. The previous secret is
+        still accepted for 24 hours, so the sender can change over without missing a delivery. A schedule
+        trigger, which is reached with nothing, is refused with 400, as a schedule given to a webhook
+        trigger's update is.
+
+        Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
+        trigger's owner.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/unattended-run-triggers/{unattendedRunTriggerId}/rotate` (RotateUnattendedRunTrigger).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.ROTATE_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"]},
+            UnattendedRunTrigger,
+        )
+
+
+class CreatedUnattendedRunTriggerScope(UnattendedRunTriggerScope):
+    """The scope a `create` returns: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`, with the call's result.
+
+    `result` is what the call returned (the new thing itself, where the call returns one);
+    its fields are also readable here, except where the scope has a name of its own.
+    """
+
+    result: UnattendedRunTrigger
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: UnattendedRunTrigger) -> None:
+        super().__init__(core, ids)
+        self.result = result
+
+    @property
+    def agent(self) -> UnattendedRunAgent:
+        """The agent the trigger runs, and its version as it was asked for."""
+        return self.result.agent
+
+    @property
+    def title(self) -> str:
+        """The trigger's name."""
+        return self.result.title
+
+    @property
+    def message(self) -> str:
+        """What each run is asked to do."""
+        return self.result.message
+
+    @property
+    def context(self) -> list[ContextItem] | None:
+        """Structured context each run starts with."""
+        return self.result.context
+
+    @property
+    def attachments(self) -> list[RunAttachment] | None:
+        """The documents each run starts with."""
+        return self.result.attachments
+
+    @property
+    def kind(self) -> UnattendedRunTriggerKind:
+        """How the trigger fires."""
+        return self.result.kind
+
+    @property
+    def schedule(self) -> TriggerSchedule | None:
+        """The schedule, for a `schedule` trigger."""
+        return self.result.schedule
+
+    @property
+    def webhook(self) -> TriggerWebhookDetails | None:
+        """The webhook's address and secret, for a `webhook` trigger."""
+        return self.result.webhook
+
+    @property
+    def enabled(self) -> bool:
+        """Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret."""
+        return self.result.enabled
+
+    @property
+    def paused_reason(self) -> UnattendedRunTriggerPausedReason | None:
+        """Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
+        start these runs. Present only while it is paused for that reason; resuming it clears it.
+        """
+        return self.result.paused_reason
+
+    @property
+    def fields_(self) -> dict[str, TriggerFieldValue] | None:
+        """The start fields each run begins with, by field ID."""
+        return self.result.fields_
+
+    @property
+    def created_by(self) -> Actor | None:
+        """Who created the trigger. Absent on triggers created before v3 recorded it."""
+        return self.result.created_by
+
+    @property
+    def owner(self) -> Actor | None:
+        """Whose access the trigger's runs start with. Changes only when `owner` is set."""
+        return self.result.owner
+
+    @property
+    def last_edited_by(self) -> Actor | None:
+        """Who last changed the trigger, resuming it included. Absent on a trigger never changed."""
+        return self.result.last_edited_by
+
+    @property
+    def last_edited_at(self) -> datetime | None:
+        """When `lastEditedBy` changed it."""
+        return self.result.last_edited_at
+
+    @property
+    def next_firing_at(self) -> datetime | None:
+        """When a schedule trigger fires next, while it is enabled."""
+        return self.result.next_firing_at
+
+    @property
+    def last_fired_at(self) -> datetime | None:
+        """When the trigger last started a run."""
+        return self.result.last_fired_at
+
+    @property
+    def created_at(self) -> datetime:
+        """When the trigger was created."""
+        return self.result.created_at
+
+    @property
+    def updated_at(self) -> datetime | None:
+        """When the trigger was last changed."""
+        return self.result.updated_at
+
+    @property
+    def etag(self) -> str:
+        """The trigger's ETag; send it as `If-Match` to change it."""
+        return self.result.etag
+
+
 class AsyncAgentsCollection:
     """`caitlyn.agents`: Call it with agent_id for one of them; the calls on the collection are below."""
 
@@ -6210,11 +7843,15 @@ class AsyncDraftScope:
     """
 
     conversations: AsyncDraftConversationsNamespace
+    unattended_runs: AsyncDraftUnattendedRunsNamespace
+    unattended_run_triggers: AsyncDraftUnattendedRunTriggersNamespace
 
     def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
         self.conversations = AsyncDraftConversationsNamespace(core, self._ids)
+        self.unattended_runs = AsyncDraftUnattendedRunsNamespace(core, self._ids)
+        self.unattended_run_triggers = AsyncDraftUnattendedRunTriggersNamespace(core, self._ids)
 
     @property
     def agent_id(self) -> str:
@@ -6603,6 +8240,9 @@ class AsyncDraftConversationsNamespace:
     ) -> AsyncCreatedConversationScope:
         """Starts a conversation with one version of an agent: `live`, `draft` or a version name.
 
+        `live` on an agent with no live version, because none has been published or chosen yet, is 404
+        `NO_LIVE_VERSION`: name a version instead.
+
         The version in the path is the one that answers, for the whole conversation. Send messages to it
         with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
         created it: the person, or the API client's own credential.
@@ -6634,6 +8274,176 @@ class AsyncDraftConversationsNamespace:
             Conversation,
         )
         return AsyncCreatedConversationScope(self._core, {**self._ids, "conversationId": out.id}, out)
+
+
+class AsyncDraftUnattendedRunsNamespace:
+    """`caitlyn.agents(agent_id).draft.unattended_runs`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def create(
+        self,
+        message: str,
+        *,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        title: str | None = None,
+        fields: Mapping[str, str] | None = None,
+    ) -> AsyncCreatedUnattendedRunScope:
+        """Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+
+        The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+        `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+        `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+
+        The run acts as the role the version names in `runAs`: that role's permissions and document access,
+        not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+        workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+        no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+
+        Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+        your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+        duplicate run.
+
+        Documents go in `attachments`, each an upload reserved for this agent version
+        (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+        If any attachment is refused, nothing starts.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-runs` (CreateUnattendedRun).
+
+        Args:
+            message: What the run is asked to do, at most 32,000 characters.
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
+                generate one per call when the caller does not supply one; pass your own business key so
+                that a retried webhook or a repeated schedule never starts a second run.
+            context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+                reads without asking anyone.
+            attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
+                must be the caller's, reserved for this agent version (CreateUpload with
+                `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+                `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+            title: A title for the run. Absent means the message, cut to fit.
+            fields: The run's start fields: a value for each field the version's entry phase gathers, by field
+                ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+                never asks for them. A field that is not optional must be given. An unknown field, a missing
+                or empty value, or a value outside the field's allowed values is refused with 400
+                `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PayloadTooLargeError: HTTP 413.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = await self._core.request(
+            _operations.CREATE_UNATTENDED_RUN,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            UnattendedRun,
+        )
+        return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+
+class AsyncDraftUnattendedRunTriggersNamespace:
+    """`caitlyn.agents(agent_id).draft.unattended_run_triggers`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def create(
+        self,
+        *,
+        title: str,
+        message: str,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+        enabled: bool | None = None,
+    ) -> AsyncCreatedUnattendedRunTriggerScope:
+        """Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+        schedule, or when a signed webhook arrives.
+
+        Each firing starts an ordinary run with the trigger's message, context and documents, whose
+        `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+        does; that role needs no permission to start runs.
+
+        A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+        `owner`. For a personal access token that is its person, and for a service token the person who
+        created its API client. Changing the trigger later does not change its owner: only `owner` does.
+        Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+        (and the version's access, for a version other than live), that their token or API client is not
+        revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+        (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+        unattended) is skipped and reported, and the trigger stays enabled.
+
+        A webhook trigger answers with its signing secret, once. Send deliveries to
+        SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+
+        The version must be able to run unattended now: one that names no role to run as is refused with
+        403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+        `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+        version live points at when it fires; live can be moved but never cleared, so it always has one.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
+
+        Args:
+            title: A name for the trigger, as people see it.
+            message: What each run is asked to do.
+            idempotency_key: Makes the request safe to retry.
+            context: Structured context each run starts with. A webhook delivery's body is added to it.
+            attachments: Documents each run starts with, each an upload reserved for this agent version
+                (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+                attaches them to its run.
+            schedule: Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+            webhook: Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+            fields: The start fields each run begins with, by field ID, each a fixed value. Checked as
+                CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+                trigger's requests send the rest in their body's `fields`.
+            owner: Whose access the trigger's runs start with. Absent: you. Another person only when their
+                access is within your own and they can sign in now, or the trigger is refused with 403.
+            enabled: Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+                it keeps its schedule and secret and starts nothing until it is resumed.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        """
+        attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = await self._core.request(
+            _operations.CREATE_UNATTENDED_RUN_TRIGGER,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            UnattendedRunTrigger,
+        )
+        return AsyncCreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
 
 
 class AsyncHistoryCollection:
@@ -6800,11 +8610,15 @@ class AsyncAgentVersionScope:
     """
 
     conversations: AsyncVersionConversationsNamespace
+    unattended_runs: AsyncVersionUnattendedRunsNamespace
+    unattended_run_triggers: AsyncVersionUnattendedRunTriggersNamespace
 
     def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
         self.conversations = AsyncVersionConversationsNamespace(core, self._ids)
+        self.unattended_runs = AsyncVersionUnattendedRunsNamespace(core, self._ids)
+        self.unattended_run_triggers = AsyncVersionUnattendedRunTriggersNamespace(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -6983,6 +8797,9 @@ class AsyncVersionConversationsNamespace:
     ) -> AsyncCreatedConversationScope:
         """Starts a conversation with one version of an agent: `live`, `draft` or a version name.
 
+        `live` on an agent with no live version, because none has been published or chosen yet, is 404
+        `NO_LIVE_VERSION`: name a version instead.
+
         The version in the path is the one that answers, for the whole conversation. Send messages to it
         with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
         created it: the person, or the API client's own credential.
@@ -7016,6 +8833,176 @@ class AsyncVersionConversationsNamespace:
         return AsyncCreatedConversationScope(self._core, {**self._ids, "conversationId": out.id}, out)
 
 
+class AsyncVersionUnattendedRunsNamespace:
+    """`caitlyn.agents(agent_id).versions(version).unattended_runs`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def create(
+        self,
+        message: str,
+        *,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        title: str | None = None,
+        fields: Mapping[str, str] | None = None,
+    ) -> AsyncCreatedUnattendedRunScope:
+        """Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+
+        The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+        `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+        `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+
+        The run acts as the role the version names in `runAs`: that role's permissions and document access,
+        not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+        workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+        no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+
+        Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+        your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+        duplicate run.
+
+        Documents go in `attachments`, each an upload reserved for this agent version
+        (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+        If any attachment is refused, nothing starts.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-runs` (CreateUnattendedRun).
+
+        Args:
+            message: What the run is asked to do, at most 32,000 characters.
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
+                generate one per call when the caller does not supply one; pass your own business key so
+                that a retried webhook or a repeated schedule never starts a second run.
+            context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+                reads without asking anyone.
+            attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
+                must be the caller's, reserved for this agent version (CreateUpload with
+                `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+                `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+            title: A title for the run. Absent means the message, cut to fit.
+            fields: The run's start fields: a value for each field the version's entry phase gathers, by field
+                ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+                never asks for them. A field that is not optional must be given. An unknown field, a missing
+                or empty value, or a value outside the field's allowed values is refused with 400
+                `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PayloadTooLargeError: HTTP 413.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = await self._core.request(
+            _operations.CREATE_UNATTENDED_RUN,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            UnattendedRun,
+        )
+        return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+
+class AsyncVersionUnattendedRunTriggersNamespace:
+    """`caitlyn.agents(agent_id).versions(version).unattended_run_triggers`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def create(
+        self,
+        *,
+        title: str,
+        message: str,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+        enabled: bool | None = None,
+    ) -> AsyncCreatedUnattendedRunTriggerScope:
+        """Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+        schedule, or when a signed webhook arrives.
+
+        Each firing starts an ordinary run with the trigger's message, context and documents, whose
+        `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+        does; that role needs no permission to start runs.
+
+        A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+        `owner`. For a personal access token that is its person, and for a service token the person who
+        created its API client. Changing the trigger later does not change its owner: only `owner` does.
+        Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+        (and the version's access, for a version other than live), that their token or API client is not
+        revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+        (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+        unattended) is skipped and reported, and the trigger stays enabled.
+
+        A webhook trigger answers with its signing secret, once. Send deliveries to
+        SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+
+        The version must be able to run unattended now: one that names no role to run as is refused with
+        403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+        `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+        version live points at when it fires; live can be moved but never cleared, so it always has one.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
+
+        Args:
+            title: A name for the trigger, as people see it.
+            message: What each run is asked to do.
+            idempotency_key: Makes the request safe to retry.
+            context: Structured context each run starts with. A webhook delivery's body is added to it.
+            attachments: Documents each run starts with, each an upload reserved for this agent version
+                (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+                attaches them to its run.
+            schedule: Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+            webhook: Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+            fields: The start fields each run begins with, by field ID, each a fixed value. Checked as
+                CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+                trigger's requests send the rest in their body's `fields`.
+            owner: Whose access the trigger's runs start with. Absent: you. Another person only when their
+                access is within your own and they can sign in now, or the trigger is refused with 403.
+            enabled: Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+                it keeps its schedule and secret and starts nothing until it is resumed.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        """
+        attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = await self._core.request(
+            _operations.CREATE_UNATTENDED_RUN_TRIGGER,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            UnattendedRunTrigger,
+        )
+        return AsyncCreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
+
+
 class AsyncLiveScope:
     """`caitlyn.agents(agent_id).live`: One version of an agent, addressed by `draft`, `live` or a version name.
 
@@ -7023,11 +9010,15 @@ class AsyncLiveScope:
     """
 
     conversations: AsyncLiveConversationsNamespace
+    unattended_runs: AsyncLiveUnattendedRunsNamespace
+    unattended_run_triggers: AsyncLiveUnattendedRunTriggersNamespace
 
     def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
         self.conversations = AsyncLiveConversationsNamespace(core, self._ids)
+        self.unattended_runs = AsyncLiveUnattendedRunsNamespace(core, self._ids)
+        self.unattended_run_triggers = AsyncLiveUnattendedRunTriggersNamespace(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -7117,6 +9108,9 @@ class AsyncLiveConversationsNamespace:
     ) -> AsyncCreatedConversationScope:
         """Starts a conversation with one version of an agent: `live`, `draft` or a version name.
 
+        `live` on an agent with no live version, because none has been published or chosen yet, is 404
+        `NO_LIVE_VERSION`: name a version instead.
+
         The version in the path is the one that answers, for the whole conversation. Send messages to it
         with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
         created it: the person, or the API client's own credential.
@@ -7150,6 +9144,176 @@ class AsyncLiveConversationsNamespace:
         return AsyncCreatedConversationScope(self._core, {**self._ids, "conversationId": out.id}, out)
 
 
+class AsyncLiveUnattendedRunsNamespace:
+    """`caitlyn.agents(agent_id).live.unattended_runs`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def create(
+        self,
+        message: str,
+        *,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        title: str | None = None,
+        fields: Mapping[str, str] | None = None,
+    ) -> AsyncCreatedUnattendedRunScope:
+        """Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+
+        The run starts at once and carries on with nobody listening: the call answers 202 with the run,
+        `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
+        `run.wait()`), and read what it produced with its artefacts, policy reviews and messages.
+
+        The run acts as the role the version names in `runAs`: that role's permissions and document access,
+        not the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose
+        workflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with
+        no live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.
+
+        Send the same `Idempotency-Key` again and the run it started is returned, not a second one: pass
+        your own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a
+        duplicate run.
+
+        Documents go in `attachments`, each an upload reserved for this agent version
+        (CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.
+        If any attachment is refused, nothing starts.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-runs` (CreateUnattendedRun).
+
+        Args:
+            message: What the run is asked to do, at most 32,000 characters.
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
+                generate one per call when the caller does not supply one; pass your own business key so
+                that a retried webhook or a repeated schedule never starts a second run.
+            context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+                reads without asking anyone.
+            attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
+                must be the caller's, reserved for this agent version (CreateUpload with
+                `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+                `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+            title: A title for the run. Absent means the message, cut to fit.
+            fields: The run's start fields: a value for each field the version's entry phase gathers, by field
+                ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+                never asks for them. A field that is not optional must be given. An unknown field, a missing
+                or empty value, or a value outside the field's allowed values is refused with 400
+                `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PayloadTooLargeError: HTTP 413.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = await self._core.request(
+            _operations.CREATE_UNATTENDED_RUN,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            UnattendedRun,
+        )
+        return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+
+class AsyncLiveUnattendedRunTriggersNamespace:
+    """`caitlyn.agents(agent_id).live.unattended_run_triggers`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def create(
+        self,
+        *,
+        title: str,
+        message: str,
+        idempotency_key: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+        enabled: bool | None = None,
+    ) -> AsyncCreatedUnattendedRunTriggerScope:
+        """Creates a trigger that starts unattended runs of one version of an agent by itself: on a
+        schedule, or when a signed webhook arrives.
+
+        Each firing starts an ordinary run with the trigger's message, context and documents, whose
+        `startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run
+        does; that role needs no permission to start runs.
+
+        A trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another
+        `owner`. For a personal access token that is its person, and for a service token the person who
+        created its API client. Changing the trigger later does not change its owner: only `owner` does.
+        Each firing checks that the owner still holds `unattended-runs.create` and the agent's read grant
+        (and the version's access, for a version other than live), that their token or API client is not
+        revoked or expired, and that they can still sign in. When they no longer do, the trigger is paused
+        (`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs
+        unattended) is skipped and reported, and the trigger stays enabled.
+
+        A webhook trigger answers with its signing secret, once. Send deliveries to
+        SendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.
+
+        The version must be able to run unattended now: one that names no role to run as is refused with
+        403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+        `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
+        version live points at when it fires; live can be moved but never cleared, so it always has one.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
+
+        Args:
+            title: A name for the trigger, as people see it.
+            message: What each run is asked to do.
+            idempotency_key: Makes the request safe to retry.
+            context: Structured context each run starts with. A webhook delivery's body is added to it.
+            attachments: Documents each run starts with, each an upload reserved for this agent version
+                (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+                attaches them to its run.
+            schedule: Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+            webhook: Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+            fields: The start fields each run begins with, by field ID, each a fixed value. Checked as
+                CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+                trigger's requests send the rest in their body's `fields`.
+            owner: Whose access the trigger's runs start with. Absent: you. Another person only when their
+                access is within your own and they can sign in now, or the trigger is refused with 403.
+            enabled: Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+                it keeps its schedule and secret and starts nothing until it is resumed.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        """
+        attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
+        out = await self._core.request(
+            _operations.CREATE_UNATTENDED_RUN_TRIGGER,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            UnattendedRunTrigger,
+        )
+        return AsyncCreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
+
+
 class AsyncConversationsCollection:
     """`caitlyn.conversations`: Call it with conversation_id for one of them."""
 
@@ -7169,12 +9333,12 @@ class AsyncConversationScope:
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
     """
 
-    messages: AsyncMessagesCollection
+    messages: AsyncConversationMessagesCollection
 
     def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
-        self.messages = AsyncMessagesCollection(core, self._ids)
+        self.messages = AsyncConversationMessagesCollection(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -7363,8 +9527,18 @@ class AsyncCreatedConversationScope(AsyncConversationScope):
         """When the last message was written."""
         return self.result.updated_at
 
+    @property
+    def latest_work(self) -> AgentWork | None:
+        """What the agent did writing its latest answer: how long it took, its steps, tool calls and
+        phases, and what access control refused. Present once that answer has ended, to a caller who
+        may read the conversation's version, as an agent's builders can.
 
-class AsyncMessagesCollection:
+        Added in Caitlyn 5.163.0.
+        """
+        return self.result.latest_work
+
+
+class AsyncConversationMessagesCollection:
     """`caitlyn.conversations(conversation_id).messages`: Call it with message_id for one of them; the calls on the collection are below."""
 
 
@@ -7372,9 +9546,9 @@ class AsyncMessagesCollection:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
 
-    def __call__(self, message_id: str) -> AsyncMessageScope:
+    def __call__(self, message_id: str) -> AsyncConversationMessageScope:
         """The scope of one: `caitlyn.conversations(conversation_id).messages(message_id)`. Sends nothing."""
-        return AsyncMessageScope(self._core, {**self._ids, "messageId": message_id})
+        return AsyncConversationMessageScope(self._core, {**self._ids, "messageId": message_id})
 
     def list(
         self,
@@ -7413,7 +9587,7 @@ class AsyncMessagesCollection:
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
 
-class AsyncMessageScope:
+class AsyncConversationMessageScope:
     """`caitlyn.conversations(conversation_id).messages(message_id)`: The messages of a conversation, in the order they were written.
 
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
@@ -7456,17 +9630,24 @@ class AsyncEventsScope:
         *,
         types: Sequence[str] | None = None,
         conversation_ids: Sequence[str] | None = None,
+        agent_ids: Sequence[str] | None = None,
         after: str | None = None,
         last_event_id: str | None = None,
     ) -> AsyncEventStream[WorkspaceEvent, None]:
         """Streams the workspace's events the caller asks for, from a cursor or from now.
 
-        A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
-        Every event is about a subject (a conversation, for now), and the caller receives it only when
-        it may read that subject, decided per event as a read of the subject would be: the same
+        A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+        Each event type takes the subject filters that fit what it is about: `conversationId` for a
+        conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+        type that takes all the filters it names. Naming a filter that a type you asked for does not take
+        is refused with 400, which names the type and the filter.
+        Every event is about a subject (a conversation or an unattended run), and the caller receives it
+        only when it may read that subject, decided per event as a read of the subject would be: the same
         permission and, for a token, the same scope. An answer, a tool call or an input request needs
         what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
-        none of them.
+        none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+        `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+        carries what the run cost.
 
         Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
         carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -7482,6 +9663,10 @@ class AsyncEventsScope:
         Args:
             types: The event types to receive.
             conversation_ids: The conversations to receive events about.
+            agent_ids: The agents whose unattended runs to receive events about, for example to follow one agent's
+                runs as they start and end.
+
+                Added in Caitlyn 5.163.0.
             after: Carry on after this event. Absent means from now.
             last_event_id: The `id` of the last event received, sent by a reconnecting client in place of `after`.
 
@@ -7497,12 +9682,12 @@ class AsyncEventsScope:
         Returns:
             The event stream: `with` it, iterate it. Unknown event types are skipped; a dropped connection is resumed.
         """
-        params: dict[str, object] = {"types": types, "conversation_ids": conversation_ids, "after": after, "last_event_id": last_event_id}
+        params: dict[str, object] = {"types": types, "conversation_ids": conversation_ids, "agent_ids": agent_ids, "after": after, "last_event_id": last_event_id}
         return self._core.stream(
             _operations.WATCH_WORKSPACE_EVENTS,
             params,
             _operations.WATCH_WORKSPACE_EVENTS_EVENTS,
-            Resume(_operations.WATCH_WORKSPACE_EVENTS, {"types": params["types"], "conversation_ids": params["conversation_ids"], "after": params["after"]}, "last_event_id"),
+            Resume(_operations.WATCH_WORKSPACE_EVENTS, {"types": params["types"], "conversation_ids": params["conversation_ids"], "agent_ids": params["agent_ids"], "after": params["after"]}, "last_event_id"),
         )
 
 
@@ -11251,6 +13436,1059 @@ class AsyncUploadScope:
         return await self._core.request(_operations.GET_UPLOAD, {"upload_id": self._ids["uploadId"]}, Upload)
 
 
+class AsyncUnattendedRunsCollection:
+    """`caitlyn.unattended_runs`: Call it with unattended_run_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, unattended_run_id: str) -> AsyncUnattendedRunScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id)`. Sends nothing."""
+        return AsyncUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": unattended_run_id})
+
+    def list(
+        self,
+        *,
+        agent_id: str | None = None,
+        status: Literal["pending", "running", "succeeded", "failed", "cancelled", "interrupted", "untracked"] | UnattendedRunStatus | None = None,
+        trigger_id: str | None = None,
+        agent_version: str | None = None,
+        started_by_trigger: bool | None = None,
+        earliest_started_at: datetime | None = None,
+        latest_started_at: datetime | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[ListUnattendedRunsPage, UnattendedRun]:
+        """Lists unattended runs, newest first, across the agents the caller may see.
+
+        Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+        `triggerId`) and a window on `startedAt`.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs` (ListUnattendedRuns).
+
+        Args:
+            agent_id: Only the runs of this agent.
+            status: Only runs with this status.
+            trigger_id: Only the runs this trigger started.
+            agent_version: Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+                or `live` for the version that is live now. Give it with `agentId`; a version other than
+                live needs its version access grant, as reading the version does. `live` on an agent with
+                no live version is 404 `NO_LIVE_VERSION`.
+            started_by_trigger: Only the runs a trigger started (`true`), or only those a person or an API client started
+                (`false`). To narrow it to one trigger, give `triggerId` instead.
+            earliest_started_at: Only runs started at or after this time.
+            latest_started_at: Only runs started before this time.
+            limit: The most runs to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
+
+        async def fetch(token: str | None) -> ListUnattendedRunsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUNS, {**params, "cursor": token}, ListUnattendedRunsPage)
+
+        return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AsyncUnattendedRunScope:
+    """`caitlyn.unattended_runs(unattended_run_id)`: The resource behind the UnattendedRun structure ("Resource" is dropped from SDK names): a run of an agent that no person is chatting with.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+    policy_reviews: AsyncPolicyReviewsNamespace
+    artefacts: AsyncArtefactsCollection
+    attachments: AsyncAttachmentsCollection
+    messages: AsyncUnattendedRunMessagesCollection
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+        self.policy_reviews = AsyncPolicyReviewsNamespace(core, self._ids)
+        self.artefacts = AsyncArtefactsCollection(core, self._ids)
+        self.attachments = AsyncAttachmentsCollection(core, self._ids)
+        self.messages = AsyncUnattendedRunMessagesCollection(core, self._ids)
+
+    @property
+    def id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    async def get(self) -> UnattendedRun:
+        """Gets an unattended run: where it is, why it failed, its answer, and what it cost.
+
+        A run the caller may not see is 404, as one that does not exist is.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}` (GetUnattendedRun).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"]},
+            UnattendedRun,
+        )
+
+    async def update(self, title: str, *, if_match: str) -> UnattendedRun:
+        """Renames an unattended run.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `PATCH /v3/unattended-runs/{unattendedRunId}` (UpdateUnattendedRun).
+
+        Args:
+            if_match: The run's current ETag. A stale value is refused with 412; a missing one with 428.
+            title: The run's new title.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return await self._core.request(
+            _operations.UPDATE_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"], "if_match": if_match, "title": title},
+            UnattendedRun,
+        )
+
+    async def delete(self) -> DeleteUnattendedRunResult:
+        """Deletes an unattended run with its transcript, attachments and artefacts.
+
+        A run that has not ended is refused with 409 `CONFLICT`: cancel it first with CancelUnattendedRun.
+        A run reported `interrupted` whose server came back and is still writing to it is refused with 409
+        `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `DELETE /v3/unattended-runs/{unattendedRunId}` (DeleteUnattendedRun).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.DELETE_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"]},
+            DeleteUnattendedRunResult,
+        )
+
+    async def cancel(self) -> AsyncStarted[UnattendedRun, UnattendedRun]:
+        """Cancels an unattended run: it stops at its next step and ends `cancelled`.
+
+        Answers 202 with the run as it stands; it ends shortly after. A run that has already ended is
+        returned as it is.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/unattended-runs/{unattendedRunId}/cancel` (CancelUnattendedRun).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the response with `.wait()`, which waits for the work the call started, and `.watch()`.
+        """
+        out = await self._core.request(
+            _operations.CANCEL_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"]},
+            UnattendedRun,
+        )
+        follow = _async_follow_unattended_run_scope(self._core, self._ids)
+        return AsyncStarted(out, lambda timeout, on_progress: follow.wait(job_id=None, timeout=timeout, on_progress=on_progress, cancelled_ok=True), follow.watch)
+
+    async def replay(
+        self,
+        *,
+        idempotency_key: str | None = None,
+        version: str | None = None,
+    ) -> AsyncCreatedUnattendedRunScope:
+        """Starts a new run with the same message and documents as an earlier one.
+
+        The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
+        or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+        it was, and the new run's `replayedFrom` names it.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/unattended-runs/{unattendedRunId}/replay` (ReplayUnattendedRun).
+
+        Args:
+            idempotency_key: Makes the request safe to retry: the same key returns the run it started.
+            version: The version to run: `live`, `draft` or a version name. Absent means the version the earlier
+                run used.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            UnprocessableContentError: HTTP 422.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        """
+        out = await self._core.request(
+            _operations.REPLAY_UNATTENDED_RUN,
+            {"unattended_run_id": self._ids["unattendedRunId"], "idempotency_key": idempotency_key, "version": version},
+            UnattendedRun,
+        )
+        return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
+
+    def watch(self, *, last_event_id: str | None = None) -> AsyncEventStream[UnattendedRunEvent, UnattendedRun]:
+        """Watches an unattended run: how it stands, the answer being written, and each change of status,
+        until the run ends.
+
+        Every connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves
+        the caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a
+        conversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating
+        text; an answer too long to replay is sent as `stream.reset`, and read with
+        ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
+        whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
+        ends; a run that had already ended gets it straight after the snapshot.
+
+        A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
+        stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
+        is built on this watch, and returns the run whatever its status.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/stream` (WatchUnattendedRun).
+
+        Args:
+            last_event_id: The `id` of the last event received. Absent means from the run as it stands.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            The event stream: `with` it, iterate it, then `final_message()`. Unknown event types are skipped; a dropped connection is resumed.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "last_event_id": last_event_id}
+        return self._core.stream(
+            _operations.WATCH_UNATTENDED_RUN,
+            params,
+            _operations.WATCH_UNATTENDED_RUN_EVENTS,
+            Resume(_operations.WATCH_UNATTENDED_RUN, {"unattended_run_id": params["unattended_run_id"]}, "last_event_id"),
+        )
+
+    async def wait(
+        self,
+        *,
+        timeout: float | None = None,
+        on_progress: Callable[[object], object] | None = None,
+    ) -> UnattendedRun:
+        """Waits until the run has ended, and returns it as `get()` does, whatever its status: succeeded, failed,
+        cancelled, interrupted or untracked. A run's failure is data on the run (`failure`), never raised. If it is gone,
+        raises the 404. `timeout` (seconds, no limit by default) raises `TimeoutError`. Cancelling the task stops the wait.
+        """
+        return await _async_follow_unattended_run_scope(self._core, self._ids).wait(timeout=timeout, on_progress=on_progress)
+
+
+class AsyncCreatedUnattendedRunScope(AsyncUnattendedRunScope):
+    """The scope a `create` returns: `caitlyn.unattended_runs(unattended_run_id)`, with the call's result.
+
+    `result` is what the call returned (the new thing itself, where the call returns one);
+    its fields are also readable here, except where the scope has a name of its own.
+    """
+
+    result: UnattendedRun
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: UnattendedRun) -> None:
+        super().__init__(core, ids)
+        self.result = result
+
+    @property
+    def agent(self) -> UnattendedRunAgent:
+        """The agent that runs, and the version as it was asked for: `live`, `draft` or a version name."""
+        return self.result.agent
+
+    @property
+    def agent_version(self) -> str | None:
+        """The version the run used: for `live`, the version that was live when the run started."""
+        return self.result.agent_version
+
+    @property
+    def run_as(self) -> RunAs | None:
+        """The role the run acts as: its permissions and document access."""
+        return self.result.run_as
+
+    @property
+    def started_by(self) -> UnattendedRunStarter | None:
+        """What started the run: a person in the Caitlyn app, a personal access token, an API client or a
+        trigger. Absent on runs started before v3 recorded it.
+        """
+        return self.result.started_by
+
+    @property
+    def authorised_by(self) -> Actor | None:
+        """Whose authority the run was started with: the person behind a personal access token or a
+        browser sign-in, the person who created the API client a service token belongs to (with the
+        client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
+        before v3 recorded it.
+        """
+        return self.result.authorised_by
+
+    @property
+    def prompt(self) -> str:
+        """What the run was asked to do."""
+        return self.result.prompt
+
+    @property
+    def title(self) -> str | None:
+        """The run's title."""
+        return self.result.title
+
+    @property
+    def status(self) -> UnattendedRunStatus:
+        """Where the run is. `pending` and `running` mean it has not ended yet."""
+        return self.result.status
+
+    @property
+    def failure(self) -> UnattendedRunFailure | None:
+        """Why the run failed. Present only when `status` is `failed`."""
+        return self.result.failure
+
+    @property
+    def usage(self) -> UnattendedRunUsage | None:
+        """The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
+        counts and the model name are enough to work the cost out.
+        """
+        return self.result.usage
+
+    @property
+    def cost_usd(self) -> float | None:
+        """What the run cost, in US dollars. Present only for callers who may see cost."""
+        return self.result.cost_usd
+
+    @property
+    def work(self) -> AgentWork | None:
+        """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
+        checks that held it back or let it through. Present once the run has ended.
+        """
+        return self.result.work
+
+    @property
+    def replayed_from(self) -> str | None:
+        """The run this one repeats, when it was started with ReplayUnattendedRun."""
+        return self.result.replayed_from
+
+    @property
+    def fields_(self) -> dict[str, str] | None:
+        """The start fields the run began with, by field ID. A replay starts with the same ones."""
+        return self.result.fields_
+
+    @property
+    def started_at(self) -> datetime:
+        """When the run started."""
+        return self.result.started_at
+
+    @property
+    def heartbeat_at(self) -> datetime | None:
+        """When the server running it last confirmed it was still working. Present while it runs."""
+        return self.result.heartbeat_at
+
+    @property
+    def ended_at(self) -> datetime | None:
+        """When the run ended."""
+        return self.result.ended_at
+
+    @property
+    def etag(self) -> str:
+        """The run's ETag; send it as `If-Match` to rename it."""
+        return self.result.etag
+
+
+def _async_follow_unattended_run_scope(core: AsyncClientCore, ids: Mapping[str, Any]) -> AsyncFollow[UnattendedRun]:
+    """How `caitlyn.unattended_runs(unattended_run_id)` follows its thing through WatchUnattendedRun."""
+    watched = Watched(_operations.WATCH_UNATTENDED_RUN, {"unattended_run_id": ids["unattendedRunId"]}, _operations.WATCH_UNATTENDED_RUN_EVENTS, None, None, thing="unattendedRun", last_event_id="last_event_id")
+    return AsyncFollow(core, watched, _operations.CODE_ERRORS, AsyncUnattendedRunScope(core, ids).get)
+
+
+class AsyncPolicyReviewsNamespace:
+    """`caitlyn.unattended_runs(unattended_run_id).policy_reviews`: A group of calls."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[ListUnattendedRunPolicyReviewsPage, PolicyReviewSummary]:
+        """Lists the policy reviews an unattended run wrote: its structured findings, one per report.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/policy-reviews` (ListUnattendedRunPolicyReviews).
+
+        Args:
+            limit: The most policy reviews to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        async def fetch(token: str | None) -> ListUnattendedRunPolicyReviewsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_POLICY_REVIEWS, {**params, "cursor": token}, ListUnattendedRunPolicyReviewsPage)
+
+        return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AsyncArtefactsCollection:
+    """`caitlyn.unattended_runs(unattended_run_id).artefacts`: Call it with artefact_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, artefact_id: str) -> AsyncArtefactScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id).artefacts(artefact_id)`. Sends nothing."""
+        return AsyncArtefactScope(self._core, {**self._ids, "artefactId": artefact_id})
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[ListUnattendedRunArtefactsPage, Artefact]:
+        """Lists the files an unattended run produced, such as a report, oldest first.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/artefacts` (ListUnattendedRunArtefacts).
+
+        Args:
+            limit: The most artefacts to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        async def fetch(token: str | None) -> ListUnattendedRunArtefactsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_ARTEFACTS, {**params, "cursor": token}, ListUnattendedRunArtefactsPage)
+
+        return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AsyncArtefactScope:
+    """`caitlyn.unattended_runs(unattended_run_id).artefacts(artefact_id)`: The files a run produced, such as a report.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `artefactId` this scope holds."""
+        return self._ids["artefactId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def artefact_id(self) -> str:
+        """The `artefactId` this scope holds."""
+        return self._ids["artefactId"]
+
+    async def download(self) -> UnattendedRunArtefactDownload:
+        """Gets a short-lived address for an artefact's bytes, as JSON.
+
+        Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+        secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/artefacts/{artefactId}/download` (GetUnattendedRunArtefactDownload).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_UNATTENDED_RUN_ARTEFACT_DOWNLOAD,
+            {"unattended_run_id": self._ids["unattendedRunId"], "artefact_id": self._ids["artefactId"]},
+            UnattendedRunArtefactDownload,
+        )
+
+
+class AsyncAttachmentsCollection:
+    """`caitlyn.unattended_runs(unattended_run_id).attachments`: Call it with attachment_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, attachment_id: str) -> AsyncAttachmentScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id).attachments(attachment_id)`. Sends nothing."""
+        return AsyncAttachmentScope(self._core, {**self._ids, "attachmentId": attachment_id})
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[ListUnattendedRunAttachmentsPage, RunAttachment]:
+        """Lists the documents an unattended run started with, in the order they were attached.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/attachments` (ListUnattendedRunAttachments).
+
+        Args:
+            limit: The most attachments to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        async def fetch(token: str | None) -> ListUnattendedRunAttachmentsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_ATTACHMENTS, {**params, "cursor": token}, ListUnattendedRunAttachmentsPage)
+
+        return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AsyncAttachmentScope:
+    """`caitlyn.unattended_runs(unattended_run_id).attachments(attachment_id)`: The documents a run was started with.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `attachmentId` this scope holds."""
+        return self._ids["attachmentId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def attachment_id(self) -> str:
+        """The `attachmentId` this scope holds."""
+        return self._ids["attachmentId"]
+
+    async def download(self) -> UnattendedRunAttachmentDownload:
+        """Gets a short-lived address for an attachment's bytes, as JSON.
+
+        Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
+        secret, and `expiresAt`.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/attachments/{attachmentId}/download` (GetUnattendedRunAttachmentDownload).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_UNATTENDED_RUN_ATTACHMENT_DOWNLOAD,
+            {"unattended_run_id": self._ids["unattendedRunId"], "attachment_id": self._ids["attachmentId"]},
+            UnattendedRunAttachmentDownload,
+        )
+
+
+class AsyncUnattendedRunMessagesCollection:
+    """`caitlyn.unattended_runs(unattended_run_id).messages`: Call it with message_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, message_id: str) -> AsyncUnattendedRunMessageScope:
+        """The scope of one: `caitlyn.unattended_runs(unattended_run_id).messages(message_id)`. Sends nothing."""
+        return AsyncUnattendedRunMessageScope(self._core, {**self._ids, "messageId": message_id})
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[ListUnattendedRunMessagesPage, Message]:
+        """Lists an unattended run's messages, oldest first: the message it started from and the agent's
+        answers.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/messages` (ListUnattendedRunMessages).
+
+        Args:
+            limit: The most messages to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
+
+        async def fetch(token: str | None) -> ListUnattendedRunMessagesPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_MESSAGES, {**params, "cursor": token}, ListUnattendedRunMessagesPage)
+
+        return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AsyncUnattendedRunMessageScope:
+    """`caitlyn.unattended_runs(unattended_run_id).messages(message_id)`: A run's transcript: the message it started from and every answer, in the order they were written.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `messageId` this scope holds."""
+        return self._ids["messageId"]
+
+    @property
+    def unattended_run_id(self) -> str:
+        """The `unattendedRunId` this scope holds."""
+        return self._ids["unattendedRunId"]
+
+    @property
+    def message_id(self) -> str:
+        """The `messageId` this scope holds."""
+        return self._ids["messageId"]
+
+
+class AsyncUnattendedRunTriggersCollection:
+    """`caitlyn.unattended_run_triggers`: Call it with unattended_run_trigger_id for one of them; the calls on the collection are below."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, unattended_run_trigger_id: str) -> AsyncUnattendedRunTriggerScope:
+        """The scope of one: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`. Sends nothing."""
+        return AsyncUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": unattended_run_trigger_id})
+
+    def list(
+        self,
+        *,
+        agent_id: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[ListUnattendedRunTriggersPage, UnattendedRunTrigger]:
+        """Lists triggers, newest first, across the agents the caller may see.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-run-triggers` (ListUnattendedRunTriggers).
+
+        Args:
+            agent_id: Only the triggers of this agent.
+            limit: The most triggers to return, from 1 to 100. Defaults to 50.
+            cursor: The `nextCursor` from the previous page. Absent for the first page.
+
+        Raises:
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        Returns:
+            A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
+        """
+        params: dict[str, object] = {"agent_id": agent_id, "limit": limit}
+
+        async def fetch(token: str | None) -> ListUnattendedRunTriggersPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_TRIGGERS, {**params, "cursor": token}, ListUnattendedRunTriggersPage)
+
+        return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
+
+
+class AsyncUnattendedRunTriggerScope:
+    """`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`: The resource behind the UnattendedRunTrigger structure: something that starts unattended runs of one agent version by itself: on a schedule, or when a signed webhook arrives.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `unattendedRunTriggerId` this scope holds."""
+        return self._ids["unattendedRunTriggerId"]
+
+    @property
+    def unattended_run_trigger_id(self) -> str:
+        """The `unattendedRunTriggerId` this scope holds."""
+        return self._ids["unattendedRunTriggerId"]
+
+    async def get(self) -> UnattendedRunTrigger:
+        """Gets a trigger: its agent, its schedule or webhook, and when it fires next.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-run-triggers/{unattendedRunTriggerId}` (GetUnattendedRunTrigger).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"]},
+            UnattendedRunTrigger,
+        )
+
+    async def update(
+        self,
+        *,
+        if_match: str,
+        title: str | None = None,
+        message: str | None = None,
+        context: Sequence[ContextItem] | None = None,
+        enabled: bool | None = None,
+        schedule: TriggerSchedule | Mapping[str, object] | None = None,
+        webhook: TriggerWebhook | Mapping[str, object] | None = None,
+        fields: Mapping[str, TriggerFieldValue] | None = None,
+        owner: TriggerOwner | Mapping[str, object] | None = None,
+    ) -> UnattendedRunTrigger:
+        """Changes a trigger: its title, message, context, schedule or delivery limit, or whether it fires.
+
+        Only the members sent change. A trigger cannot change kind: delete it and create another.
+
+        To change it you must be able to start its runs yourself: `unattended-runs.create`, the agent's
+        read grant and, for a version other than live, its version access, or the change is refused with
+        403 (404 when you may not see the agent). A change does not move its `owner`: set `owner` to make
+        yourself the owner, or another person whose access is within your own and who can sign in now
+        (403 otherwise). Resuming a paused trigger (`enabled` true) clears its `pausedReason`. Resuming one
+        whose owner still cannot start its runs is refused with 409 `TRIGGER_CANNOT_START`, whose detail
+        says why; make yourself or another person its owner in the same change to resume it. Resuming one
+        whose start fields no longer suit its version is refused with 422 `FIELD_VALUE_INVALID`, and a
+        change to a trigger whose version has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `PATCH /v3/unattended-run-triggers/{unattendedRunTriggerId}` (UpdateUnattendedRunTrigger).
+
+        Args:
+            if_match: The trigger's current ETag. A stale value is refused with 412; a missing one with 428.
+            title: The trigger's new name.
+            message: What each run is asked to do from now on.
+            context: The structured context each run starts with from now on.
+            enabled: Whether the trigger fires.
+            schedule: The new schedule, for a `schedule` trigger.
+            webhook: The new delivery limit, for a `webhook` trigger.
+            fields: The start fields each run begins with. Replaces them all; checked as on create.
+            owner: The trigger's new owner: yourself, or another person whose access is within your own.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            UnprocessableContentError: HTTP 422.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return await self._core.request(
+            _operations.UPDATE_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"], "if_match": if_match, "title": title, "message": message, "context": context, "enabled": enabled, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner},
+            UnattendedRunTrigger,
+        )
+
+    async def delete(self) -> DeleteUnattendedRunTriggerResult:
+        """Deletes a trigger. It fires no more; the runs it started are kept.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `DELETE /v3/unattended-run-triggers/{unattendedRunTriggerId}` (DeleteUnattendedRunTrigger).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.DELETE_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"]},
+            DeleteUnattendedRunTriggerResult,
+        )
+
+    async def rotate(self) -> UnattendedRunTrigger:
+        """Rotates what a trigger is reached with: a webhook trigger's signing secret now (an email trigger's
+        address, when there are email triggers).
+
+        A webhook trigger gets a new signing secret, in the response, this once. The previous secret is
+        still accepted for 24 hours, so the sender can change over without missing a delivery. A schedule
+        trigger, which is reached with nothing, is refused with 400, as a schedule given to a webhook
+        trigger's update is.
+
+        Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
+        trigger's owner.
+
+        Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/unattended-run-triggers/{unattendedRunTriggerId}/rotate` (RotateUnattendedRunTrigger).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            ValidationError: HTTP 400.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.ROTATE_UNATTENDED_RUN_TRIGGER,
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"]},
+            UnattendedRunTrigger,
+        )
+
+
+class AsyncCreatedUnattendedRunTriggerScope(AsyncUnattendedRunTriggerScope):
+    """The scope a `create` returns: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`, with the call's result.
+
+    `result` is what the call returned (the new thing itself, where the call returns one);
+    its fields are also readable here, except where the scope has a name of its own.
+    """
+
+    result: UnattendedRunTrigger
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: UnattendedRunTrigger) -> None:
+        super().__init__(core, ids)
+        self.result = result
+
+    @property
+    def agent(self) -> UnattendedRunAgent:
+        """The agent the trigger runs, and its version as it was asked for."""
+        return self.result.agent
+
+    @property
+    def title(self) -> str:
+        """The trigger's name."""
+        return self.result.title
+
+    @property
+    def message(self) -> str:
+        """What each run is asked to do."""
+        return self.result.message
+
+    @property
+    def context(self) -> list[ContextItem] | None:
+        """Structured context each run starts with."""
+        return self.result.context
+
+    @property
+    def attachments(self) -> list[RunAttachment] | None:
+        """The documents each run starts with."""
+        return self.result.attachments
+
+    @property
+    def kind(self) -> UnattendedRunTriggerKind:
+        """How the trigger fires."""
+        return self.result.kind
+
+    @property
+    def schedule(self) -> TriggerSchedule | None:
+        """The schedule, for a `schedule` trigger."""
+        return self.result.schedule
+
+    @property
+    def webhook(self) -> TriggerWebhookDetails | None:
+        """The webhook's address and secret, for a `webhook` trigger."""
+        return self.result.webhook
+
+    @property
+    def enabled(self) -> bool:
+        """Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret."""
+        return self.result.enabled
+
+    @property
+    def paused_reason(self) -> UnattendedRunTriggerPausedReason | None:
+        """Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
+        start these runs. Present only while it is paused for that reason; resuming it clears it.
+        """
+        return self.result.paused_reason
+
+    @property
+    def fields_(self) -> dict[str, TriggerFieldValue] | None:
+        """The start fields each run begins with, by field ID."""
+        return self.result.fields_
+
+    @property
+    def created_by(self) -> Actor | None:
+        """Who created the trigger. Absent on triggers created before v3 recorded it."""
+        return self.result.created_by
+
+    @property
+    def owner(self) -> Actor | None:
+        """Whose access the trigger's runs start with. Changes only when `owner` is set."""
+        return self.result.owner
+
+    @property
+    def last_edited_by(self) -> Actor | None:
+        """Who last changed the trigger, resuming it included. Absent on a trigger never changed."""
+        return self.result.last_edited_by
+
+    @property
+    def last_edited_at(self) -> datetime | None:
+        """When `lastEditedBy` changed it."""
+        return self.result.last_edited_at
+
+    @property
+    def next_firing_at(self) -> datetime | None:
+        """When a schedule trigger fires next, while it is enabled."""
+        return self.result.next_firing_at
+
+    @property
+    def last_fired_at(self) -> datetime | None:
+        """When the trigger last started a run."""
+        return self.result.last_fired_at
+
+    @property
+    def created_at(self) -> datetime:
+        """When the trigger was created."""
+        return self.result.created_at
+
+    @property
+    def updated_at(self) -> datetime | None:
+        """When the trigger was last changed."""
+        return self.result.updated_at
+
+    @property
+    def etag(self) -> str:
+        """The trigger's ETag; send it as `If-Match` to change it."""
+        return self.result.etag
+
+
 class Caitlyn:
     """The Caitlyn v3 API.
 
@@ -11294,6 +14532,8 @@ class Caitlyn:
     events: EventsScope
     knowledge_bases: KnowledgeBasesCollection
     core: CoreNamespace
+    unattended_runs: UnattendedRunsCollection
+    unattended_run_triggers: UnattendedRunTriggersCollection
 
     def __init__(
         self,
@@ -11340,6 +14580,8 @@ class Caitlyn:
         self.events = EventsScope(self._core, {})
         self.knowledge_bases = KnowledgeBasesCollection(self._core, {})
         self.core = CoreNamespace(self._core, {})
+        self.unattended_runs = UnattendedRunsCollection(self._core, {})
+        self.unattended_run_triggers = UnattendedRunTriggersCollection(self._core, {})
 
     def me(self) -> Caller:
         """Describes the caller: who the credential belongs to, what kind of credential it is, its scopes
@@ -11419,6 +14661,8 @@ class AsyncCaitlyn:
     events: AsyncEventsScope
     knowledge_bases: AsyncKnowledgeBasesCollection
     core: AsyncCoreNamespace
+    unattended_runs: AsyncUnattendedRunsCollection
+    unattended_run_triggers: AsyncUnattendedRunTriggersCollection
 
     def __init__(
         self,
@@ -11465,6 +14709,8 @@ class AsyncCaitlyn:
         self.events = AsyncEventsScope(self._core, {})
         self.knowledge_bases = AsyncKnowledgeBasesCollection(self._core, {})
         self.core = AsyncCoreNamespace(self._core, {})
+        self.unattended_runs = AsyncUnattendedRunsCollection(self._core, {})
+        self.unattended_run_triggers = AsyncUnattendedRunTriggersCollection(self._core, {})
 
     async def me(self) -> Caller:
         """Describes the caller: who the credential belongs to, what kind of credential it is, its scopes

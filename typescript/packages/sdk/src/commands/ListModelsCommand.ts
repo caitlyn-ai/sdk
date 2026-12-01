@@ -77,7 +77,9 @@ export interface ListModelsCommandOutput extends ListModelsOutput, __MetadataBea
  * @throws {@link PermissionDeniedError} (client fault)
  *  The caller may not call this operation: it lacks the permission, its credential type may not
  * call it, or the operation is served only on the organisation's primary workspace. Decided before
- * any record is read. A record the caller may not see is 404 instead.
+ * any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+ * run unattended, which is known once the version is read. A record the caller may not see is 404
+ * instead.
  *
  * @throws {@link ServiceUnavailableError} (server fault)
  *  A dependency is briefly unavailable, or the request's audit event could not be recorded; wait for

@@ -2,7 +2,7 @@
 import type { MetadataBearer as __MetadataBearer } from "@smithy/types";
 
 import { _ep0, _mw0, command } from "../commandBuilder";
-import type { CreateUploadInput, CreateUploadOutput } from "../models/models_0";
+import type { CreateUploadInput, CreateUploadOutput } from "../models/models_1";
 import { CreateUpload$ } from "../schemas/schemas_0";
 
 /**
@@ -49,6 +49,10 @@ export interface CreateUploadCommandOutput extends CreateUploadOutput, __Metadat
  *   purpose: { // UploadPurpose
  *     agentAvatar: true || false,
  *     conversationId: "STRING_VALUE",
+ *     unattendedRun: { // UnattendedRunUploadPurpose
+ *       agentId: "STRING_VALUE", // required
+ *       version: "STRING_VALUE", // required
+ *     },
  *   },
  *   expiresInSeconds: Number("int"),
  * };
@@ -89,7 +93,11 @@ export interface CreateUploadCommandOutput extends CreateUploadOutput, __Metadat
  * else took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and
  * `TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's
  * reservation. A document whose versions are not numbered yet cannot have one deleted by number
- * (`VERSIONS_NOT_NUMBERED`).
+ * (`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change
+ * that resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up
+ * with can no longer start these runs (and the trigger is paused); the detail says which.
+ * An unattended run that has been reported `interrupted` but whose server came back and is still
+ * writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`).
  *
  * @throws {@link PayloadTooLargeError} (client fault)
  *  The body, a file or the send `context` is over its documented limit.
@@ -100,9 +108,12 @@ export interface CreateUploadCommandOutput extends CreateUploadOutput, __Metadat
  * `METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one
  * entry per field in `errors`; an ingestion batch item gives both or neither of its content's
  * description and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused
- * a file (`CONTENT_REJECTED`); or a grant of a knowledge base to a role that guests or anonymous
- * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
- * for what the caller lacks.
+ * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
+ * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
+ * body, or a trigger being resumed, does not give a start field a value it accepts
+ * (`FIELD_VALUE_INVALID`); or a
+ * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
+ * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -110,7 +121,9 @@ export interface CreateUploadCommandOutput extends CreateUploadOutput, __Metadat
  * @throws {@link PermissionDeniedError} (client fault)
  *  The caller may not call this operation: it lacks the permission, its credential type may not
  * call it, or the operation is served only on the organisation's primary workspace. Decided before
- * any record is read. A record the caller may not see is 404 instead.
+ * any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+ * run unattended, which is known once the version is read. A record the caller may not see is 404
+ * instead.
  *
  * @throws {@link ServiceUnavailableError} (server fault)
  *  A dependency is briefly unavailable, or the request's audit event could not be recorded; wait for

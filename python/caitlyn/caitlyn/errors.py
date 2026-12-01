@@ -16,7 +16,9 @@ class InternalError(CaitlynError):
 
 class NotFoundError(CaitlynError):
     """The record does not exist, or the caller may not see it. The two are deliberately the same, so
-    identifiers cannot be probed.
+    identifiers cannot be probed. An agent that has no live version, because none has been published
+    or chosen yet, answers `NO_LIVE_VERSION` wherever `live` is asked for: name a version instead, or
+    publish one to make it live.
 
     Raised for HTTP 404.
     """
@@ -27,7 +29,9 @@ class NotFoundError(CaitlynError):
 class PermissionDeniedError(CaitlynError):
     """The caller may not call this operation: it lacks the permission, its credential type may not
     call it, or the operation is served only on the organisation's primary workspace. Decided before
-    any record is read. A record the caller may not see is 404 instead.
+    any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+    run unattended, which is known once the version is read. A record the caller may not see is 404
+    instead.
 
     Raised for HTTP 403.
     """
@@ -93,9 +97,12 @@ class UnprocessableContentError(CaitlynError):
     `METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one
     entry per field in `errors`; an ingestion batch item gives both or neither of its content's
     description and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused
-    a file (`CONTENT_REJECTED`); or a grant of a knowledge base to a role that guests or anonymous
-    visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
-    for what the caller lacks.
+    a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
+    an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
+    body, or a trigger being resumed, does not give a start field a value it accepts
+    (`FIELD_VALUE_INVALID`); or a
+    grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
+    (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
 
     Raised for HTTP 422.
     """
@@ -116,7 +123,11 @@ class ConflictError(CaitlynError):
     else took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and
     `TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's
     reservation. A document whose versions are not numbered yet cannot have one deleted by number
-    (`VERSIONS_NOT_NUMBERED`).
+    (`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change
+    that resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up
+    with can no longer start these runs (and the trigger is paused); the detail says which.
+    An unattended run that has been reported `interrupted` but whose server came back and is still
+    writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`).
 
     Raised for HTTP 409.
     """
@@ -159,6 +170,8 @@ class ErrorCode(OpenEnum):
     """Raised as UnprocessableContentError (422)."""
     DOCUMENT_INGESTION_IN_PROGRESS = "DOCUMENT_INGESTION_IN_PROGRESS"
     """Raised as ConflictError (409)."""
+    FIELD_VALUE_INVALID = "FIELD_VALUE_INVALID"
+    """Raised as UnprocessableContentError (422)."""
     IDEMPOTENCY_KEY_IN_USE = "IDEMPOTENCY_KEY_IN_USE"
     """Raised as ConflictError (409)."""
     IDEMPOTENCY_KEY_REUSED = "IDEMPOTENCY_KEY_REUSED"
@@ -181,6 +194,10 @@ class ErrorCode(OpenEnum):
     """Raised as PermissionDeniedError (403)."""
     NOT_FOUND = "NOT_FOUND"
     """Raised as NotFoundError (404)."""
+    NO_LIVE_VERSION = "NO_LIVE_VERSION"
+    """Raised as NotFoundError (404)."""
+    NO_UNATTENDED_PHASE = "NO_UNATTENDED_PHASE"
+    """Raised as UnprocessableContentError (422)."""
     OPERATION_NOT_CANCELLABLE = "OPERATION_NOT_CANCELLABLE"
     """Raised as ConflictError (409)."""
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
@@ -197,9 +214,15 @@ class ErrorCode(OpenEnum):
     """Raised as TooManyRequestsError (429)."""
     RBAC_NOT_GUEST_SAFE = "RBAC_NOT_GUEST_SAFE"
     """Raised as UnprocessableContentError (422)."""
+    RUN_AS_REQUIRED = "RUN_AS_REQUIRED"
+    """Raised as PermissionDeniedError (403)."""
+    RUN_STILL_WRITING = "RUN_STILL_WRITING"
+    """Raised as ConflictError (409)."""
     SERVICE_UNAVAILABLE = "SERVICE_UNAVAILABLE"
     """Raised as ServiceUnavailableError (503)."""
     TARGET_IN_USE = "TARGET_IN_USE"
+    """Raised as ConflictError (409)."""
+    TRIGGER_CANNOT_START = "TRIGGER_CANNOT_START"
     """Raised as ConflictError (409)."""
     UNAUTHENTICATED = "UNAUTHENTICATED"
     """Raised as UnauthenticatedError (401)."""

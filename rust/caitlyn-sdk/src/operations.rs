@@ -979,6 +979,177 @@ impl std::future::IntoFuture for CancelOperationRequest {
     }
 }
 
+/// The input of CancelUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`CancelUnattendedRunRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CancelUnattendedRunInput {
+    /// The run to cancel.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+}
+
+static OP_CANCEL_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "CancelUnattendedRun",
+    method: "POST",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_cancel_unattended_run(input: &CancelUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("CancelUnattendedRun", "unattendedRunId"));
+    }
+    let req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/cancel"].concat());
+    Ok(req)
+}
+
+async fn read_cancel_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRun = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request CancelUnattendedRun sends: made by `client.unattended_run(…).cancel(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it).
+/// It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct CancelUnattendedRunRequest {
+    core: rt::Client,
+    input: CancelUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl CancelUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: CancelUnattendedRunInput, ids: Vec<String>) -> Self {
+        CancelUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`CancelUnattendedRunInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: CancelUnattendedRunInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(
+        self,
+    ) -> rt::BoxFuture<
+        'static,
+        Result<
+            rt::Started<
+                UnattendedRun,
+                crate::types::UnattendedRun,
+                crate::operations::UnattendedRunEventStream,
+                Error,
+                crate::operations::Processing,
+            >,
+            Error,
+        >,
+    > {
+        let CancelUnattendedRunRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_cancel_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_CANCEL_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let out = read_cancel_unattended_run(resp).await.map_err(Error::from)?;
+            let job: Option<String> = None;
+            let scope = crate::scope::UnattendedRunScope::from_ids(core, ids);
+            let watcher = scope.clone();
+            Ok(rt::Started::new(
+                out,
+                move || scope.follow_cancel(job.clone()),
+                move || watcher.watch().send(),
+            ))
+        })
+    }
+    /// Sends the request, then waits until the work it started has ended, and returns the thing as its `get` would.
+    pub fn wait(self) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        rt::Waiting::new(move |wopts, progress| {
+            Box::pin(async move {
+                let started = self.send().await?;
+                started.wait().options(wopts).progress(progress).await
+            })
+        })
+    }
+
+    /// Sends the request, then watches the thing the work is on: a snapshot first, then each change.
+    pub fn watch(self) -> rt::BoxFuture<'static, Result<crate::operations::UnattendedRunEventStream, Error>> {
+        Box::pin(async move { self.send().await?.watch().await })
+    }
+}
+
+impl std::future::IntoFuture for CancelUnattendedRunRequest {
+    type Output = Result<
+        rt::Started<
+            UnattendedRun,
+            crate::types::UnattendedRun,
+            crate::operations::UnattendedRunEventStream,
+            Error,
+            crate::operations::Processing,
+        >,
+        Error,
+    >;
+    type IntoFuture = rt::BoxFuture<
+        'static,
+        Result<
+            rt::Started<
+                UnattendedRun,
+                crate::types::UnattendedRun,
+                crate::operations::UnattendedRunEventStream,
+                Error,
+                crate::operations::Processing,
+            >,
+            Error,
+        >,
+    >;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of CompareAgentVersions. The scope a call is made on fills its identifiers;
 /// [`CompareAgentVersionsRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -3348,6 +3519,525 @@ impl std::future::IntoFuture for CreateKnowledgeBaseRequest {
     }
 }
 
+/// The input of CreateUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`CreateUnattendedRunRequest`] sets the rest. The idempotency key is generated, or set with
+/// `.idempotency_key(key)`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CreateUnattendedRunInput {
+    /// The agent to run.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub agent_id: String,
+    /// The version of the agent that runs: `live`, `draft` or a version name.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub version: String,
+    /// What the run is asked to do, at most 32,000 characters.
+    #[serde(rename = "message")]
+    pub message: String,
+    /// Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+    /// reads without asking anyone.
+    #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
+    pub context: Option<Vec<ContextItem>>,
+    /// Documents the run starts with. The version's `attachments` settings limit them. Each upload
+    /// must be the caller's, reserved for this agent version (CreateUpload with
+    /// `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+    /// `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<AttachmentReference>>,
+    /// A title for the run. Absent means the message, cut to fit.
+    #[serde(rename = "title", skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The run's start fields: a value for each field the version's entry phase gathers, by field
+    /// ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+    /// never asks for them. A field that is not optional must be given. An unknown field, a missing
+    /// or empty value, or a value outside the field's allowed values is refused with 400
+    /// `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+    #[serde(rename = "fields", skip_serializing_if = "Option::is_none")]
+    pub fields: Option<std::collections::BTreeMap<String, String>>,
+}
+
+static OP_CREATE_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "CreateUnattendedRun",
+    method: "POST",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: Some("Idempotency-Key"),
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_create_unattended_run(input: &CreateUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.agent_id.is_empty() {
+        return Err(rt::Error::missing_input("CreateUnattendedRun", "agentId"));
+    }
+    if input.version.is_empty() {
+        return Err(rt::Error::missing_input("CreateUnattendedRun", "version"));
+    }
+    let mut req = rt::Request::new(
+        [
+            "/v3/agents/",
+            &rt::path_label(&input.agent_id),
+            "/versions/",
+            &rt::path_label(&input.version),
+            "/unattended-runs",
+        ]
+        .concat(),
+    );
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_create_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRun = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request CreateUnattendedRun sends: made by
+/// `client.agent(…).draft().unattended_runs().create(…)`,
+/// `client.agent(…).version(…).unattended_runs().create(…)`,
+/// `client.agent(…).live().unattended_runs().create(…)`. Set the members the call did not take as
+/// arguments, and the call options, then `.send().await` it (or `.await` it). It sends nothing until
+/// then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct CreateUnattendedRunRequest {
+    core: rt::Client,
+    input: CreateUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+    /// Files and uploads to attach, sent before the request (PROTOCOL.md 16, "Attachments").
+    attach: Option<Vec<rt::Attachment>>,
+}
+
+impl CreateUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: CreateUnattendedRunInput, ids: Vec<String>) -> Self {
+        CreateUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+            attach: None,
+        }
+    }
+
+    /// Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+    /// reads without asking anyone.
+    pub fn context(mut self, v: impl IntoIterator<Item = ContextItem>) -> Self {
+        self.input.context = Some(v.into_iter().collect());
+        self
+    }
+
+    /// Documents the call carries, in this order: each a file (a path, `UploadFile`, or a name with bytes)
+    /// or `Attachment::upload_id(…)`. Each file is reserved for what the call is on and uploaded before the
+    /// call is made; if one fails, nothing is sent and the call raises that file's error. Each upload is
+    /// used up by the call, so making it again with the same files uploads them again.
+    pub fn attachments(mut self, v: impl IntoIterator<Item = impl Into<rt::Attachment>>) -> Self {
+        self.attach = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// A title for the run. Absent means the message, cut to fit.
+    pub fn title(mut self, v: impl Into<String>) -> Self {
+        self.input.title = Some(v.into());
+        self
+    }
+
+    /// The run's start fields: a value for each field the version's entry phase gathers, by field
+    /// ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+    /// never asks for them. A field that is not optional must be given. An unknown field, a missing
+    /// or empty value, or a value outside the field's allowed values is refused with 400
+    /// `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+    pub fn fields(mut self, v: impl Into<std::collections::BTreeMap<String, String>>) -> Self {
+        self.input.fields = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`CreateUnattendedRunInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: CreateUnattendedRunInput) -> Self {
+        if input.agent_id.is_empty() {
+            input.agent_id = std::mem::take(&mut self.input.agent_id);
+        }
+        if input.version.is_empty() {
+            input.version = std::mem::take(&mut self.input.version);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Sends this idempotency key instead of a generated one (kept across retries either way).
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.opts = self.opts.idempotency_key(key);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<rt::Created<crate::scope::UnattendedRunScope, UnattendedRun>, Error>> {
+        let CreateUnattendedRunRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+            attach,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let mut input = input;
+            if let Some(attach) = attach {
+                let mut refs = Vec::new();
+                for a in attach {
+                    let upload_id = match a {
+                        rt::Attachment::Upload(id) => id,
+                        rt::Attachment::File(file) => {
+                            let purpose = UploadPurpose {
+                                unattended_run: Some(UnattendedRunUploadPurpose {
+                                    agent_id: input.agent_id.clone(),
+                                    version: input.version.clone(),
+                                    ..Default::default()
+                                }),
+                                ..Default::default()
+                            };
+                            crate::scope::send_upload(&core, file, Some(purpose), opts.cancellation_only())
+                                .await?
+                                .id
+                        }
+                    };
+                    refs.push(AttachmentReference {
+                        upload_id,
+                        ..Default::default()
+                    });
+                }
+                input.attachments = Some(refs);
+            }
+            let req = build_create_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_CREATE_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let out = read_create_unattended_run(resp).await.map_err(Error::from)?;
+            let new_id = out.id.clone();
+            let job = None;
+            let scope = crate::scope::UnattendedRunScope::from_ids(core, vec![new_id]);
+            Ok(rt::Created::new(scope, out, job))
+        })
+    }
+    /// Sends the request, then waits until the work it started has ended, and returns the new thing as its `get` would.
+    pub fn wait(self) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        rt::Waiting::new(move |wopts, progress| {
+            Box::pin(async move {
+                let created = self.send().await?;
+                created.wait().options(wopts).progress(progress).await
+            })
+        })
+    }
+
+    /// Sends the request, then watches the new thing: a snapshot first, then each change.
+    pub fn watch(self) -> rt::BoxFuture<'static, Result<crate::operations::UnattendedRunEventStream, Error>> {
+        Box::pin(async move { self.send().await?.watch().send().await })
+    }
+}
+
+impl std::future::IntoFuture for CreateUnattendedRunRequest {
+    type Output = Result<rt::Created<crate::scope::UnattendedRunScope, UnattendedRun>, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<rt::Created<crate::scope::UnattendedRunScope, UnattendedRun>, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of CreateUnattendedRunTrigger. The scope a call is made on fills its identifiers;
+/// [`CreateUnattendedRunTriggerRequest`] sets the rest. The idempotency key is generated, or set with
+/// `.idempotency_key(key)`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CreateUnattendedRunTriggerInput {
+    /// The agent the trigger runs.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub agent_id: String,
+    /// The version it runs: `live`, `draft` or a version name.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub version: String,
+    /// A name for the trigger, as people see it.
+    #[serde(rename = "title")]
+    pub title: String,
+    /// What each run is asked to do.
+    #[serde(rename = "message")]
+    pub message: String,
+    /// Structured context each run starts with. A webhook delivery's body is added to it.
+    #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
+    pub context: Option<Vec<ContextItem>>,
+    /// Documents each run starts with, each an upload reserved for this agent version
+    /// (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+    /// attaches them to its run.
+    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<AttachmentReference>>,
+    /// Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+    #[serde(rename = "schedule", skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<TriggerSchedule>,
+    /// Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+    #[serde(rename = "webhook", skip_serializing_if = "Option::is_none")]
+    pub webhook: Option<TriggerWebhook>,
+    /// The start fields each run begins with, by field ID, each a fixed value. Checked as
+    /// CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+    /// trigger's requests send the rest in their body's `fields`.
+    #[serde(rename = "fields", skip_serializing_if = "Option::is_none")]
+    pub fields: Option<std::collections::BTreeMap<String, TriggerFieldValue>>,
+    /// Whose access the trigger's runs start with. Absent: you. Another person only when their
+    /// access is within your own and they can sign in now, or the trigger is refused with 403.
+    #[serde(rename = "owner", skip_serializing_if = "Option::is_none")]
+    pub owner: Option<TriggerOwner>,
+    /// Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+    /// it keeps its schedule and secret and starts nothing until it is resumed.
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+}
+
+static OP_CREATE_UNATTENDED_RUN_TRIGGER: rt::Operation = rt::Operation {
+    name: "CreateUnattendedRunTrigger",
+    method: "POST",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: Some("Idempotency-Key"),
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "body",
+        path: "/webhook/maxDeliveriesPerMinute",
+        min: Some(1.0),
+        max: Some(60.0),
+    }],
+};
+
+fn build_create_unattended_run_trigger(input: &CreateUnattendedRunTriggerInput) -> Result<rt::Request, rt::Error> {
+    if input.agent_id.is_empty() {
+        return Err(rt::Error::missing_input("CreateUnattendedRunTrigger", "agentId"));
+    }
+    if input.version.is_empty() {
+        return Err(rt::Error::missing_input("CreateUnattendedRunTrigger", "version"));
+    }
+    let mut req = rt::Request::new(
+        [
+            "/v3/agents/",
+            &rt::path_label(&input.agent_id),
+            "/versions/",
+            &rt::path_label(&input.version),
+            "/unattended-run-triggers",
+        ]
+        .concat(),
+    );
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_create_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRunTrigger = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request CreateUnattendedRunTrigger sends: made by
+/// `client.agent(…).draft().unattended_run_triggers().create(…)`,
+/// `client.agent(…).version(…).unattended_run_triggers().create(…)`,
+/// `client.agent(…).live().unattended_run_triggers().create(…)`. Set the members the call did not take
+/// as arguments, and the call options, then `.send().await` it (or `.await` it). It sends nothing until
+/// then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct CreateUnattendedRunTriggerRequest {
+    core: rt::Client,
+    input: CreateUnattendedRunTriggerInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+    /// Files and uploads to attach, sent before the request (PROTOCOL.md 16, "Attachments").
+    attach: Option<Vec<rt::Attachment>>,
+}
+
+impl CreateUnattendedRunTriggerRequest {
+    pub(crate) fn new(core: rt::Client, input: CreateUnattendedRunTriggerInput, ids: Vec<String>) -> Self {
+        CreateUnattendedRunTriggerRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+            attach: None,
+        }
+    }
+
+    /// Structured context each run starts with. A webhook delivery's body is added to it.
+    pub fn context(mut self, v: impl IntoIterator<Item = ContextItem>) -> Self {
+        self.input.context = Some(v.into_iter().collect());
+        self
+    }
+
+    /// Documents the call carries, in this order: each a file (a path, `UploadFile`, or a name with bytes)
+    /// or `Attachment::upload_id(…)`. Each file is reserved for what the call is on and uploaded before the
+    /// call is made; if one fails, nothing is sent and the call raises that file's error. Each upload is
+    /// used up by the call, so making it again with the same files uploads them again.
+    pub fn attachments(mut self, v: impl IntoIterator<Item = impl Into<rt::Attachment>>) -> Self {
+        self.attach = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+    pub fn schedule(mut self, v: impl Into<TriggerSchedule>) -> Self {
+        self.input.schedule = Some(v.into());
+        self
+    }
+
+    /// Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+    pub fn webhook(mut self, v: impl Into<TriggerWebhook>) -> Self {
+        self.input.webhook = Some(v.into());
+        self
+    }
+
+    /// The start fields each run begins with, by field ID, each a fixed value. Checked as
+    /// CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+    /// trigger's requests send the rest in their body's `fields`.
+    pub fn fields(mut self, v: impl Into<std::collections::BTreeMap<String, TriggerFieldValue>>) -> Self {
+        self.input.fields = Some(v.into());
+        self
+    }
+
+    /// Whose access the trigger's runs start with. Absent: you. Another person only when their
+    /// access is within your own and they can sign in now, or the trigger is refused with 403.
+    pub fn owner(mut self, v: impl Into<TriggerOwner>) -> Self {
+        self.input.owner = Some(v.into());
+        self
+    }
+
+    /// Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+    /// it keeps its schedule and secret and starts nothing until it is resumed.
+    pub fn enabled(mut self, v: bool) -> Self {
+        self.input.enabled = Some(v);
+        self
+    }
+
+    /// Sets every member at once, from an [`CreateUnattendedRunTriggerInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: CreateUnattendedRunTriggerInput) -> Self {
+        if input.agent_id.is_empty() {
+            input.agent_id = std::mem::take(&mut self.input.agent_id);
+        }
+        if input.version.is_empty() {
+            input.version = std::mem::take(&mut self.input.version);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Sends this idempotency key instead of a generated one (kept across retries either way).
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.opts = self.opts.idempotency_key(key);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<rt::Created<crate::scope::UnattendedRunTriggerScope, UnattendedRunTrigger>, Error>> {
+        let CreateUnattendedRunTriggerRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+            attach,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let mut input = input;
+            if let Some(attach) = attach {
+                let mut refs = Vec::new();
+                for a in attach {
+                    let upload_id = match a {
+                        rt::Attachment::Upload(id) => id,
+                        rt::Attachment::File(file) => {
+                            let purpose = UploadPurpose {
+                                unattended_run: Some(UnattendedRunUploadPurpose {
+                                    agent_id: input.agent_id.clone(),
+                                    version: input.version.clone(),
+                                    ..Default::default()
+                                }),
+                                ..Default::default()
+                            };
+                            crate::scope::send_upload(&core, file, Some(purpose), opts.cancellation_only())
+                                .await?
+                                .id
+                        }
+                    };
+                    refs.push(AttachmentReference {
+                        upload_id,
+                        ..Default::default()
+                    });
+                }
+                input.attachments = Some(refs);
+            }
+            let req = build_create_unattended_run_trigger(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_CREATE_UNATTENDED_RUN_TRIGGER, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_create_unattended_run_trigger(resp).await.map_err(Error::from)?;
+            let new_id = out.id.clone();
+            let job = None;
+            let scope = crate::scope::UnattendedRunTriggerScope::from_ids(core, vec![new_id]);
+            Ok(rt::Created::new(scope, out, job))
+        })
+    }
+}
+
+impl std::future::IntoFuture for CreateUnattendedRunTriggerRequest {
+    type Output = Result<rt::Created<crate::scope::UnattendedRunTriggerScope, UnattendedRunTrigger>, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<rt::Created<crate::scope::UnattendedRunTriggerScope, UnattendedRunTrigger>, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of CreateUpload. The scope a call is made on fills its identifiers;
 /// [`CreateUploadRequest`] sets the rest. The idempotency key is generated, or set with
 /// `.idempotency_key(key)`.
@@ -4542,6 +5232,243 @@ impl std::future::IntoFuture for DeleteKnowledgeBaseRequest {
             Error,
         >,
     >;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of DeleteUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`DeleteUnattendedRunRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DeleteUnattendedRunInput {
+    /// The run to delete.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+}
+
+static OP_DELETE_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "DeleteUnattendedRun",
+    method: "DELETE",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_delete_unattended_run(input: &DeleteUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("DeleteUnattendedRun", "unattendedRunId"));
+    }
+    let req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id)].concat());
+    Ok(req)
+}
+
+async fn read_delete_unattended_run(resp: rt::Response) -> Result<DeleteUnattendedRunResult, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    drop(resp);
+    let mut out = DeleteUnattendedRunResult::default();
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request DeleteUnattendedRun sends: made by `client.unattended_run(…).delete(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it).
+/// It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct DeleteUnattendedRunRequest {
+    core: rt::Client,
+    input: DeleteUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl DeleteUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: DeleteUnattendedRunInput, ids: Vec<String>) -> Self {
+        DeleteUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`DeleteUnattendedRunInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: DeleteUnattendedRunInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<DeleteUnattendedRunResult, Error>> {
+        let DeleteUnattendedRunRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_delete_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_DELETE_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let out = read_delete_unattended_run(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for DeleteUnattendedRunRequest {
+    type Output = Result<DeleteUnattendedRunResult, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<DeleteUnattendedRunResult, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of DeleteUnattendedRunTrigger. The scope a call is made on fills its identifiers;
+/// [`DeleteUnattendedRunTriggerRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DeleteUnattendedRunTriggerInput {
+    /// The trigger to delete.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_trigger_id: String,
+}
+
+static OP_DELETE_UNATTENDED_RUN_TRIGGER: rt::Operation = rt::Operation {
+    name: "DeleteUnattendedRunTrigger",
+    method: "DELETE",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_delete_unattended_run_trigger(input: &DeleteUnattendedRunTriggerInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_trigger_id.is_empty() {
+        return Err(rt::Error::missing_input("DeleteUnattendedRunTrigger", "unattendedRunTriggerId"));
+    }
+    let req = rt::Request::new(["/v3/unattended-run-triggers/", &rt::path_label(&input.unattended_run_trigger_id)].concat());
+    Ok(req)
+}
+
+async fn read_delete_unattended_run_trigger(resp: rt::Response) -> Result<DeleteUnattendedRunTriggerResult, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    drop(resp);
+    let mut out = DeleteUnattendedRunTriggerResult::default();
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request DeleteUnattendedRunTrigger sends: made by `client.unattended_run_trigger(…).delete(…)`.
+/// Set the members the call did not take as arguments, and the call options, then `.send().await` it
+/// (or `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct DeleteUnattendedRunTriggerRequest {
+    core: rt::Client,
+    input: DeleteUnattendedRunTriggerInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl DeleteUnattendedRunTriggerRequest {
+    pub(crate) fn new(core: rt::Client, input: DeleteUnattendedRunTriggerInput, ids: Vec<String>) -> Self {
+        DeleteUnattendedRunTriggerRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`DeleteUnattendedRunTriggerInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: DeleteUnattendedRunTriggerInput) -> Self {
+        if input.unattended_run_trigger_id.is_empty() {
+            input.unattended_run_trigger_id = std::mem::take(&mut self.input.unattended_run_trigger_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<DeleteUnattendedRunTriggerResult, Error>> {
+        let DeleteUnattendedRunTriggerRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_delete_unattended_run_trigger(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_DELETE_UNATTENDED_RUN_TRIGGER, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_delete_unattended_run_trigger(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for DeleteUnattendedRunTriggerRequest {
+    type Output = Result<DeleteUnattendedRunTriggerResult, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<DeleteUnattendedRunTriggerResult, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()
@@ -7698,6 +8625,516 @@ impl GetOperationRequest {
 impl std::future::IntoFuture for GetOperationRequest {
     type Output = Result<Operation, Error>;
     type IntoFuture = rt::BoxFuture<'static, Result<Operation, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`GetUnattendedRunRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetUnattendedRunInput {
+    /// The run to get.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+}
+
+static OP_GET_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "GetUnattendedRun",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_unattended_run(input: &GetUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("GetUnattendedRun", "unattendedRunId"));
+    }
+    let req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id)].concat());
+    Ok(req)
+}
+
+async fn read_get_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRun = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request GetUnattendedRun sends: made by `client.unattended_run(…).get(…)`. Set the members the
+/// call did not take as arguments, and the call options, then `.send().await` it (or `.await` it). It
+/// sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetUnattendedRunRequest {
+    core: rt::Client,
+    input: GetUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: GetUnattendedRunInput, ids: Vec<String>) -> Self {
+        GetUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetUnattendedRunInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetUnattendedRunInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRun, Error>> {
+        let GetUnattendedRunRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_GET_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let out = read_get_unattended_run(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetUnattendedRunRequest {
+    type Output = Result<UnattendedRun, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRun, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetUnattendedRunArtefactDownload. The scope a call is made on fills its identifiers;
+/// [`GetUnattendedRunArtefactDownloadRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetUnattendedRunArtefactDownloadInput {
+    /// The run that produced the artefact.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The artefact to download.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub artefact_id: String,
+}
+
+static OP_GET_UNATTENDED_RUN_ARTEFACT_DOWNLOAD: rt::Operation = rt::Operation {
+    name: "GetUnattendedRunArtefactDownload",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_unattended_run_artefact_download(input: &GetUnattendedRunArtefactDownloadInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("GetUnattendedRunArtefactDownload", "unattendedRunId"));
+    }
+    if input.artefact_id.is_empty() {
+        return Err(rt::Error::missing_input("GetUnattendedRunArtefactDownload", "artefactId"));
+    }
+    let req = rt::Request::new(
+        [
+            "/v3/unattended-runs/",
+            &rt::path_label(&input.unattended_run_id),
+            "/artefacts/",
+            &rt::path_label(&input.artefact_id),
+            "/download",
+        ]
+        .concat(),
+    );
+    Ok(req)
+}
+
+async fn read_get_unattended_run_artefact_download(resp: rt::Response) -> Result<UnattendedRunArtefactDownload, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: UnattendedRunArtefactDownload = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request GetUnattendedRunArtefactDownload sends: made by
+/// `client.unattended_run(…).artefact(…).download(…)`. Set the members the call did not take as
+/// arguments, and the call options, then `.send().await` it (or `.await` it). It sends nothing until
+/// then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetUnattendedRunArtefactDownloadRequest {
+    core: rt::Client,
+    input: GetUnattendedRunArtefactDownloadInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetUnattendedRunArtefactDownloadRequest {
+    pub(crate) fn new(core: rt::Client, input: GetUnattendedRunArtefactDownloadInput, ids: Vec<String>) -> Self {
+        GetUnattendedRunArtefactDownloadRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetUnattendedRunArtefactDownloadInput`]. The identifiers the
+    /// scope filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetUnattendedRunArtefactDownloadInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        if input.artefact_id.is_empty() {
+            input.artefact_id = std::mem::take(&mut self.input.artefact_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRunArtefactDownload, Error>> {
+        let GetUnattendedRunArtefactDownloadRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_unattended_run_artefact_download(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_GET_UNATTENDED_RUN_ARTEFACT_DOWNLOAD, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_get_unattended_run_artefact_download(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetUnattendedRunArtefactDownloadRequest {
+    type Output = Result<UnattendedRunArtefactDownload, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunArtefactDownload, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetUnattendedRunAttachmentDownload. The scope a call is made on fills its identifiers;
+/// [`GetUnattendedRunAttachmentDownloadRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetUnattendedRunAttachmentDownloadInput {
+    /// The run the document was attached to.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The attachment to download.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub attachment_id: String,
+}
+
+static OP_GET_UNATTENDED_RUN_ATTACHMENT_DOWNLOAD: rt::Operation = rt::Operation {
+    name: "GetUnattendedRunAttachmentDownload",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_unattended_run_attachment_download(input: &GetUnattendedRunAttachmentDownloadInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("GetUnattendedRunAttachmentDownload", "unattendedRunId"));
+    }
+    if input.attachment_id.is_empty() {
+        return Err(rt::Error::missing_input("GetUnattendedRunAttachmentDownload", "attachmentId"));
+    }
+    let req = rt::Request::new(
+        [
+            "/v3/unattended-runs/",
+            &rt::path_label(&input.unattended_run_id),
+            "/attachments/",
+            &rt::path_label(&input.attachment_id),
+            "/download",
+        ]
+        .concat(),
+    );
+    Ok(req)
+}
+
+async fn read_get_unattended_run_attachment_download(resp: rt::Response) -> Result<UnattendedRunAttachmentDownload, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: UnattendedRunAttachmentDownload = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request GetUnattendedRunAttachmentDownload sends: made by
+/// `client.unattended_run(…).attachment(…).download(…)`. Set the members the call did not take as
+/// arguments, and the call options, then `.send().await` it (or `.await` it). It sends nothing until
+/// then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetUnattendedRunAttachmentDownloadRequest {
+    core: rt::Client,
+    input: GetUnattendedRunAttachmentDownloadInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetUnattendedRunAttachmentDownloadRequest {
+    pub(crate) fn new(core: rt::Client, input: GetUnattendedRunAttachmentDownloadInput, ids: Vec<String>) -> Self {
+        GetUnattendedRunAttachmentDownloadRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetUnattendedRunAttachmentDownloadInput`]. The identifiers the
+    /// scope filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetUnattendedRunAttachmentDownloadInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        if input.attachment_id.is_empty() {
+            input.attachment_id = std::mem::take(&mut self.input.attachment_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRunAttachmentDownload, Error>> {
+        let GetUnattendedRunAttachmentDownloadRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_unattended_run_attachment_download(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_GET_UNATTENDED_RUN_ATTACHMENT_DOWNLOAD, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_get_unattended_run_attachment_download(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetUnattendedRunAttachmentDownloadRequest {
+    type Output = Result<UnattendedRunAttachmentDownload, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunAttachmentDownload, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetUnattendedRunTrigger. The scope a call is made on fills its identifiers;
+/// [`GetUnattendedRunTriggerRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetUnattendedRunTriggerInput {
+    /// The trigger to get.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_trigger_id: String,
+}
+
+static OP_GET_UNATTENDED_RUN_TRIGGER: rt::Operation = rt::Operation {
+    name: "GetUnattendedRunTrigger",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_unattended_run_trigger(input: &GetUnattendedRunTriggerInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_trigger_id.is_empty() {
+        return Err(rt::Error::missing_input("GetUnattendedRunTrigger", "unattendedRunTriggerId"));
+    }
+    let req = rt::Request::new(["/v3/unattended-run-triggers/", &rt::path_label(&input.unattended_run_trigger_id)].concat());
+    Ok(req)
+}
+
+async fn read_get_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRunTrigger = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request GetUnattendedRunTrigger sends: made by `client.unattended_run_trigger(…).get(…)`. Set
+/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetUnattendedRunTriggerRequest {
+    core: rt::Client,
+    input: GetUnattendedRunTriggerInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetUnattendedRunTriggerRequest {
+    pub(crate) fn new(core: rt::Client, input: GetUnattendedRunTriggerInput, ids: Vec<String>) -> Self {
+        GetUnattendedRunTriggerRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetUnattendedRunTriggerInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetUnattendedRunTriggerInput) -> Self {
+        if input.unattended_run_trigger_id.is_empty() {
+            input.unattended_run_trigger_id = std::mem::take(&mut self.input.unattended_run_trigger_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>> {
+        let GetUnattendedRunTriggerRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_unattended_run_trigger(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_GET_UNATTENDED_RUN_TRIGGER, req, &opts).await.map_err(Error::from)?;
+            let out = read_get_unattended_run_trigger(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetUnattendedRunTriggerRequest {
+    type Output = Result<UnattendedRunTrigger, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()
@@ -11057,6 +12494,1155 @@ impl ListToolsRequest {
     }
 }
 
+/// The input of ListUnattendedRunArtefacts. The scope a call is made on fills its identifiers;
+/// [`ListUnattendedRunArtefactsRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListUnattendedRunArtefactsInput {
+    /// The run whose artefacts to list.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The most artefacts to return, from 1 to 100. Defaults to 50.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    ///
+    /// Sent as the query parameter `cursor`.
+    #[serde(skip)]
+    pub cursor: Option<String>,
+}
+
+static OP_LIST_UNATTENDED_RUN_ARTEFACTS: rt::Operation = rt::Operation {
+    name: "ListUnattendedRunArtefacts",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "query",
+        path: "limit",
+        min: Some(1.0),
+        max: Some(100.0),
+    }],
+};
+
+fn build_list_unattended_run_artefacts(input: &ListUnattendedRunArtefactsInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("ListUnattendedRunArtefacts", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/artefacts"].concat());
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.cursor {
+        req.query("cursor", v.to_string());
+    }
+    Ok(req)
+}
+
+async fn read_list_unattended_run_artefacts(resp: rt::Response) -> Result<ListUnattendedRunArtefactsPage, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ListUnattendedRunArtefactsPage = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request ListUnattendedRunArtefacts sends: made by
+/// `client.unattended_run(…).artefacts().list(…)`. Set the members the call did not take as arguments,
+/// and the call options, then `.send().await` it (or `.await` it); a list is read with `items()`,
+/// `pages()` or `collect()`. It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ListUnattendedRunArtefactsRequest {
+    core: rt::Client,
+    input: ListUnattendedRunArtefactsInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ListUnattendedRunArtefactsRequest {
+    pub(crate) fn new(core: rt::Client, input: ListUnattendedRunArtefactsInput, ids: Vec<String>) -> Self {
+        ListUnattendedRunArtefactsRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The most artefacts to return, from 1 to 100. Defaults to 50.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    pub fn cursor(mut self, v: impl Into<String>) -> Self {
+        self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ListUnattendedRunArtefactsInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ListUnattendedRunArtefactsInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Every item, fetching pages as needed (`next().await`, or `collect().await` for all of them).
+    pub fn items(self) -> rt::Items<ListUnattendedRunArtefactsPage, Artefact, Error> {
+        rt::Items::new(self.pages(), |p| p.items)
+    }
+
+    /// Every item, read to the last page.
+    pub async fn collect(self) -> Result<Vec<Artefact>, Error> {
+        self.items().collect().await
+    }
+
+    fn read_page(
+        core: rt::Client,
+        input: ListUnattendedRunArtefactsInput,
+        opts: rt::CallOptions,
+    ) -> rt::BoxFuture<'static, Result<ListUnattendedRunArtefactsPage, Error>> {
+        Box::pin(async move {
+            let req = build_list_unattended_run_artefacts(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_LIST_UNATTENDED_RUN_ARTEFACTS, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let mut out = read_list_unattended_run_artefacts(resp).await.map_err(Error::from)?;
+            if out.has_next_page() {
+                let mut next = input.clone();
+                next.cursor = out.next_cursor.clone();
+                out.following = rt::NextPage::new(move || Self::read_page(core.clone(), next.clone(), opts.clone()));
+            }
+            Ok(out)
+        })
+    }
+
+    /// The pages, from the `cursor` set (normally none) to the last page.
+    pub fn pages(self) -> rt::Pages<ListUnattendedRunArtefactsPage, Error> {
+        let ListUnattendedRunArtefactsRequest { core, input, opts, .. } = self;
+        let start = input.cursor.clone();
+        rt::Pages::new(start, move |cursor, opts| {
+            let mut input = input.clone();
+            input.cursor = cursor;
+            let read = Self::read_page(core.clone(), input, opts);
+            Box::pin(async move {
+                let out = read.await?;
+                let next = out.next_cursor.clone();
+                Ok((out, next))
+            })
+        })
+        .options(opts)
+    }
+
+    /// One page, from the `cursor` set (the first page when none is): exactly one request. Its `next_cursor`, set as `cursor`, reads the page after it.
+    pub async fn page(self) -> Result<ListUnattendedRunArtefactsPage, Error> {
+        self.pages().first().await.expect("a list always gives its first page")
+    }
+}
+
+/// The input of ListUnattendedRunAttachments. The scope a call is made on fills its identifiers;
+/// [`ListUnattendedRunAttachmentsRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListUnattendedRunAttachmentsInput {
+    /// The run whose attachments to list.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The most attachments to return, from 1 to 100. Defaults to 50.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    ///
+    /// Sent as the query parameter `cursor`.
+    #[serde(skip)]
+    pub cursor: Option<String>,
+}
+
+static OP_LIST_UNATTENDED_RUN_ATTACHMENTS: rt::Operation = rt::Operation {
+    name: "ListUnattendedRunAttachments",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "query",
+        path: "limit",
+        min: Some(1.0),
+        max: Some(100.0),
+    }],
+};
+
+fn build_list_unattended_run_attachments(input: &ListUnattendedRunAttachmentsInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("ListUnattendedRunAttachments", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/attachments"].concat());
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.cursor {
+        req.query("cursor", v.to_string());
+    }
+    Ok(req)
+}
+
+async fn read_list_unattended_run_attachments(resp: rt::Response) -> Result<ListUnattendedRunAttachmentsPage, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ListUnattendedRunAttachmentsPage = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request ListUnattendedRunAttachments sends: made by
+/// `client.unattended_run(…).attachments().list(…)`. Set the members the call did not take as
+/// arguments, and the call options, then `.send().await` it (or `.await` it); a list is read with
+/// `items()`, `pages()` or `collect()`. It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ListUnattendedRunAttachmentsRequest {
+    core: rt::Client,
+    input: ListUnattendedRunAttachmentsInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ListUnattendedRunAttachmentsRequest {
+    pub(crate) fn new(core: rt::Client, input: ListUnattendedRunAttachmentsInput, ids: Vec<String>) -> Self {
+        ListUnattendedRunAttachmentsRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The most attachments to return, from 1 to 100. Defaults to 50.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    pub fn cursor(mut self, v: impl Into<String>) -> Self {
+        self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ListUnattendedRunAttachmentsInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ListUnattendedRunAttachmentsInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Every item, fetching pages as needed (`next().await`, or `collect().await` for all of them).
+    pub fn items(self) -> rt::Items<ListUnattendedRunAttachmentsPage, RunAttachment, Error> {
+        rt::Items::new(self.pages(), |p| p.items)
+    }
+
+    /// Every item, read to the last page.
+    pub async fn collect(self) -> Result<Vec<RunAttachment>, Error> {
+        self.items().collect().await
+    }
+
+    fn read_page(
+        core: rt::Client,
+        input: ListUnattendedRunAttachmentsInput,
+        opts: rt::CallOptions,
+    ) -> rt::BoxFuture<'static, Result<ListUnattendedRunAttachmentsPage, Error>> {
+        Box::pin(async move {
+            let req = build_list_unattended_run_attachments(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_LIST_UNATTENDED_RUN_ATTACHMENTS, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let mut out = read_list_unattended_run_attachments(resp).await.map_err(Error::from)?;
+            if out.has_next_page() {
+                let mut next = input.clone();
+                next.cursor = out.next_cursor.clone();
+                out.following = rt::NextPage::new(move || Self::read_page(core.clone(), next.clone(), opts.clone()));
+            }
+            Ok(out)
+        })
+    }
+
+    /// The pages, from the `cursor` set (normally none) to the last page.
+    pub fn pages(self) -> rt::Pages<ListUnattendedRunAttachmentsPage, Error> {
+        let ListUnattendedRunAttachmentsRequest { core, input, opts, .. } = self;
+        let start = input.cursor.clone();
+        rt::Pages::new(start, move |cursor, opts| {
+            let mut input = input.clone();
+            input.cursor = cursor;
+            let read = Self::read_page(core.clone(), input, opts);
+            Box::pin(async move {
+                let out = read.await?;
+                let next = out.next_cursor.clone();
+                Ok((out, next))
+            })
+        })
+        .options(opts)
+    }
+
+    /// One page, from the `cursor` set (the first page when none is): exactly one request. Its `next_cursor`, set as `cursor`, reads the page after it.
+    pub async fn page(self) -> Result<ListUnattendedRunAttachmentsPage, Error> {
+        self.pages().first().await.expect("a list always gives its first page")
+    }
+}
+
+/// The input of ListUnattendedRunMessages. The scope a call is made on fills its identifiers;
+/// [`ListUnattendedRunMessagesRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListUnattendedRunMessagesInput {
+    /// The run whose messages to list.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The most messages to return, from 1 to 100. Defaults to 50.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    ///
+    /// Sent as the query parameter `cursor`.
+    #[serde(skip)]
+    pub cursor: Option<String>,
+}
+
+static OP_LIST_UNATTENDED_RUN_MESSAGES: rt::Operation = rt::Operation {
+    name: "ListUnattendedRunMessages",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "query",
+        path: "limit",
+        min: Some(1.0),
+        max: Some(100.0),
+    }],
+};
+
+fn build_list_unattended_run_messages(input: &ListUnattendedRunMessagesInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("ListUnattendedRunMessages", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/messages"].concat());
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.cursor {
+        req.query("cursor", v.to_string());
+    }
+    Ok(req)
+}
+
+async fn read_list_unattended_run_messages(resp: rt::Response) -> Result<ListUnattendedRunMessagesPage, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ListUnattendedRunMessagesPage = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request ListUnattendedRunMessages sends: made by `client.unattended_run(…).messages().list(…)`.
+/// Set the members the call did not take as arguments, and the call options, then `.send().await` it
+/// (or `.await` it); a list is read with `items()`, `pages()` or `collect()`. It sends nothing until
+/// then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ListUnattendedRunMessagesRequest {
+    core: rt::Client,
+    input: ListUnattendedRunMessagesInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ListUnattendedRunMessagesRequest {
+    pub(crate) fn new(core: rt::Client, input: ListUnattendedRunMessagesInput, ids: Vec<String>) -> Self {
+        ListUnattendedRunMessagesRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The most messages to return, from 1 to 100. Defaults to 50.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    pub fn cursor(mut self, v: impl Into<String>) -> Self {
+        self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ListUnattendedRunMessagesInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ListUnattendedRunMessagesInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Every item, fetching pages as needed (`next().await`, or `collect().await` for all of them).
+    pub fn items(self) -> rt::Items<ListUnattendedRunMessagesPage, Message, Error> {
+        rt::Items::new(self.pages(), |p| p.items)
+    }
+
+    /// Every item, read to the last page.
+    pub async fn collect(self) -> Result<Vec<Message>, Error> {
+        self.items().collect().await
+    }
+
+    fn read_page(
+        core: rt::Client,
+        input: ListUnattendedRunMessagesInput,
+        opts: rt::CallOptions,
+    ) -> rt::BoxFuture<'static, Result<ListUnattendedRunMessagesPage, Error>> {
+        Box::pin(async move {
+            let req = build_list_unattended_run_messages(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_LIST_UNATTENDED_RUN_MESSAGES, req, &opts).await.map_err(Error::from)?;
+            let mut out = read_list_unattended_run_messages(resp).await.map_err(Error::from)?;
+            if out.has_next_page() {
+                let mut next = input.clone();
+                next.cursor = out.next_cursor.clone();
+                out.following = rt::NextPage::new(move || Self::read_page(core.clone(), next.clone(), opts.clone()));
+            }
+            Ok(out)
+        })
+    }
+
+    /// The pages, from the `cursor` set (normally none) to the last page.
+    pub fn pages(self) -> rt::Pages<ListUnattendedRunMessagesPage, Error> {
+        let ListUnattendedRunMessagesRequest { core, input, opts, .. } = self;
+        let start = input.cursor.clone();
+        rt::Pages::new(start, move |cursor, opts| {
+            let mut input = input.clone();
+            input.cursor = cursor;
+            let read = Self::read_page(core.clone(), input, opts);
+            Box::pin(async move {
+                let out = read.await?;
+                let next = out.next_cursor.clone();
+                Ok((out, next))
+            })
+        })
+        .options(opts)
+    }
+
+    /// One page, from the `cursor` set (the first page when none is): exactly one request. Its `next_cursor`, set as `cursor`, reads the page after it.
+    pub async fn page(self) -> Result<ListUnattendedRunMessagesPage, Error> {
+        self.pages().first().await.expect("a list always gives its first page")
+    }
+}
+
+/// The input of ListUnattendedRunPolicyReviews. The scope a call is made on fills its identifiers;
+/// [`ListUnattendedRunPolicyReviewsRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListUnattendedRunPolicyReviewsInput {
+    /// The run whose policy reviews to list.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The most policy reviews to return, from 1 to 100. Defaults to 50.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    ///
+    /// Sent as the query parameter `cursor`.
+    #[serde(skip)]
+    pub cursor: Option<String>,
+}
+
+static OP_LIST_UNATTENDED_RUN_POLICY_REVIEWS: rt::Operation = rt::Operation {
+    name: "ListUnattendedRunPolicyReviews",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "query",
+        path: "limit",
+        min: Some(1.0),
+        max: Some(100.0),
+    }],
+};
+
+fn build_list_unattended_run_policy_reviews(input: &ListUnattendedRunPolicyReviewsInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("ListUnattendedRunPolicyReviews", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/policy-reviews"].concat());
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.cursor {
+        req.query("cursor", v.to_string());
+    }
+    Ok(req)
+}
+
+async fn read_list_unattended_run_policy_reviews(resp: rt::Response) -> Result<ListUnattendedRunPolicyReviewsPage, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ListUnattendedRunPolicyReviewsPage = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request ListUnattendedRunPolicyReviews sends: made by
+/// `client.unattended_run(…).policy_reviews().list(…)`. Set the members the call did not take as
+/// arguments, and the call options, then `.send().await` it (or `.await` it); a list is read with
+/// `items()`, `pages()` or `collect()`. It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ListUnattendedRunPolicyReviewsRequest {
+    core: rt::Client,
+    input: ListUnattendedRunPolicyReviewsInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ListUnattendedRunPolicyReviewsRequest {
+    pub(crate) fn new(core: rt::Client, input: ListUnattendedRunPolicyReviewsInput, ids: Vec<String>) -> Self {
+        ListUnattendedRunPolicyReviewsRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The most policy reviews to return, from 1 to 100. Defaults to 50.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    pub fn cursor(mut self, v: impl Into<String>) -> Self {
+        self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ListUnattendedRunPolicyReviewsInput`]. The identifiers the
+    /// scope filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ListUnattendedRunPolicyReviewsInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Every item, fetching pages as needed (`next().await`, or `collect().await` for all of them).
+    pub fn items(self) -> rt::Items<ListUnattendedRunPolicyReviewsPage, PolicyReviewSummary, Error> {
+        rt::Items::new(self.pages(), |p| p.items)
+    }
+
+    /// Every item, read to the last page.
+    pub async fn collect(self) -> Result<Vec<PolicyReviewSummary>, Error> {
+        self.items().collect().await
+    }
+
+    fn read_page(
+        core: rt::Client,
+        input: ListUnattendedRunPolicyReviewsInput,
+        opts: rt::CallOptions,
+    ) -> rt::BoxFuture<'static, Result<ListUnattendedRunPolicyReviewsPage, Error>> {
+        Box::pin(async move {
+            let req = build_list_unattended_run_policy_reviews(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_LIST_UNATTENDED_RUN_POLICY_REVIEWS, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let mut out = read_list_unattended_run_policy_reviews(resp).await.map_err(Error::from)?;
+            if out.has_next_page() {
+                let mut next = input.clone();
+                next.cursor = out.next_cursor.clone();
+                out.following = rt::NextPage::new(move || Self::read_page(core.clone(), next.clone(), opts.clone()));
+            }
+            Ok(out)
+        })
+    }
+
+    /// The pages, from the `cursor` set (normally none) to the last page.
+    pub fn pages(self) -> rt::Pages<ListUnattendedRunPolicyReviewsPage, Error> {
+        let ListUnattendedRunPolicyReviewsRequest { core, input, opts, .. } = self;
+        let start = input.cursor.clone();
+        rt::Pages::new(start, move |cursor, opts| {
+            let mut input = input.clone();
+            input.cursor = cursor;
+            let read = Self::read_page(core.clone(), input, opts);
+            Box::pin(async move {
+                let out = read.await?;
+                let next = out.next_cursor.clone();
+                Ok((out, next))
+            })
+        })
+        .options(opts)
+    }
+
+    /// One page, from the `cursor` set (the first page when none is): exactly one request. Its `next_cursor`, set as `cursor`, reads the page after it.
+    pub async fn page(self) -> Result<ListUnattendedRunPolicyReviewsPage, Error> {
+        self.pages().first().await.expect("a list always gives its first page")
+    }
+}
+
+/// The input of ListUnattendedRuns. The scope a call is made on fills its identifiers;
+/// [`ListUnattendedRunsRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListUnattendedRunsInput {
+    /// Only the runs of this agent.
+    ///
+    /// Sent as the query parameter `agentId`.
+    #[serde(skip)]
+    pub agent_id: Option<String>,
+    /// Only runs with this status.
+    ///
+    /// Sent as the query parameter `status`.
+    #[serde(skip)]
+    pub status: Option<UnattendedRunStatus>,
+    /// Only the runs this trigger started.
+    ///
+    /// Sent as the query parameter `triggerId`.
+    #[serde(skip)]
+    pub trigger_id: Option<String>,
+    /// Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+    /// or `live` for the version that is live now. Give it with `agentId`; a version other than
+    /// live needs its version access grant, as reading the version does. `live` on an agent with
+    /// no live version is 404 `NO_LIVE_VERSION`.
+    ///
+    /// Sent as the query parameter `agentVersion`.
+    #[serde(skip)]
+    pub agent_version: Option<String>,
+    /// Only the runs a trigger started (`true`), or only those a person or an API client started
+    /// (`false`). To narrow it to one trigger, give `triggerId` instead.
+    ///
+    /// Sent as the query parameter `startedByTrigger`.
+    #[serde(skip)]
+    pub started_by_trigger: Option<bool>,
+    /// Only runs started at or after this time.
+    ///
+    /// Sent as the query parameter `earliestStartedAt`.
+    #[serde(skip)]
+    pub earliest_started_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Only runs started before this time.
+    ///
+    /// Sent as the query parameter `latestStartedAt`.
+    #[serde(skip)]
+    pub latest_started_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The most runs to return, from 1 to 100. Defaults to 50.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    ///
+    /// Sent as the query parameter `cursor`.
+    #[serde(skip)]
+    pub cursor: Option<String>,
+}
+
+static OP_LIST_UNATTENDED_RUNS: rt::Operation = rt::Operation {
+    name: "ListUnattendedRuns",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "query",
+        path: "limit",
+        min: Some(1.0),
+        max: Some(100.0),
+    }],
+};
+
+fn build_list_unattended_runs(input: &ListUnattendedRunsInput) -> Result<rt::Request, rt::Error> {
+    let mut req = rt::Request::new(["/v3/unattended-runs"].concat());
+    if let Some(v) = &input.agent_id {
+        req.query("agentId", v.to_string());
+    }
+    if let Some(v) = &input.status {
+        req.query("status", v.as_str().to_owned());
+    }
+    if let Some(v) = &input.trigger_id {
+        req.query("triggerId", v.to_string());
+    }
+    if let Some(v) = &input.agent_version {
+        req.query("agentVersion", v.to_string());
+    }
+    if let Some(v) = &input.started_by_trigger {
+        req.query("startedByTrigger", v.to_string());
+    }
+    if let Some(v) = &input.earliest_started_at {
+        req.query("earliestStartedAt", rt::time::format(v));
+    }
+    if let Some(v) = &input.latest_started_at {
+        req.query("latestStartedAt", rt::time::format(v));
+    }
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.cursor {
+        req.query("cursor", v.to_string());
+    }
+    Ok(req)
+}
+
+async fn read_list_unattended_runs(resp: rt::Response) -> Result<ListUnattendedRunsPage, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ListUnattendedRunsPage = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request ListUnattendedRuns sends: made by `client.unattended_runs().list(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it);
+/// a list is read with `items()`, `pages()` or `collect()`. It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ListUnattendedRunsRequest {
+    core: rt::Client,
+    input: ListUnattendedRunsInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ListUnattendedRunsRequest {
+    pub(crate) fn new(core: rt::Client, input: ListUnattendedRunsInput, ids: Vec<String>) -> Self {
+        ListUnattendedRunsRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Only the runs of this agent.
+    pub fn agent_id(mut self, v: impl Into<String>) -> Self {
+        self.input.agent_id = Some(v.into());
+        self
+    }
+
+    /// Only runs with this status.
+    pub fn status(mut self, v: impl Into<UnattendedRunStatus>) -> Self {
+        self.input.status = Some(v.into());
+        self
+    }
+
+    /// Only the runs this trigger started.
+    pub fn trigger_id(mut self, v: impl Into<String>) -> Self {
+        self.input.trigger_id = Some(v.into());
+        self
+    }
+
+    /// Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+    /// or `live` for the version that is live now. Give it with `agentId`; a version other than
+    /// live needs its version access grant, as reading the version does. `live` on an agent with
+    /// no live version is 404 `NO_LIVE_VERSION`.
+    pub fn agent_version(mut self, v: impl Into<String>) -> Self {
+        self.input.agent_version = Some(v.into());
+        self
+    }
+
+    /// Only the runs a trigger started (`true`), or only those a person or an API client started
+    /// (`false`). To narrow it to one trigger, give `triggerId` instead.
+    pub fn started_by_trigger(mut self, v: bool) -> Self {
+        self.input.started_by_trigger = Some(v);
+        self
+    }
+
+    /// Only runs started at or after this time.
+    pub fn earliest_started_at(mut self, v: chrono::DateTime<chrono::Utc>) -> Self {
+        self.input.earliest_started_at = Some(v);
+        self
+    }
+
+    /// Only runs started before this time.
+    pub fn latest_started_at(mut self, v: chrono::DateTime<chrono::Utc>) -> Self {
+        self.input.latest_started_at = Some(v);
+        self
+    }
+
+    /// The most runs to return, from 1 to 100. Defaults to 50.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    pub fn cursor(mut self, v: impl Into<String>) -> Self {
+        self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ListUnattendedRunsInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ListUnattendedRunsInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Every item, fetching pages as needed (`next().await`, or `collect().await` for all of them).
+    pub fn items(self) -> rt::Items<ListUnattendedRunsPage, UnattendedRun, Error> {
+        rt::Items::new(self.pages(), |p| p.items)
+    }
+
+    /// Every item, read to the last page.
+    pub async fn collect(self) -> Result<Vec<UnattendedRun>, Error> {
+        self.items().collect().await
+    }
+
+    fn read_page(
+        core: rt::Client,
+        input: ListUnattendedRunsInput,
+        opts: rt::CallOptions,
+    ) -> rt::BoxFuture<'static, Result<ListUnattendedRunsPage, Error>> {
+        Box::pin(async move {
+            let req = build_list_unattended_runs(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_LIST_UNATTENDED_RUNS, req, &opts).await.map_err(Error::from)?;
+            let mut out = read_list_unattended_runs(resp).await.map_err(Error::from)?;
+            if out.has_next_page() {
+                let mut next = input.clone();
+                next.cursor = out.next_cursor.clone();
+                out.following = rt::NextPage::new(move || Self::read_page(core.clone(), next.clone(), opts.clone()));
+            }
+            Ok(out)
+        })
+    }
+
+    /// The pages, from the `cursor` set (normally none) to the last page.
+    pub fn pages(self) -> rt::Pages<ListUnattendedRunsPage, Error> {
+        let ListUnattendedRunsRequest { core, input, opts, .. } = self;
+        let start = input.cursor.clone();
+        rt::Pages::new(start, move |cursor, opts| {
+            let mut input = input.clone();
+            input.cursor = cursor;
+            let read = Self::read_page(core.clone(), input, opts);
+            Box::pin(async move {
+                let out = read.await?;
+                let next = out.next_cursor.clone();
+                Ok((out, next))
+            })
+        })
+        .options(opts)
+    }
+
+    /// One page, from the `cursor` set (the first page when none is): exactly one request. Its `next_cursor`, set as `cursor`, reads the page after it.
+    pub async fn page(self) -> Result<ListUnattendedRunsPage, Error> {
+        self.pages().first().await.expect("a list always gives its first page")
+    }
+}
+
+/// The input of ListUnattendedRunTriggers. The scope a call is made on fills its identifiers;
+/// [`ListUnattendedRunTriggersRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListUnattendedRunTriggersInput {
+    /// Only the triggers of this agent.
+    ///
+    /// Sent as the query parameter `agentId`.
+    #[serde(skip)]
+    pub agent_id: Option<String>,
+    /// The most triggers to return, from 1 to 100. Defaults to 50.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    ///
+    /// Sent as the query parameter `cursor`.
+    #[serde(skip)]
+    pub cursor: Option<String>,
+}
+
+static OP_LIST_UNATTENDED_RUN_TRIGGERS: rt::Operation = rt::Operation {
+    name: "ListUnattendedRunTriggers",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "query",
+        path: "limit",
+        min: Some(1.0),
+        max: Some(100.0),
+    }],
+};
+
+fn build_list_unattended_run_triggers(input: &ListUnattendedRunTriggersInput) -> Result<rt::Request, rt::Error> {
+    let mut req = rt::Request::new(["/v3/unattended-run-triggers"].concat());
+    if let Some(v) = &input.agent_id {
+        req.query("agentId", v.to_string());
+    }
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.cursor {
+        req.query("cursor", v.to_string());
+    }
+    Ok(req)
+}
+
+async fn read_list_unattended_run_triggers(resp: rt::Response) -> Result<ListUnattendedRunTriggersPage, rt::Error> {
+    let api_version = resp.header("caitlyn-api-version");
+    let request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ListUnattendedRunTriggersPage = resp.json().await?;
+    out.api_version = api_version;
+    out.request_id = request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request ListUnattendedRunTriggers sends: made by `client.unattended_run_triggers().list(…)`. Set
+/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it); a list is read with `items()`, `pages()` or `collect()`. It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ListUnattendedRunTriggersRequest {
+    core: rt::Client,
+    input: ListUnattendedRunTriggersInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ListUnattendedRunTriggersRequest {
+    pub(crate) fn new(core: rt::Client, input: ListUnattendedRunTriggersInput, ids: Vec<String>) -> Self {
+        ListUnattendedRunTriggersRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Only the triggers of this agent.
+    pub fn agent_id(mut self, v: impl Into<String>) -> Self {
+        self.input.agent_id = Some(v.into());
+        self
+    }
+
+    /// The most triggers to return, from 1 to 100. Defaults to 50.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The `nextCursor` from the previous page. Absent for the first page.
+    pub fn cursor(mut self, v: impl Into<String>) -> Self {
+        self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ListUnattendedRunTriggersInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ListUnattendedRunTriggersInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Every item, fetching pages as needed (`next().await`, or `collect().await` for all of them).
+    pub fn items(self) -> rt::Items<ListUnattendedRunTriggersPage, UnattendedRunTrigger, Error> {
+        rt::Items::new(self.pages(), |p| p.items)
+    }
+
+    /// Every item, read to the last page.
+    pub async fn collect(self) -> Result<Vec<UnattendedRunTrigger>, Error> {
+        self.items().collect().await
+    }
+
+    fn read_page(
+        core: rt::Client,
+        input: ListUnattendedRunTriggersInput,
+        opts: rt::CallOptions,
+    ) -> rt::BoxFuture<'static, Result<ListUnattendedRunTriggersPage, Error>> {
+        Box::pin(async move {
+            let req = build_list_unattended_run_triggers(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_LIST_UNATTENDED_RUN_TRIGGERS, req, &opts).await.map_err(Error::from)?;
+            let mut out = read_list_unattended_run_triggers(resp).await.map_err(Error::from)?;
+            if out.has_next_page() {
+                let mut next = input.clone();
+                next.cursor = out.next_cursor.clone();
+                out.following = rt::NextPage::new(move || Self::read_page(core.clone(), next.clone(), opts.clone()));
+            }
+            Ok(out)
+        })
+    }
+
+    /// The pages, from the `cursor` set (normally none) to the last page.
+    pub fn pages(self) -> rt::Pages<ListUnattendedRunTriggersPage, Error> {
+        let ListUnattendedRunTriggersRequest { core, input, opts, .. } = self;
+        let start = input.cursor.clone();
+        rt::Pages::new(start, move |cursor, opts| {
+            let mut input = input.clone();
+            input.cursor = cursor;
+            let read = Self::read_page(core.clone(), input, opts);
+            Box::pin(async move {
+                let out = read.await?;
+                let next = out.next_cursor.clone();
+                Ok((out, next))
+            })
+        })
+        .options(opts)
+    }
+
+    /// One page, from the `cursor` set (the first page when none is): exactly one request. Its `next_cursor`, set as `cursor`, reads the page after it.
+    pub async fn page(self) -> Result<ListUnattendedRunTriggersPage, Error> {
+        self.pages().first().await.expect("a list always gives its first page")
+    }
+}
+
 /// The input of ListVoices. The scope a call is made on fills its identifiers; [`ListVoicesRequest`]
 /// sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -12181,6 +14767,157 @@ impl std::future::IntoFuture for ReplaceDraftVersionRequest {
     }
 }
 
+/// The input of ReplayUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`ReplayUnattendedRunRequest`] sets the rest. The idempotency key is generated, or set with
+/// `.idempotency_key(key)`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ReplayUnattendedRunInput {
+    /// The run to repeat.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
+    /// run used.
+    #[serde(rename = "version", skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+static OP_REPLAY_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "ReplayUnattendedRun",
+    method: "POST",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: Some("Idempotency-Key"),
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_replay_unattended_run(input: &ReplayUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("ReplayUnattendedRun", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/replay"].concat());
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_replay_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRun = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request ReplayUnattendedRun sends: made by `client.unattended_run(…).replay(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it).
+/// It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ReplayUnattendedRunRequest {
+    core: rt::Client,
+    input: ReplayUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ReplayUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: ReplayUnattendedRunInput, ids: Vec<String>) -> Self {
+        ReplayUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
+    /// run used.
+    pub fn version(mut self, v: impl Into<String>) -> Self {
+        self.input.version = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`ReplayUnattendedRunInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ReplayUnattendedRunInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Sends this idempotency key instead of a generated one (kept across retries either way).
+    pub fn idempotency_key(mut self, key: impl Into<String>) -> Self {
+        self.opts = self.opts.idempotency_key(key);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<rt::Created<crate::scope::UnattendedRunScope, UnattendedRun>, Error>> {
+        let ReplayUnattendedRunRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_replay_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_REPLAY_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let out = read_replay_unattended_run(resp).await.map_err(Error::from)?;
+            let new_id = out.id.clone();
+            let job = None;
+            let scope = crate::scope::UnattendedRunScope::from_ids(core, vec![new_id]);
+            Ok(rt::Created::new(scope, out, job))
+        })
+    }
+    /// Sends the request, then waits until the work it started has ended, and returns the new thing as its `get` would.
+    pub fn wait(self) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
+        rt::Waiting::new(move |wopts, progress| {
+            Box::pin(async move {
+                let created = self.send().await?;
+                created.wait().options(wopts).progress(progress).await
+            })
+        })
+    }
+
+    /// Sends the request, then watches the new thing: a snapshot first, then each change.
+    pub fn watch(self) -> rt::BoxFuture<'static, Result<crate::operations::UnattendedRunEventStream, Error>> {
+        Box::pin(async move { self.send().await?.watch().send().await })
+    }
+}
+
+impl std::future::IntoFuture for ReplayUnattendedRunRequest {
+    type Output = Result<rt::Created<crate::scope::UnattendedRunScope, UnattendedRun>, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<rt::Created<crate::scope::UnattendedRunScope, UnattendedRun>, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of ReprocessDocuments. The scope a call is made on fills its identifiers;
 /// [`ReprocessDocumentsRequest`] sets the rest. The idempotency key is generated, or set with
 /// `.idempotency_key(key)`.
@@ -12710,6 +15447,131 @@ impl std::future::IntoFuture for RetryDocumentRequest {
             Error,
         >,
     >;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of RotateUnattendedRunTrigger. The scope a call is made on fills its identifiers;
+/// [`RotateUnattendedRunTriggerRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RotateUnattendedRunTriggerInput {
+    /// The webhook trigger whose secret to replace.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_trigger_id: String,
+}
+
+static OP_ROTATE_UNATTENDED_RUN_TRIGGER: rt::Operation = rt::Operation {
+    name: "RotateUnattendedRunTrigger",
+    method: "POST",
+    since: Some("5.163.0"),
+    retry_safe: false,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_rotate_unattended_run_trigger(input: &RotateUnattendedRunTriggerInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_trigger_id.is_empty() {
+        return Err(rt::Error::missing_input("RotateUnattendedRunTrigger", "unattendedRunTriggerId"));
+    }
+    let req = rt::Request::new(
+        [
+            "/v3/unattended-run-triggers/",
+            &rt::path_label(&input.unattended_run_trigger_id),
+            "/rotate",
+        ]
+        .concat(),
+    );
+    Ok(req)
+}
+
+async fn read_rotate_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRunTrigger = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request RotateUnattendedRunTrigger sends: made by `client.unattended_run_trigger(…).rotate(…)`.
+/// Set the members the call did not take as arguments, and the call options, then `.send().await` it
+/// (or `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct RotateUnattendedRunTriggerRequest {
+    core: rt::Client,
+    input: RotateUnattendedRunTriggerInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl RotateUnattendedRunTriggerRequest {
+    pub(crate) fn new(core: rt::Client, input: RotateUnattendedRunTriggerInput, ids: Vec<String>) -> Self {
+        RotateUnattendedRunTriggerRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`RotateUnattendedRunTriggerInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: RotateUnattendedRunTriggerInput) -> Self {
+        if input.unattended_run_trigger_id.is_empty() {
+            input.unattended_run_trigger_id = std::mem::take(&mut self.input.unattended_run_trigger_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>> {
+        let RotateUnattendedRunTriggerRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_rotate_unattended_run_trigger(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_ROTATE_UNATTENDED_RUN_TRIGGER, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_rotate_unattended_run_trigger(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for RotateUnattendedRunTriggerRequest {
+    type Output = Result<UnattendedRunTrigger, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()
@@ -15308,6 +18170,337 @@ impl std::future::IntoFuture for UpdateKnowledgeBaseRequest {
     }
 }
 
+/// The input of UpdateUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`UpdateUnattendedRunRequest`] sets the rest. `If-Match` is the call option `.if_match(etag)`
+/// (required: without it the request fails before anything is sent). `.if_match("*")` (any version) is
+/// sent only when you pass it yourself: no helper fills it in.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateUnattendedRunInput {
+    /// The run to rename.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The run's new title.
+    #[serde(rename = "title")]
+    pub title: String,
+}
+
+static OP_UPDATE_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "UpdateUnattendedRun",
+    method: "PATCH",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: true,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_update_unattended_run(input: &UpdateUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("UpdateUnattendedRun", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id)].concat());
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_update_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRun = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request UpdateUnattendedRun sends: made by `client.unattended_run(…).update(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it).
+/// It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct UpdateUnattendedRunRequest {
+    core: rt::Client,
+    input: UpdateUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl UpdateUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: UpdateUnattendedRunInput, ids: Vec<String>) -> Self {
+        UpdateUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`UpdateUnattendedRunInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: UpdateUnattendedRunInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Sends `If-Match: etag` (required: without it the call fails with 428): refused with [`Error::PreconditionFailed`] (412) if the thing changed since it was read.
+    pub fn if_match(mut self, etag: impl Into<String>) -> Self {
+        self.opts = self.opts.if_match(etag);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRun, Error>> {
+        let UpdateUnattendedRunRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_update_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_UPDATE_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let out = read_update_unattended_run(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for UpdateUnattendedRunRequest {
+    type Output = Result<UnattendedRun, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRun, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of UpdateUnattendedRunTrigger. The scope a call is made on fills its identifiers;
+/// [`UpdateUnattendedRunTriggerRequest`] sets the rest. `If-Match` is the call option `.if_match(etag)`
+/// (required: without it the request fails before anything is sent). `.if_match("*")` (any version) is
+/// sent only when you pass it yourself: no helper fills it in.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateUnattendedRunTriggerInput {
+    /// The trigger to change.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_trigger_id: String,
+    /// The trigger's new name.
+    #[serde(rename = "title", skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// What each run is asked to do from now on.
+    #[serde(rename = "message", skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    /// The structured context each run starts with from now on.
+    #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
+    pub context: Option<Vec<ContextItem>>,
+    /// Whether the trigger fires.
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// The new schedule, for a `schedule` trigger.
+    #[serde(rename = "schedule", skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<TriggerSchedule>,
+    /// The new delivery limit, for a `webhook` trigger.
+    #[serde(rename = "webhook", skip_serializing_if = "Option::is_none")]
+    pub webhook: Option<TriggerWebhook>,
+    /// The start fields each run begins with. Replaces them all; checked as on create.
+    #[serde(rename = "fields", skip_serializing_if = "Option::is_none")]
+    pub fields: Option<std::collections::BTreeMap<String, TriggerFieldValue>>,
+    /// The trigger's new owner: yourself, or another person whose access is within your own.
+    #[serde(rename = "owner", skip_serializing_if = "Option::is_none")]
+    pub owner: Option<TriggerOwner>,
+}
+
+static OP_UPDATE_UNATTENDED_RUN_TRIGGER: rt::Operation = rt::Operation {
+    name: "UpdateUnattendedRunTrigger",
+    method: "PATCH",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: true,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "body",
+        path: "/webhook/maxDeliveriesPerMinute",
+        min: Some(1.0),
+        max: Some(60.0),
+    }],
+};
+
+fn build_update_unattended_run_trigger(input: &UpdateUnattendedRunTriggerInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_trigger_id.is_empty() {
+        return Err(rt::Error::missing_input("UpdateUnattendedRunTrigger", "unattendedRunTriggerId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-run-triggers/", &rt::path_label(&input.unattended_run_trigger_id)].concat());
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_update_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: UnattendedRunTrigger = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request UpdateUnattendedRunTrigger sends: made by `client.unattended_run_trigger(…).update(…)`.
+/// Set the members the call did not take as arguments, and the call options, then `.send().await` it
+/// (or `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct UpdateUnattendedRunTriggerRequest {
+    core: rt::Client,
+    input: UpdateUnattendedRunTriggerInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl UpdateUnattendedRunTriggerRequest {
+    pub(crate) fn new(core: rt::Client, input: UpdateUnattendedRunTriggerInput, ids: Vec<String>) -> Self {
+        UpdateUnattendedRunTriggerRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The trigger's new name.
+    pub fn title(mut self, v: impl Into<String>) -> Self {
+        self.input.title = Some(v.into());
+        self
+    }
+
+    /// What each run is asked to do from now on.
+    pub fn message(mut self, v: impl Into<String>) -> Self {
+        self.input.message = Some(v.into());
+        self
+    }
+
+    /// The structured context each run starts with from now on.
+    pub fn context(mut self, v: impl IntoIterator<Item = ContextItem>) -> Self {
+        self.input.context = Some(v.into_iter().collect());
+        self
+    }
+
+    /// Whether the trigger fires.
+    pub fn enabled(mut self, v: bool) -> Self {
+        self.input.enabled = Some(v);
+        self
+    }
+
+    /// The new schedule, for a `schedule` trigger.
+    pub fn schedule(mut self, v: impl Into<TriggerSchedule>) -> Self {
+        self.input.schedule = Some(v.into());
+        self
+    }
+
+    /// The new delivery limit, for a `webhook` trigger.
+    pub fn webhook(mut self, v: impl Into<TriggerWebhook>) -> Self {
+        self.input.webhook = Some(v.into());
+        self
+    }
+
+    /// The start fields each run begins with. Replaces them all; checked as on create.
+    pub fn fields(mut self, v: impl Into<std::collections::BTreeMap<String, TriggerFieldValue>>) -> Self {
+        self.input.fields = Some(v.into());
+        self
+    }
+
+    /// The trigger's new owner: yourself, or another person whose access is within your own.
+    pub fn owner(mut self, v: impl Into<TriggerOwner>) -> Self {
+        self.input.owner = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`UpdateUnattendedRunTriggerInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: UpdateUnattendedRunTriggerInput) -> Self {
+        if input.unattended_run_trigger_id.is_empty() {
+            input.unattended_run_trigger_id = std::mem::take(&mut self.input.unattended_run_trigger_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Sends `If-Match: etag` (required: without it the call fails with 428): refused with [`Error::PreconditionFailed`] (412) if the thing changed since it was read.
+    pub fn if_match(mut self, etag: impl Into<String>) -> Self {
+        self.opts = self.opts.if_match(etag);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>> {
+        let UpdateUnattendedRunTriggerRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_update_unattended_run_trigger(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_UPDATE_UNATTENDED_RUN_TRIGGER, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_update_unattended_run_trigger(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for UpdateUnattendedRunTriggerRequest {
+    type Output = Result<UnattendedRunTrigger, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of WatchConversation. The scope a call is made on fills its identifiers;
 /// [`WatchConversationRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -15783,6 +18976,144 @@ impl std::future::IntoFuture for WatchOperationRequest {
     }
 }
 
+/// The input of WatchUnattendedRun. The scope a call is made on fills its identifiers;
+/// [`WatchUnattendedRunRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct WatchUnattendedRunInput {
+    /// The run to watch.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub unattended_run_id: String,
+    /// The `id` of the last event received. Absent means from the run as it stands.
+    ///
+    /// Sent as the `Last-Event-ID` header.
+    #[serde(skip)]
+    pub last_event_id: Option<String>,
+}
+
+static OP_WATCH_UNATTENDED_RUN: rt::Operation = rt::Operation {
+    name: "WatchUnattendedRun",
+    method: "GET",
+    since: Some("5.163.0"),
+    retry_safe: true,
+    sse: true,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_watch_unattended_run(input: &WatchUnattendedRunInput) -> Result<rt::Request, rt::Error> {
+    if input.unattended_run_id.is_empty() {
+        return Err(rt::Error::missing_input("WatchUnattendedRun", "unattendedRunId"));
+    }
+    let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/stream"].concat());
+    if let Some(v) = &input.last_event_id {
+        req.header("Last-Event-ID", v.to_string());
+    }
+    Ok(req)
+}
+
+/// The request WatchUnattendedRun sends: made by `client.unattended_run(…).watch(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it).
+/// It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct WatchUnattendedRunRequest {
+    core: rt::Client,
+    input: WatchUnattendedRunInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl WatchUnattendedRunRequest {
+    pub(crate) fn new(core: rt::Client, input: WatchUnattendedRunInput, ids: Vec<String>) -> Self {
+        WatchUnattendedRunRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The `id` of the last event received. Absent means from the run as it stands.
+    pub fn last_event_id(mut self, v: impl Into<String>) -> Self {
+        self.input.last_event_id = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`WatchUnattendedRunInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: WatchUnattendedRunInput) -> Self {
+        if input.unattended_run_id.is_empty() {
+            input.unattended_run_id = std::mem::take(&mut self.input.unattended_run_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request; the stream starts once the response does. Errors during the stream (a failure event, a
+    /// connection that could not be resumed, cancellation) end it with that error.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<UnattendedRunEventStream, Error>> {
+        let WatchUnattendedRunRequest { core, input, opts, .. } = self;
+        Box::pin(async move {
+            let req = build_watch_unattended_run(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_WATCH_UNATTENDED_RUN, req, &opts).await.map_err(Error::from)?;
+            let resume_input = input.clone();
+            let resume_core = core.clone();
+            let resume_opts = opts.cancellation_only();
+            let resume: rt::stream::Resume = Box::new(move |last_event_id: String| {
+                let core = resume_core.clone();
+                let opts = resume_opts.clone();
+                let resume_input = resume_input.clone();
+                Box::pin(async move {
+                    let mut rin = resume_input.clone();
+                    if !last_event_id.is_empty() {
+                        rin.last_event_id = Some(last_event_id);
+                    }
+                    let rreq = build_watch_unattended_run(&rin)?;
+                    core.send(&OP_WATCH_UNATTENDED_RUN, rreq, &opts).await
+                })
+            });
+            Ok(rt::Stream::open(
+                resp,
+                rt::StreamSpec {
+                    decode: decode_unattended_run_event,
+                    final_of: Some(final_unattended_run_event_ended),
+                    map_err: Error::from,
+                    resume: Some(resume),
+                    fresh: false,
+                },
+            ))
+        })
+    }
+}
+
+impl std::future::IntoFuture for WatchUnattendedRunRequest {
+    type Output = Result<UnattendedRunEventStream, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunEventStream, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of WatchWorkspaceEvents. The scope a call is made on fills its identifiers;
 /// [`WatchWorkspaceEventsRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -15798,6 +19129,14 @@ pub struct WatchWorkspaceEventsInput {
     /// Sent as the query parameter `conversationId`.
     #[serde(skip)]
     pub conversation_ids: Option<Vec<String>>,
+    /// The agents whose unattended runs to receive events about, for example to follow one agent's
+    /// runs as they start and end.
+    ///
+    /// Since Caitlyn 5.163.0: refused before sending to an older server.
+    ///
+    /// Sent as the query parameter `agentId`.
+    #[serde(skip)]
+    pub agent_ids: Option<Vec<String>>,
     /// Carry on after this event. Absent means from now.
     ///
     /// Sent as the query parameter `after`.
@@ -15830,11 +19169,17 @@ fn build_watch_workspace_events(input: &WatchWorkspaceEventsInput) -> Result<rt:
     for v in input.conversation_ids.iter().flatten() {
         req.query("conversationId", v.to_string());
     }
+    for v in input.agent_ids.iter().flatten() {
+        req.query("agentId", v.to_string());
+    }
     if let Some(v) = &input.after {
         req.query("after", v.to_string());
     }
     if let Some(v) = &input.last_event_id {
         req.header("Last-Event-ID", v.to_string());
+    }
+    if input.agent_ids.is_some() {
+        req.since("agentIds", "5.163.0");
     }
     Ok(req)
 }
@@ -15872,6 +19217,13 @@ impl WatchWorkspaceEventsRequest {
     /// The conversations to receive events about.
     pub fn conversation_ids(mut self, v: impl IntoIterator<Item = impl Into<String>>) -> Self {
         self.input.conversation_ids = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// The agents whose unattended runs to receive events about, for example to follow one agent's
+    /// runs as they start and end.
+    pub fn agent_ids(mut self, v: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.input.agent_ids = Some(v.into_iter().map(Into::into).collect());
         self
     }
 
@@ -15953,6 +19305,13 @@ impl std::future::IntoFuture for WatchWorkspaceEventsRequest {
     }
 }
 
+/// An upload already made, as an attachment: sent as it is.
+impl From<AttachmentReference> for rt::Attachment {
+    fn from(r: AttachmentReference) -> Self {
+        rt::Attachment::Upload(r.upload_id)
+    }
+}
+
 fn final_conversation_event_message_completed(ev: &ConversationEvent) -> Option<Message> {
     match ev {
         ConversationEvent::MessageCompleted(v) => Some(v.message.clone()),
@@ -15964,13 +19323,6 @@ fn final_conversation_event_message_completed(ev: &ConversationEvent) -> Option<
 /// `final_message().await` for the [`Message`] (it drains the stream if needed). A dropped connection
 /// is resumed where the model allows; dropping the stream closes the connection.
 pub type ConversationEventStream = rt::Stream<ConversationEvent, Message, Error>;
-
-/// An upload already made, as an attachment: sent as it is.
-impl From<AttachmentReference> for rt::Attachment {
-    fn from(r: AttachmentReference) -> Self {
-        rt::Attachment::Upload(r.upload_id)
-    }
-}
 
 /// A stream of [`ConversationEvent`] events. Call `next().await` until you have what you need, then
 /// drop the stream: it has no final event. A dropped connection is resumed where the model allows;
@@ -15993,6 +19345,18 @@ fn final_operation_event_operation_finished(ev: &OperationEvent) -> Option<Opera
 /// `final_message().await` for the [`Operation`] (it drains the stream if needed). A dropped connection
 /// is resumed where the model allows; dropping the stream closes the connection.
 pub type OperationEventStream = rt::Stream<OperationEvent, Operation, Error>;
+
+fn final_unattended_run_event_ended(ev: &UnattendedRunEvent) -> Option<UnattendedRun> {
+    match ev {
+        UnattendedRunEvent::Ended(v) => Some(v.unattended_run.clone()),
+        _ => None,
+    }
+}
+
+/// A stream of [`UnattendedRunEvent`] events. Call `next().await` until it returns `None`, then
+/// `final_message().await` for the [`UnattendedRun`] (it drains the stream if needed). A dropped
+/// connection is resumed where the model allows; dropping the stream closes the connection.
+pub type UnattendedRunEventStream = rt::Stream<UnattendedRunEvent, UnattendedRun, Error>;
 
 /// A stream of [`WorkspaceEvent`] events. Call `next().await` until you have what you need, then drop
 /// the stream: it has no final event. A dropped connection is resumed where the model allows; dropping

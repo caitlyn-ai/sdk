@@ -2600,6 +2600,12 @@ pub enum PhaseFieldType {
     Text,
     /// `document`
     Document,
+    /// `date`
+    Date,
+    /// `number`
+    Number,
+    /// `boolean`
+    Boolean,
     /// A value this SDK does not know yet, as received.
     Unknown(String),
 }
@@ -2610,6 +2616,9 @@ impl PhaseFieldType {
         match self {
             PhaseFieldType::Text => "text",
             PhaseFieldType::Document => "document",
+            PhaseFieldType::Date => "date",
+            PhaseFieldType::Number => "number",
+            PhaseFieldType::Boolean => "boolean",
             PhaseFieldType::Unknown(s) => s,
         }
     }
@@ -2625,6 +2634,9 @@ impl From<&str> for PhaseFieldType {
         match s {
             "text" => PhaseFieldType::Text,
             "document" => PhaseFieldType::Document,
+            "date" => PhaseFieldType::Date,
+            "number" => PhaseFieldType::Number,
+            "boolean" => PhaseFieldType::Boolean,
             other => PhaseFieldType::Unknown(other.to_owned()),
         }
     }
@@ -4397,6 +4409,198 @@ impl ListAgentsPage {
     }
 }
 
+/// The work an agent did on one answer.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AgentWorkActivity {
+    /// The model calls the agent made: the main measure of how much work the answer took.
+    #[serde(rename = "steps", skip_serializing_if = "Option::is_none")]
+    pub steps: Option<i64>,
+    /// The tools the agent called.
+    #[serde(rename = "toolCalls", skip_serializing_if = "Option::is_none")]
+    pub tool_calls: Option<i64>,
+    /// Tool calls that reported a failure.
+    #[serde(rename = "failedToolCalls", skip_serializing_if = "Option::is_none")]
+    pub failed_tool_calls: Option<i64>,
+    /// Times the agent was set going again after it stopped before the work was done.
+    #[serde(rename = "continuations", skip_serializing_if = "Option::is_none")]
+    pub continuations: Option<i64>,
+    /// Times the workflow moved to another phase, whether the agent moved it or it moved by itself.
+    #[serde(rename = "phaseChanges", skip_serializing_if = "Option::is_none")]
+    pub phase_changes: Option<i64>,
+    /// Phase changes the workflow made by itself through an alternative exit, with no request from
+    /// the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
+    #[serde(rename = "automaticPhaseChanges", skip_serializing_if = "Option::is_none")]
+    pub automatic_phase_changes: Option<i64>,
+    /// Times a phase's evidence gate refused to let the agent leave it.
+    #[serde(rename = "evidenceGateRefusals", skip_serializing_if = "Option::is_none")]
+    pub evidence_gate_refusals: Option<i64>,
+    /// Phase changes the evidence gate let through without agreeing they were earned: its judge was
+    /// unavailable or failed, or the phase had used up its refusals. Each is also a phase change. More
+    /// than none means a phase was left without passing on its evidence, which the answer's status
+    /// alone does not show.
+    #[serde(rename = "evidenceGateGiveUps", skip_serializing_if = "Option::is_none")]
+    pub evidence_gate_give_ups: Option<i64>,
+    /// Field saves refused because the value matched none of the sources the field allows.
+    #[serde(rename = "provenanceRefusals", skip_serializing_if = "Option::is_none")]
+    pub provenance_refusals: Option<i64>,
+    /// Claims that a phase's work was complete which its own record refused: required fields
+    /// missing, its action not taken, or policy verdicts still outstanding.
+    #[serde(rename = "completionRefusals", skip_serializing_if = "Option::is_none")]
+    pub completion_refusals: Option<i64>,
+    /// Field saves the attribution check sent back for the agent to correct.
+    #[serde(rename = "attributionRetries", skip_serializing_if = "Option::is_none")]
+    pub attribution_retries: Option<i64>,
+    /// Field saves the attribution check refused outright, because its budget was spent or its judge
+    /// was unavailable.
+    #[serde(rename = "attributionBlocks", skip_serializing_if = "Option::is_none")]
+    pub attribution_blocks: Option<i64>,
+    /// Tool calls refused because the tool belongs to another phase of the workflow.
+    #[serde(rename = "outOfPhaseToolCalls", skip_serializing_if = "Option::is_none")]
+    pub out_of_phase_tool_calls: Option<i64>,
+    /// Times the agent stopped with neither the work done nor anything handed back.
+    #[serde(rename = "stalls", skip_serializing_if = "Option::is_none")]
+    pub stalls: Option<i64>,
+    /// Tool calls refused because the role the agent acted as may not make them.
+    #[serde(rename = "permissionRefusals", skip_serializing_if = "Option::is_none")]
+    pub permission_refusals: Option<i64>,
+    /// Calls to the tools of a connected service.
+    #[serde(rename = "connectorCalls", skip_serializing_if = "Option::is_none")]
+    pub connector_calls: Option<i64>,
+    /// Tool calls by tool name: which tools the agent relied on.
+    #[serde(rename = "toolCallsByName", skip_serializing_if = "Option::is_none")]
+    pub tool_calls_by_name: Option<std::collections::BTreeMap<String, i64>>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AgentWorkActivity {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AgentWorkActivity::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentWorkActivity {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AgentWorkActivity::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// What access control, the answer's sources and the tool-call audit came to on one answer.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AgentWorkGovernance {
+    /// Documents the agent asked for that knowledge-base access control refused it.
+    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
+    pub denied_documents: Option<i64>,
+    /// Knowledge bases the agent asked for that access control refused it.
+    #[serde(rename = "deniedKnowledgeBases", skip_serializing_if = "Option::is_none")]
+    pub denied_knowledge_bases: Option<i64>,
+    /// The citations the answer carried.
+    #[serde(rename = "citations", skip_serializing_if = "Option::is_none")]
+    pub citations: Option<i64>,
+    /// The documents attached when the answer began.
+    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<i64>,
+    /// Tool calls the tool-call audit allowed.
+    #[serde(rename = "auditAllowed", skip_serializing_if = "Option::is_none")]
+    pub audit_allowed: Option<i64>,
+    /// Tool calls allowed because the audit itself failed. The audit lets a call through rather than
+    /// stop the work, so these were never checked.
+    #[serde(rename = "auditAllowedUnchecked", skip_serializing_if = "Option::is_none")]
+    pub audit_allowed_unchecked: Option<i64>,
+    /// Tool calls the audit refused with a reason, which the agent could correct and try again.
+    #[serde(rename = "auditRefusals", skip_serializing_if = "Option::is_none")]
+    pub audit_refusals: Option<i64>,
+    /// Tool calls the audit blocked once the agent had used up its tries.
+    #[serde(rename = "auditBlocks", skip_serializing_if = "Option::is_none")]
+    pub audit_blocks: Option<i64>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AgentWorkGovernance {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AgentWorkGovernance::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentWorkGovernance {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AgentWorkGovernance::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// How long an answer took, from the moment the agent started planning it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AgentWorkLatency {
+    /// Milliseconds until the first words of the answer: how long a person watching waited.
+    #[serde(rename = "firstAnswerMs", skip_serializing_if = "Option::is_none")]
+    pub first_answer_ms: Option<i64>,
+    /// Milliseconds until the answer ended.
+    #[serde(rename = "totalMs", skip_serializing_if = "Option::is_none")]
+    pub total_ms: Option<i64>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AgentWorkLatency {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AgentWorkLatency::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentWorkLatency {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AgentWorkLatency::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// What an agent did while it wrote an answer: how long it took, the work it did, and what access
+/// control and the answer's sources came to. Each figure is absent when it was not counted, for
+/// example on an answer written before Caitlyn kept it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AgentWork {
+    /// How long the answer took.
+    #[serde(rename = "latency", skip_serializing_if = "Option::is_none")]
+    pub latency: Option<AgentWorkLatency>,
+    /// The work the agent did: its steps, tool calls and workflow phases, and the checks that sent
+    /// work back or let it through.
+    #[serde(rename = "activity", skip_serializing_if = "Option::is_none")]
+    pub activity: Option<AgentWorkActivity>,
+    /// What access control refused, what the answer cited, and what the tool-call audit decided.
+    #[serde(rename = "governance", skip_serializing_if = "Option::is_none")]
+    pub governance: Option<AgentWorkGovernance>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AgentWork {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AgentWork::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AgentWork {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AgentWork::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// Whether a conversation is answering. Open: new values may be added.
 ///
 /// Open: a value this SDK does not know yet is kept as [`ConversationStatus::Unknown`], never an error.
@@ -4499,6 +4703,11 @@ pub struct Conversation {
         skip_serializing_if = "Option::is_none"
     )]
     pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// What the agent did writing its latest answer: how long it took, its steps, tool calls and
+    /// phases, and what access control refused. Present once that answer has ended, to a caller who
+    /// may read the conversation's version, as an agent's builders can.
+    #[serde(rename = "latestWork", skip_serializing_if = "Option::is_none")]
+    pub latest_work: Option<AgentWork>,
     /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
     #[serde(skip)]
     pub(crate) response_metadata: rt::ThingMetadata,
@@ -4750,6 +4959,1247 @@ impl<'de> Deserialize<'de> for CompareAgentVersionsResult {
     }
 }
 
+/// An upload attached to a message.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AttachmentReference {
+    /// The upload holding the document.
+    #[serde(rename = "uploadId")]
+    pub upload_id: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AttachmentReference {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AttachmentReference::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AttachmentReference {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AttachmentReference::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// One item of structured context, for example the page or record the person is looking at.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ContextItem {
+    /// What kind of thing the item describes, for example `page`.
+    #[serde(rename = "type")]
+    pub r#type: String,
+    /// A short label the agent can refer to.
+    #[serde(rename = "label")]
+    pub label: String,
+    /// Where the item lives, when it has an address.
+    #[serde(rename = "uri", skip_serializing_if = "Option::is_none")]
+    pub uri: Option<String>,
+    /// The item's data, as JSON. Counts towards the 16 KB limit.
+    #[serde(rename = "data", skip_serializing_if = "Option::is_none")]
+    pub data: Option<serde_json::Value>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ContextItem {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ContextItem::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ContextItem {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ContextItem::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The agent a run is of, and its version as it was asked for.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunAgent {
+    /// The agent that runs; GetAgent reads it.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
+    /// `agentVersion` says which version that was when it started.
+    #[serde(rename = "version")]
+    pub version: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunAgent {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunAgent::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunAgent {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunAgent::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// What kind of failure ended a run. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`UnattendedRunFailureCode::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`UnattendedRunFailureCode::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum UnattendedRunFailureCode {
+    /// `agent_aborted`
+    AgentAborted,
+    /// `needs_person`
+    NeedsPerson,
+    /// `step_limit_reached`
+    StepLimitReached,
+    /// `content_blocked`
+    ContentBlocked,
+    /// `output_too_long`
+    OutputTooLong,
+    /// `internal`
+    Internal,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl UnattendedRunFailureCode {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            UnattendedRunFailureCode::AgentAborted => "agent_aborted",
+            UnattendedRunFailureCode::NeedsPerson => "needs_person",
+            UnattendedRunFailureCode::StepLimitReached => "step_limit_reached",
+            UnattendedRunFailureCode::ContentBlocked => "content_blocked",
+            UnattendedRunFailureCode::OutputTooLong => "output_too_long",
+            UnattendedRunFailureCode::Internal => "internal",
+            UnattendedRunFailureCode::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, UnattendedRunFailureCode::Unknown(_))
+    }
+}
+
+impl From<&str> for UnattendedRunFailureCode {
+    fn from(s: &str) -> Self {
+        match s {
+            "agent_aborted" => UnattendedRunFailureCode::AgentAborted,
+            "needs_person" => UnattendedRunFailureCode::NeedsPerson,
+            "step_limit_reached" => UnattendedRunFailureCode::StepLimitReached,
+            "content_blocked" => UnattendedRunFailureCode::ContentBlocked,
+            "output_too_long" => UnattendedRunFailureCode::OutputTooLong,
+            "internal" => UnattendedRunFailureCode::Internal,
+            other => UnattendedRunFailureCode::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for UnattendedRunFailureCode {
+    fn from(s: String) -> Self {
+        UnattendedRunFailureCode::from(s.as_str())
+    }
+}
+
+impl Default for UnattendedRunFailureCode {
+    fn default() -> Self {
+        UnattendedRunFailureCode::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for UnattendedRunFailureCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for UnattendedRunFailureCode {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunFailureCode {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(UnattendedRunFailureCode::from(String::deserialize(d)?))
+    }
+}
+
+/// Why a run failed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunFailure {
+    /// What kind of failure it was.
+    #[serde(rename = "code")]
+    pub code: UnattendedRunFailureCode,
+    /// What happened, in words.
+    #[serde(rename = "detail", skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// The workflow phase the run stopped in, where that explains the failure.
+    #[serde(rename = "phase", skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunFailure {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunFailure::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunFailure {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunFailure::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A document a message carries.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct MessageAttachment {
+    /// The document's name, as it was on the sender's machine.
+    #[serde(rename = "name")]
+    pub name: String,
+    /// The document's media type.
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The document's size in bytes.
+    #[serde(rename = "byteSize")]
+    pub byte_size: i64,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for MessageAttachment {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        MessageAttachment::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for MessageAttachment {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| MessageAttachment::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A passage the answer cites.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct Citation {
+    /// The citation's number in the answer text, starting at 1.
+    #[serde(rename = "number")]
+    pub number: i32,
+    /// The cited document.
+    #[serde(rename = "documentId", skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<String>,
+    /// The knowledge base the document is in.
+    #[serde(rename = "knowledgeBaseId", skip_serializing_if = "Option::is_none")]
+    pub knowledge_base_id: Option<String>,
+    /// The cited document's name.
+    #[serde(rename = "documentName", skip_serializing_if = "Option::is_none")]
+    pub document_name: Option<String>,
+    /// The page the passage is on, starting at 1, for paged documents.
+    #[serde(rename = "pageNumber", skip_serializing_if = "Option::is_none")]
+    pub page_number: Option<i32>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for Citation {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Citation::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Citation {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| Citation::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Who wrote a message. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`MessageRole::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`MessageRole::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum MessageRole {
+    /// `user`
+    User,
+    /// `assistant`
+    Assistant,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl MessageRole {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            MessageRole::User => "user",
+            MessageRole::Assistant => "assistant",
+            MessageRole::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, MessageRole::Unknown(_))
+    }
+}
+
+impl From<&str> for MessageRole {
+    fn from(s: &str) -> Self {
+        match s {
+            "user" => MessageRole::User,
+            "assistant" => MessageRole::Assistant,
+            other => MessageRole::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for MessageRole {
+    fn from(s: String) -> Self {
+        MessageRole::from(s.as_str())
+    }
+}
+
+impl Default for MessageRole {
+    fn default() -> Self {
+        MessageRole::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for MessageRole {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for MessageRole {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for MessageRole {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(MessageRole::from(String::deserialize(d)?))
+    }
+}
+
+/// A message in a conversation.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct Message {
+    /// The identifier that matches the message across its events and ListMessages.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// Who wrote the message.
+    #[serde(rename = "role")]
+    pub role: MessageRole,
+    /// What the message says. For an answer, the whole text the deltas built up.
+    #[serde(rename = "text")]
+    pub text: String,
+    /// The agent version that wrote an answer.
+    #[serde(rename = "agentVersion", skip_serializing_if = "Option::is_none")]
+    pub agent_version: Option<String>,
+    /// The passages an answer cites, in citation number order.
+    #[serde(rename = "citations", skip_serializing_if = "Option::is_none")]
+    pub citations: Option<Vec<Citation>>,
+    /// The documents the message carries, in the order they were sent.
+    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<MessageAttachment>>,
+    /// When the message was written.
+    #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for Message {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Message::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Message {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| Message::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The kind of thing that started a run. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`UnattendedRunStarterType::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`UnattendedRunStarterType::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum UnattendedRunStarterType {
+    /// `person`
+    Person,
+    /// `personal_access_token`
+    PersonalAccessToken,
+    /// `api_client`
+    ApiClient,
+    /// `trigger`
+    Trigger,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl UnattendedRunStarterType {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            UnattendedRunStarterType::Person => "person",
+            UnattendedRunStarterType::PersonalAccessToken => "personal_access_token",
+            UnattendedRunStarterType::ApiClient => "api_client",
+            UnattendedRunStarterType::Trigger => "trigger",
+            UnattendedRunStarterType::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, UnattendedRunStarterType::Unknown(_))
+    }
+}
+
+impl From<&str> for UnattendedRunStarterType {
+    fn from(s: &str) -> Self {
+        match s {
+            "person" => UnattendedRunStarterType::Person,
+            "personal_access_token" => UnattendedRunStarterType::PersonalAccessToken,
+            "api_client" => UnattendedRunStarterType::ApiClient,
+            "trigger" => UnattendedRunStarterType::Trigger,
+            other => UnattendedRunStarterType::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for UnattendedRunStarterType {
+    fn from(s: String) -> Self {
+        UnattendedRunStarterType::from(s.as_str())
+    }
+}
+
+impl Default for UnattendedRunStarterType {
+    fn default() -> Self {
+        UnattendedRunStarterType::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for UnattendedRunStarterType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for UnattendedRunStarterType {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunStarterType {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(UnattendedRunStarterType::from(String::deserialize(d)?))
+    }
+}
+
+/// What started a run.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunStarter {
+    /// The kind of starter.
+    #[serde(rename = "type")]
+    pub r#type: UnattendedRunStarterType,
+    /// The person, the personal access token, the API client or the trigger. Absent on a run
+    /// recorded without it.
+    #[serde(rename = "id", skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// The starter's name as people saw it when the run started: the person's name, the token's or
+    /// API client's name, or the trigger's title. Absent on runs recorded before v3 kept it.
+    #[serde(rename = "displayName", skip_serializing_if = "Option::is_none")]
+    pub display_name: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunStarter {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunStarter::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunStarter {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunStarter::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Where an unattended run is. Open: new values may be added. `succeeded`, `failed`, `cancelled`,
+/// `interrupted` and `untracked` are final.
+///
+/// Open: a value this SDK does not know yet is kept as [`UnattendedRunStatus::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`UnattendedRunStatus::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum UnattendedRunStatus {
+    /// `pending`
+    Pending,
+    /// `running`
+    Running,
+    /// `succeeded`
+    Succeeded,
+    /// `failed`
+    Failed,
+    /// `cancelled`
+    Cancelled,
+    /// `interrupted`
+    Interrupted,
+    /// `untracked`
+    Untracked,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl UnattendedRunStatus {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            UnattendedRunStatus::Pending => "pending",
+            UnattendedRunStatus::Running => "running",
+            UnattendedRunStatus::Succeeded => "succeeded",
+            UnattendedRunStatus::Failed => "failed",
+            UnattendedRunStatus::Cancelled => "cancelled",
+            UnattendedRunStatus::Interrupted => "interrupted",
+            UnattendedRunStatus::Untracked => "untracked",
+            UnattendedRunStatus::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, UnattendedRunStatus::Unknown(_))
+    }
+}
+
+impl From<&str> for UnattendedRunStatus {
+    fn from(s: &str) -> Self {
+        match s {
+            "pending" => UnattendedRunStatus::Pending,
+            "running" => UnattendedRunStatus::Running,
+            "succeeded" => UnattendedRunStatus::Succeeded,
+            "failed" => UnattendedRunStatus::Failed,
+            "cancelled" => UnattendedRunStatus::Cancelled,
+            "interrupted" => UnattendedRunStatus::Interrupted,
+            "untracked" => UnattendedRunStatus::Untracked,
+            other => UnattendedRunStatus::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for UnattendedRunStatus {
+    fn from(s: String) -> Self {
+        UnattendedRunStatus::from(s.as_str())
+    }
+}
+
+impl Default for UnattendedRunStatus {
+    fn default() -> Self {
+        UnattendedRunStatus::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for UnattendedRunStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for UnattendedRunStatus {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunStatus {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(UnattendedRunStatus::from(String::deserialize(d)?))
+    }
+}
+
+/// The tokens a run used.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunUsage {
+    /// Input tokens, including those read from the prompt cache.
+    #[serde(rename = "inputTokens")]
+    pub input_tokens: i64,
+    /// The tokens the model wrote: the answers, the tool calls and the reasoning between them.
+    #[serde(rename = "outputTokens")]
+    pub output_tokens: i64,
+    /// Input tokens read from the prompt cache.
+    #[serde(rename = "cacheReadTokens", skip_serializing_if = "Option::is_none")]
+    pub cache_read_tokens: Option<i64>,
+    /// Input tokens written to the prompt cache.
+    #[serde(rename = "cacheWriteTokens", skip_serializing_if = "Option::is_none")]
+    pub cache_write_tokens: Option<i64>,
+    /// The model that did most of the work.
+    #[serde(rename = "model", skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunUsage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunUsage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunUsage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunUsage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// An unattended run of an agent.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRun {
+    /// The identifier every call about this run takes; it never changes.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.
+    #[serde(rename = "agent")]
+    pub agent: UnattendedRunAgent,
+    /// The version the run used: for `live`, the version that was live when the run started.
+    #[serde(rename = "agentVersion", skip_serializing_if = "Option::is_none")]
+    pub agent_version: Option<String>,
+    /// The role the run acts as: its permissions and document access.
+    #[serde(rename = "runAs", skip_serializing_if = "Option::is_none")]
+    pub run_as: Option<RunAs>,
+    /// What started the run: a person in the Caitlyn app, a personal access token, an API client or a
+    /// trigger. Absent on runs started before v3 recorded it.
+    #[serde(rename = "startedBy", skip_serializing_if = "Option::is_none")]
+    pub started_by: Option<UnattendedRunStarter>,
+    /// Whose authority the run was started with: the person behind a personal access token or a
+    /// browser sign-in, the person who created the API client a service token belongs to (with the
+    /// client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
+    /// before v3 recorded it.
+    #[serde(rename = "authorisedBy", skip_serializing_if = "Option::is_none")]
+    pub authorised_by: Option<Actor>,
+    /// What the run was asked to do.
+    #[serde(rename = "prompt")]
+    pub prompt: String,
+    /// The run's title.
+    #[serde(rename = "title", skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Where the run is. `pending` and `running` mean it has not ended yet.
+    #[serde(rename = "status")]
+    pub status: UnattendedRunStatus,
+    /// Why the run failed. Present only when `status` is `failed`.
+    #[serde(rename = "failure", skip_serializing_if = "Option::is_none")]
+    pub failure: Option<UnattendedRunFailure>,
+    /// The agent's last message: its answer, with the passages it cites. Present once the run has
+    /// ended with an answer, to a caller who may read the run's messages (`chat-session-messages.read`):
+    /// it is part of the run's transcript, as ListUnattendedRunMessages gives it.
+    #[serde(rename = "result", skip_serializing_if = "Option::is_none")]
+    pub result: Option<Message>,
+    /// The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
+    /// counts and the model name are enough to work the cost out.
+    #[serde(rename = "usage", skip_serializing_if = "Option::is_none")]
+    pub usage: Option<UnattendedRunUsage>,
+    /// What the run cost, in US dollars. Present only for callers who may see cost.
+    #[serde(rename = "costUsd", skip_serializing_if = "Option::is_none")]
+    pub cost_usd: Option<f64>,
+    /// What the agent did in the run: how long it took, its steps, tool calls and phases, and the
+    /// checks that held it back or let it through. Present once the run has ended.
+    #[serde(rename = "work", skip_serializing_if = "Option::is_none")]
+    pub work: Option<AgentWork>,
+    /// The run this one repeats, when it was started with ReplayUnattendedRun.
+    #[serde(rename = "replayedFrom", skip_serializing_if = "Option::is_none")]
+    pub replayed_from: Option<String>,
+    /// The start fields the run began with, by field ID. A replay starts with the same ones.
+    #[serde(rename = "fields", skip_serializing_if = "Option::is_none")]
+    pub fields: Option<std::collections::BTreeMap<String, String>>,
+    /// When the run started.
+    #[serde(rename = "startedAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub started_at: chrono::DateTime<chrono::Utc>,
+    /// When the server running it last confirmed it was still working. Present while it runs.
+    #[serde(
+        rename = "heartbeatAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub heartbeat_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// When the run ended.
+    #[serde(
+        rename = "endedAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub ended_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The run's ETag; send it as `If-Match` to rename it.
+    #[serde(rename = "etag")]
+    pub etag: String,
+    /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
+    #[serde(skip)]
+    pub(crate) response_metadata: rt::ThingMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRun {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRun::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRun {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRun::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl UnattendedRun {
+    /// The response this UnattendedRun was read from (PROTOCOL.md 4.2): its HTTP status, request id and ETag. `Some` on a
+    /// thing from one response (get, update, create, `wait()`); `None` on a list item, a snapshot entry or a value
+    /// built in code. It is never serialised, and things compare equal whatever it holds.
+    pub fn response_metadata(&self) -> Option<&rt::ResponseMetadata> {
+        self.response_metadata.0.as_ref()
+    }
+
+    /// The JSON object this UnattendedRun was read from, unknown fields included (PROTOCOL.md 4.1).
+    pub fn raw(&self) -> &rt::Raw {
+        &self.raw
+    }
+}
+
+/// A trigger's start field: its fixed value.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct TriggerFieldValue {
+    /// The value, the same for every run.
+    #[serde(rename = "value")]
+    pub value: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for TriggerFieldValue {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TriggerFieldValue::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for TriggerFieldValue {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| TriggerFieldValue::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Whose access a trigger's runs start with: a person, by their user ID.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct TriggerOwner {
+    /// The person. Yourself, or someone whose access is within your own.
+    #[serde(rename = "userId")]
+    pub user_id: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for TriggerOwner {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TriggerOwner::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for TriggerOwner {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| TriggerOwner::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// When a schedule trigger fires.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct TriggerSchedule {
+    /// An EventBridge Scheduler expression: `cron(minutes hours day-of-month month day-of-week year)`
+    /// or `rate(value unit)`, at least five minutes apart.
+    #[serde(rename = "expression")]
+    pub expression: String,
+    /// The time zone a `cron` expression is read in, as an IANA name. Absent means UTC.
+    #[serde(rename = "timeZone", skip_serializing_if = "Option::is_none")]
+    pub time_zone: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for TriggerSchedule {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TriggerSchedule::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for TriggerSchedule {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| TriggerSchedule::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A webhook trigger's settings, when it is created or changed.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct TriggerWebhook {
+    /// The most deliveries it accepts in a minute, from 1 to 60. Defaults to 10. A delivery over the
+    /// limit is refused with 429 and `Retry-After`.
+    #[serde(rename = "maxDeliveriesPerMinute", skip_serializing_if = "Option::is_none")]
+    pub max_deliveries_per_minute: Option<i32>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for TriggerWebhook {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TriggerWebhook::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for TriggerWebhook {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| TriggerWebhook::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A document a run started with.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct RunAttachment {
+    /// The attachment's identifier, which GetUnattendedRunAttachmentDownload takes.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The document's name, as it was on the sender's machine.
+    #[serde(rename = "name")]
+    pub name: String,
+    /// The document's media type.
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The document's size in bytes.
+    #[serde(rename = "byteSize", skip_serializing_if = "Option::is_none")]
+    pub byte_size: Option<i64>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for RunAttachment {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        RunAttachment::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for RunAttachment {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| RunAttachment::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// How a trigger fires. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`UnattendedRunTriggerKind::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`UnattendedRunTriggerKind::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum UnattendedRunTriggerKind {
+    /// `schedule`
+    Schedule,
+    /// `webhook`
+    Webhook,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl UnattendedRunTriggerKind {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            UnattendedRunTriggerKind::Schedule => "schedule",
+            UnattendedRunTriggerKind::Webhook => "webhook",
+            UnattendedRunTriggerKind::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, UnattendedRunTriggerKind::Unknown(_))
+    }
+}
+
+impl From<&str> for UnattendedRunTriggerKind {
+    fn from(s: &str) -> Self {
+        match s {
+            "schedule" => UnattendedRunTriggerKind::Schedule,
+            "webhook" => UnattendedRunTriggerKind::Webhook,
+            other => UnattendedRunTriggerKind::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for UnattendedRunTriggerKind {
+    fn from(s: String) -> Self {
+        UnattendedRunTriggerKind::from(s.as_str())
+    }
+}
+
+impl Default for UnattendedRunTriggerKind {
+    fn default() -> Self {
+        UnattendedRunTriggerKind::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for UnattendedRunTriggerKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for UnattendedRunTriggerKind {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunTriggerKind {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(UnattendedRunTriggerKind::from(String::deserialize(d)?))
+    }
+}
+
+/// Why Caitlyn paused a trigger. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`UnattendedRunTriggerPausedReason::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`UnattendedRunTriggerPausedReason::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum UnattendedRunTriggerPausedReason {
+    /// `token_revoked`
+    TokenRevoked,
+    /// `token_expired`
+    TokenExpired,
+    /// `client_revoked`
+    ClientRevoked,
+    /// `service_role_missing`
+    ServiceRoleMissing,
+    /// `cannot_sign_in`
+    CannotSignIn,
+    /// `owner_suspended`
+    OwnerSuspended,
+    /// `cannot_start_runs`
+    CannotStartRuns,
+    /// `no_agent_access`
+    NoAgentAccess,
+    /// `invalid_fields`
+    InvalidFields,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl UnattendedRunTriggerPausedReason {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            UnattendedRunTriggerPausedReason::TokenRevoked => "token_revoked",
+            UnattendedRunTriggerPausedReason::TokenExpired => "token_expired",
+            UnattendedRunTriggerPausedReason::ClientRevoked => "client_revoked",
+            UnattendedRunTriggerPausedReason::ServiceRoleMissing => "service_role_missing",
+            UnattendedRunTriggerPausedReason::CannotSignIn => "cannot_sign_in",
+            UnattendedRunTriggerPausedReason::OwnerSuspended => "owner_suspended",
+            UnattendedRunTriggerPausedReason::CannotStartRuns => "cannot_start_runs",
+            UnattendedRunTriggerPausedReason::NoAgentAccess => "no_agent_access",
+            UnattendedRunTriggerPausedReason::InvalidFields => "invalid_fields",
+            UnattendedRunTriggerPausedReason::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, UnattendedRunTriggerPausedReason::Unknown(_))
+    }
+}
+
+impl From<&str> for UnattendedRunTriggerPausedReason {
+    fn from(s: &str) -> Self {
+        match s {
+            "token_revoked" => UnattendedRunTriggerPausedReason::TokenRevoked,
+            "token_expired" => UnattendedRunTriggerPausedReason::TokenExpired,
+            "client_revoked" => UnattendedRunTriggerPausedReason::ClientRevoked,
+            "service_role_missing" => UnattendedRunTriggerPausedReason::ServiceRoleMissing,
+            "cannot_sign_in" => UnattendedRunTriggerPausedReason::CannotSignIn,
+            "owner_suspended" => UnattendedRunTriggerPausedReason::OwnerSuspended,
+            "cannot_start_runs" => UnattendedRunTriggerPausedReason::CannotStartRuns,
+            "no_agent_access" => UnattendedRunTriggerPausedReason::NoAgentAccess,
+            "invalid_fields" => UnattendedRunTriggerPausedReason::InvalidFields,
+            other => UnattendedRunTriggerPausedReason::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for UnattendedRunTriggerPausedReason {
+    fn from(s: String) -> Self {
+        UnattendedRunTriggerPausedReason::from(s.as_str())
+    }
+}
+
+impl Default for UnattendedRunTriggerPausedReason {
+    fn default() -> Self {
+        UnattendedRunTriggerPausedReason::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for UnattendedRunTriggerPausedReason {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for UnattendedRunTriggerPausedReason {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunTriggerPausedReason {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(UnattendedRunTriggerPausedReason::from(String::deserialize(d)?))
+    }
+}
+
+/// A webhook trigger's address and secret.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct TriggerWebhookDetails {
+    /// Where to send deliveries: SendUnattendedRunTriggerDelivery's address for this trigger.
+    #[serde(rename = "url")]
+    pub url: String,
+    /// The signing secret, as Standard Webhooks gives it (`whsec_…`). Present only in the response
+    /// that created or rotated it, and in a retry of the create with the same `Idempotency-Key`, which
+    /// answers the trigger's current secret. No other response shows it.
+    #[serde(rename = "secret", skip_serializing_if = "Option::is_none")]
+    pub secret: Option<String>,
+    /// The most deliveries it accepts in a minute.
+    #[serde(rename = "maxDeliveriesPerMinute")]
+    pub max_deliveries_per_minute: i32,
+    /// When the previous signing key stops being accepted, after a rotation.
+    #[serde(
+        rename = "rotationOverlapEndsAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub rotation_overlap_ends_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for TriggerWebhookDetails {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TriggerWebhookDetails::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for TriggerWebhookDetails {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| TriggerWebhookDetails::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A trigger that starts unattended runs.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunTrigger {
+    /// The identifier every call about this trigger takes; it never changes.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The agent the trigger runs, and its version as it was asked for.
+    #[serde(rename = "agent")]
+    pub agent: UnattendedRunAgent,
+    /// The trigger's name.
+    #[serde(rename = "title")]
+    pub title: String,
+    /// What each run is asked to do.
+    #[serde(rename = "message")]
+    pub message: String,
+    /// Structured context each run starts with.
+    #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
+    pub context: Option<Vec<ContextItem>>,
+    /// The documents each run starts with.
+    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<RunAttachment>>,
+    /// How the trigger fires.
+    #[serde(rename = "kind")]
+    pub kind: UnattendedRunTriggerKind,
+    /// The schedule, for a `schedule` trigger.
+    #[serde(rename = "schedule", skip_serializing_if = "Option::is_none")]
+    pub schedule: Option<TriggerSchedule>,
+    /// The webhook's address and secret, for a `webhook` trigger.
+    #[serde(rename = "webhook", skip_serializing_if = "Option::is_none")]
+    pub webhook: Option<TriggerWebhookDetails>,
+    /// Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret.
+    #[serde(rename = "enabled")]
+    pub enabled: bool,
+    /// Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
+    /// start these runs. Present only while it is paused for that reason; resuming it clears it.
+    #[serde(rename = "pausedReason", skip_serializing_if = "Option::is_none")]
+    pub paused_reason: Option<UnattendedRunTriggerPausedReason>,
+    /// The start fields each run begins with, by field ID.
+    #[serde(rename = "fields", skip_serializing_if = "Option::is_none")]
+    pub fields: Option<std::collections::BTreeMap<String, TriggerFieldValue>>,
+    /// Who created the trigger. Absent on triggers created before v3 recorded it.
+    #[serde(rename = "createdBy", skip_serializing_if = "Option::is_none")]
+    pub created_by: Option<Actor>,
+    /// Whose access the trigger's runs start with. Changes only when `owner` is set.
+    #[serde(rename = "owner", skip_serializing_if = "Option::is_none")]
+    pub owner: Option<Actor>,
+    /// Who last changed the trigger, resuming it included. Absent on a trigger never changed.
+    #[serde(rename = "lastEditedBy", skip_serializing_if = "Option::is_none")]
+    pub last_edited_by: Option<Actor>,
+    /// When `lastEditedBy` changed it.
+    #[serde(
+        rename = "lastEditedAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_edited_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// When a schedule trigger fires next, while it is enabled.
+    #[serde(
+        rename = "nextFiringAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub next_firing_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// When the trigger last started a run.
+    #[serde(
+        rename = "lastFiredAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub last_fired_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// When the trigger was created.
+    #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    /// When the trigger was last changed.
+    #[serde(
+        rename = "updatedAt",
+        with = "::caitlyn_sdk_core::time::rfc3339_option",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub updated_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// The trigger's ETag; send it as `If-Match` to change it.
+    #[serde(rename = "etag")]
+    pub etag: String,
+    /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
+    #[serde(skip)]
+    pub(crate) response_metadata: rt::ThingMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunTrigger {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunTrigger::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunTrigger {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunTrigger::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl UnattendedRunTrigger {
+    /// The response this UnattendedRunTrigger was read from (PROTOCOL.md 4.2): its HTTP status, request id and ETag. `Some` on a
+    /// thing from one response (get, update, create, `wait()`); `None` on a list item, a snapshot entry or a value
+    /// built in code. It is never serialised, and things compare equal whatever it holds.
+    pub fn response_metadata(&self) -> Option<&rt::ResponseMetadata> {
+        self.response_metadata.0.as_ref()
+    }
+
+    /// The JSON object this UnattendedRunTrigger was read from, unknown fields included (PROTOCOL.md 4.1).
+    pub fn raw(&self) -> &rt::Raw {
+        &self.raw
+    }
+}
+
 ///
 /// Header-bound members are filled from the response headers; `raw` holds the body as received.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -4943,29 +6393,41 @@ impl<'de> Deserialize<'de> for PublishAgentVersionResult {
     }
 }
 
-/// An upload attached to a message.
+/// A file a run produced.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
-pub struct AttachmentReference {
-    /// The upload holding the document.
-    #[serde(rename = "uploadId")]
-    pub upload_id: String,
+pub struct Artefact {
+    /// The identifier GetUnattendedRunArtefactDownload takes to fetch the file.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The name to save the file under, as the run gave it, for example `supplier-contract-review.pdf`.
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+    /// The file's media type.
+    #[serde(rename = "contentType")]
+    pub content_type: String,
+    /// The file's size in bytes.
+    #[serde(rename = "byteSize", skip_serializing_if = "Option::is_none")]
+    pub byte_size: Option<i64>,
+    /// When the run produced it.
+    #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub created_at: chrono::DateTime<chrono::Utc>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
     pub raw: rt::Raw,
 }
 
-impl Serialize for AttachmentReference {
+impl Serialize for Artefact {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        AttachmentReference::serialize(self, s)
+        Artefact::serialize(self, s)
     }
 }
 
-impl<'de> Deserialize<'de> for AttachmentReference {
+impl<'de> Deserialize<'de> for Artefact {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = serde_json::Value::deserialize(d)?;
-        rt::raw::with_raw(v, |v| AttachmentReference::deserialize(v), |o, r| o.raw = r)
+        rt::raw::with_raw(v, |v| Artefact::deserialize(v), |o, r| o.raw = r)
     }
 }
 
@@ -5976,193 +7438,6 @@ impl<'de> Deserialize<'de> for BatchDeleteDocumentsResult {
     }
 }
 
-/// A document a message carries.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", default)]
-pub struct MessageAttachment {
-    /// The document's name, as it was on the sender's machine.
-    #[serde(rename = "name")]
-    pub name: String,
-    /// The document's media type.
-    #[serde(rename = "contentType")]
-    pub content_type: String,
-    /// The document's size in bytes.
-    #[serde(rename = "byteSize")]
-    pub byte_size: i64,
-    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
-    /// you build yourself.
-    #[serde(skip)]
-    pub raw: rt::Raw,
-}
-
-impl Serialize for MessageAttachment {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        MessageAttachment::serialize(self, s)
-    }
-}
-
-impl<'de> Deserialize<'de> for MessageAttachment {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = serde_json::Value::deserialize(d)?;
-        rt::raw::with_raw(v, |v| MessageAttachment::deserialize(v), |o, r| o.raw = r)
-    }
-}
-
-/// A passage the answer cites.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", default)]
-pub struct Citation {
-    /// The citation's number in the answer text, starting at 1.
-    #[serde(rename = "number")]
-    pub number: i32,
-    /// The cited document.
-    #[serde(rename = "documentId", skip_serializing_if = "Option::is_none")]
-    pub document_id: Option<String>,
-    /// The knowledge base the document is in.
-    #[serde(rename = "knowledgeBaseId", skip_serializing_if = "Option::is_none")]
-    pub knowledge_base_id: Option<String>,
-    /// The cited document's name.
-    #[serde(rename = "documentName", skip_serializing_if = "Option::is_none")]
-    pub document_name: Option<String>,
-    /// The page the passage is on, starting at 1, for paged documents.
-    #[serde(rename = "pageNumber", skip_serializing_if = "Option::is_none")]
-    pub page_number: Option<i32>,
-    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
-    /// you build yourself.
-    #[serde(skip)]
-    pub raw: rt::Raw,
-}
-
-impl Serialize for Citation {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        Citation::serialize(self, s)
-    }
-}
-
-impl<'de> Deserialize<'de> for Citation {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = serde_json::Value::deserialize(d)?;
-        rt::raw::with_raw(v, |v| Citation::deserialize(v), |o, r| o.raw = r)
-    }
-}
-
-/// Who wrote a message. Open: new values may be added.
-///
-/// Open: a value this SDK does not know yet is kept as [`MessageRole::Unknown`], never an error.
-/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
-/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`MessageRole::as_str`]
-/// for a value this version does not name.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-#[non_exhaustive]
-pub enum MessageRole {
-    /// `user`
-    User,
-    /// `assistant`
-    Assistant,
-    /// A value this SDK does not know yet, as received.
-    Unknown(String),
-}
-
-impl MessageRole {
-    /// The value as sent on the wire.
-    pub fn as_str(&self) -> &str {
-        match self {
-            MessageRole::User => "user",
-            MessageRole::Assistant => "assistant",
-            MessageRole::Unknown(s) => s,
-        }
-    }
-
-    /// Whether this SDK knows the value.
-    pub fn is_known(&self) -> bool {
-        !matches!(self, MessageRole::Unknown(_))
-    }
-}
-
-impl From<&str> for MessageRole {
-    fn from(s: &str) -> Self {
-        match s {
-            "user" => MessageRole::User,
-            "assistant" => MessageRole::Assistant,
-            other => MessageRole::Unknown(other.to_owned()),
-        }
-    }
-}
-
-impl From<String> for MessageRole {
-    fn from(s: String) -> Self {
-        MessageRole::from(s.as_str())
-    }
-}
-
-impl Default for MessageRole {
-    fn default() -> Self {
-        MessageRole::Unknown(String::new())
-    }
-}
-
-impl std::fmt::Display for MessageRole {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl Serialize for MessageRole {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for MessageRole {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Ok(MessageRole::from(String::deserialize(d)?))
-    }
-}
-
-/// A message in a conversation.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", default)]
-pub struct Message {
-    /// The identifier that matches the message across its events and ListMessages.
-    #[serde(rename = "id")]
-    pub id: String,
-    /// Who wrote the message.
-    #[serde(rename = "role")]
-    pub role: MessageRole,
-    /// What the message says. For an answer, the whole text the deltas built up.
-    #[serde(rename = "text")]
-    pub text: String,
-    /// The agent version that wrote an answer.
-    #[serde(rename = "agentVersion", skip_serializing_if = "Option::is_none")]
-    pub agent_version: Option<String>,
-    /// The passages an answer cites, in citation number order.
-    #[serde(rename = "citations", skip_serializing_if = "Option::is_none")]
-    pub citations: Option<Vec<Citation>>,
-    /// The documents the message carries, in the order they were sent.
-    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Vec<MessageAttachment>>,
-    /// When the message was written.
-    #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
-    pub created_at: chrono::DateTime<chrono::Utc>,
-    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
-    /// you build yourself.
-    #[serde(skip)]
-    pub raw: rt::Raw,
-}
-
-impl Serialize for Message {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        Message::serialize(self, s)
-    }
-}
-
-impl<'de> Deserialize<'de> for Message {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = serde_json::Value::deserialize(d)?;
-        rt::raw::with_raw(v, |v| Message::deserialize(v), |o, r| o.raw = r)
-    }
-}
-
 ///
 /// Header-bound members are filled from the response headers; `raw` holds the body as received.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -6227,41 +7502,6 @@ impl ListMessagesPage {
             return Ok(None);
         }
         self.following.read().await.transpose()
-    }
-}
-
-/// One item of structured context, for example the page or record the person is looking at.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", default)]
-pub struct ContextItem {
-    /// What kind of thing the item describes, for example `page`.
-    #[serde(rename = "type")]
-    pub r#type: String,
-    /// A short label the agent can refer to.
-    #[serde(rename = "label")]
-    pub label: String,
-    /// Where the item lives, when it has an address.
-    #[serde(rename = "uri", skip_serializing_if = "Option::is_none")]
-    pub uri: Option<String>,
-    /// The item's data, as JSON. Counts towards the 16 KB limit.
-    #[serde(rename = "data", skip_serializing_if = "Option::is_none")]
-    pub data: Option<serde_json::Value>,
-    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
-    /// you build yourself.
-    #[serde(skip)]
-    pub raw: rt::Raw,
-}
-
-impl Serialize for ContextItem {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        ContextItem::serialize(self, s)
-    }
-}
-
-impl<'de> Deserialize<'de> for ContextItem {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = serde_json::Value::deserialize(d)?;
-        rt::raw::with_raw(v, |v| ContextItem::deserialize(v), |o, r| o.raw = r)
     }
 }
 
@@ -12554,6 +13794,764 @@ impl ListVoicesPage {
     }
 }
 
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct DeleteUnattendedRunResult {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for DeleteUnattendedRunResult {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        DeleteUnattendedRunResult::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for DeleteUnattendedRunResult {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| DeleteUnattendedRunResult::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Whether a document met a rule. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`PolicyVerdict::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`PolicyVerdict::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum PolicyVerdict {
+    /// `met`
+    Met,
+    /// `not_met`
+    NotMet,
+    /// `partially_met`
+    PartiallyMet,
+    /// `not_applicable`
+    NotApplicable,
+    /// `unclear`
+    Unclear,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl PolicyVerdict {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            PolicyVerdict::Met => "met",
+            PolicyVerdict::NotMet => "not_met",
+            PolicyVerdict::PartiallyMet => "partially_met",
+            PolicyVerdict::NotApplicable => "not_applicable",
+            PolicyVerdict::Unclear => "unclear",
+            PolicyVerdict::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, PolicyVerdict::Unknown(_))
+    }
+}
+
+impl From<&str> for PolicyVerdict {
+    fn from(s: &str) -> Self {
+        match s {
+            "met" => PolicyVerdict::Met,
+            "not_met" => PolicyVerdict::NotMet,
+            "partially_met" => PolicyVerdict::PartiallyMet,
+            "not_applicable" => PolicyVerdict::NotApplicable,
+            "unclear" => PolicyVerdict::Unclear,
+            other => PolicyVerdict::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for PolicyVerdict {
+    fn from(s: String) -> Self {
+        PolicyVerdict::from(s.as_str())
+    }
+}
+
+impl Default for PolicyVerdict {
+    fn default() -> Self {
+        PolicyVerdict::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for PolicyVerdict {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for PolicyVerdict {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for PolicyVerdict {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(PolicyVerdict::from(String::deserialize(d)?))
+    }
+}
+
+/// What a review found for one rule.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct PolicyFinding {
+    /// The rule the finding is about, as `<policy>/<rule>`.
+    #[serde(rename = "rule")]
+    pub rule: String,
+    /// Whether the document met the rule.
+    #[serde(rename = "verdict")]
+    pub verdict: PolicyVerdict,
+    /// The finding, in words.
+    #[serde(rename = "summary", skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for PolicyFinding {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        PolicyFinding::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for PolicyFinding {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| PolicyFinding::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A review of a document against a policy, as a run wrote it: one finding per rule.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct PolicyReviewSummary {
+    /// The review's identifier among the run's policy reviews: the artefact the review was written as.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The artefact the review's report is in.
+    #[serde(rename = "artefactId", skip_serializing_if = "Option::is_none")]
+    pub artefact_id: Option<String>,
+    /// The review's title.
+    #[serde(rename = "title", skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// What the review found, one entry per rule it judged.
+    #[serde(rename = "findings")]
+    pub findings: Vec<PolicyFinding>,
+    /// When the run wrote it.
+    #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for PolicyReviewSummary {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        PolicyReviewSummary::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for PolicyReviewSummary {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| PolicyReviewSummary::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ListUnattendedRunPolicyReviewsPage {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// This page of policy reviews, oldest first.
+    #[serde(rename = "items")]
+    pub items: Vec<PolicyReviewSummary>,
+    /// The cursor for the next page. Absent on the last page.
+    #[serde(rename = "nextCursor", skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// How this page reads the page after it ([`next_page`](Self::next_page)). Empty on the last page and on a page
+    /// built in code.
+    #[serde(skip)]
+    pub(crate) following: rt::NextPage<ListUnattendedRunPolicyReviewsPage, crate::Error>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ListUnattendedRunPolicyReviewsPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ListUnattendedRunPolicyReviewsPage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ListUnattendedRunPolicyReviewsPage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ListUnattendedRunPolicyReviewsPage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl ListUnattendedRunPolicyReviewsPage {
+    /// Whether another page follows (the page has a `next_cursor`).
+    pub fn has_next_page(&self) -> bool {
+        self.next_cursor.as_deref().is_some_and(|c| !c.is_empty())
+    }
+
+    /// The page after this one with the same input, in exactly one request: `None` on the last page, with no
+    /// request. Keep `next_cursor` for state that outlives the page: set as the request's `cursor`, it reads the
+    /// same next page. Cursors only go forward, so there is no previous page.
+    pub async fn next_page(&self) -> Result<Option<Self>, crate::Error> {
+        if !self.has_next_page() {
+            return Ok(None);
+        }
+        self.following.read().await.transpose()
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ListUnattendedRunsPage {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// This page of runs, newest first.
+    #[serde(rename = "items")]
+    pub items: Vec<UnattendedRun>,
+    /// The cursor for the next page. Absent on the last page.
+    #[serde(rename = "nextCursor", skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// How this page reads the page after it ([`next_page`](Self::next_page)). Empty on the last page and on a page
+    /// built in code.
+    #[serde(skip)]
+    pub(crate) following: rt::NextPage<ListUnattendedRunsPage, crate::Error>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ListUnattendedRunsPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ListUnattendedRunsPage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ListUnattendedRunsPage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ListUnattendedRunsPage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl ListUnattendedRunsPage {
+    /// Whether another page follows (the page has a `next_cursor`).
+    pub fn has_next_page(&self) -> bool {
+        self.next_cursor.as_deref().is_some_and(|c| !c.is_empty())
+    }
+
+    /// The page after this one with the same input, in exactly one request: `None` on the last page, with no
+    /// request. Keep `next_cursor` for state that outlives the page: set as the request's `cursor`, it reads the
+    /// same next page. Cursors only go forward, so there is no previous page.
+    pub async fn next_page(&self) -> Result<Option<Self>, crate::Error> {
+        if !self.has_next_page() {
+            return Ok(None);
+        }
+        self.following.read().await.transpose()
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunArtefactDownload {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The address of the bytes. It needs no credential.
+    #[serde(rename = "url")]
+    pub url: String,
+    /// When the address stops working.
+    #[serde(rename = "expiresAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub expires_at: chrono::DateTime<chrono::Utc>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunArtefactDownload {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunArtefactDownload::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunArtefactDownload {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunArtefactDownload::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ListUnattendedRunArtefactsPage {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// This page of artefacts, oldest first.
+    #[serde(rename = "items")]
+    pub items: Vec<Artefact>,
+    /// The cursor for the next page. Absent on the last page.
+    #[serde(rename = "nextCursor", skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// How this page reads the page after it ([`next_page`](Self::next_page)). Empty on the last page and on a page
+    /// built in code.
+    #[serde(skip)]
+    pub(crate) following: rt::NextPage<ListUnattendedRunArtefactsPage, crate::Error>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ListUnattendedRunArtefactsPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ListUnattendedRunArtefactsPage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ListUnattendedRunArtefactsPage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ListUnattendedRunArtefactsPage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl ListUnattendedRunArtefactsPage {
+    /// Whether another page follows (the page has a `next_cursor`).
+    pub fn has_next_page(&self) -> bool {
+        self.next_cursor.as_deref().is_some_and(|c| !c.is_empty())
+    }
+
+    /// The page after this one with the same input, in exactly one request: `None` on the last page, with no
+    /// request. Keep `next_cursor` for state that outlives the page: set as the request's `cursor`, it reads the
+    /// same next page. Cursors only go forward, so there is no previous page.
+    pub async fn next_page(&self) -> Result<Option<Self>, crate::Error> {
+        if !self.has_next_page() {
+            return Ok(None);
+        }
+        self.following.read().await.transpose()
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunAttachmentDownload {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The address of the bytes. It needs no credential.
+    #[serde(rename = "url")]
+    pub url: String,
+    /// When the address stops working.
+    #[serde(rename = "expiresAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub expires_at: chrono::DateTime<chrono::Utc>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunAttachmentDownload {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunAttachmentDownload::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunAttachmentDownload {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunAttachmentDownload::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ListUnattendedRunAttachmentsPage {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// This page of attachments, in the order they were attached.
+    #[serde(rename = "items")]
+    pub items: Vec<RunAttachment>,
+    /// The cursor for the next page. Absent on the last page.
+    #[serde(rename = "nextCursor", skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// How this page reads the page after it ([`next_page`](Self::next_page)). Empty on the last page and on a page
+    /// built in code.
+    #[serde(skip)]
+    pub(crate) following: rt::NextPage<ListUnattendedRunAttachmentsPage, crate::Error>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ListUnattendedRunAttachmentsPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ListUnattendedRunAttachmentsPage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ListUnattendedRunAttachmentsPage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ListUnattendedRunAttachmentsPage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl ListUnattendedRunAttachmentsPage {
+    /// Whether another page follows (the page has a `next_cursor`).
+    pub fn has_next_page(&self) -> bool {
+        self.next_cursor.as_deref().is_some_and(|c| !c.is_empty())
+    }
+
+    /// The page after this one with the same input, in exactly one request: `None` on the last page, with no
+    /// request. Keep `next_cursor` for state that outlives the page: set as the request's `cursor`, it reads the
+    /// same next page. Cursors only go forward, so there is no previous page.
+    pub async fn next_page(&self) -> Result<Option<Self>, crate::Error> {
+        if !self.has_next_page() {
+            return Ok(None);
+        }
+        self.following.read().await.transpose()
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ListUnattendedRunMessagesPage {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// This page of messages, oldest first.
+    #[serde(rename = "items")]
+    pub items: Vec<Message>,
+    /// The cursor for the next page. Absent on the last page.
+    #[serde(rename = "nextCursor", skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// How this page reads the page after it ([`next_page`](Self::next_page)). Empty on the last page and on a page
+    /// built in code.
+    #[serde(skip)]
+    pub(crate) following: rt::NextPage<ListUnattendedRunMessagesPage, crate::Error>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ListUnattendedRunMessagesPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ListUnattendedRunMessagesPage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ListUnattendedRunMessagesPage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ListUnattendedRunMessagesPage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl ListUnattendedRunMessagesPage {
+    /// Whether another page follows (the page has a `next_cursor`).
+    pub fn has_next_page(&self) -> bool {
+        self.next_cursor.as_deref().is_some_and(|c| !c.is_empty())
+    }
+
+    /// The page after this one with the same input, in exactly one request: `None` on the last page, with no
+    /// request. Keep `next_cursor` for state that outlives the page: set as the request's `cursor`, it reads the
+    /// same next page. Cursors only go forward, so there is no previous page.
+    pub async fn next_page(&self) -> Result<Option<Self>, crate::Error> {
+        if !self.has_next_page() {
+            return Ok(None);
+        }
+        self.following.read().await.transpose()
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct DeleteUnattendedRunTriggerResult {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for DeleteUnattendedRunTriggerResult {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        DeleteUnattendedRunTriggerResult::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for DeleteUnattendedRunTriggerResult {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| DeleteUnattendedRunTriggerResult::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ListUnattendedRunTriggersPage {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// This page of triggers, newest first.
+    #[serde(rename = "items")]
+    pub items: Vec<UnattendedRunTrigger>,
+    /// The cursor for the next page. Absent on the last page.
+    #[serde(rename = "nextCursor", skip_serializing_if = "Option::is_none")]
+    pub next_cursor: Option<String>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// How this page reads the page after it ([`next_page`](Self::next_page)). Empty on the last page and on a page
+    /// built in code.
+    #[serde(skip)]
+    pub(crate) following: rt::NextPage<ListUnattendedRunTriggersPage, crate::Error>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ListUnattendedRunTriggersPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ListUnattendedRunTriggersPage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ListUnattendedRunTriggersPage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ListUnattendedRunTriggersPage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl ListUnattendedRunTriggersPage {
+    /// Whether another page follows (the page has a `next_cursor`).
+    pub fn has_next_page(&self) -> bool {
+        self.next_cursor.as_deref().is_some_and(|c| !c.is_empty())
+    }
+
+    /// The page after this one with the same input, in exactly one request: `None` on the last page, with no
+    /// request. Keep `next_cursor` for state that outlives the page: set as the request's `cursor`, it reads the
+    /// same next page. Cursors only go forward, so there is no previous page.
+    pub async fn next_page(&self) -> Result<Option<Self>, crate::Error> {
+        if !self.has_next_page() {
+            return Ok(None);
+        }
+        self.following.read().await.transpose()
+    }
+}
+
+/// The agent version a run will be started on, for an upload reserved for it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunUploadPurpose {
+    /// The agent the run will be of; its attachment settings decide whether the file is accepted.
+    #[serde(rename = "agentId")]
+    pub agent_id: String,
+    /// The version the run will be started on: `live`, `draft` or a version name.
+    #[serde(rename = "version")]
+    pub version: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunUploadPurpose {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunUploadPurpose::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunUploadPurpose {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunUploadPurpose::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// What an upload is for. At most one member is set.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
@@ -12570,6 +14568,14 @@ pub struct UploadPurpose {
     /// refuse is refused with 400 `ATTACHMENTS_NOT_ACCEPTED` or `VALIDATION_FAILED`.
     #[serde(rename = "conversationId", skip_serializing_if = "Option::is_none")]
     pub conversation_id: Option<String>,
+    /// The agent version whose unattended run will start with the file: for CreateUnattendedRun's or
+    /// CreateUnattendedRunTrigger's `attachments`. The caller needs `unattended-runs.create` (otherwise
+    /// 403) and the agent's read grant and, for a version other than live, its version access
+    /// (otherwise 404).
+    /// The version's attachment settings are checked before the upload is reserved, as for a
+    /// conversation.
+    #[serde(rename = "unattendedRun", skip_serializing_if = "Option::is_none")]
+    pub unattended_run: Option<UnattendedRunUploadPurpose>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -12799,6 +14805,8 @@ pub enum ActorType {
     ApiClient,
     /// `guest`
     Guest,
+    /// `trigger`
+    Trigger,
     /// A value this SDK does not know yet, as received.
     Unknown(String),
 }
@@ -12810,6 +14818,7 @@ impl ActorType {
             ActorType::Person => "person",
             ActorType::ApiClient => "api_client",
             ActorType::Guest => "guest",
+            ActorType::Trigger => "trigger",
             ActorType::Unknown(s) => s,
         }
     }
@@ -12826,6 +14835,7 @@ impl From<&str> for ActorType {
             "person" => ActorType::Person,
             "api_client" => ActorType::ApiClient,
             "guest" => ActorType::Guest,
+            "trigger" => ActorType::Trigger,
             other => ActorType::Unknown(other.to_owned()),
         }
     }
@@ -12958,7 +14968,7 @@ impl<'de> Deserialize<'de> for EventActor {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
 pub struct EventSubject {
-    /// The kind of thing. Open: `conversation` today.
+    /// The kind of thing. Open: `conversation` or `unattended_run` today.
     #[serde(rename = "type")]
     pub r#type: String,
     /// The identifier of the thing the event is about, of the kind `type` names.
@@ -14444,6 +16454,316 @@ impl<'de> Deserialize<'de> for ToolFinishedEvent {
     }
 }
 
+/// The data of `unattended_run.ended`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunEnded {
+    /// The run, ended: `succeeded`, `failed` (with `failure`), `cancelled`, `interrupted` or
+    /// `untracked`, with its `result` when it has one.
+    #[serde(rename = "unattendedRun")]
+    pub unattended_run: UnattendedRun,
+    /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.
+    #[serde(skip)]
+    pub event_id: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunEnded {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunEnded::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunEnded {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunEnded::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The data of `snapshot`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunSnapshot {
+    /// The run, as it stands.
+    #[serde(rename = "unattendedRun")]
+    pub unattended_run: UnattendedRun,
+    /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.
+    #[serde(skip)]
+    pub event_id: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunSnapshot {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunSnapshot::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunSnapshot {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunSnapshot::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The data of `unattended_run.status_changed`, on the run's stream and the workspace stream alike.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunStatusChanged {
+    /// The run, with its new status.
+    #[serde(rename = "unattendedRun")]
+    pub unattended_run: UnattendedRun,
+    /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.
+    #[serde(skip)]
+    pub event_id: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunStatusChanged {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunStatusChanged::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunStatusChanged {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunStatusChanged::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The events on an unattended run's stream, each named by its SSE `event:` line: the run as it stands,
+/// its answers' events, each change of status, and its end. Clients skip event names they do not know.
+///
+/// Event names this SDK does not know are skipped. On a stream with a final event, a failure event ends the
+/// stream with a typed error instead; on a watch it is delivered like any other (PROTOCOL.md 5.5).
+#[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
+pub enum UnattendedRunEvent {
+    /// `snapshot`
+    Snapshot(UnattendedRunSnapshot),
+    /// `message.started`
+    MessageStarted(MessageStarted),
+    /// `phase.changed`
+    PhaseChanged(PhaseChanged),
+    /// `progress.updated`
+    ProgressUpdated(ProgressUpdated),
+    /// `text.delta`
+    TextDelta(TextDelta),
+    /// `citation.added`
+    CitationAdded(CitationAdded),
+    /// `tool.started`
+    ToolStarted(ToolStarted),
+    /// `tool.finished`
+    ToolFinished(ToolFinished),
+    /// `message.completed`
+    MessageCompleted(MessageCompleted),
+    /// `unattended_run.status_changed`
+    StatusChanged(UnattendedRunStatusChanged),
+    /// `unattended_run.ended`
+    Ended(UnattendedRunEnded),
+    /// `stream.reset`
+    StreamReset(StreamReset),
+}
+
+impl UnattendedRunEvent {
+    /// The event's SSE `id:`.
+    pub fn event_id(&self) -> Option<&str> {
+        match self {
+            UnattendedRunEvent::Snapshot(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::MessageStarted(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::PhaseChanged(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::ProgressUpdated(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::TextDelta(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::CitationAdded(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::ToolStarted(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::ToolFinished(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::MessageCompleted(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::StatusChanged(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::Ended(v) => v.event_id.as_deref(),
+            UnattendedRunEvent::StreamReset(v) => v.event_id.as_deref(),
+        }
+    }
+
+    /// The event's SSE `event:` name, for example `text.delta`.
+    pub fn event_type(&self) -> &'static str {
+        match self {
+            UnattendedRunEvent::Snapshot(_) => "snapshot",
+            UnattendedRunEvent::MessageStarted(_) => "message.started",
+            UnattendedRunEvent::PhaseChanged(_) => "phase.changed",
+            UnattendedRunEvent::ProgressUpdated(_) => "progress.updated",
+            UnattendedRunEvent::TextDelta(_) => "text.delta",
+            UnattendedRunEvent::CitationAdded(_) => "citation.added",
+            UnattendedRunEvent::ToolStarted(_) => "tool.started",
+            UnattendedRunEvent::ToolFinished(_) => "tool.finished",
+            UnattendedRunEvent::MessageCompleted(_) => "message.completed",
+            UnattendedRunEvent::StatusChanged(_) => "unattended_run.status_changed",
+            UnattendedRunEvent::Ended(_) => "unattended_run.ended",
+            UnattendedRunEvent::StreamReset(_) => "stream.reset",
+        }
+    }
+}
+
+/// Serialises as the event's JSON object with `type`, its SSE event name, added.
+impl Serialize for UnattendedRunEvent {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let mut v = match self {
+            UnattendedRunEvent::Snapshot(e) => serde_json::to_value(e),
+            UnattendedRunEvent::MessageStarted(e) => serde_json::to_value(e),
+            UnattendedRunEvent::PhaseChanged(e) => serde_json::to_value(e),
+            UnattendedRunEvent::ProgressUpdated(e) => serde_json::to_value(e),
+            UnattendedRunEvent::TextDelta(e) => serde_json::to_value(e),
+            UnattendedRunEvent::CitationAdded(e) => serde_json::to_value(e),
+            UnattendedRunEvent::ToolStarted(e) => serde_json::to_value(e),
+            UnattendedRunEvent::ToolFinished(e) => serde_json::to_value(e),
+            UnattendedRunEvent::MessageCompleted(e) => serde_json::to_value(e),
+            UnattendedRunEvent::StatusChanged(e) => serde_json::to_value(e),
+            UnattendedRunEvent::Ended(e) => serde_json::to_value(e),
+            UnattendedRunEvent::StreamReset(e) => serde_json::to_value(e),
+        }
+        .map_err(serde::ser::Error::custom)?;
+        if let serde_json::Value::Object(o) = &mut v {
+            o.insert("type".to_owned(), serde_json::Value::from(self.event_type()));
+        }
+        v.serialize(s)
+    }
+}
+
+/// The answer's text, for `stream.text()`.
+impl rt::TextDeltas for UnattendedRunEvent {
+    fn text_delta(&self) -> Option<&str> {
+        match self {
+            UnattendedRunEvent::TextDelta(v) => Some(&v.delta),
+            _ => None,
+        }
+    }
+}
+
+/// Decodes one SSE event of the UnattendedRunEvent union.
+pub(crate) fn decode_unattended_run_event(
+    name: &str,
+    id: Option<&str>,
+    data: &[u8],
+) -> Result<rt::Decoded<UnattendedRunEvent>, serde_json::Error> {
+    Ok(match name {
+        "snapshot" => {
+            let mut v: UnattendedRunSnapshot = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::Snapshot(v))
+        }
+        "message.started" => {
+            let mut v: MessageStarted = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::MessageStarted(v))
+        }
+        "phase.changed" => {
+            let mut v: PhaseChanged = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::PhaseChanged(v))
+        }
+        "progress.updated" => {
+            let mut v: ProgressUpdated = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::ProgressUpdated(v))
+        }
+        "text.delta" => {
+            let mut v: TextDelta = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::TextDelta(v))
+        }
+        "citation.added" => {
+            let mut v: CitationAdded = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::CitationAdded(v))
+        }
+        "tool.started" => {
+            let mut v: ToolStarted = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::ToolStarted(v))
+        }
+        "tool.finished" => {
+            let mut v: ToolFinished = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::ToolFinished(v))
+        }
+        "message.completed" => {
+            let mut v: MessageCompleted = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::MessageCompleted(v))
+        }
+        "unattended_run.status_changed" => {
+            let mut v: UnattendedRunStatusChanged = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::StatusChanged(v))
+        }
+        "unattended_run.ended" => {
+            let mut v: UnattendedRunEnded = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::Ended(v))
+        }
+        "stream.reset" => {
+            let mut v: StreamReset = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(UnattendedRunEvent::StreamReset(v))
+        }
+        _ => rt::Decoded::Skip,
+    })
+}
+
+/// `unattended_run.status_changed`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct UnattendedRunStatusChangedEvent {
+    /// The event's identifier: a cursor, sent back as `after` or `Last-Event-ID`.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The event's type, the same as its SSE `event:` name.
+    #[serde(rename = "type")]
+    pub r#type: String,
+    /// When it happened.
+    #[serde(rename = "occurredAt", with = "::caitlyn_sdk_core::time::rfc3339")]
+    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    /// What the event is about.
+    #[serde(rename = "subject")]
+    pub subject: EventSubject,
+    /// Who caused it. Named only to the owner of the subject; everyone else sees only its type.
+    #[serde(rename = "actor")]
+    pub actor: EventActor,
+    /// The run, as `unattended_run.status_changed` on the run's own stream.
+    #[serde(rename = "data")]
+    pub data: UnattendedRunStatusChanged,
+    /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.
+    #[serde(skip)]
+    pub event_id: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for UnattendedRunStatusChangedEvent {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        UnattendedRunStatusChangedEvent::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for UnattendedRunStatusChangedEvent {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| UnattendedRunStatusChangedEvent::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// The events on the workspace stream, each named by its SSE `event:` line, which equals the
 /// event's `type`. Clients skip event names they do not know.
 ///
@@ -14462,6 +16782,8 @@ pub enum WorkspaceEvent {
     ToolFinished(ToolFinishedEvent),
     /// `input.requested`
     InputRequested(InputRequestedEvent),
+    /// `unattended_run.status_changed`
+    UnattendedRunStatusChanged(UnattendedRunStatusChangedEvent),
     /// `stream.reset`
     StreamReset(StreamReset),
 }
@@ -14475,6 +16797,7 @@ impl WorkspaceEvent {
             WorkspaceEvent::MessageFailed(v) => v.event_id.as_deref(),
             WorkspaceEvent::ToolFinished(v) => v.event_id.as_deref(),
             WorkspaceEvent::InputRequested(v) => v.event_id.as_deref(),
+            WorkspaceEvent::UnattendedRunStatusChanged(v) => v.event_id.as_deref(),
             WorkspaceEvent::StreamReset(v) => v.event_id.as_deref(),
         }
     }
@@ -14487,6 +16810,7 @@ impl WorkspaceEvent {
             WorkspaceEvent::MessageFailed(_) => "message.failed",
             WorkspaceEvent::ToolFinished(_) => "tool.finished",
             WorkspaceEvent::InputRequested(_) => "input.requested",
+            WorkspaceEvent::UnattendedRunStatusChanged(_) => "unattended_run.status_changed",
             WorkspaceEvent::StreamReset(_) => "stream.reset",
         }
     }
@@ -14501,6 +16825,7 @@ impl Serialize for WorkspaceEvent {
             WorkspaceEvent::MessageFailed(e) => serde_json::to_value(e),
             WorkspaceEvent::ToolFinished(e) => serde_json::to_value(e),
             WorkspaceEvent::InputRequested(e) => serde_json::to_value(e),
+            WorkspaceEvent::UnattendedRunStatusChanged(e) => serde_json::to_value(e),
             WorkspaceEvent::StreamReset(e) => serde_json::to_value(e),
         }
         .map_err(serde::ser::Error::custom)?;
@@ -14538,6 +16863,11 @@ pub(crate) fn decode_workspace_event(name: &str, id: Option<&str>, data: &[u8]) 
             let mut v: InputRequestedEvent = serde_json::from_slice(data)?;
             v.event_id = id.map(str::to_owned);
             rt::Decoded::Event(WorkspaceEvent::InputRequested(v))
+        }
+        "unattended_run.status_changed" => {
+            let mut v: UnattendedRunStatusChangedEvent = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(WorkspaceEvent::UnattendedRunStatusChanged(v))
         }
         "stream.reset" => {
             let mut v: StreamReset = serde_json::from_slice(data)?;

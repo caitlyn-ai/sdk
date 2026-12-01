@@ -70,6 +70,10 @@ import type {
 } from "./commands/CancelIngestionBatchItemCommand";
 import type { CancelOperationCommandInput, CancelOperationCommandOutput } from "./commands/CancelOperationCommand";
 import type {
+  CancelUnattendedRunCommandInput,
+  CancelUnattendedRunCommandOutput,
+} from "./commands/CancelUnattendedRunCommand";
+import type {
   CompareAgentVersionsCommandInput,
   CompareAgentVersionsCommandOutput,
 } from "./commands/CompareAgentVersionsCommand";
@@ -101,6 +105,14 @@ import type {
   CreateKnowledgeBaseCommandInput,
   CreateKnowledgeBaseCommandOutput,
 } from "./commands/CreateKnowledgeBaseCommand";
+import type {
+  CreateUnattendedRunCommandInput,
+  CreateUnattendedRunCommandOutput,
+} from "./commands/CreateUnattendedRunCommand";
+import type {
+  CreateUnattendedRunTriggerCommandInput,
+  CreateUnattendedRunTriggerCommandOutput,
+} from "./commands/CreateUnattendedRunTriggerCommand";
 import type { CreateUploadCommandInput, CreateUploadCommandOutput } from "./commands/CreateUploadCommand";
 import type { DeleteAgentCommandInput, DeleteAgentCommandOutput } from "./commands/DeleteAgentCommand";
 import type {
@@ -118,6 +130,14 @@ import type {
   DeleteKnowledgeBaseCommandInput,
   DeleteKnowledgeBaseCommandOutput,
 } from "./commands/DeleteKnowledgeBaseCommand";
+import type {
+  DeleteUnattendedRunCommandInput,
+  DeleteUnattendedRunCommandOutput,
+} from "./commands/DeleteUnattendedRunCommand";
+import type {
+  DeleteUnattendedRunTriggerCommandInput,
+  DeleteUnattendedRunTriggerCommandOutput,
+} from "./commands/DeleteUnattendedRunTriggerCommand";
 import type {
   EnableLayoutAwareSearchCommandInput,
   EnableLayoutAwareSearchCommandOutput,
@@ -173,6 +193,19 @@ import type {
 } from "./commands/GetIngestionBatchItemCommand";
 import type { GetKnowledgeBaseCommandInput, GetKnowledgeBaseCommandOutput } from "./commands/GetKnowledgeBaseCommand";
 import type { GetOperationCommandInput, GetOperationCommandOutput } from "./commands/GetOperationCommand";
+import type {
+  GetUnattendedRunArtefactDownloadCommandInput,
+  GetUnattendedRunArtefactDownloadCommandOutput,
+} from "./commands/GetUnattendedRunArtefactDownloadCommand";
+import type {
+  GetUnattendedRunAttachmentDownloadCommandInput,
+  GetUnattendedRunAttachmentDownloadCommandOutput,
+} from "./commands/GetUnattendedRunAttachmentDownloadCommand";
+import type { GetUnattendedRunCommandInput, GetUnattendedRunCommandOutput } from "./commands/GetUnattendedRunCommand";
+import type {
+  GetUnattendedRunTriggerCommandInput,
+  GetUnattendedRunTriggerCommandOutput,
+} from "./commands/GetUnattendedRunTriggerCommand";
 import type { GetUploadCommandInput, GetUploadCommandOutput } from "./commands/GetUploadCommand";
 import type { ListAgentsCommandInput, ListAgentsCommandOutput } from "./commands/ListAgentsCommand";
 import type {
@@ -212,6 +245,30 @@ import type { ListMessagesCommandInput, ListMessagesCommandOutput } from "./comm
 import type { ListModelsCommandInput, ListModelsCommandOutput } from "./commands/ListModelsCommand";
 import type { ListOperationsCommandInput, ListOperationsCommandOutput } from "./commands/ListOperationsCommand";
 import type { ListToolsCommandInput, ListToolsCommandOutput } from "./commands/ListToolsCommand";
+import type {
+  ListUnattendedRunArtefactsCommandInput,
+  ListUnattendedRunArtefactsCommandOutput,
+} from "./commands/ListUnattendedRunArtefactsCommand";
+import type {
+  ListUnattendedRunAttachmentsCommandInput,
+  ListUnattendedRunAttachmentsCommandOutput,
+} from "./commands/ListUnattendedRunAttachmentsCommand";
+import type {
+  ListUnattendedRunMessagesCommandInput,
+  ListUnattendedRunMessagesCommandOutput,
+} from "./commands/ListUnattendedRunMessagesCommand";
+import type {
+  ListUnattendedRunPolicyReviewsCommandInput,
+  ListUnattendedRunPolicyReviewsCommandOutput,
+} from "./commands/ListUnattendedRunPolicyReviewsCommand";
+import type {
+  ListUnattendedRunsCommandInput,
+  ListUnattendedRunsCommandOutput,
+} from "./commands/ListUnattendedRunsCommand";
+import type {
+  ListUnattendedRunTriggersCommandInput,
+  ListUnattendedRunTriggersCommandOutput,
+} from "./commands/ListUnattendedRunTriggersCommand";
 import type { ListVoicesCommandInput, ListVoicesCommandOutput } from "./commands/ListVoicesCommand";
 import type {
   PublishAgentVersionCommandInput,
@@ -223,6 +280,10 @@ import type {
   ReplaceDraftVersionCommandOutput,
 } from "./commands/ReplaceDraftVersionCommand";
 import type {
+  ReplayUnattendedRunCommandInput,
+  ReplayUnattendedRunCommandOutput,
+} from "./commands/ReplayUnattendedRunCommand";
+import type {
   ReprocessDocumentsCommandInput,
   ReprocessDocumentsCommandOutput,
 } from "./commands/ReprocessDocumentsCommand";
@@ -231,8 +292,16 @@ import type {
   ResetDraftVersionCommandOutput,
 } from "./commands/ResetDraftVersionCommand";
 import type { RetryDocumentCommandInput, RetryDocumentCommandOutput } from "./commands/RetryDocumentCommand";
+import type {
+  RotateUnattendedRunTriggerCommandInput,
+  RotateUnattendedRunTriggerCommandOutput,
+} from "./commands/RotateUnattendedRunTriggerCommand";
 import type { SaveDraftVersionCommandInput, SaveDraftVersionCommandOutput } from "./commands/SaveDraftVersionCommand";
 import type { SendMessageCommandInput, SendMessageCommandOutput } from "./commands/SendMessageCommand";
+import type {
+  SendUnattendedRunTriggerDeliveryCommandInput,
+  SendUnattendedRunTriggerDeliveryCommandOutput,
+} from "./commands/SendUnattendedRunTriggerDeliveryCommand";
 import type {
   StartIngestionBatchCommandInput,
   StartIngestionBatchCommandOutput,
@@ -258,6 +327,14 @@ import type {
   UpdateKnowledgeBaseCommandOutput,
 } from "./commands/UpdateKnowledgeBaseCommand";
 import type {
+  UpdateUnattendedRunCommandInput,
+  UpdateUnattendedRunCommandOutput,
+} from "./commands/UpdateUnattendedRunCommand";
+import type {
+  UpdateUnattendedRunTriggerCommandInput,
+  UpdateUnattendedRunTriggerCommandOutput,
+} from "./commands/UpdateUnattendedRunTriggerCommand";
+import type {
   WatchConversationCommandInput,
   WatchConversationCommandOutput,
 } from "./commands/WatchConversationCommand";
@@ -266,6 +343,10 @@ import type {
   WatchKnowledgeBaseCommandOutput,
 } from "./commands/WatchKnowledgeBaseCommand";
 import type { WatchOperationCommandInput, WatchOperationCommandOutput } from "./commands/WatchOperationCommand";
+import type {
+  WatchUnattendedRunCommandInput,
+  WatchUnattendedRunCommandOutput,
+} from "./commands/WatchUnattendedRunCommand";
 import type {
   WatchWorkspaceEventsCommandInput,
   WatchWorkspaceEventsCommandOutput,
@@ -291,6 +372,7 @@ export type ServiceInputTypes =
   | CancelIngestionBatchCommandInput
   | CancelIngestionBatchItemCommandInput
   | CancelOperationCommandInput
+  | CancelUnattendedRunCommandInput
   | CompareAgentVersionsCommandInput
   | CompleteIngestionBatchUploadsCommandInput
   | CreateAgentCommandInput
@@ -302,6 +384,8 @@ export type ServiceInputTypes =
   | CreateIngestionBatchCommandInput
   | CreateIngestionBatchUploadPolicyCommandInput
   | CreateKnowledgeBaseCommandInput
+  | CreateUnattendedRunCommandInput
+  | CreateUnattendedRunTriggerCommandInput
   | CreateUploadCommandInput
   | DeleteAgentCommandInput
   | DeleteAgentVersionCommandInput
@@ -310,6 +394,8 @@ export type ServiceInputTypes =
   | DeleteFieldCommandInput
   | DeleteFolderCommandInput
   | DeleteKnowledgeBaseCommandInput
+  | DeleteUnattendedRunCommandInput
+  | DeleteUnattendedRunTriggerCommandInput
   | EnableLayoutAwareSearchCommandInput
   | EstimateDocumentVersionCommandInput
   | EstimateFillInFieldsCommandInput
@@ -332,6 +418,10 @@ export type ServiceInputTypes =
   | GetIngestionBatchItemCommandInput
   | GetKnowledgeBaseCommandInput
   | GetOperationCommandInput
+  | GetUnattendedRunArtefactDownloadCommandInput
+  | GetUnattendedRunAttachmentDownloadCommandInput
+  | GetUnattendedRunCommandInput
+  | GetUnattendedRunTriggerCommandInput
   | GetUploadCommandInput
   | ListAgentVersionsCommandInput
   | ListAgentsCommandInput
@@ -350,15 +440,24 @@ export type ServiceInputTypes =
   | ListModelsCommandInput
   | ListOperationsCommandInput
   | ListToolsCommandInput
+  | ListUnattendedRunArtefactsCommandInput
+  | ListUnattendedRunAttachmentsCommandInput
+  | ListUnattendedRunMessagesCommandInput
+  | ListUnattendedRunPolicyReviewsCommandInput
+  | ListUnattendedRunTriggersCommandInput
+  | ListUnattendedRunsCommandInput
   | ListVoicesCommandInput
   | PublishAgentVersionCommandInput
   | PutAccessCommandInput
   | ReplaceDraftVersionCommandInput
+  | ReplayUnattendedRunCommandInput
   | ReprocessDocumentsCommandInput
   | ResetDraftVersionCommandInput
   | RetryDocumentCommandInput
+  | RotateUnattendedRunTriggerCommandInput
   | SaveDraftVersionCommandInput
   | SendMessageCommandInput
+  | SendUnattendedRunTriggerDeliveryCommandInput
   | StartIngestionBatchCommandInput
   | UpdateAgentCommandInput
   | UpdateDocumentCommandInput
@@ -368,9 +467,12 @@ export type ServiceInputTypes =
   | UpdateIngestionBatchCommandInput
   | UpdateIngestionBatchItemCommandInput
   | UpdateKnowledgeBaseCommandInput
+  | UpdateUnattendedRunCommandInput
+  | UpdateUnattendedRunTriggerCommandInput
   | WatchConversationCommandInput
   | WatchKnowledgeBaseCommandInput
   | WatchOperationCommandInput
+  | WatchUnattendedRunCommandInput
   | WatchWorkspaceEventsCommandInput;
 
 /**
@@ -383,6 +485,7 @@ export type ServiceOutputTypes =
   | CancelIngestionBatchCommandOutput
   | CancelIngestionBatchItemCommandOutput
   | CancelOperationCommandOutput
+  | CancelUnattendedRunCommandOutput
   | CompareAgentVersionsCommandOutput
   | CompleteIngestionBatchUploadsCommandOutput
   | CreateAgentCommandOutput
@@ -394,6 +497,8 @@ export type ServiceOutputTypes =
   | CreateIngestionBatchCommandOutput
   | CreateIngestionBatchUploadPolicyCommandOutput
   | CreateKnowledgeBaseCommandOutput
+  | CreateUnattendedRunCommandOutput
+  | CreateUnattendedRunTriggerCommandOutput
   | CreateUploadCommandOutput
   | DeleteAgentCommandOutput
   | DeleteAgentVersionCommandOutput
@@ -402,6 +507,8 @@ export type ServiceOutputTypes =
   | DeleteFieldCommandOutput
   | DeleteFolderCommandOutput
   | DeleteKnowledgeBaseCommandOutput
+  | DeleteUnattendedRunCommandOutput
+  | DeleteUnattendedRunTriggerCommandOutput
   | EnableLayoutAwareSearchCommandOutput
   | EstimateDocumentVersionCommandOutput
   | EstimateFillInFieldsCommandOutput
@@ -424,6 +531,10 @@ export type ServiceOutputTypes =
   | GetIngestionBatchItemCommandOutput
   | GetKnowledgeBaseCommandOutput
   | GetOperationCommandOutput
+  | GetUnattendedRunArtefactDownloadCommandOutput
+  | GetUnattendedRunAttachmentDownloadCommandOutput
+  | GetUnattendedRunCommandOutput
+  | GetUnattendedRunTriggerCommandOutput
   | GetUploadCommandOutput
   | ListAgentVersionsCommandOutput
   | ListAgentsCommandOutput
@@ -442,15 +553,24 @@ export type ServiceOutputTypes =
   | ListModelsCommandOutput
   | ListOperationsCommandOutput
   | ListToolsCommandOutput
+  | ListUnattendedRunArtefactsCommandOutput
+  | ListUnattendedRunAttachmentsCommandOutput
+  | ListUnattendedRunMessagesCommandOutput
+  | ListUnattendedRunPolicyReviewsCommandOutput
+  | ListUnattendedRunTriggersCommandOutput
+  | ListUnattendedRunsCommandOutput
   | ListVoicesCommandOutput
   | PublishAgentVersionCommandOutput
   | PutAccessCommandOutput
   | ReplaceDraftVersionCommandOutput
+  | ReplayUnattendedRunCommandOutput
   | ReprocessDocumentsCommandOutput
   | ResetDraftVersionCommandOutput
   | RetryDocumentCommandOutput
+  | RotateUnattendedRunTriggerCommandOutput
   | SaveDraftVersionCommandOutput
   | SendMessageCommandOutput
+  | SendUnattendedRunTriggerDeliveryCommandOutput
   | StartIngestionBatchCommandOutput
   | UpdateAgentCommandOutput
   | UpdateDocumentCommandOutput
@@ -460,9 +580,12 @@ export type ServiceOutputTypes =
   | UpdateIngestionBatchCommandOutput
   | UpdateIngestionBatchItemCommandOutput
   | UpdateKnowledgeBaseCommandOutput
+  | UpdateUnattendedRunCommandOutput
+  | UpdateUnattendedRunTriggerCommandOutput
   | WatchConversationCommandOutput
   | WatchKnowledgeBaseCommandOutput
   | WatchOperationCommandOutput
+  | WatchUnattendedRunCommandOutput
   | WatchWorkspaceEventsCommandOutput;
 
 /**
@@ -655,7 +778,7 @@ export class CaitlynClient extends __Client<
     );
     this.middlewareStack.use(getHttpSigningPlugin(this.config));
     this.middlewareStack.use(getCaitlynSdkPlugin(this.config, {
-      'ranges': ['BatchCreateIngestionBatchItems|body|/items/*/byteSize|1|', 'CreateAgent|body|/configuration/models/answer/temperature|0|1', 'CreateAgent|body|/configuration/models/answer/topP|0|1', 'CreateAgent|body|/configuration/models/answer/topK|0|250', 'CreateAgent|body|/configuration/models/answer/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/answer/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/answer/maxContinuations|0|5', 'CreateAgent|body|/configuration/models/planning/temperature|0|1', 'CreateAgent|body|/configuration/models/planning/topP|0|1', 'CreateAgent|body|/configuration/models/planning/topK|0|250', 'CreateAgent|body|/configuration/models/planning/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/planning/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/summary/temperature|0|1', 'CreateAgent|body|/configuration/models/summary/topP|0|1', 'CreateAgent|body|/configuration/models/summary/topK|0|250', 'CreateAgent|body|/configuration/models/summary/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/summary/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/classification/temperature|0|1', 'CreateAgent|body|/configuration/models/classification/topP|0|1', 'CreateAgent|body|/configuration/models/classification/topK|0|250', 'CreateAgent|body|/configuration/models/classification/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/classification/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/searchTopics/temperature|0|1', 'CreateAgent|body|/configuration/models/searchTopics/topP|0|1', 'CreateAgent|body|/configuration/models/searchTopics/topK|0|250', 'CreateAgent|body|/configuration/models/searchTopics/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/searchTopics/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/title/maxOutputTokens|1|512', 'CreateAgent|body|/configuration/models/title/maxAttempts|1|10', 'CreateAgent|body|/configuration/knowledgeBases/*/maxQueries|1|20', 'CreateAgent|body|/configuration/knowledgeBases/*/numberOfResults|1|50', 'CreateAgent|body|/configuration/knowledgeBases/*/minimumScore|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/minimumRelevance|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/maxSearchResults|1|100', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/maxResults|1|100', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/temperature|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/topP|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/topK|0|250', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/maxAttempts|1|10', 'CreateAgent|body|/configuration/workflow/phases/*/maxSteps|1|50', 'CreateAgent|body|/configuration/workflow/phases/*/toolCallChecks/maxRetries|0|10', 'CreateAgent|body|/configuration/workflow/phases/*/attributionChecks/maxRetries|0|10', 'CreateAgent|body|/configuration/workflow/phases/*/fields/*/maxByteSize|1|', 'CreateAgent|body|/configuration/answers/mediaEmbeds/reservedResults|0|10', 'CreateAgent|body|/configuration/attachments/maxFiles|1|10', 'CreateAgent|body|/configuration/attachments/maxByteSize|102400|10485760', 'CreateAgent|body|/configuration/memory/minimumRelevance|0|1', 'CreateAgent|body|/configuration/memory/maxResults|1|100', 'CreateAgent|body|/configuration/liveAvatar/holdingPhrases/intervalMs|1000|60000', 'CreateAgent|body|/configuration/liveAvatar/holdingPhrases/skipChance|0|1', 'CreateAgent|body|/configuration/liveAvatar/inactivityTimeoutMs|0|', 'CreateAgent|body|/configuration/liveAvatar/voiceTuning/speed|0.8|1.2', 'CreateAgent|body|/configuration/liveAvatar/voiceTuning/stability|0|1', 'CreateAgent|body|/configuration/liveAvatar/voiceTuning/style|0|1', 'CreateAgent|body|/configuration/liveAvatar/pauseAndResume/pausedTimeoutMs|60000|3600000', 'CreateIngestionBatch|body|/items/*/byteSize|1|', 'CreateIngestionBatch|body|/uploadWindowSeconds|60|3600', 'CreateKnowledgeBase|body|/retrieval/resultsPerSearch|1|50', 'CreateKnowledgeBase|body|/retrieval/minimumMatch|0|1', 'CreateKnowledgeBase|body|/retrieval/minimumRelevance|0|1', 'CreateKnowledgeBase|body|/features/nearbyPassages/count|0|2', 'CreateUpload|body|/byteSize|1|', 'CreateUpload|body|/expiresInSeconds|60|3600', 'EstimateDocumentVersion|body|/file/byteSize|1|', 'EstimateDocumentVersion|body|/file/hints/pages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/textPages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/graphicPages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/scannedPages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/pictures|0|10000000', 'EstimateDocumentVersion|body|/file/hints/mediaSeconds|0|10000000', 'EstimateDocumentVersion|body|/file/hints/characters|0|1000000000', 'EstimateIngestion|body|/documents/*/byteSize|1|', 'EstimateIngestion|body|/documents/*/hints/pages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/textPages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/graphicPages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/scannedPages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/pictures|0|10000000', 'EstimateIngestion|body|/documents/*/hints/mediaSeconds|0|10000000', 'EstimateIngestion|body|/documents/*/hints/characters|0|1000000000', 'ListAgents|query|limit|1|100', 'ListAgentVersions|query|limit|1|100', 'ListConversations|query|limit|1|100', 'ListDocuments|query|limit|1|100', 'ListDocumentVersions|query|limit|1|100', 'ListFields|query|limit|1|100', 'ListFolders|query|limit|1|100', 'ListGuardrails|query|limit|1|100', 'ListHistoryEntries|query|limit|1|100', 'ListIngestionBatches|query|limit|1|100', 'ListIngestionBatchItems|query|limit|1|1000', 'ListKnowledgeBases|query|limit|1|100', 'ListMemoryStores|query|limit|1|100', 'ListMessages|query|limit|1|100', 'ListModels|query|limit|1|100', 'ListOperations|query|limit|1|100', 'ListTools|query|limit|1|100', 'ListVoices|query|limit|1|100', 'ReplaceDraftVersion|body|/models/answer/temperature|0|1', 'ReplaceDraftVersion|body|/models/answer/topP|0|1', 'ReplaceDraftVersion|body|/models/answer/topK|0|250', 'ReplaceDraftVersion|body|/models/answer/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/answer/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/answer/maxContinuations|0|5', 'ReplaceDraftVersion|body|/models/planning/temperature|0|1', 'ReplaceDraftVersion|body|/models/planning/topP|0|1', 'ReplaceDraftVersion|body|/models/planning/topK|0|250', 'ReplaceDraftVersion|body|/models/planning/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/planning/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/summary/temperature|0|1', 'ReplaceDraftVersion|body|/models/summary/topP|0|1', 'ReplaceDraftVersion|body|/models/summary/topK|0|250', 'ReplaceDraftVersion|body|/models/summary/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/summary/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/classification/temperature|0|1', 'ReplaceDraftVersion|body|/models/classification/topP|0|1', 'ReplaceDraftVersion|body|/models/classification/topK|0|250', 'ReplaceDraftVersion|body|/models/classification/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/classification/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/searchTopics/temperature|0|1', 'ReplaceDraftVersion|body|/models/searchTopics/topP|0|1', 'ReplaceDraftVersion|body|/models/searchTopics/topK|0|250', 'ReplaceDraftVersion|body|/models/searchTopics/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/searchTopics/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/title/maxOutputTokens|1|512', 'ReplaceDraftVersion|body|/models/title/maxAttempts|1|10', 'ReplaceDraftVersion|body|/knowledgeBases/*/maxQueries|1|20', 'ReplaceDraftVersion|body|/knowledgeBases/*/numberOfResults|1|50', 'ReplaceDraftVersion|body|/knowledgeBases/*/minimumScore|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/minimumRelevance|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/maxSearchResults|1|100', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/maxResults|1|100', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/temperature|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/topP|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/topK|0|250', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxAttempts|1|10', 'ReplaceDraftVersion|body|/workflow/phases/*/maxSteps|1|50', 'ReplaceDraftVersion|body|/workflow/phases/*/toolCallChecks/maxRetries|0|10', 'ReplaceDraftVersion|body|/workflow/phases/*/attributionChecks/maxRetries|0|10', 'ReplaceDraftVersion|body|/workflow/phases/*/fields/*/maxByteSize|1|', 'ReplaceDraftVersion|body|/answers/mediaEmbeds/reservedResults|0|10', 'ReplaceDraftVersion|body|/attachments/maxFiles|1|10', 'ReplaceDraftVersion|body|/attachments/maxByteSize|102400|10485760', 'ReplaceDraftVersion|body|/memory/minimumRelevance|0|1', 'ReplaceDraftVersion|body|/memory/maxResults|1|100', 'ReplaceDraftVersion|body|/liveAvatar/holdingPhrases/intervalMs|1000|60000', 'ReplaceDraftVersion|body|/liveAvatar/holdingPhrases/skipChance|0|1', 'ReplaceDraftVersion|body|/liveAvatar/inactivityTimeoutMs|0|', 'ReplaceDraftVersion|body|/liveAvatar/voiceTuning/speed|0.8|1.2', 'ReplaceDraftVersion|body|/liveAvatar/voiceTuning/stability|0|1', 'ReplaceDraftVersion|body|/liveAvatar/voiceTuning/style|0|1', 'ReplaceDraftVersion|body|/liveAvatar/pauseAndResume/pausedTimeoutMs|60000|3600000', 'UpdateDraftVersion|body|/models/answer/temperature|0|1', 'UpdateDraftVersion|body|/models/answer/topP|0|1', 'UpdateDraftVersion|body|/models/answer/topK|0|250', 'UpdateDraftVersion|body|/models/answer/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/answer/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/answer/maxContinuations|0|5', 'UpdateDraftVersion|body|/models/planning/temperature|0|1', 'UpdateDraftVersion|body|/models/planning/topP|0|1', 'UpdateDraftVersion|body|/models/planning/topK|0|250', 'UpdateDraftVersion|body|/models/planning/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/planning/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/summary/temperature|0|1', 'UpdateDraftVersion|body|/models/summary/topP|0|1', 'UpdateDraftVersion|body|/models/summary/topK|0|250', 'UpdateDraftVersion|body|/models/summary/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/summary/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/classification/temperature|0|1', 'UpdateDraftVersion|body|/models/classification/topP|0|1', 'UpdateDraftVersion|body|/models/classification/topK|0|250', 'UpdateDraftVersion|body|/models/classification/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/classification/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/searchTopics/temperature|0|1', 'UpdateDraftVersion|body|/models/searchTopics/topP|0|1', 'UpdateDraftVersion|body|/models/searchTopics/topK|0|250', 'UpdateDraftVersion|body|/models/searchTopics/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/searchTopics/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/title/maxOutputTokens|1|512', 'UpdateDraftVersion|body|/models/title/maxAttempts|1|10', 'UpdateDraftVersion|body|/knowledgeBases/*/maxQueries|1|20', 'UpdateDraftVersion|body|/knowledgeBases/*/numberOfResults|1|50', 'UpdateDraftVersion|body|/knowledgeBases/*/minimumScore|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/minimumRelevance|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/maxSearchResults|1|100', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/maxResults|1|100', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/temperature|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/topP|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/topK|0|250', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxAttempts|1|10', 'UpdateDraftVersion|body|/workflow/phases/*/maxSteps|1|50', 'UpdateDraftVersion|body|/workflow/phases/*/toolCallChecks/maxRetries|0|10', 'UpdateDraftVersion|body|/workflow/phases/*/attributionChecks/maxRetries|0|10', 'UpdateDraftVersion|body|/workflow/phases/*/fields/*/maxByteSize|1|', 'UpdateDraftVersion|body|/answers/mediaEmbeds/reservedResults|0|10', 'UpdateDraftVersion|body|/attachments/maxFiles|1|10', 'UpdateDraftVersion|body|/attachments/maxByteSize|102400|10485760', 'UpdateDraftVersion|body|/memory/minimumRelevance|0|1', 'UpdateDraftVersion|body|/memory/maxResults|1|100', 'UpdateDraftVersion|body|/liveAvatar/holdingPhrases/intervalMs|1000|60000', 'UpdateDraftVersion|body|/liveAvatar/holdingPhrases/skipChance|0|1', 'UpdateDraftVersion|body|/liveAvatar/inactivityTimeoutMs|0|', 'UpdateDraftVersion|body|/liveAvatar/voiceTuning/speed|0.8|1.2', 'UpdateDraftVersion|body|/liveAvatar/voiceTuning/stability|0|1', 'UpdateDraftVersion|body|/liveAvatar/voiceTuning/style|0|1', 'UpdateDraftVersion|body|/liveAvatar/pauseAndResume/pausedTimeoutMs|60000|3600000', 'UpdateKnowledgeBase|body|/retrieval/resultsPerSearch|1|50', 'UpdateKnowledgeBase|body|/retrieval/minimumMatch|0|1', 'UpdateKnowledgeBase|body|/retrieval/minimumRelevance|0|1', 'UpdateKnowledgeBase|body|/features/nearbyPassages/count|0|2'], 'retrySafeOperations': ['BatchDeleteDocuments', 'CancelDocumentProcessing', 'CancelIngestionBatch', 'CancelIngestionBatchItem', 'CancelOperation', 'CompareAgentVersions', 'CompleteIngestionBatchUploads', 'CreateAgent', 'CreateConversation', 'CreateDocument', 'CreateDocumentVersion', 'CreateField', 'CreateFolder', 'CreateIngestionBatch', 'CreateIngestionBatchUploadPolicy', 'CreateKnowledgeBase', 'CreateUpload', 'DeleteAgent', 'DeleteAgentVersion', 'DeleteDocument', 'DeleteDocumentVersion', 'DeleteField', 'DeleteFolder', 'DeleteKnowledgeBase', 'EstimateDocumentVersion', 'EstimateFillInFields', 'EstimateIngestion', 'EstimateLayoutAwareSearch', 'EstimateReprocessDocuments', 'FillInFields', 'GetAccess', 'GetAgent', 'GetAgentVersion', 'GetCaller', 'GetConversation', 'GetDocument', 'GetDocumentContent', 'GetDocumentDownload', 'GetDocumentVersion', 'GetField', 'GetHistoryEntry', 'GetIngestionBatch', 'GetIngestionBatchItem', 'GetKnowledgeBase', 'GetOperation', 'GetUpload', 'ListAgentVersions', 'ListAgents', 'ListConversations', 'ListDocumentVersions', 'ListDocuments', 'ListFields', 'ListFolders', 'ListGuardrails', 'ListHistoryEntries', 'ListIngestionBatchItems', 'ListIngestionBatches', 'ListKnowledgeBases', 'ListMemoryStores', 'ListMessages', 'ListModels', 'ListOperations', 'ListTools', 'ListVoices', 'PublishAgentVersion', 'PutAccess', 'ReplaceDraftVersion', 'ReprocessDocuments', 'ResetDraftVersion', 'SaveDraftVersion', 'UpdateAgent', 'UpdateDocument', 'UpdateDraftVersion', 'UpdateField', 'UpdateFolder', 'UpdateIngestionBatch', 'UpdateIngestionBatchItem', 'UpdateKnowledgeBase', 'WatchConversation', 'WatchKnowledgeBase', 'WatchOperation', 'WatchWorkspaceEvents'], sdkModel: '5.149.0', 'since': ['BatchCreateIngestionBatchItems=5.149.0', 'BatchDeleteDocuments=5.149.0', 'CancelDocumentProcessing=5.149.0', 'CancelIngestionBatch=5.149.0', 'CancelIngestionBatchItem=5.149.0', 'CancelOperation=5.149.0', 'CompareAgentVersions=5.149.0', 'CompleteIngestionBatchUploads=5.149.0', 'CreateAgent=5.149.0', 'CreateConversation=5.149.0', 'CreateDocument=5.149.0', 'CreateDocumentVersion=5.149.0', 'CreateField=5.149.0', 'CreateFolder=5.149.0', 'CreateIngestionBatch.uploadWindowSeconds=5.149.0', 'CreateIngestionBatch=5.149.0', 'CreateIngestionBatchUploadPolicy=5.149.0', 'CreateKnowledgeBase=5.149.0', 'CreateUpload.expiresInSeconds=5.149.0', 'CreateUpload.purpose=5.149.0', 'CreateUpload=5.149.0', 'DeleteAgent=5.149.0', 'DeleteAgentVersion=5.149.0', 'DeleteDocument=5.149.0', 'DeleteDocumentVersion=5.149.0', 'DeleteField=5.149.0', 'DeleteFolder=5.149.0', 'DeleteKnowledgeBase=5.149.0', 'EnableLayoutAwareSearch=5.149.0', 'EstimateDocumentVersion=5.149.0', 'EstimateFillInFields=5.149.0', 'EstimateIngestion=5.149.0', 'EstimateLayoutAwareSearch=5.149.0', 'EstimateReprocessDocuments=5.149.0', 'FillInFields=5.149.0', 'GetAccess=5.149.0', 'GetAgent=5.149.0', 'GetAgentVersion=5.149.0', 'GetCaller=5.149.0', 'GetConversation=5.149.0', 'GetDocument=5.149.0', 'GetDocumentContent=5.149.0', 'GetDocumentDownload=5.149.0', 'GetDocumentVersion=5.149.0', 'GetField=5.149.0', 'GetHistoryEntry=5.149.0', 'GetIngestionBatch=5.149.0', 'GetIngestionBatchItem=5.149.0', 'GetKnowledgeBase=5.149.0', 'GetOperation=5.149.0', 'GetUpload=5.149.0', 'ListAgentVersions=5.149.0', 'ListAgents=5.149.0', 'ListConversations=5.149.0', 'ListDocumentVersions=5.149.0', 'ListDocuments=5.149.0', 'ListFields=5.149.0', 'ListFolders=5.149.0', 'ListGuardrails=5.149.0', 'ListHistoryEntries=5.149.0', 'ListIngestionBatchItems=5.149.0', 'ListIngestionBatches=5.149.0', 'ListKnowledgeBases=5.149.0', 'ListMemoryStores=5.149.0', 'ListMessages=5.149.0', 'ListModels=5.149.0', 'ListOperations=5.149.0', 'ListTools=5.149.0', 'ListVoices=5.149.0', 'PublishAgentVersion=5.149.0', 'PutAccess=5.149.0', 'ReplaceDraftVersion=5.149.0', 'ReprocessDocuments=5.149.0', 'ResetDraftVersion=5.149.0', 'RetryDocument=5.149.0', 'SaveDraftVersion=5.149.0', 'SendMessage=5.149.0', 'StartIngestionBatch=5.149.0', 'UpdateAgent=5.149.0', 'UpdateDocument=5.149.0', 'UpdateDraftVersion=5.149.0', 'UpdateField=5.149.0', 'UpdateFolder=5.149.0', 'UpdateIngestionBatch=5.149.0', 'UpdateIngestionBatchItem=5.149.0', 'UpdateKnowledgeBase=5.149.0', 'WatchConversation=5.149.0', 'WatchKnowledgeBase=5.149.0', 'WatchOperation=5.149.0', 'WatchWorkspaceEvents=5.149.0'], }));
+      'ranges': ['BatchCreateIngestionBatchItems|body|/items/*/byteSize|1|', 'CreateAgent|body|/configuration/models/answer/temperature|0|1', 'CreateAgent|body|/configuration/models/answer/topP|0|1', 'CreateAgent|body|/configuration/models/answer/topK|0|250', 'CreateAgent|body|/configuration/models/answer/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/answer/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/answer/maxContinuations|0|5', 'CreateAgent|body|/configuration/models/planning/temperature|0|1', 'CreateAgent|body|/configuration/models/planning/topP|0|1', 'CreateAgent|body|/configuration/models/planning/topK|0|250', 'CreateAgent|body|/configuration/models/planning/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/planning/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/summary/temperature|0|1', 'CreateAgent|body|/configuration/models/summary/topP|0|1', 'CreateAgent|body|/configuration/models/summary/topK|0|250', 'CreateAgent|body|/configuration/models/summary/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/summary/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/classification/temperature|0|1', 'CreateAgent|body|/configuration/models/classification/topP|0|1', 'CreateAgent|body|/configuration/models/classification/topK|0|250', 'CreateAgent|body|/configuration/models/classification/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/classification/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/searchTopics/temperature|0|1', 'CreateAgent|body|/configuration/models/searchTopics/topP|0|1', 'CreateAgent|body|/configuration/models/searchTopics/topK|0|250', 'CreateAgent|body|/configuration/models/searchTopics/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/models/searchTopics/maxAttempts|1|10', 'CreateAgent|body|/configuration/models/title/maxOutputTokens|1|512', 'CreateAgent|body|/configuration/models/title/maxAttempts|1|10', 'CreateAgent|body|/configuration/knowledgeBases/*/maxQueries|1|20', 'CreateAgent|body|/configuration/knowledgeBases/*/numberOfResults|1|50', 'CreateAgent|body|/configuration/knowledgeBases/*/minimumScore|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/minimumRelevance|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/maxSearchResults|1|100', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/maxResults|1|100', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/temperature|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/topP|0|1', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/topK|0|250', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/maxOutputTokens|1|16384', 'CreateAgent|body|/configuration/knowledgeBases/*/evaluation/judge/maxAttempts|1|10', 'CreateAgent|body|/configuration/workflow/phases/*/maxSteps|1|50', 'CreateAgent|body|/configuration/workflow/phases/*/toolCallChecks/maxRetries|0|10', 'CreateAgent|body|/configuration/workflow/phases/*/attributionChecks/maxRetries|0|10', 'CreateAgent|body|/configuration/workflow/phases/*/fields/*/maxByteSize|1|', 'CreateAgent|body|/configuration/answers/mediaEmbeds/reservedResults|0|10', 'CreateAgent|body|/configuration/attachments/maxFiles|1|10', 'CreateAgent|body|/configuration/attachments/maxByteSize|102400|10485760', 'CreateAgent|body|/configuration/memory/minimumRelevance|0|1', 'CreateAgent|body|/configuration/memory/maxResults|1|100', 'CreateAgent|body|/configuration/liveAvatar/holdingPhrases/intervalMs|1000|60000', 'CreateAgent|body|/configuration/liveAvatar/holdingPhrases/skipChance|0|1', 'CreateAgent|body|/configuration/liveAvatar/inactivityTimeoutMs|0|', 'CreateAgent|body|/configuration/liveAvatar/voiceTuning/speed|0.8|1.2', 'CreateAgent|body|/configuration/liveAvatar/voiceTuning/stability|0|1', 'CreateAgent|body|/configuration/liveAvatar/voiceTuning/style|0|1', 'CreateAgent|body|/configuration/liveAvatar/pauseAndResume/pausedTimeoutMs|60000|3600000', 'CreateIngestionBatch|body|/items/*/byteSize|1|', 'CreateIngestionBatch|body|/uploadWindowSeconds|60|3600', 'CreateKnowledgeBase|body|/retrieval/resultsPerSearch|1|50', 'CreateKnowledgeBase|body|/retrieval/minimumMatch|0|1', 'CreateKnowledgeBase|body|/retrieval/minimumRelevance|0|1', 'CreateKnowledgeBase|body|/features/nearbyPassages/count|0|2', 'CreateUnattendedRunTrigger|body|/webhook/maxDeliveriesPerMinute|1|60', 'CreateUpload|body|/byteSize|1|', 'CreateUpload|body|/expiresInSeconds|60|3600', 'EstimateDocumentVersion|body|/file/byteSize|1|', 'EstimateDocumentVersion|body|/file/hints/pages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/textPages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/graphicPages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/scannedPages|0|1000000', 'EstimateDocumentVersion|body|/file/hints/pictures|0|10000000', 'EstimateDocumentVersion|body|/file/hints/mediaSeconds|0|10000000', 'EstimateDocumentVersion|body|/file/hints/characters|0|1000000000', 'EstimateIngestion|body|/documents/*/byteSize|1|', 'EstimateIngestion|body|/documents/*/hints/pages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/textPages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/graphicPages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/scannedPages|0|1000000', 'EstimateIngestion|body|/documents/*/hints/pictures|0|10000000', 'EstimateIngestion|body|/documents/*/hints/mediaSeconds|0|10000000', 'EstimateIngestion|body|/documents/*/hints/characters|0|1000000000', 'ListAgents|query|limit|1|100', 'ListAgentVersions|query|limit|1|100', 'ListConversations|query|limit|1|100', 'ListDocuments|query|limit|1|100', 'ListDocumentVersions|query|limit|1|100', 'ListFields|query|limit|1|100', 'ListFolders|query|limit|1|100', 'ListGuardrails|query|limit|1|100', 'ListHistoryEntries|query|limit|1|100', 'ListIngestionBatches|query|limit|1|100', 'ListIngestionBatchItems|query|limit|1|1000', 'ListKnowledgeBases|query|limit|1|100', 'ListMemoryStores|query|limit|1|100', 'ListMessages|query|limit|1|100', 'ListModels|query|limit|1|100', 'ListOperations|query|limit|1|100', 'ListTools|query|limit|1|100', 'ListUnattendedRunArtefacts|query|limit|1|100', 'ListUnattendedRunAttachments|query|limit|1|100', 'ListUnattendedRunMessages|query|limit|1|100', 'ListUnattendedRunPolicyReviews|query|limit|1|100', 'ListUnattendedRuns|query|limit|1|100', 'ListUnattendedRunTriggers|query|limit|1|100', 'ListVoices|query|limit|1|100', 'ReplaceDraftVersion|body|/models/answer/temperature|0|1', 'ReplaceDraftVersion|body|/models/answer/topP|0|1', 'ReplaceDraftVersion|body|/models/answer/topK|0|250', 'ReplaceDraftVersion|body|/models/answer/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/answer/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/answer/maxContinuations|0|5', 'ReplaceDraftVersion|body|/models/planning/temperature|0|1', 'ReplaceDraftVersion|body|/models/planning/topP|0|1', 'ReplaceDraftVersion|body|/models/planning/topK|0|250', 'ReplaceDraftVersion|body|/models/planning/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/planning/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/summary/temperature|0|1', 'ReplaceDraftVersion|body|/models/summary/topP|0|1', 'ReplaceDraftVersion|body|/models/summary/topK|0|250', 'ReplaceDraftVersion|body|/models/summary/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/summary/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/classification/temperature|0|1', 'ReplaceDraftVersion|body|/models/classification/topP|0|1', 'ReplaceDraftVersion|body|/models/classification/topK|0|250', 'ReplaceDraftVersion|body|/models/classification/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/classification/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/searchTopics/temperature|0|1', 'ReplaceDraftVersion|body|/models/searchTopics/topP|0|1', 'ReplaceDraftVersion|body|/models/searchTopics/topK|0|250', 'ReplaceDraftVersion|body|/models/searchTopics/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/models/searchTopics/maxAttempts|1|10', 'ReplaceDraftVersion|body|/models/title/maxOutputTokens|1|512', 'ReplaceDraftVersion|body|/models/title/maxAttempts|1|10', 'ReplaceDraftVersion|body|/knowledgeBases/*/maxQueries|1|20', 'ReplaceDraftVersion|body|/knowledgeBases/*/numberOfResults|1|50', 'ReplaceDraftVersion|body|/knowledgeBases/*/minimumScore|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/minimumRelevance|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/maxSearchResults|1|100', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/maxResults|1|100', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/temperature|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/topP|0|1', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/topK|0|250', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxOutputTokens|1|16384', 'ReplaceDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxAttempts|1|10', 'ReplaceDraftVersion|body|/workflow/phases/*/maxSteps|1|50', 'ReplaceDraftVersion|body|/workflow/phases/*/toolCallChecks/maxRetries|0|10', 'ReplaceDraftVersion|body|/workflow/phases/*/attributionChecks/maxRetries|0|10', 'ReplaceDraftVersion|body|/workflow/phases/*/fields/*/maxByteSize|1|', 'ReplaceDraftVersion|body|/answers/mediaEmbeds/reservedResults|0|10', 'ReplaceDraftVersion|body|/attachments/maxFiles|1|10', 'ReplaceDraftVersion|body|/attachments/maxByteSize|102400|10485760', 'ReplaceDraftVersion|body|/memory/minimumRelevance|0|1', 'ReplaceDraftVersion|body|/memory/maxResults|1|100', 'ReplaceDraftVersion|body|/liveAvatar/holdingPhrases/intervalMs|1000|60000', 'ReplaceDraftVersion|body|/liveAvatar/holdingPhrases/skipChance|0|1', 'ReplaceDraftVersion|body|/liveAvatar/inactivityTimeoutMs|0|', 'ReplaceDraftVersion|body|/liveAvatar/voiceTuning/speed|0.8|1.2', 'ReplaceDraftVersion|body|/liveAvatar/voiceTuning/stability|0|1', 'ReplaceDraftVersion|body|/liveAvatar/voiceTuning/style|0|1', 'ReplaceDraftVersion|body|/liveAvatar/pauseAndResume/pausedTimeoutMs|60000|3600000', 'UpdateDraftVersion|body|/models/answer/temperature|0|1', 'UpdateDraftVersion|body|/models/answer/topP|0|1', 'UpdateDraftVersion|body|/models/answer/topK|0|250', 'UpdateDraftVersion|body|/models/answer/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/answer/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/answer/maxContinuations|0|5', 'UpdateDraftVersion|body|/models/planning/temperature|0|1', 'UpdateDraftVersion|body|/models/planning/topP|0|1', 'UpdateDraftVersion|body|/models/planning/topK|0|250', 'UpdateDraftVersion|body|/models/planning/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/planning/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/summary/temperature|0|1', 'UpdateDraftVersion|body|/models/summary/topP|0|1', 'UpdateDraftVersion|body|/models/summary/topK|0|250', 'UpdateDraftVersion|body|/models/summary/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/summary/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/classification/temperature|0|1', 'UpdateDraftVersion|body|/models/classification/topP|0|1', 'UpdateDraftVersion|body|/models/classification/topK|0|250', 'UpdateDraftVersion|body|/models/classification/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/classification/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/searchTopics/temperature|0|1', 'UpdateDraftVersion|body|/models/searchTopics/topP|0|1', 'UpdateDraftVersion|body|/models/searchTopics/topK|0|250', 'UpdateDraftVersion|body|/models/searchTopics/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/models/searchTopics/maxAttempts|1|10', 'UpdateDraftVersion|body|/models/title/maxOutputTokens|1|512', 'UpdateDraftVersion|body|/models/title/maxAttempts|1|10', 'UpdateDraftVersion|body|/knowledgeBases/*/maxQueries|1|20', 'UpdateDraftVersion|body|/knowledgeBases/*/numberOfResults|1|50', 'UpdateDraftVersion|body|/knowledgeBases/*/minimumScore|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/minimumRelevance|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/maxSearchResults|1|100', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/maxResults|1|100', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/temperature|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/topP|0|1', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/topK|0|250', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxOutputTokens|1|16384', 'UpdateDraftVersion|body|/knowledgeBases/*/evaluation/judge/maxAttempts|1|10', 'UpdateDraftVersion|body|/workflow/phases/*/maxSteps|1|50', 'UpdateDraftVersion|body|/workflow/phases/*/toolCallChecks/maxRetries|0|10', 'UpdateDraftVersion|body|/workflow/phases/*/attributionChecks/maxRetries|0|10', 'UpdateDraftVersion|body|/workflow/phases/*/fields/*/maxByteSize|1|', 'UpdateDraftVersion|body|/answers/mediaEmbeds/reservedResults|0|10', 'UpdateDraftVersion|body|/attachments/maxFiles|1|10', 'UpdateDraftVersion|body|/attachments/maxByteSize|102400|10485760', 'UpdateDraftVersion|body|/memory/minimumRelevance|0|1', 'UpdateDraftVersion|body|/memory/maxResults|1|100', 'UpdateDraftVersion|body|/liveAvatar/holdingPhrases/intervalMs|1000|60000', 'UpdateDraftVersion|body|/liveAvatar/holdingPhrases/skipChance|0|1', 'UpdateDraftVersion|body|/liveAvatar/inactivityTimeoutMs|0|', 'UpdateDraftVersion|body|/liveAvatar/voiceTuning/speed|0.8|1.2', 'UpdateDraftVersion|body|/liveAvatar/voiceTuning/stability|0|1', 'UpdateDraftVersion|body|/liveAvatar/voiceTuning/style|0|1', 'UpdateDraftVersion|body|/liveAvatar/pauseAndResume/pausedTimeoutMs|60000|3600000', 'UpdateKnowledgeBase|body|/retrieval/resultsPerSearch|1|50', 'UpdateKnowledgeBase|body|/retrieval/minimumMatch|0|1', 'UpdateKnowledgeBase|body|/retrieval/minimumRelevance|0|1', 'UpdateKnowledgeBase|body|/features/nearbyPassages/count|0|2', 'UpdateUnattendedRunTrigger|body|/webhook/maxDeliveriesPerMinute|1|60'], 'retrySafeOperations': ['BatchDeleteDocuments', 'CancelDocumentProcessing', 'CancelIngestionBatch', 'CancelIngestionBatchItem', 'CancelOperation', 'CancelUnattendedRun', 'CompareAgentVersions', 'CompleteIngestionBatchUploads', 'CreateAgent', 'CreateConversation', 'CreateDocument', 'CreateDocumentVersion', 'CreateField', 'CreateFolder', 'CreateIngestionBatch', 'CreateIngestionBatchUploadPolicy', 'CreateKnowledgeBase', 'CreateUnattendedRun', 'CreateUnattendedRunTrigger', 'CreateUpload', 'DeleteAgent', 'DeleteAgentVersion', 'DeleteDocument', 'DeleteDocumentVersion', 'DeleteField', 'DeleteFolder', 'DeleteKnowledgeBase', 'DeleteUnattendedRun', 'DeleteUnattendedRunTrigger', 'EstimateDocumentVersion', 'EstimateFillInFields', 'EstimateIngestion', 'EstimateLayoutAwareSearch', 'EstimateReprocessDocuments', 'FillInFields', 'GetAccess', 'GetAgent', 'GetAgentVersion', 'GetCaller', 'GetConversation', 'GetDocument', 'GetDocumentContent', 'GetDocumentDownload', 'GetDocumentVersion', 'GetField', 'GetHistoryEntry', 'GetIngestionBatch', 'GetIngestionBatchItem', 'GetKnowledgeBase', 'GetOperation', 'GetUnattendedRun', 'GetUnattendedRunArtefactDownload', 'GetUnattendedRunAttachmentDownload', 'GetUnattendedRunTrigger', 'GetUpload', 'ListAgentVersions', 'ListAgents', 'ListConversations', 'ListDocumentVersions', 'ListDocuments', 'ListFields', 'ListFolders', 'ListGuardrails', 'ListHistoryEntries', 'ListIngestionBatchItems', 'ListIngestionBatches', 'ListKnowledgeBases', 'ListMemoryStores', 'ListMessages', 'ListModels', 'ListOperations', 'ListTools', 'ListUnattendedRunArtefacts', 'ListUnattendedRunAttachments', 'ListUnattendedRunMessages', 'ListUnattendedRunPolicyReviews', 'ListUnattendedRunTriggers', 'ListUnattendedRuns', 'ListVoices', 'PublishAgentVersion', 'PutAccess', 'ReplaceDraftVersion', 'ReplayUnattendedRun', 'ReprocessDocuments', 'ResetDraftVersion', 'SaveDraftVersion', 'UpdateAgent', 'UpdateDocument', 'UpdateDraftVersion', 'UpdateField', 'UpdateFolder', 'UpdateIngestionBatch', 'UpdateIngestionBatchItem', 'UpdateKnowledgeBase', 'UpdateUnattendedRun', 'UpdateUnattendedRunTrigger', 'WatchConversation', 'WatchKnowledgeBase', 'WatchOperation', 'WatchUnattendedRun', 'WatchWorkspaceEvents'], sdkModel: '5.163.0', 'since': ['BatchCreateIngestionBatchItems=5.149.0', 'BatchDeleteDocuments=5.149.0', 'CancelDocumentProcessing=5.149.0', 'CancelIngestionBatch=5.149.0', 'CancelIngestionBatchItem=5.149.0', 'CancelOperation=5.149.0', 'CancelUnattendedRun=5.163.0', 'CompareAgentVersions=5.149.0', 'CompleteIngestionBatchUploads=5.149.0', 'CreateAgent=5.149.0', 'CreateConversation=5.149.0', 'CreateDocument=5.149.0', 'CreateDocumentVersion=5.149.0', 'CreateField=5.149.0', 'CreateFolder=5.149.0', 'CreateIngestionBatch.uploadWindowSeconds=5.149.0', 'CreateIngestionBatch=5.149.0', 'CreateIngestionBatchUploadPolicy=5.149.0', 'CreateKnowledgeBase=5.149.0', 'CreateUnattendedRun=5.163.0', 'CreateUnattendedRunTrigger=5.163.0', 'CreateUpload.expiresInSeconds=5.149.0', 'CreateUpload.purpose=5.149.0', 'CreateUpload=5.149.0', 'DeleteAgent=5.149.0', 'DeleteAgentVersion=5.149.0', 'DeleteDocument=5.149.0', 'DeleteDocumentVersion=5.149.0', 'DeleteField=5.149.0', 'DeleteFolder=5.149.0', 'DeleteKnowledgeBase=5.149.0', 'DeleteUnattendedRun=5.163.0', 'DeleteUnattendedRunTrigger=5.163.0', 'EnableLayoutAwareSearch=5.149.0', 'EstimateDocumentVersion=5.149.0', 'EstimateFillInFields=5.149.0', 'EstimateIngestion=5.149.0', 'EstimateLayoutAwareSearch=5.149.0', 'EstimateReprocessDocuments=5.149.0', 'FillInFields=5.149.0', 'GetAccess=5.149.0', 'GetAgent=5.149.0', 'GetAgentVersion=5.149.0', 'GetCaller=5.149.0', 'GetConversation=5.149.0', 'GetDocument=5.149.0', 'GetDocumentContent=5.149.0', 'GetDocumentDownload=5.149.0', 'GetDocumentVersion=5.149.0', 'GetField=5.149.0', 'GetHistoryEntry=5.149.0', 'GetIngestionBatch=5.149.0', 'GetIngestionBatchItem=5.149.0', 'GetKnowledgeBase=5.149.0', 'GetOperation=5.149.0', 'GetUnattendedRun=5.163.0', 'GetUnattendedRunArtefactDownload=5.163.0', 'GetUnattendedRunAttachmentDownload=5.163.0', 'GetUnattendedRunTrigger=5.163.0', 'GetUpload=5.149.0', 'ListAgentVersions=5.149.0', 'ListAgents=5.149.0', 'ListConversations=5.149.0', 'ListDocumentVersions=5.149.0', 'ListDocuments=5.149.0', 'ListFields=5.149.0', 'ListFolders=5.149.0', 'ListGuardrails=5.149.0', 'ListHistoryEntries=5.149.0', 'ListIngestionBatchItems=5.149.0', 'ListIngestionBatches=5.149.0', 'ListKnowledgeBases=5.149.0', 'ListMemoryStores=5.149.0', 'ListMessages=5.149.0', 'ListModels=5.149.0', 'ListOperations=5.149.0', 'ListTools=5.149.0', 'ListUnattendedRunArtefacts=5.163.0', 'ListUnattendedRunAttachments=5.163.0', 'ListUnattendedRunMessages=5.163.0', 'ListUnattendedRunPolicyReviews=5.163.0', 'ListUnattendedRunTriggers=5.163.0', 'ListUnattendedRuns=5.163.0', 'ListVoices=5.149.0', 'PublishAgentVersion=5.149.0', 'PutAccess=5.149.0', 'ReplaceDraftVersion=5.149.0', 'ReplayUnattendedRun=5.163.0', 'ReprocessDocuments=5.149.0', 'ResetDraftVersion=5.149.0', 'RetryDocument=5.149.0', 'RotateUnattendedRunTrigger=5.163.0', 'SaveDraftVersion=5.149.0', 'SendMessage=5.149.0', 'SendUnattendedRunTriggerDelivery=5.163.0', 'StartIngestionBatch=5.149.0', 'UpdateAgent=5.149.0', 'UpdateDocument=5.149.0', 'UpdateDraftVersion=5.149.0', 'UpdateField=5.149.0', 'UpdateFolder=5.149.0', 'UpdateIngestionBatch=5.149.0', 'UpdateIngestionBatchItem=5.149.0', 'UpdateKnowledgeBase=5.149.0', 'UpdateUnattendedRun=5.163.0', 'UpdateUnattendedRunTrigger=5.163.0', 'WatchConversation=5.149.0', 'WatchKnowledgeBase=5.149.0', 'WatchOperation=5.149.0', 'WatchUnattendedRun=5.163.0', 'WatchWorkspaceEvents.agentIds=5.163.0', 'WatchWorkspaceEvents=5.149.0'], }));
   }
 
   /**

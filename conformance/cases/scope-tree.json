@@ -250,6 +250,59 @@
                                         }
                                     }
                                 ]
+                            },
+                            "unattendedRuns": {
+                                "kind": "namespace",
+                                "path": "caitlyn.agents(agentId).draft.unattendedRuns",
+                                "name": "unattendedRuns",
+                                "methods": [
+                                    {
+                                        "name": "create",
+                                        "operation": "CreateUnattendedRun",
+                                        "fills": [
+                                            {
+                                                "member": "agentId",
+                                                "identifier": "agentId"
+                                            },
+                                            {
+                                                "member": "version",
+                                                "identifier": "version"
+                                            }
+                                        ],
+                                        "longRunning": {
+                                            "watch": "WatchUnattendedRun"
+                                        },
+                                        "creates": {
+                                            "collection": "caitlyn.unattendedRuns",
+                                            "source": "output:unattendedRun.id"
+                                        }
+                                    }
+                                ]
+                            },
+                            "unattendedRunTriggers": {
+                                "kind": "namespace",
+                                "path": "caitlyn.agents(agentId).draft.unattendedRunTriggers",
+                                "name": "unattendedRunTriggers",
+                                "methods": [
+                                    {
+                                        "name": "create",
+                                        "operation": "CreateUnattendedRunTrigger",
+                                        "fills": [
+                                            {
+                                                "member": "agentId",
+                                                "identifier": "agentId"
+                                            },
+                                            {
+                                                "member": "version",
+                                                "identifier": "version"
+                                            }
+                                        ],
+                                        "creates": {
+                                            "collection": "caitlyn.unattendedRunTriggers",
+                                            "source": "output:unattendedRunTrigger.id"
+                                        }
+                                    }
+                                ]
                             }
                         }
                     },
@@ -427,6 +480,59 @@
                                             }
                                         }
                                     ]
+                                },
+                                "unattendedRuns": {
+                                    "kind": "namespace",
+                                    "path": "caitlyn.agents(agentId).versions(version).unattendedRuns",
+                                    "name": "unattendedRuns",
+                                    "methods": [
+                                        {
+                                            "name": "create",
+                                            "operation": "CreateUnattendedRun",
+                                            "fills": [
+                                                {
+                                                    "member": "agentId",
+                                                    "identifier": "agentId"
+                                                },
+                                                {
+                                                    "member": "version",
+                                                    "identifier": "version"
+                                                }
+                                            ],
+                                            "longRunning": {
+                                                "watch": "WatchUnattendedRun"
+                                            },
+                                            "creates": {
+                                                "collection": "caitlyn.unattendedRuns",
+                                                "source": "output:unattendedRun.id"
+                                            }
+                                        }
+                                    ]
+                                },
+                                "unattendedRunTriggers": {
+                                    "kind": "namespace",
+                                    "path": "caitlyn.agents(agentId).versions(version).unattendedRunTriggers",
+                                    "name": "unattendedRunTriggers",
+                                    "methods": [
+                                        {
+                                            "name": "create",
+                                            "operation": "CreateUnattendedRunTrigger",
+                                            "fills": [
+                                                {
+                                                    "member": "agentId",
+                                                    "identifier": "agentId"
+                                                },
+                                                {
+                                                    "member": "version",
+                                                    "identifier": "version"
+                                                }
+                                            ],
+                                            "creates": {
+                                                "collection": "caitlyn.unattendedRunTriggers",
+                                                "source": "output:unattendedRunTrigger.id"
+                                            }
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -498,6 +604,59 @@
                                         "creates": {
                                             "collection": "caitlyn.conversations",
                                             "source": "output:conversation.id"
+                                        }
+                                    }
+                                ]
+                            },
+                            "unattendedRuns": {
+                                "kind": "namespace",
+                                "path": "caitlyn.agents(agentId).live.unattendedRuns",
+                                "name": "unattendedRuns",
+                                "methods": [
+                                    {
+                                        "name": "create",
+                                        "operation": "CreateUnattendedRun",
+                                        "fills": [
+                                            {
+                                                "member": "agentId",
+                                                "identifier": "agentId"
+                                            },
+                                            {
+                                                "member": "version",
+                                                "identifier": "version"
+                                            }
+                                        ],
+                                        "longRunning": {
+                                            "watch": "WatchUnattendedRun"
+                                        },
+                                        "creates": {
+                                            "collection": "caitlyn.unattendedRuns",
+                                            "source": "output:unattendedRun.id"
+                                        }
+                                    }
+                                ]
+                            },
+                            "unattendedRunTriggers": {
+                                "kind": "namespace",
+                                "path": "caitlyn.agents(agentId).live.unattendedRunTriggers",
+                                "name": "unattendedRunTriggers",
+                                "methods": [
+                                    {
+                                        "name": "create",
+                                        "operation": "CreateUnattendedRunTrigger",
+                                        "fills": [
+                                            {
+                                                "member": "agentId",
+                                                "identifier": "agentId"
+                                            },
+                                            {
+                                                "member": "version",
+                                                "identifier": "version"
+                                            }
+                                        ],
+                                        "creates": {
+                                            "collection": "caitlyn.unattendedRunTriggers",
+                                            "source": "output:unattendedRunTrigger.id"
                                         }
                                     }
                                 ]
@@ -1797,6 +1956,347 @@
                         ]
                     }
                 }
+            }
+        },
+        "unattendedRuns": {
+            "kind": "collection",
+            "path": "caitlyn.unattendedRuns",
+            "name": "unattendedRuns",
+            "resource": "UnattendedRunResource",
+            "singular": "unattendedRun",
+            "identifiers": [
+                {
+                    "name": "unattendedRunId"
+                }
+            ],
+            "methods": [
+                {
+                    "name": "list",
+                    "operation": "ListUnattendedRuns"
+                }
+            ],
+            "scope": {
+                "kind": "scope",
+                "path": "caitlyn.unattendedRuns(unattendedRunId)",
+                "name": "unattendedRuns",
+                "resource": "UnattendedRunResource",
+                "identifiers": [
+                    {
+                        "name": "unattendedRunId"
+                    }
+                ],
+                "watch": {
+                    "watch": "WatchUnattendedRun"
+                },
+                "methods": [
+                    {
+                        "name": "get",
+                        "operation": "GetUnattendedRun",
+                        "fills": [
+                            {
+                                "member": "unattendedRunId",
+                                "identifier": "unattendedRunId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "update",
+                        "operation": "UpdateUnattendedRun",
+                        "fills": [
+                            {
+                                "member": "unattendedRunId",
+                                "identifier": "unattendedRunId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "delete",
+                        "operation": "DeleteUnattendedRun",
+                        "fills": [
+                            {
+                                "member": "unattendedRunId",
+                                "identifier": "unattendedRunId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "cancel",
+                        "operation": "CancelUnattendedRun",
+                        "fills": [
+                            {
+                                "member": "unattendedRunId",
+                                "identifier": "unattendedRunId"
+                            }
+                        ],
+                        "longRunning": {
+                            "watch": "WatchUnattendedRun",
+                            "cancels": true
+                        }
+                    },
+                    {
+                        "name": "replay",
+                        "operation": "ReplayUnattendedRun",
+                        "fills": [
+                            {
+                                "member": "unattendedRunId",
+                                "identifier": "unattendedRunId"
+                            }
+                        ],
+                        "longRunning": {
+                            "watch": "WatchUnattendedRun"
+                        },
+                        "creates": {
+                            "collection": "caitlyn.unattendedRuns",
+                            "source": "output:unattendedRun.id"
+                        }
+                    },
+                    {
+                        "name": "watch",
+                        "operation": "WatchUnattendedRun",
+                        "fills": [
+                            {
+                                "member": "unattendedRunId",
+                                "identifier": "unattendedRunId"
+                            }
+                        ]
+                    }
+                ],
+                "children": {
+                    "policyReviews": {
+                        "kind": "namespace",
+                        "path": "caitlyn.unattendedRuns(unattendedRunId).policyReviews",
+                        "name": "policyReviews",
+                        "methods": [
+                            {
+                                "name": "list",
+                                "operation": "ListUnattendedRunPolicyReviews",
+                                "fills": [
+                                    {
+                                        "member": "unattendedRunId",
+                                        "identifier": "unattendedRunId"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    "artefacts": {
+                        "kind": "collection",
+                        "path": "caitlyn.unattendedRuns(unattendedRunId).artefacts",
+                        "name": "artefacts",
+                        "resource": "UnattendedRunArtefact",
+                        "singular": "artefact",
+                        "identifiers": [
+                            {
+                                "name": "artefactId"
+                            }
+                        ],
+                        "methods": [
+                            {
+                                "name": "list",
+                                "operation": "ListUnattendedRunArtefacts",
+                                "fills": [
+                                    {
+                                        "member": "unattendedRunId",
+                                        "identifier": "unattendedRunId"
+                                    }
+                                ]
+                            }
+                        ],
+                        "scope": {
+                            "kind": "scope",
+                            "path": "caitlyn.unattendedRuns(unattendedRunId).artefacts(artefactId)",
+                            "name": "artefacts",
+                            "resource": "UnattendedRunArtefact",
+                            "identifiers": [
+                                {
+                                    "name": "unattendedRunId"
+                                },
+                                {
+                                    "name": "artefactId"
+                                }
+                            ],
+                            "methods": [
+                                {
+                                    "name": "download",
+                                    "operation": "GetUnattendedRunArtefactDownload",
+                                    "fills": [
+                                        {
+                                            "member": "unattendedRunId",
+                                            "identifier": "unattendedRunId"
+                                        },
+                                        {
+                                            "member": "artefactId",
+                                            "identifier": "artefactId"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "attachments": {
+                        "kind": "collection",
+                        "path": "caitlyn.unattendedRuns(unattendedRunId).attachments",
+                        "name": "attachments",
+                        "resource": "UnattendedRunAttachment",
+                        "singular": "attachment",
+                        "identifiers": [
+                            {
+                                "name": "attachmentId"
+                            }
+                        ],
+                        "methods": [
+                            {
+                                "name": "list",
+                                "operation": "ListUnattendedRunAttachments",
+                                "fills": [
+                                    {
+                                        "member": "unattendedRunId",
+                                        "identifier": "unattendedRunId"
+                                    }
+                                ]
+                            }
+                        ],
+                        "scope": {
+                            "kind": "scope",
+                            "path": "caitlyn.unattendedRuns(unattendedRunId).attachments(attachmentId)",
+                            "name": "attachments",
+                            "resource": "UnattendedRunAttachment",
+                            "identifiers": [
+                                {
+                                    "name": "unattendedRunId"
+                                },
+                                {
+                                    "name": "attachmentId"
+                                }
+                            ],
+                            "methods": [
+                                {
+                                    "name": "download",
+                                    "operation": "GetUnattendedRunAttachmentDownload",
+                                    "fills": [
+                                        {
+                                            "member": "unattendedRunId",
+                                            "identifier": "unattendedRunId"
+                                        },
+                                        {
+                                            "member": "attachmentId",
+                                            "identifier": "attachmentId"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    },
+                    "messages": {
+                        "kind": "collection",
+                        "path": "caitlyn.unattendedRuns(unattendedRunId).messages",
+                        "name": "messages",
+                        "resource": "UnattendedRunMessage",
+                        "singular": "message",
+                        "identifiers": [
+                            {
+                                "name": "messageId"
+                            }
+                        ],
+                        "methods": [
+                            {
+                                "name": "list",
+                                "operation": "ListUnattendedRunMessages",
+                                "fills": [
+                                    {
+                                        "member": "unattendedRunId",
+                                        "identifier": "unattendedRunId"
+                                    }
+                                ]
+                            }
+                        ],
+                        "scope": {
+                            "kind": "scope",
+                            "path": "caitlyn.unattendedRuns(unattendedRunId).messages(messageId)",
+                            "name": "messages",
+                            "resource": "UnattendedRunMessage",
+                            "identifiers": [
+                                {
+                                    "name": "unattendedRunId"
+                                },
+                                {
+                                    "name": "messageId"
+                                }
+                            ]
+                        }
+                    }
+                }
+            }
+        },
+        "unattendedRunTriggers": {
+            "kind": "collection",
+            "path": "caitlyn.unattendedRunTriggers",
+            "name": "unattendedRunTriggers",
+            "resource": "UnattendedRunTriggerResource",
+            "singular": "unattendedRunTrigger",
+            "identifiers": [
+                {
+                    "name": "unattendedRunTriggerId"
+                }
+            ],
+            "methods": [
+                {
+                    "name": "list",
+                    "operation": "ListUnattendedRunTriggers"
+                }
+            ],
+            "scope": {
+                "kind": "scope",
+                "path": "caitlyn.unattendedRunTriggers(unattendedRunTriggerId)",
+                "name": "unattendedRunTriggers",
+                "resource": "UnattendedRunTriggerResource",
+                "identifiers": [
+                    {
+                        "name": "unattendedRunTriggerId"
+                    }
+                ],
+                "methods": [
+                    {
+                        "name": "get",
+                        "operation": "GetUnattendedRunTrigger",
+                        "fills": [
+                            {
+                                "member": "unattendedRunTriggerId",
+                                "identifier": "unattendedRunTriggerId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "update",
+                        "operation": "UpdateUnattendedRunTrigger",
+                        "fills": [
+                            {
+                                "member": "unattendedRunTriggerId",
+                                "identifier": "unattendedRunTriggerId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "delete",
+                        "operation": "DeleteUnattendedRunTrigger",
+                        "fills": [
+                            {
+                                "member": "unattendedRunTriggerId",
+                                "identifier": "unattendedRunTriggerId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "rotate",
+                        "operation": "RotateUnattendedRunTrigger",
+                        "fills": [
+                            {
+                                "member": "unattendedRunTriggerId",
+                                "identifier": "unattendedRunTriggerId"
+                            }
+                        ]
+                    }
+                ]
             }
         }
     }

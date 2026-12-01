@@ -58,9 +58,13 @@ import type {
   ToolUse,
   TransitionKind,
   TransitionMatchSource,
+  UnattendedRunFailureCode,
+  UnattendedRunStarterType,
+  UnattendedRunStatus,
+  UnattendedRunTriggerKind,
+  UnattendedRunTriggerPausedReason,
   UnchangedRule,
   UploadCompletionStatus,
-  UploadStatus,
   VersionResult,
   VersionSource,
   VoiceProvider,
@@ -3055,6 +3059,220 @@ export interface ListConversationsInput {
 }
 
 /**
+ * The work an agent did on one answer.
+ * @public
+ */
+export interface AgentWorkActivity {
+  /**
+   * The model calls the agent made: the main measure of how much work the answer took.
+   * @public
+   */
+  steps?: number | undefined;
+
+  /**
+   * The tools the agent called.
+   * @public
+   */
+  toolCalls?: number | undefined;
+
+  /**
+   * Tool calls that reported a failure.
+   * @public
+   */
+  failedToolCalls?: number | undefined;
+
+  /**
+   * Times the agent was set going again after it stopped before the work was done.
+   * @public
+   */
+  continuations?: number | undefined;
+
+  /**
+   * Times the workflow moved to another phase, whether the agent moved it or it moved by itself.
+   * @public
+   */
+  phaseChanges?: number | undefined;
+
+  /**
+   * Phase changes the workflow made by itself through an alternative exit, with no request from
+   * the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
+   * @public
+   */
+  automaticPhaseChanges?: number | undefined;
+
+  /**
+   * Times a phase's evidence gate refused to let the agent leave it.
+   * @public
+   */
+  evidenceGateRefusals?: number | undefined;
+
+  /**
+   * Phase changes the evidence gate let through without agreeing they were earned: its judge was
+   * unavailable or failed, or the phase had used up its refusals. Each is also a phase change. More
+   * than none means a phase was left without passing on its evidence, which the answer's status
+   * alone does not show.
+   * @public
+   */
+  evidenceGateGiveUps?: number | undefined;
+
+  /**
+   * Field saves refused because the value matched none of the sources the field allows.
+   * @public
+   */
+  provenanceRefusals?: number | undefined;
+
+  /**
+   * Claims that a phase's work was complete which its own record refused: required fields
+   * missing, its action not taken, or policy verdicts still outstanding.
+   * @public
+   */
+  completionRefusals?: number | undefined;
+
+  /**
+   * Field saves the attribution check sent back for the agent to correct.
+   * @public
+   */
+  attributionRetries?: number | undefined;
+
+  /**
+   * Field saves the attribution check refused outright, because its budget was spent or its judge
+   * was unavailable.
+   * @public
+   */
+  attributionBlocks?: number | undefined;
+
+  /**
+   * Tool calls refused because the tool belongs to another phase of the workflow.
+   * @public
+   */
+  outOfPhaseToolCalls?: number | undefined;
+
+  /**
+   * Times the agent stopped with neither the work done nor anything handed back.
+   * @public
+   */
+  stalls?: number | undefined;
+
+  /**
+   * Tool calls refused because the role the agent acted as may not make them.
+   * @public
+   */
+  permissionRefusals?: number | undefined;
+
+  /**
+   * Calls to the tools of a connected service.
+   * @public
+   */
+  connectorCalls?: number | undefined;
+
+  /**
+   * Tool calls by tool name: which tools the agent relied on.
+   * @public
+   */
+  toolCallsByName?: Record<string, number> | undefined;
+}
+
+/**
+ * What access control, the answer's sources and the tool-call audit came to on one answer.
+ * @public
+ */
+export interface AgentWorkGovernance {
+  /**
+   * Documents the agent asked for that knowledge-base access control refused it.
+   * @public
+   */
+  deniedDocuments?: number | undefined;
+
+  /**
+   * Knowledge bases the agent asked for that access control refused it.
+   * @public
+   */
+  deniedKnowledgeBases?: number | undefined;
+
+  /**
+   * The citations the answer carried.
+   * @public
+   */
+  citations?: number | undefined;
+
+  /**
+   * The documents attached when the answer began.
+   * @public
+   */
+  attachments?: number | undefined;
+
+  /**
+   * Tool calls the tool-call audit allowed.
+   * @public
+   */
+  auditAllowed?: number | undefined;
+
+  /**
+   * Tool calls allowed because the audit itself failed. The audit lets a call through rather than
+   * stop the work, so these were never checked.
+   * @public
+   */
+  auditAllowedUnchecked?: number | undefined;
+
+  /**
+   * Tool calls the audit refused with a reason, which the agent could correct and try again.
+   * @public
+   */
+  auditRefusals?: number | undefined;
+
+  /**
+   * Tool calls the audit blocked once the agent had used up its tries.
+   * @public
+   */
+  auditBlocks?: number | undefined;
+}
+
+/**
+ * How long an answer took, from the moment the agent started planning it.
+ * @public
+ */
+export interface AgentWorkLatency {
+  /**
+   * Milliseconds until the first words of the answer: how long a person watching waited.
+   * @public
+   */
+  firstAnswerMs?: number | undefined;
+
+  /**
+   * Milliseconds until the answer ended.
+   * @public
+   */
+  totalMs?: number | undefined;
+}
+
+/**
+ * What an agent did while it wrote an answer: how long it took, the work it did, and what access
+ * control and the answer's sources came to. Each figure is absent when it was not counted, for
+ * example on an answer written before Caitlyn kept it.
+ * @public
+ */
+export interface AgentWork {
+  /**
+   * How long the answer took.
+   * @public
+   */
+  latency?: AgentWorkLatency | undefined;
+
+  /**
+   * The work the agent did: its steps, tool calls and workflow phases, and the checks that sent
+   * work back or let it through.
+   * @public
+   */
+  activity?: AgentWorkActivity | undefined;
+
+  /**
+   * What access control refused, what the answer cited, and what the tool-call audit decided.
+   * @public
+   */
+  governance?: AgentWorkGovernance | undefined;
+}
+
+/**
  * A conversation between a caller and an agent version.
  * @public
  */
@@ -3100,6 +3318,14 @@ export interface Conversation {
    * @public
    */
   updatedAt?: Date | undefined;
+
+  /**
+   * What the agent did writing its latest answer: how long it took, its steps, tool calls and
+   * phases, and what access control refused. Present once that answer has ended, to a caller who
+   * may read the conversation's version, as an agent's builders can.
+   * @public
+   */
+  latestWork?: AgentWork | undefined;
 }
 
 /**
@@ -3337,6 +3563,855 @@ export interface CreateConversationOutput {
    * @public
    */
   conversation: Conversation;
+}
+
+/**
+ * An upload attached to a message.
+ * @public
+ */
+export interface AttachmentReference {
+  /**
+   * The upload holding the document.
+   * @public
+   */
+  uploadId: string;
+}
+
+/**
+ * One item of structured context, for example the page or record the person is looking at.
+ * @public
+ */
+export interface ContextItem {
+  /**
+   * What kind of thing the item describes, for example `page`.
+   * @public
+   */
+  type: string;
+
+  /**
+   * A short label the agent can refer to.
+   * @public
+   */
+  label: string;
+
+  /**
+   * Where the item lives, when it has an address.
+   * @public
+   */
+  uri?: string | undefined;
+
+  /**
+   * The item's data, as JSON. Counts towards the 16 KB limit.
+   * @public
+   */
+  data?: __DocumentType | undefined;
+}
+
+/**
+ * @public
+ */
+export interface CreateUnattendedRunInput {
+  /**
+   * The agent to run.
+   * @public
+   */
+  agentId: string;
+
+  /**
+   * The version of the agent that runs: `live`, `draft` or a version name.
+   * @public
+   */
+  version: string;
+
+  /**
+   * Makes the request safe to retry: the same key returns the run it started. The SDKs
+   * generate one per call when the caller does not supply one; pass your own business key so
+   * that a retried webhook or a repeated schedule never starts a second run.
+   * @public
+   */
+  idempotencyKey?: string | undefined;
+
+  /**
+   * What the run is asked to do, at most 32,000 characters.
+   * @public
+   */
+  message: string;
+
+  /**
+   * Structured context for the run, at most 20 items and 16 KB in total, which the workflow
+   * reads without asking anyone.
+   * @public
+   */
+  context?: ContextItem[] | undefined;
+
+  /**
+   * Documents the run starts with. The version's `attachments` settings limit them. Each upload
+   * must be the caller's, reserved for this agent version (CreateUpload with
+   * `purpose.unattendedRun`), received and not yet used; otherwise the call is refused with 400
+   * `VALIDATION_FAILED` at `/attachments/N/uploadId`, and nothing starts.
+   * @public
+   */
+  attachments?: AttachmentReference[] | undefined;
+
+  /**
+   * A title for the run. Absent means the message, cut to fit.
+   * @public
+   */
+  title?: string | undefined;
+
+  /**
+   * The run's start fields: a value for each field the version's entry phase gathers, by field
+   * ID. The phase starts with them gathered, as if the agent had gathered them itself, so it
+   * never asks for them. A field that is not optional must be given. An unknown field, a missing
+   * or empty value, or a value outside the field's allowed values is refused with 400
+   * `VALIDATION_FAILED` at `/fields/<fieldId>`, and nothing starts.
+   * @public
+   */
+  fields?: Record<string, string> | undefined;
+}
+
+/**
+ * The agent a run is of, and its version as it was asked for.
+ * @public
+ */
+export interface UnattendedRunAgent {
+  /**
+   * The agent that runs; GetAgent reads it.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
+   * `agentVersion` says which version that was when it started.
+   * @public
+   */
+  version: string;
+}
+
+/**
+ * Why a run failed.
+ * @public
+ */
+export interface UnattendedRunFailure {
+  /**
+   * What kind of failure it was.
+   * @public
+   */
+  code: UnattendedRunFailureCode;
+
+  /**
+   * What happened, in words.
+   * @public
+   */
+  detail?: string | undefined;
+
+  /**
+   * The workflow phase the run stopped in, where that explains the failure.
+   * @public
+   */
+  phase?: string | undefined;
+}
+
+/**
+ * A document a message carries.
+ * @public
+ */
+export interface MessageAttachment {
+  /**
+   * The document's name, as it was on the sender's machine.
+   * @public
+   */
+  name: string;
+
+  /**
+   * The document's media type.
+   * @public
+   */
+  contentType: string;
+
+  /**
+   * The document's size in bytes.
+   * @public
+   */
+  byteSize: number;
+}
+
+/**
+ * A passage the answer cites.
+ * @public
+ */
+export interface Citation {
+  /**
+   * The citation's number in the answer text, starting at 1.
+   * @public
+   */
+  number: number;
+
+  /**
+   * The cited document.
+   * @public
+   */
+  documentId?: string | undefined;
+
+  /**
+   * The knowledge base the document is in.
+   * @public
+   */
+  knowledgeBaseId?: string | undefined;
+
+  /**
+   * The cited document's name.
+   * @public
+   */
+  documentName?: string | undefined;
+
+  /**
+   * The page the passage is on, starting at 1, for paged documents.
+   * @public
+   */
+  pageNumber?: number | undefined;
+}
+
+/**
+ * A message in a conversation.
+ * @public
+ */
+export interface Message {
+  /**
+   * The identifier that matches the message across its events and ListMessages.
+   * @public
+   */
+  id: string;
+
+  /**
+   * Who wrote the message.
+   * @public
+   */
+  role: MessageRole;
+
+  /**
+   * What the message says. For an answer, the whole text the deltas built up.
+   * @public
+   */
+  text: string;
+
+  /**
+   * The agent version that wrote an answer.
+   * @public
+   */
+  agentVersion?: string | undefined;
+
+  /**
+   * The passages an answer cites, in citation number order.
+   * @public
+   */
+  citations?: Citation[] | undefined;
+
+  /**
+   * The documents the message carries, in the order they were sent.
+   * @public
+   */
+  attachments?: MessageAttachment[] | undefined;
+
+  /**
+   * When the message was written.
+   * @public
+   */
+  createdAt: Date;
+}
+
+/**
+ * What started a run.
+ * @public
+ */
+export interface UnattendedRunStarter {
+  /**
+   * The kind of starter.
+   * @public
+   */
+  type: UnattendedRunStarterType;
+
+  /**
+   * The person, the personal access token, the API client or the trigger. Absent on a run
+   * recorded without it.
+   * @public
+   */
+  id?: string | undefined;
+
+  /**
+   * The starter's name as people saw it when the run started: the person's name, the token's or
+   * API client's name, or the trigger's title. Absent on runs recorded before v3 kept it.
+   * @public
+   */
+  displayName?: string | undefined;
+}
+
+/**
+ * The tokens a run used.
+ * @public
+ */
+export interface UnattendedRunUsage {
+  /**
+   * Input tokens, including those read from the prompt cache.
+   * @public
+   */
+  inputTokens: number;
+
+  /**
+   * The tokens the model wrote: the answers, the tool calls and the reasoning between them.
+   * @public
+   */
+  outputTokens: number;
+
+  /**
+   * Input tokens read from the prompt cache.
+   * @public
+   */
+  cacheReadTokens?: number | undefined;
+
+  /**
+   * Input tokens written to the prompt cache.
+   * @public
+   */
+  cacheWriteTokens?: number | undefined;
+
+  /**
+   * The model that did most of the work.
+   * @public
+   */
+  model?: string | undefined;
+}
+
+/**
+ * An unattended run of an agent.
+ * @public
+ */
+export interface UnattendedRun {
+  /**
+   * The identifier every call about this run takes; it never changes.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.
+   * @public
+   */
+  agent: UnattendedRunAgent;
+
+  /**
+   * The version the run used: for `live`, the version that was live when the run started.
+   * @public
+   */
+  agentVersion?: string | undefined;
+
+  /**
+   * The role the run acts as: its permissions and document access.
+   * @public
+   */
+  runAs?: RunAs | undefined;
+
+  /**
+   * What started the run: a person in the Caitlyn app, a personal access token, an API client or a
+   * trigger. Absent on runs started before v3 recorded it.
+   * @public
+   */
+  startedBy?: UnattendedRunStarter | undefined;
+
+  /**
+   * Whose authority the run was started with: the person behind a personal access token or a
+   * browser sign-in, the person who created the API client a service token belongs to (with the
+   * client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
+   * before v3 recorded it.
+   * @public
+   */
+  authorisedBy?: Actor | undefined;
+
+  /**
+   * What the run was asked to do.
+   * @public
+   */
+  prompt: string;
+
+  /**
+   * The run's title.
+   * @public
+   */
+  title?: string | undefined;
+
+  /**
+   * Where the run is. `pending` and `running` mean it has not ended yet.
+   * @public
+   */
+  status: UnattendedRunStatus;
+
+  /**
+   * Why the run failed. Present only when `status` is `failed`.
+   * @public
+   */
+  failure?: UnattendedRunFailure | undefined;
+
+  /**
+   * The agent's last message: its answer, with the passages it cites. Present once the run has
+   * ended with an answer, to a caller who may read the run's messages (`chat-session-messages.read`):
+   * it is part of the run's transcript, as ListUnattendedRunMessages gives it.
+   * @public
+   */
+  result?: Message | undefined;
+
+  /**
+   * The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
+   * counts and the model name are enough to work the cost out.
+   * @public
+   */
+  usage?: UnattendedRunUsage | undefined;
+
+  /**
+   * What the run cost, in US dollars. Present only for callers who may see cost.
+   * @public
+   */
+  costUsd?: number | undefined;
+
+  /**
+   * What the agent did in the run: how long it took, its steps, tool calls and phases, and the
+   * checks that held it back or let it through. Present once the run has ended.
+   * @public
+   */
+  work?: AgentWork | undefined;
+
+  /**
+   * The run this one repeats, when it was started with ReplayUnattendedRun.
+   * @public
+   */
+  replayedFrom?: string | undefined;
+
+  /**
+   * The start fields the run began with, by field ID. A replay starts with the same ones.
+   * @public
+   */
+  fields?: Record<string, string> | undefined;
+
+  /**
+   * When the run started.
+   * @public
+   */
+  startedAt: Date;
+
+  /**
+   * When the server running it last confirmed it was still working. Present while it runs.
+   * @public
+   */
+  heartbeatAt?: Date | undefined;
+
+  /**
+   * When the run ended.
+   * @public
+   */
+  endedAt?: Date | undefined;
+
+  /**
+   * The run's ETag; send it as `If-Match` to rename it.
+   * @public
+   */
+  etag: string;
+}
+
+/**
+ * @public
+ */
+export interface CreateUnattendedRunOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The run, as `/api/v3/unattended-runs/\{unattendedRunId\}`.
+   * @public
+   */
+  location?: string | undefined;
+
+  /**
+   * The run, as it stands when it has started. It is the whole response body.
+   * @public
+   */
+  unattendedRun: UnattendedRun;
+}
+
+/**
+ * A trigger's start field: its fixed value.
+ * @public
+ */
+export interface TriggerFieldValue {
+  /**
+   * The value, the same for every run.
+   * @public
+   */
+  value: string;
+}
+
+/**
+ * Whose access a trigger's runs start with: a person, by their user ID.
+ * @public
+ */
+export interface TriggerOwner {
+  /**
+   * The person. Yourself, or someone whose access is within your own.
+   * @public
+   */
+  userId: string;
+}
+
+/**
+ * When a schedule trigger fires.
+ * @public
+ */
+export interface TriggerSchedule {
+  /**
+   * An EventBridge Scheduler expression: `cron(minutes hours day-of-month month day-of-week year)`
+   * or `rate(value unit)`, at least five minutes apart.
+   * @public
+   */
+  expression: string;
+
+  /**
+   * The time zone a `cron` expression is read in, as an IANA name. Absent means UTC.
+   * @public
+   */
+  timeZone?: string | undefined;
+}
+
+/**
+ * A webhook trigger's settings, when it is created or changed.
+ * @public
+ */
+export interface TriggerWebhook {
+  /**
+   * The most deliveries it accepts in a minute, from 1 to 60. Defaults to 10. A delivery over the
+   * limit is refused with 429 and `Retry-After`.
+   * @public
+   */
+  maxDeliveriesPerMinute?: number | undefined;
+}
+
+/**
+ * @public
+ */
+export interface CreateUnattendedRunTriggerInput {
+  /**
+   * The agent the trigger runs.
+   * @public
+   */
+  agentId: string;
+
+  /**
+   * The version it runs: `live`, `draft` or a version name.
+   * @public
+   */
+  version: string;
+
+  /**
+   * Makes the request safe to retry.
+   * @public
+   */
+  idempotencyKey?: string | undefined;
+
+  /**
+   * A name for the trigger, as people see it.
+   * @public
+   */
+  title: string;
+
+  /**
+   * What each run is asked to do.
+   * @public
+   */
+  message: string;
+
+  /**
+   * Structured context each run starts with. A webhook delivery's body is added to it.
+   * @public
+   */
+  context?: ContextItem[] | undefined;
+
+  /**
+   * Documents each run starts with, each an upload reserved for this agent version
+   * (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
+   * attaches them to its run.
+   * @public
+   */
+  attachments?: AttachmentReference[] | undefined;
+
+  /**
+   * Fire on a schedule. Give exactly one of `schedule` and `webhook`.
+   * @public
+   */
+  schedule?: TriggerSchedule | undefined;
+
+  /**
+   * Fire when a signed webhook arrives. Give exactly one of `schedule` and `webhook`.
+   * @public
+   */
+  webhook?: TriggerWebhook | undefined;
+
+  /**
+   * The start fields each run begins with, by field ID, each a fixed value. Checked as
+   * CreateUnattendedRun checks them. A schedule must fix every field the version needs; a webhook
+   * trigger's requests send the rest in their body's `fields`.
+   * @public
+   */
+  fields?: Record<string, TriggerFieldValue> | undefined;
+
+  /**
+   * Whose access the trigger's runs start with. Absent: you. Another person only when their
+   * access is within your own and they can sign in now, or the trigger is refused with 403.
+   * @public
+   */
+  owner?: TriggerOwner | undefined;
+
+  /**
+   * Whether the trigger fires once it is created. Absent: true. Created with `enabled` false,
+   * it keeps its schedule and secret and starts nothing until it is resumed.
+   * @public
+   */
+  enabled?: boolean | undefined;
+}
+
+/**
+ * A document a run started with.
+ * @public
+ */
+export interface RunAttachment {
+  /**
+   * The attachment's identifier, which GetUnattendedRunAttachmentDownload takes.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The document's name, as it was on the sender's machine.
+   * @public
+   */
+  name: string;
+
+  /**
+   * The document's media type.
+   * @public
+   */
+  contentType: string;
+
+  /**
+   * The document's size in bytes.
+   * @public
+   */
+  byteSize?: number | undefined;
+}
+
+/**
+ * A webhook trigger's address and secret.
+ * @public
+ */
+export interface TriggerWebhookDetails {
+  /**
+   * Where to send deliveries: SendUnattendedRunTriggerDelivery's address for this trigger.
+   * @public
+   */
+  url: string;
+
+  /**
+   * The signing secret, as Standard Webhooks gives it (`whsec_…`). Present only in the response
+   * that created or rotated it, and in a retry of the create with the same `Idempotency-Key`, which
+   * answers the trigger's current secret. No other response shows it.
+   * @public
+   */
+  secret?: string | undefined;
+
+  /**
+   * The most deliveries it accepts in a minute.
+   * @public
+   */
+  maxDeliveriesPerMinute: number;
+
+  /**
+   * When the previous signing key stops being accepted, after a rotation.
+   * @public
+   */
+  rotationOverlapEndsAt?: Date | undefined;
+}
+
+/**
+ * A trigger that starts unattended runs.
+ * @public
+ */
+export interface UnattendedRunTrigger {
+  /**
+   * The identifier every call about this trigger takes; it never changes.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The agent the trigger runs, and its version as it was asked for.
+   * @public
+   */
+  agent: UnattendedRunAgent;
+
+  /**
+   * The trigger's name.
+   * @public
+   */
+  title: string;
+
+  /**
+   * What each run is asked to do.
+   * @public
+   */
+  message: string;
+
+  /**
+   * Structured context each run starts with.
+   * @public
+   */
+  context?: ContextItem[] | undefined;
+
+  /**
+   * The documents each run starts with.
+   * @public
+   */
+  attachments?: RunAttachment[] | undefined;
+
+  /**
+   * How the trigger fires.
+   * @public
+   */
+  kind: UnattendedRunTriggerKind;
+
+  /**
+   * The schedule, for a `schedule` trigger.
+   * @public
+   */
+  schedule?: TriggerSchedule | undefined;
+
+  /**
+   * The webhook's address and secret, for a `webhook` trigger.
+   * @public
+   */
+  webhook?: TriggerWebhookDetails | undefined;
+
+  /**
+   * Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret.
+   * @public
+   */
+  enabled: boolean;
+
+  /**
+   * Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
+   * start these runs. Present only while it is paused for that reason; resuming it clears it.
+   * @public
+   */
+  pausedReason?: UnattendedRunTriggerPausedReason | undefined;
+
+  /**
+   * The start fields each run begins with, by field ID.
+   * @public
+   */
+  fields?: Record<string, TriggerFieldValue> | undefined;
+
+  /**
+   * Who created the trigger. Absent on triggers created before v3 recorded it.
+   * @public
+   */
+  createdBy?: Actor | undefined;
+
+  /**
+   * Whose access the trigger's runs start with. Changes only when `owner` is set.
+   * @public
+   */
+  owner?: Actor | undefined;
+
+  /**
+   * Who last changed the trigger, resuming it included. Absent on a trigger never changed.
+   * @public
+   */
+  lastEditedBy?: Actor | undefined;
+
+  /**
+   * When `lastEditedBy` changed it.
+   * @public
+   */
+  lastEditedAt?: Date | undefined;
+
+  /**
+   * When a schedule trigger fires next, while it is enabled.
+   * @public
+   */
+  nextFiringAt?: Date | undefined;
+
+  /**
+   * When the trigger last started a run.
+   * @public
+   */
+  lastFiredAt?: Date | undefined;
+
+  /**
+   * When the trigger was created.
+   * @public
+   */
+  createdAt: Date;
+
+  /**
+   * When the trigger was last changed.
+   * @public
+   */
+  updatedAt?: Date | undefined;
+
+  /**
+   * The trigger's ETag; send it as `If-Match` to change it.
+   * @public
+   */
+  etag: string;
+}
+
+/**
+ * @public
+ */
+export interface CreateUnattendedRunTriggerOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The trigger, as `/api/v3/unattended-run-triggers/\{unattendedRunTriggerId\}`.
+   * @public
+   */
+  location?: string | undefined;
+
+  /**
+   * The new trigger. It is the whole response body. A webhook trigger's carries its signing
+   * secret, this once.
+   * @public
+   */
+  unattendedRunTrigger: UnattendedRunTrigger;
 }
 
 /**
@@ -3598,15 +4673,39 @@ export interface PublishAgentVersionOutput {
 }
 
 /**
- * An upload attached to a message.
+ * A file a run produced.
  * @public
  */
-export interface AttachmentReference {
+export interface Artefact {
   /**
-   * The upload holding the document.
+   * The identifier GetUnattendedRunArtefactDownload takes to fetch the file.
    * @public
    */
-  uploadId: string;
+  id: string;
+
+  /**
+   * The name to save the file under, as the run gave it, for example `supplier-contract-review.pdf`.
+   * @public
+   */
+  fileName: string;
+
+  /**
+   * The file's media type.
+   * @public
+   */
+  contentType: string;
+
+  /**
+   * The file's size in bytes.
+   * @public
+   */
+  byteSize?: number | undefined;
+
+  /**
+   * When the run produced it.
+   * @public
+   */
+  createdAt: Date;
 }
 
 /**
@@ -4059,114 +5158,6 @@ export interface ListMessagesInput {
 }
 
 /**
- * A document a message carries.
- * @public
- */
-export interface MessageAttachment {
-  /**
-   * The document's name, as it was on the sender's machine.
-   * @public
-   */
-  name: string;
-
-  /**
-   * The document's media type.
-   * @public
-   */
-  contentType: string;
-
-  /**
-   * The document's size in bytes.
-   * @public
-   */
-  byteSize: number;
-}
-
-/**
- * A passage the answer cites.
- * @public
- */
-export interface Citation {
-  /**
-   * The citation's number in the answer text, starting at 1.
-   * @public
-   */
-  number: number;
-
-  /**
-   * The cited document.
-   * @public
-   */
-  documentId?: string | undefined;
-
-  /**
-   * The knowledge base the document is in.
-   * @public
-   */
-  knowledgeBaseId?: string | undefined;
-
-  /**
-   * The cited document's name.
-   * @public
-   */
-  documentName?: string | undefined;
-
-  /**
-   * The page the passage is on, starting at 1, for paged documents.
-   * @public
-   */
-  pageNumber?: number | undefined;
-}
-
-/**
- * A message in a conversation.
- * @public
- */
-export interface Message {
-  /**
-   * The identifier that matches the message across its events and ListMessages.
-   * @public
-   */
-  id: string;
-
-  /**
-   * Who wrote the message.
-   * @public
-   */
-  role: MessageRole;
-
-  /**
-   * What the message says. For an answer, the whole text the deltas built up.
-   * @public
-   */
-  text: string;
-
-  /**
-   * The agent version that wrote an answer.
-   * @public
-   */
-  agentVersion?: string | undefined;
-
-  /**
-   * The passages an answer cites, in citation number order.
-   * @public
-   */
-  citations?: Citation[] | undefined;
-
-  /**
-   * The documents the message carries, in the order they were sent.
-   * @public
-   */
-  attachments?: MessageAttachment[] | undefined;
-
-  /**
-   * When the message was written.
-   * @public
-   */
-  createdAt: Date;
-}
-
-/**
  * @public
  */
 export interface ListMessagesOutput {
@@ -4231,36 +5222,6 @@ export interface GetConversationOutput {
    * @public
    */
   conversation: Conversation;
-}
-
-/**
- * One item of structured context, for example the page or record the person is looking at.
- * @public
- */
-export interface ContextItem {
-  /**
-   * What kind of thing the item describes, for example `page`.
-   * @public
-   */
-  type: string;
-
-  /**
-   * A short label the agent can refer to.
-   * @public
-   */
-  label: string;
-
-  /**
-   * Where the item lives, when it has an address.
-   * @public
-   */
-  uri?: string | undefined;
-
-  /**
-   * The item's data, as JSON. Counts towards the 16 KB limit.
-   * @public
-   */
-  data?: __DocumentType | undefined;
 }
 
 /**
@@ -4382,6 +5343,13 @@ export interface WatchWorkspaceEventsInput {
    * @public
    */
   conversationIds?: string[] | undefined;
+
+  /**
+   * The agents whose unattended runs to receive events about, for example to follow one agent's
+   * runs as they start and end.
+   * @public
+   */
+  agentIds?: string[] | undefined;
 
   /**
    * Carry on after this event. Absent means from now.
@@ -9793,278 +10761,4 @@ export interface ListToolsOutput {
    * @public
    */
   nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface ListVoicesInput {
-  /**
-   * The most voices to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-}
-
-/**
- * A cloud voice an agent can speak in.
- * @public
- */
-export interface VoiceSummary {
-  /**
-   * The voice's identifier, as an agent configuration names it.
-   * @public
-   */
-  id: string;
-
-  /**
-   * The voice's name, as people see it.
-   * @public
-   */
-  name: string;
-
-  /**
-   * The language and accent it speaks, as a BCP 47 tag, for example `en-NZ`.
-   * @public
-   */
-  language: string;
-
-  /**
-   * The qualities it comes in.
-   * @public
-   */
-  qualities: VoiceQuality[];
-}
-
-/**
- * @public
- */
-export interface ListVoicesOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of voices.
-   * @public
-   */
-  items: VoiceSummary[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * What an upload is for. At most one member is set.
- * @public
- */
-export interface UploadPurpose {
-  /**
-   * True when the file is an agent's avatar picture: a PNG, JPEG or WebP image of at most 1 MB,
-   * checked when the upload is reserved. Use the upload as `avatar.mark.pictureUploadId` on
-   * CreateAgent or UpdateAgent.
-   * @public
-   */
-  agentAvatar?: boolean | undefined;
-
-  /**
-   * The conversation the file will be attached to. The caller must be able to send to it (its
-   * update grant, as SendMessage needs); otherwise the call is refused with 404, as for a
-   * conversation it may not see. Its agent's attachment settings (whether it takes attachments, how
-   * many, how large and which types) are checked before the upload is reserved, and a file they
-   * refuse is refused with 400 `ATTACHMENTS_NOT_ACCEPTED` or `VALIDATION_FAILED`.
-   * @public
-   */
-  conversationId?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface CreateUploadInput {
-  /**
-   * Makes the request safe to retry. The SDKs generate one per call when the caller does not
-   * supply one.
-   * @public
-   */
-  idempotencyKey?: string | undefined;
-
-  /**
-   * The file's name on the caller's machine.
-   * @public
-   */
-  fileName: string;
-
-  /**
-   * The file's media type.
-   * @public
-   */
-  contentType: string;
-
-  /**
-   * The file's size in bytes, at most 2 GB (2,147,483,648 bytes). A larger file is refused
-   * with 413 `PAYLOAD_TOO_LARGE`.
-   * @public
-   */
-  byteSize: number;
-
-  /**
-   * The base64-encoded SHA-256 of the file's bytes. The upload URL accepts only these bytes.
-   * @public
-   */
-  sha256: string;
-
-  /**
-   * What the upload is for, when that decides whether it is accepted. Absent means a document.
-   * @public
-   */
-  purpose?: UploadPurpose | undefined;
-
-  /**
-   * How long the upload URL works: from a minute to an hour, and 15 minutes when absent. A short
-   * lifetime lets a test reach an expired upload within seconds.
-   * @public
-   */
-  expiresInSeconds?: number | undefined;
-}
-
-/**
- * @public
- */
-export interface CreateUploadOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The upload, as `/api/v3/uploads/\{uploadId\}`: read its status with GetUpload.
-   * @public
-   */
-  location?: string | undefined;
-
-  /**
-   * The upload's identifier, passed to the operation that uses it.
-   * @public
-   */
-  id: string;
-
-  /**
-   * Where to send the bytes. Expires at `expiresAt`.
-   * @public
-   */
-  uploadUrl: string;
-
-  /**
-   * The HTTP method to send the bytes with, usually `PUT`.
-   * @public
-   */
-  uploadMethod: string;
-
-  /**
-   * Headers that must be sent with the bytes, exactly as given.
-   * @public
-   */
-  requiredHeaders: Record<string, string>;
-
-  /**
-   * When the upload URL stops working.
-   * @public
-   */
-  expiresAt: Date;
-
-  /**
-   * Where the upload is in its lifecycle.
-   * @public
-   */
-  status: UploadStatus;
-}
-
-/**
- * @public
- */
-export interface GetUploadInput {
-  /**
-   * The upload to read.
-   * @public
-   */
-  uploadId: string;
-}
-
-/**
- * A short-lived slot for the bytes of one file.
- * @public
- */
-export interface Upload {
-  /**
-   * The identifier the operation that uses the upload takes, for example CreateDocument's
-   * `uploadId`.
-   * @public
-   */
-  id: string;
-
-  /**
-   * Where the upload is in its lifecycle.
-   * @public
-   */
-  status: UploadStatus;
-
-  /**
-   * When the upload URL stops working.
-   * @public
-   */
-  expiresAt: Date;
-}
-
-/**
- * @public
- */
-export interface GetUploadOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The upload, with its status. It is the whole response body.
-   * @public
-   */
-  upload: Upload;
 }

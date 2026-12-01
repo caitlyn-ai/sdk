@@ -2,7 +2,7 @@
 import type { MetadataBearer as __MetadataBearer } from "@smithy/types";
 
 import { _ep0, _mw0, command } from "../commandBuilder";
-import type { GetUploadInput, GetUploadOutput } from "../models/models_0";
+import type { GetUploadInput, GetUploadOutput } from "../models/models_1";
 import { GetUpload$ } from "../schemas/schemas_0";
 
 /**
@@ -60,7 +60,9 @@ export interface GetUploadCommandOutput extends GetUploadOutput, __MetadataBeare
  *
  * @throws {@link NotFoundError} (client fault)
  *  The record does not exist, or the caller may not see it. The two are deliberately the same, so
- * identifiers cannot be probed.
+ * identifiers cannot be probed. An agent that has no live version, because none has been published
+ * or chosen yet, answers `NO_LIVE_VERSION` wherever `live` is asked for: name a version instead, or
+ * publish one to make it live.
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -68,7 +70,9 @@ export interface GetUploadCommandOutput extends GetUploadOutput, __MetadataBeare
  * @throws {@link PermissionDeniedError} (client fault)
  *  The caller may not call this operation: it lacks the permission, its credential type may not
  * call it, or the operation is served only on the organisation's primary workspace. Decided before
- * any record is read. A record the caller may not see is 404 instead.
+ * any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+ * run unattended, which is known once the version is read. A record the caller may not see is 404
+ * instead.
  *
  * @throws {@link ServiceUnavailableError} (server fault)
  *  A dependency is briefly unavailable, or the request's audit event could not be recorded; wait for

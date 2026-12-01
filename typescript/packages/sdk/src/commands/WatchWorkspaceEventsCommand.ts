@@ -27,12 +27,18 @@ export interface WatchWorkspaceEventsCommandOutput extends Omit<WatchWorkspaceEv
 /**
  * Streams the workspace's events the caller asks for, from a cursor or from now.
  *
- * A stream listens to what it names and nothing else: give `type`, `conversationId`, or both.
- * Every event is about a subject (a conversation, for now), and the caller receives it only when
- * it may read that subject, decided per event as a read of the subject would be: the same
+ * A stream listens to what it names and nothing else: give `type`, a subject filter, or both.
+ * Each event type takes the subject filters that fit what it is about: `conversationId` for a
+ * conversation's events, `agentId` for an unattended run's. A stream with no `type` receives every
+ * type that takes all the filters it names. Naming a filter that a type you asked for does not take
+ * is refused with 400, which names the type and the filter.
+ * Every event is about a subject (a conversation or an unattended run), and the caller receives it
+ * only when it may read that subject, decided per event as a read of the subject would be: the same
  * permission and, for a token, the same scope. An answer, a tool call or an input request needs
  * what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
- * none of them.
+ * none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
+ * `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
+ * carries what the run cost.
  *
  * Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
  * carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -55,6 +61,9 @@ export interface WatchWorkspaceEventsCommandOutput extends Omit<WatchWorkspaceEv
  *     "STRING_VALUE",
  *   ],
  *   conversationIds: [ // ConversationIdList
+ *     "STRING_VALUE",
+ *   ],
+ *   agentIds: [ // AgentIdList
  *     "STRING_VALUE",
  *   ],
  *   after: "STRING_VALUE",
@@ -87,7 +96,9 @@ export interface WatchWorkspaceEventsCommandOutput extends Omit<WatchWorkspaceEv
  * @throws {@link PermissionDeniedError} (client fault)
  *  The caller may not call this operation: it lacks the permission, its credential type may not
  * call it, or the operation is served only on the organisation's primary workspace. Decided before
- * any record is read. A record the caller may not see is 404 instead.
+ * any record is read, except `RUN_AS_REQUIRED`: an agent version that names no role to run as cannot
+ * run unattended, which is known once the version is read. A record the caller may not see is 404
+ * instead.
  *
  * @throws {@link ServiceUnavailableError} (server fault)
  *  A dependency is briefly unavailable, or the request's audit event could not be recorded; wait for
@@ -140,6 +151,52 @@ export interface WatchWorkspaceEventsCommandOutput extends Omit<WatchWorkspaceEv
  *   after: "0193a6f3-0a1b-7c2d-8e3f-405162738495",
  *   types: [
  *     "conversation.created"
+ *   ]
+ * };
+ * const command = new WatchWorkspaceEventsCommand(input);
+ * const response = await client.send(command);
+ * // consume or destroy the stream to free the socket.
+ * const bytes = await response.events.transformToByteArray();
+ * // const str = await response.events.transformToString();
+ * // response.events.destroy(); // only applicable to Node.js Readable streams.
+ *
+ * /* response is
+ * { /* metadata only *\/ }
+ * *\/
+ * ```
+ *
+ * @example Follow one agent's unattended runs as they start and end
+ * ```javascript
+ * // The events arrive as a stream; the example shows only the request.
+ * const input = {
+ *   agentIds: [
+ *     "GHT7YRWXPL"
+ *   ],
+ *   types: [
+ *     "unattended_run.status_changed"
+ *   ]
+ * };
+ * const command = new WatchWorkspaceEventsCommand(input);
+ * const response = await client.send(command);
+ * // consume or destroy the stream to free the socket.
+ * const bytes = await response.events.transformToByteArray();
+ * // const str = await response.events.transformToString();
+ * // response.events.destroy(); // only applicable to Node.js Readable streams.
+ *
+ * /* response is
+ * { /* metadata only *\/ }
+ * *\/
+ * ```
+ *
+ * @example A filter the type does not take
+ * ```javascript
+ * //
+ * const input = {
+ *   agentIds: [
+ *     "GHT7YRWXPL"
+ *   ],
+ *   types: [
+ *     "message.completed"
  *   ]
  * };
  * const command = new WatchWorkspaceEventsCommand(input);

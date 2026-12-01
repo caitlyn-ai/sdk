@@ -336,9 +336,22 @@ export type FieldSourceKind = (typeof FieldSourceKind)[keyof typeof FieldSourceK
  */
 export const PhaseFieldType = {
   /**
+   * A yes-or-no answer, such as whether someone consents. Kept as `true` or `false`.
+   */
+  BOOLEAN: "boolean",
+  /**
+   * A day, a month or a year, such as a deadline or a date of birth, written `2024-03-15`,
+   * `2024-03` or `2024`.
+   */
+  DATE: "date",
+  /**
    * An attached document.
    */
   DOCUMENT: "document",
+  /**
+   * A quantity, such as an amount or a count. Kept as its text, such as `42` or `3.5`.
+   */
+  NUMBER: "number",
   /**
    * Free text.
    */
@@ -662,6 +675,197 @@ export type ClearableAgentField = (typeof ClearableAgentField)[keyof typeof Clea
  * @public
  * @enum
  */
+export const UnattendedRunFailureCode = {
+  /**
+   * The agent gave up, for a reason its `detail` gives, for example that no documents were
+   * attached.
+   */
+  AGENT_ABORTED: "agent_aborted",
+  /**
+   * A guardrail blocked the content.
+   */
+  CONTENT_BLOCKED: "content_blocked",
+  /**
+   * Something went wrong in Caitlyn. Quote the run's identifier when you report it.
+   */
+  INTERNAL: "internal",
+  /**
+   * The workflow reached a phase that needs a person, which a run cannot drive. Its `phase`
+   * names it.
+   */
+  NEEDS_PERSON: "needs_person",
+  /**
+   * The answer reached its output limit before it ended.
+   */
+  OUTPUT_TOO_LONG: "output_too_long",
+  /**
+   * The workflow ran out of steps in a phase that runs unattended before the phase finished.
+   * Its `phase` names it.
+   */
+  STEP_LIMIT_REACHED: "step_limit_reached",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedRunFailureCode = (typeof UnattendedRunFailureCode)[keyof typeof UnattendedRunFailureCode] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const MessageRole = {
+  /**
+   * The agent.
+   */
+  ASSISTANT: "assistant",
+  /**
+   * The person or client that sent it.
+   */
+  USER: "user",
+} as const;
+/**
+ * @public
+ */
+export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const UnattendedRunStarterType = {
+  /**
+   * An API client: a service token, or an application acting for a person.
+   */
+  API_CLIENT: "api_client",
+  /**
+   * A person, signed in to the Caitlyn app.
+   */
+  PERSON: "person",
+  /**
+   * A person's personal access token.
+   */
+  PERSONAL_ACCESS_TOKEN: "personal_access_token",
+  /**
+   * A trigger: a schedule or a webhook.
+   */
+  TRIGGER: "trigger",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedRunStarterType = (typeof UnattendedRunStarterType)[keyof typeof UnattendedRunStarterType] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const UnattendedRunStatus = {
+  /**
+   * Someone cancelled the run with CancelUnattendedRun.
+   */
+  CANCELLED: "cancelled",
+  /**
+   * The run stopped short; `failure` says why.
+   */
+  FAILED: "failed",
+  /**
+   * The server running it went away before it ended. Run it again with ReplayUnattendedRun.
+   */
+  INTERRUPTED: "interrupted",
+  /**
+   * Accepted; the workflow has not started its first phase.
+   */
+  PENDING: "pending",
+  /**
+   * The workflow is working through its phases. `heartbeatAt` is how recently its server
+   * confirmed that.
+   */
+  RUNNING: "running",
+  /**
+   * The workflow finished its last phase.
+   */
+  SUCCEEDED: "succeeded",
+  /**
+   * A run from before runs recorded their state.
+   */
+  UNTRACKED: "untracked",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedRunStatus = (typeof UnattendedRunStatus)[keyof typeof UnattendedRunStatus] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const UnattendedRunTriggerKind = {
+  /**
+   * On a schedule.
+   */
+  SCHEDULE: "schedule",
+  /**
+   * When a signed webhook arrives.
+   */
+  WEBHOOK: "webhook",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedRunTriggerKind = (typeof UnattendedRunTriggerKind)[keyof typeof UnattendedRunTriggerKind] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const UnattendedRunTriggerPausedReason = {
+  /**
+   * The person who set it up can no longer sign in: removed, or their sign-in disconnected.
+   */
+  CANNOT_SIGN_IN: "cannot_sign_in",
+  /**
+   * Whoever set it up no longer holds `unattended-runs.create`.
+   */
+  CANNOT_START_RUNS: "cannot_start_runs",
+  /**
+   * The API client that set it up was revoked.
+   */
+  CLIENT_REVOKED: "client_revoked",
+  /**
+   * Its start fields no longer suit the version: a field it gives is gone, one it needs is
+   * missing, or a value is no longer allowed.
+   */
+  INVALID_FIELDS: "invalid_fields",
+  /**
+   * Whoever set it up can no longer see the agent, or the version for one other than live.
+   */
+  NO_AGENT_ACCESS: "no_agent_access",
+  /**
+   * The person who set it up is suspended in this workspace.
+   */
+  OWNER_SUSPENDED: "owner_suspended",
+  /**
+   * The API client that set it up has no role to act as: its service role was deleted.
+   */
+  SERVICE_ROLE_MISSING: "service_role_missing",
+  /**
+   * The personal access token that set it up has expired.
+   */
+  TOKEN_EXPIRED: "token_expired",
+  /**
+   * The personal access token that set it up was revoked or deleted.
+   */
+  TOKEN_REVOKED: "token_revoked",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedRunTriggerPausedReason = (typeof UnattendedRunTriggerPausedReason)[keyof typeof UnattendedRunTriggerPausedReason] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
 export const IngestionItemAction = {
   /**
    * Ingest the item's bytes.
@@ -928,25 +1132,6 @@ export const DocumentDeleteStatus = {
  * @public
  */
 export type DocumentDeleteStatus = (typeof DocumentDeleteStatus)[keyof typeof DocumentDeleteStatus] | (string & {});
-
-/**
- * @public
- * @enum
- */
-export const MessageRole = {
-  /**
-   * The agent.
-   */
-  ASSISTANT: "assistant",
-  /**
-   * The person or client that sent it.
-   */
-  USER: "user",
-} as const;
-/**
- * @public
- */
-export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole] | (string & {});
 
 /**
  * @public
@@ -1715,6 +1900,37 @@ export const ModelReasoning = {
  * @public
  */
 export type ModelReasoning = (typeof ModelReasoning)[keyof typeof ModelReasoning] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const PolicyVerdict = {
+  /**
+   * It met the rule.
+   */
+  MET: "met",
+  /**
+   * The rule does not apply to it.
+   */
+  NOT_APPLICABLE: "not_applicable",
+  /**
+   * It did not.
+   */
+  NOT_MET: "not_met",
+  /**
+   * It met part of the rule.
+   */
+  PARTIALLY_MET: "partially_met",
+  /**
+   * The review could not tell.
+   */
+  UNCLEAR: "unclear",
+} as const;
+/**
+ * @public
+ */
+export type PolicyVerdict = (typeof PolicyVerdict)[keyof typeof PolicyVerdict] | (string & {});
 
 /**
  * @public

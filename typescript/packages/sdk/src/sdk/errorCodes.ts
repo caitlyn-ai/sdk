@@ -21,6 +21,8 @@ export const ErrorCode = {
   CONTENT_REJECTED: "CONTENT_REJECTED",
   /** `DOCUMENT_INGESTION_IN_PROGRESS`: raised as ConflictError (409). */
   DOCUMENT_INGESTION_IN_PROGRESS: "DOCUMENT_INGESTION_IN_PROGRESS",
+  /** `FIELD_VALUE_INVALID`: raised as UnprocessableContentError (422). */
+  FIELD_VALUE_INVALID: "FIELD_VALUE_INVALID",
   /** `IDEMPOTENCY_KEY_IN_USE`: raised as ConflictError (409). */
   IDEMPOTENCY_KEY_IN_USE: "IDEMPOTENCY_KEY_IN_USE",
   /** `IDEMPOTENCY_KEY_REUSED`: raised as UnprocessableContentError (422). */
@@ -43,6 +45,10 @@ export const ErrorCode = {
   NOT_AVAILABLE_TO_CREDENTIALS: "NOT_AVAILABLE_TO_CREDENTIALS",
   /** `NOT_FOUND`: raised as NotFoundError (404). */
   NOT_FOUND: "NOT_FOUND",
+  /** `NO_LIVE_VERSION`: raised as NotFoundError (404). */
+  NO_LIVE_VERSION: "NO_LIVE_VERSION",
+  /** `NO_UNATTENDED_PHASE`: raised as UnprocessableContentError (422). */
+  NO_UNATTENDED_PHASE: "NO_UNATTENDED_PHASE",
   /** `OPERATION_NOT_CANCELLABLE`: raised as ConflictError (409). */
   OPERATION_NOT_CANCELLABLE: "OPERATION_NOT_CANCELLABLE",
   /** `PAYLOAD_TOO_LARGE`: raised as PayloadTooLargeError (413). */
@@ -59,10 +65,16 @@ export const ErrorCode = {
   RATE_LIMITED: "RATE_LIMITED",
   /** `RBAC_NOT_GUEST_SAFE`: raised as UnprocessableContentError (422). */
   RBAC_NOT_GUEST_SAFE: "RBAC_NOT_GUEST_SAFE",
+  /** `RUN_AS_REQUIRED`: raised as PermissionDeniedError (403). */
+  RUN_AS_REQUIRED: "RUN_AS_REQUIRED",
+  /** `RUN_STILL_WRITING`: raised as ConflictError (409). */
+  RUN_STILL_WRITING: "RUN_STILL_WRITING",
   /** `SERVICE_UNAVAILABLE`: raised as ServiceUnavailableError (503). */
   SERVICE_UNAVAILABLE: "SERVICE_UNAVAILABLE",
   /** `TARGET_IN_USE`: raised as ConflictError (409). */
   TARGET_IN_USE: "TARGET_IN_USE",
+  /** `TRIGGER_CANNOT_START`: raised as ConflictError (409). */
+  TRIGGER_CANNOT_START: "TRIGGER_CANNOT_START",
   /** `UNAUTHENTICATED`: raised as UnauthenticatedError (401). */
   UNAUTHENTICATED: "UNAUTHENTICATED",
   /** `UNKNOWN_FIELD`: raised as ValidationError (400). */

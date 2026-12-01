@@ -1067,6 +1067,126 @@
       }
     },
     {
+      "id": "CancelUnattendedRun: Stop a run heading the wrong way",
+      "operation": "CancelUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/cancel",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 202,
+        "headers": {},
+        "body": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "startedBy": {
+            "type": "person"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "status": "running",
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "heartbeatAt": "2026-11-18T01:03:00.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "startedBy": {
+            "type": "person"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "status": "running",
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "heartbeatAt": "2026-11-18T01:03:00.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "CancelUnattendedRun: A run that does not exist, or that the caller may not see",
+      "operation": "CancelUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/cancel",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C15",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C15"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C15"
+        }
+      }
+    },
+    {
+      "id": "CancelUnattendedRun: permission denied (403, synthesised)",
+      "operation": "CancelUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/cancel",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call CancelUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "CompareAgentVersions: What the draft changes from live",
       "operation": "CompareAgentVersions",
       "input": {
@@ -3160,6 +3280,496 @@
       }
     },
     {
+      "id": "CreateUnattendedRun: Review a contract with the agent's live version",
+      "operation": "CreateUnattendedRun",
+      "input": {
+        "idempotencyKey": "contract-2026-11-08-0042",
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "message": "Review the attached supplier contract against our procurement policy.",
+        "title": "Supplier contract review",
+        "attachments": [
+          {
+            "uploadId": "0193a6f2-1112-7a2b-8c3d-4e5f60718293"
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-runs",
+        "query": {},
+        "headers": {
+          "idempotency-key": "contract-2026-11-08-0042"
+        },
+        "body": {
+          "message": "Review the attached supplier contract against our procurement policy.",
+          "attachments": [
+            {
+              "uploadId": "0193a6f2-1112-7a2b-8c3d-4e5f60718293"
+            }
+          ],
+          "title": "Supplier contract review"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Location": "/api/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596"
+        },
+        "body": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "agentVersion": "november-release",
+          "runAs": {
+            "roleId": "contract-reviewer"
+          },
+          "startedBy": {
+            "type": "api_client",
+            "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Supplier contract review",
+          "status": "running",
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "heartbeatAt": "2026-11-18T01:02:04.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "agentVersion": "november-release",
+          "runAs": {
+            "roleId": "contract-reviewer"
+          },
+          "startedBy": {
+            "type": "api_client",
+            "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Supplier contract review",
+          "status": "running",
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "heartbeatAt": "2026-11-18T01:02:04.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "CreateUnattendedRun: A version that names no role to run as",
+      "operation": "CreateUnattendedRun",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "draft",
+        "message": "Review the attached contract."
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/draft/unattended-runs",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "message": "Review the attached contract."
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "RUN_AS_REQUIRED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C01",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/RUN_AS_REQUIRED",
+          "title": "This version names no role to run as",
+          "status": 403,
+          "code": "RUN_AS_REQUIRED",
+          "detail": "This version of the agent names no role to run as, so it cannot run unattended. Set runAs on the version first.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C01"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "RUN_AS_REQUIRED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C01"
+        }
+      }
+    },
+    {
+      "id": "CreateUnattendedRun: An agent that does not exist, or that the caller may not see",
+      "operation": "CreateUnattendedRun",
+      "input": {
+        "agentId": "ZZZZZZZZZZ",
+        "version": "live",
+        "message": "Review the attached contract."
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/ZZZZZZZZZZ/versions/live/unattended-runs",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "message": "Review the attached contract."
+        }
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C02",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C02"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C02"
+        }
+      }
+    },
+    {
+      "id": "CreateUnattendedRun: Live on an agent that has no live version yet",
+      "operation": "CreateUnattendedRun",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "message": "Review the attached contract."
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-runs",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "message": "Review the attached contract."
+        }
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NO_LIVE_VERSION",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C06",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NO_LIVE_VERSION",
+          "title": "This agent has no live version",
+          "status": 404,
+          "code": "NO_LIVE_VERSION",
+          "detail": "Agent GHT7YRWXPL has no live version: none has been published or chosen yet. Name a version, or publish one to make it live.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C06"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NO_LIVE_VERSION",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C06"
+        }
+      }
+    },
+    {
+      "id": "CreateUnattendedRun: permission denied (403, synthesised)",
+      "operation": "CreateUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "idempotencyKey": "contract-2026-11-08-0042",
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "message": "Review the attached supplier contract against our procurement policy.",
+        "title": "Supplier contract review",
+        "attachments": [
+          {
+            "uploadId": "0193a6f2-1112-7a2b-8c3d-4e5f60718293"
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-runs",
+        "query": {},
+        "headers": {
+          "idempotency-key": "contract-2026-11-08-0042"
+        },
+        "body": {
+          "message": "Review the attached supplier contract against our procurement policy.",
+          "attachments": [
+            {
+              "uploadId": "0193a6f2-1112-7a2b-8c3d-4e5f60718293"
+            }
+          ],
+          "title": "Supplier contract review"
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call CreateUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "CreateUnattendedRunTrigger: Review new contracts every weekday at 7am",
+      "operation": "CreateUnattendedRunTrigger",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "title": "Overnight contract review",
+        "message": "Review the supplier contracts that arrived overnight.",
+        "schedule": {
+          "expression": "cron(0 7 ? * MON-FRI *)",
+          "timeZone": "Pacific/Auckland"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-run-triggers",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Location": "/api/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405"
+        },
+        "body": {
+          "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+          "etag": "\"trigger-506172839405\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "kind": "schedule",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          },
+          "enabled": true,
+          "nextFiringAt": "2026-11-18T18:00:00.000Z",
+          "createdAt": "2026-11-18T01:00:00.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+          "etag": "\"trigger-506172839405\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "kind": "schedule",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          },
+          "enabled": true,
+          "nextFiringAt": "2026-11-18T18:00:00.000Z",
+          "createdAt": "2026-11-18T01:00:00.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "CreateUnattendedRunTrigger: A trigger that is neither a schedule nor a webhook",
+      "operation": "CreateUnattendedRunTrigger",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "title": "Contract review",
+        "message": "Review the contracts."
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-run-triggers",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "title": "Contract review",
+          "message": "Review the contracts."
+        }
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "VALIDATION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C16",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+          "title": "Validation failed",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "detail": "Give exactly one of schedule and webhook.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C16"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C16"
+        }
+      }
+    },
+    {
+      "id": "CreateUnattendedRunTrigger: permission denied (403, synthesised)",
+      "operation": "CreateUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "title": "Overnight contract review",
+        "message": "Review the supplier contracts that arrived overnight.",
+        "schedule": {
+          "expression": "cron(0 7 ? * MON-FRI *)",
+          "timeZone": "Pacific/Auckland"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-run-triggers",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          }
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call CreateUnattendedRunTrigger.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "CreateUnattendedRunTrigger: not found (404, synthesised)",
+      "operation": "CreateUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "live",
+        "title": "Overnight contract review",
+        "message": "Review the supplier contracts that arrived overnight.",
+        "schedule": {
+          "expression": "cron(0 7 ? * MON-FRI *)",
+          "timeZone": "Pacific/Auckland"
+        }
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/live/unattended-run-triggers",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          }
+        }
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "detail": "No agents record \"GHT7YRWXPL\" that the caller may see.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
       "id": "CreateUpload: Reserve an upload for a PDF",
       "operation": "CreateUpload",
       "input": {
@@ -4290,6 +4900,260 @@
           "status": 403,
           "code": "PERMISSION_DENIED",
           "detail": "The caller may not call DeleteKnowledgeBase.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "DeleteUnattendedRun: Delete a run that has ended",
+      "operation": "DeleteUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 204,
+        "headers": {},
+        "body": {}
+      },
+      "expected": {
+        "output": {}
+      }
+    },
+    {
+      "id": "DeleteUnattendedRun: A run that is still running",
+      "operation": "DeleteUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748597"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748597",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 409,
+        "shape": "ConflictError",
+        "code": "CONFLICT",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C06",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/CONFLICT",
+          "title": "Conflict",
+          "status": 409,
+          "code": "CONFLICT",
+          "detail": "The run has not ended. Cancel it, then delete it.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C06"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 409,
+          "code": "CONFLICT",
+          "shape": "ConflictError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C06"
+        }
+      }
+    },
+    {
+      "id": "DeleteUnattendedRun: An interrupted run whose server is still writing to it",
+      "operation": "DeleteUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748598"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748598",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 409,
+        "shape": "ConflictError",
+        "code": "RUN_STILL_WRITING",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/RUN_STILL_WRITING",
+          "title": "The run's server is still writing to it",
+          "status": 409,
+          "code": "RUN_STILL_WRITING",
+          "detail": "Unattended run 0193a6f2-9b1c-7d2e-8f30-415263748598 was interrupted, but its server came back and is still writing to it. Delete it once that stops.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 409,
+          "code": "RUN_STILL_WRITING",
+          "shape": "ConflictError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07"
+        }
+      }
+    },
+    {
+      "id": "DeleteUnattendedRun: permission denied (403, synthesised)",
+      "operation": "DeleteUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call DeleteUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "DeleteUnattendedRun: not found (404, synthesised)",
+      "operation": "DeleteUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "detail": "No unattended-runs record \"0193a6f2-9b1c-7d2e-8f30-415263748596\" that the caller may see.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
+      "id": "DeleteUnattendedRunTrigger: Delete a trigger",
+      "operation": "DeleteUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-1a2b-7c3d-8e4f-506172839405"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 204,
+        "headers": {},
+        "body": {}
+      },
+      "expected": {
+        "output": {}
+      }
+    },
+    {
+      "id": "DeleteUnattendedRunTrigger: A trigger that does not exist, or that the caller may not see",
+      "operation": "DeleteUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-run-triggers/0193a6f0-0000-7000-8000-000000000000",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C20",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C20"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C20"
+        }
+      }
+    },
+    {
+      "id": "DeleteUnattendedRunTrigger: permission denied (403, synthesised)",
+      "operation": "DeleteUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-1a2b-7c3d-8e4f-506172839405"
+      },
+      "request": {
+        "method": "DELETE",
+        "path": "/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call DeleteUnattendedRunTrigger.",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
         }
       },
@@ -7577,6 +8441,476 @@
       }
     },
     {
+      "id": "GetUnattendedRun: A run that stopped on a phase that needs a person",
+      "operation": "GetUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"run-415263748596f\""
+        },
+        "body": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596f\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "agentVersion": "november-release",
+          "runAs": {
+            "roleId": "contract-reviewer"
+          },
+          "startedBy": {
+            "type": "api_client",
+            "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Supplier contract review",
+          "status": "failed",
+          "failure": {
+            "code": "needs_person",
+            "detail": "The workflow reached the phase sign_off, which needs a person.",
+            "phase": "sign_off"
+          },
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "endedAt": "2026-11-18T01:04:40.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596f\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "agentVersion": "november-release",
+          "runAs": {
+            "roleId": "contract-reviewer"
+          },
+          "startedBy": {
+            "type": "api_client",
+            "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Supplier contract review",
+          "status": "failed",
+          "failure": {
+            "code": "needs_person",
+            "detail": "The workflow reached the phase sign_off, which needs a person.",
+            "phase": "sign_off"
+          },
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "endedAt": "2026-11-18T01:04:40.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetUnattendedRun: A run that does not exist, or that the caller may not see",
+      "operation": "GetUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C03",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C03"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C03"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRun: permission denied (403, synthesised)",
+      "operation": "GetUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunArtefactDownload: Get the address of a report",
+      "operation": "GetUnattendedRunArtefactDownload",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "artefactId": "0193a6f2-9b30-7b2c-9d3e-4f5061728396"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/artefacts/0193a6f2-9b30-7b2c-9d3e-4f5061728396/download",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "url": "https://downloads.example.com/artefact-9b30?signature=abc",
+          "expiresAt": "2026-11-18T01:19:38.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "url": "https://downloads.example.com/artefact-9b30?signature=abc",
+          "expiresAt": "2026-11-18T01:19:38.000Z"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunArtefactDownload: An artefact that does not exist, or that the caller may not see",
+      "operation": "GetUnattendedRunArtefactDownload",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "artefactId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/artefacts/0193a6f2-0000-7000-8000-000000000000/download",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C10",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C10"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C10"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunArtefactDownload: permission denied (403, synthesised)",
+      "operation": "GetUnattendedRunArtefactDownload",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "artefactId": "0193a6f2-9b30-7b2c-9d3e-4f5061728396"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/artefacts/0193a6f2-9b30-7b2c-9d3e-4f5061728396/download",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetUnattendedRunArtefactDownload.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunAttachmentDownload: Get the address of the contract a run started with",
+      "operation": "GetUnattendedRunAttachmentDownload",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "attachmentId": "att-0"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/attachments/att-0/download",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "url": "https://downloads.example.com/attachment-0?signature=abc",
+          "expiresAt": "2026-11-18T01:19:38.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "url": "https://downloads.example.com/attachment-0?signature=abc",
+          "expiresAt": "2026-11-18T01:19:38.000Z"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunAttachmentDownload: An attachment that does not exist, or that the caller may not see",
+      "operation": "GetUnattendedRunAttachmentDownload",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "attachmentId": "att-9"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/attachments/att-9/download",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C12",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C12"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C12"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunAttachmentDownload: permission denied (403, synthesised)",
+      "operation": "GetUnattendedRunAttachmentDownload",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "attachmentId": "att-0"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/attachments/att-0/download",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetUnattendedRunAttachmentDownload.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunTrigger: A webhook trigger",
+      "operation": "GetUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-2b3c-7d4e-8f50-617283940516"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"trigger-617283940516\""
+        },
+        "body": {
+          "id": "0193a6f0-2b3c-7d4e-8f50-617283940516",
+          "etag": "\"trigger-617283940516\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Review each contract the document store receives",
+          "message": "Review the contract in the delivery against our procurement policy.",
+          "kind": "webhook",
+          "webhook": {
+            "url": "https://acme.getcaitlyn.ai/api/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/deliveries",
+            "maxDeliveriesPerMinute": 10
+          },
+          "enabled": true,
+          "createdAt": "2026-11-18T01:00:00.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f0-2b3c-7d4e-8f50-617283940516",
+          "etag": "\"trigger-617283940516\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Review each contract the document store receives",
+          "message": "Review the contract in the delivery against our procurement policy.",
+          "kind": "webhook",
+          "webhook": {
+            "url": "https://acme.getcaitlyn.ai/api/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/deliveries",
+            "maxDeliveriesPerMinute": 10
+          },
+          "enabled": true,
+          "createdAt": "2026-11-18T01:00:00.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetUnattendedRunTrigger: A trigger that does not exist, or that the caller may not see",
+      "operation": "GetUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-run-triggers/0193a6f0-0000-7000-8000-000000000000",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C17",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C17"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C17"
+        }
+      }
+    },
+    {
+      "id": "GetUnattendedRunTrigger: permission denied (403, synthesised)",
+      "operation": "GetUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-2b3c-7d4e-8f50-617283940516"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetUnattendedRunTrigger.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "GetUpload: An upload whose bytes have arrived",
       "operation": "GetUpload",
       "input": {
@@ -9982,6 +11316,853 @@
       }
     },
     {
+      "id": "ListUnattendedRunArtefacts: A run that wrote one report",
+      "operation": "ListUnattendedRunArtefacts",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/artefacts",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "0193a6f2-9b30-7b2c-9d3e-4f5061728396",
+              "fileName": "supplier-contract-review.pdf",
+              "contentType": "application/pdf",
+              "byteSize": 182044,
+              "createdAt": "2026-11-18T01:04:38.000Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "0193a6f2-9b30-7b2c-9d3e-4f5061728396",
+              "fileName": "supplier-contract-review.pdf",
+              "contentType": "application/pdf",
+              "byteSize": 182044,
+              "createdAt": "2026-11-18T01:04:38.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunArtefacts: A run that does not exist, or that the caller may not see",
+      "operation": "ListUnattendedRunArtefacts",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/artefacts",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C09",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C09"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C09"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunArtefacts: permission denied (403, synthesised)",
+      "operation": "ListUnattendedRunArtefacts",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/artefacts",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ListUnattendedRunArtefacts.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunAttachments: A run started with one contract",
+      "operation": "ListUnattendedRunAttachments",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/attachments",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "att-0",
+              "name": "supplier-contract.pdf",
+              "contentType": "application/pdf",
+              "byteSize": 482113
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "att-0",
+              "name": "supplier-contract.pdf",
+              "contentType": "application/pdf",
+              "byteSize": 482113
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunAttachments: A run that does not exist, or that the caller may not see",
+      "operation": "ListUnattendedRunAttachments",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/attachments",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C11",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C11"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C11"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunAttachments: permission denied (403, synthesised)",
+      "operation": "ListUnattendedRunAttachments",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/attachments",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ListUnattendedRunAttachments.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunMessages: A run's request and its answer",
+      "operation": "ListUnattendedRunMessages",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/messages",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "0193a6f2-9b20-7b2c-9d3e-4f5061728394",
+              "role": "user",
+              "text": "Review the attached supplier contract against our procurement policy.",
+              "createdAt": "2026-11-18T01:02:03.000Z"
+            },
+            {
+              "id": "0193a6f2-9b21-7b2c-9d3e-4f5061728395",
+              "role": "assistant",
+              "text": "The contract meets the policy, with two exceptions.",
+              "agentVersion": "november-release",
+              "createdAt": "2026-11-18T01:04:40.000Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "0193a6f2-9b20-7b2c-9d3e-4f5061728394",
+              "role": "user",
+              "text": "Review the attached supplier contract against our procurement policy.",
+              "createdAt": "2026-11-18T01:02:03.000Z"
+            },
+            {
+              "id": "0193a6f2-9b21-7b2c-9d3e-4f5061728395",
+              "role": "assistant",
+              "text": "The contract meets the policy, with two exceptions.",
+              "agentVersion": "november-release",
+              "createdAt": "2026-11-18T01:04:40.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunMessages: A run that does not exist, or that the caller may not see",
+      "operation": "ListUnattendedRunMessages",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/messages",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C08",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C08"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C08"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunMessages: permission denied (403, synthesised)",
+      "operation": "ListUnattendedRunMessages",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/messages",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ListUnattendedRunMessages.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunPolicyReviews: A run that reviewed one contract",
+      "operation": "ListUnattendedRunPolicyReviews",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/policy-reviews",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "0193a6f2-9b30-7b2c-9d3e-4f5061728396",
+              "artefactId": "0193a6f2-9b30-7b2c-9d3e-4f5061728396",
+              "title": "Supplier contract review",
+              "findings": [
+                {
+                  "rule": "p1/r3",
+                  "verdict": "not_met",
+                  "summary": "Payment terms exceed 30 days."
+                },
+                {
+                  "rule": "p1/r4",
+                  "verdict": "met"
+                }
+              ],
+              "createdAt": "2026-11-18T01:04:38.000Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "0193a6f2-9b30-7b2c-9d3e-4f5061728396",
+              "artefactId": "0193a6f2-9b30-7b2c-9d3e-4f5061728396",
+              "title": "Supplier contract review",
+              "findings": [
+                {
+                  "rule": "p1/r3",
+                  "verdict": "not_met",
+                  "summary": "Payment terms exceed 30 days."
+                },
+                {
+                  "rule": "p1/r4",
+                  "verdict": "met"
+                }
+              ],
+              "createdAt": "2026-11-18T01:04:38.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunPolicyReviews: A run that does not exist, or that the caller may not see",
+      "operation": "ListUnattendedRunPolicyReviews",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/policy-reviews",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C13",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C13"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C13"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunPolicyReviews: permission denied (403, synthesised)",
+      "operation": "ListUnattendedRunPolicyReviews",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/policy-reviews",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ListUnattendedRunPolicyReviews.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunTriggers: One agent's triggers",
+      "operation": "ListUnattendedRunTriggers",
+      "input": {
+        "agentId": "GHT7YRWXPL"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-run-triggers",
+        "query": {
+          "agentId": "GHT7YRWXPL"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+              "etag": "\"trigger-506172839405\"",
+              "agent": {
+                "id": "GHT7YRWXPL",
+                "version": "live"
+              },
+              "title": "Overnight contract review",
+              "message": "Review the supplier contracts that arrived overnight.",
+              "kind": "schedule",
+              "schedule": {
+                "expression": "cron(0 7 ? * MON-FRI *)",
+                "timeZone": "Pacific/Auckland"
+              },
+              "enabled": true,
+              "nextFiringAt": "2026-11-18T18:00:00.000Z",
+              "createdAt": "2026-11-18T01:00:00.000Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+              "etag": "\"trigger-506172839405\"",
+              "agent": {
+                "id": "GHT7YRWXPL",
+                "version": "live"
+              },
+              "title": "Overnight contract review",
+              "message": "Review the supplier contracts that arrived overnight.",
+              "kind": "schedule",
+              "schedule": {
+                "expression": "cron(0 7 ? * MON-FRI *)",
+                "timeZone": "Pacific/Auckland"
+              },
+              "enabled": true,
+              "nextFiringAt": "2026-11-18T18:00:00.000Z",
+              "createdAt": "2026-11-18T01:00:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunTriggers: A cursor from another list",
+      "operation": "ListUnattendedRunTriggers",
+      "input": {
+        "cursor": "not-a-cursor"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-run-triggers",
+        "query": {
+          "cursor": "not-a-cursor"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "VALIDATION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C18",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+          "title": "Validation failed",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C18",
+          "errors": [
+            {
+              "pointer": "/cursor",
+              "code": "VALIDATION_FAILED",
+              "detail": "The cursor is not one this list gave."
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C18"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRunTriggers: permission denied (403, synthesised)",
+      "operation": "ListUnattendedRunTriggers",
+      "synthesised": true,
+      "input": {
+        "agentId": "GHT7YRWXPL"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-run-triggers",
+        "query": {
+          "agentId": "GHT7YRWXPL"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ListUnattendedRunTriggers.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRuns: Runs of one agent that failed today",
+      "operation": "ListUnattendedRuns",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "status": "failed",
+        "earliestStartedAt": "2026-11-18T00:00:00.000Z"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs",
+        "query": {
+          "agentId": "GHT7YRWXPL",
+          "status": "failed",
+          "earliestStartedAt": "2026-11-18T00:00:00.000Z"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+              "etag": "\"run-415263748596f\"",
+              "agent": {
+                "id": "GHT7YRWXPL",
+                "version": "live"
+              },
+              "startedBy": {
+                "type": "trigger",
+                "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405"
+              },
+              "prompt": "Review the supplier contracts that arrived overnight.",
+              "status": "failed",
+              "failure": {
+                "code": "step_limit_reached",
+                "detail": "The phase review_clauses used its 20 steps before it finished.",
+                "phase": "review_clauses"
+              },
+              "startedAt": "2026-11-18T01:02:03.000Z",
+              "endedAt": "2026-11-18T01:09:12.000Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+              "etag": "\"run-415263748596f\"",
+              "agent": {
+                "id": "GHT7YRWXPL",
+                "version": "live"
+              },
+              "startedBy": {
+                "type": "trigger",
+                "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405"
+              },
+              "prompt": "Review the supplier contracts that arrived overnight.",
+              "status": "failed",
+              "failure": {
+                "code": "step_limit_reached",
+                "detail": "The phase review_clauses used its 20 steps before it finished.",
+                "phase": "review_clauses"
+              },
+              "startedAt": "2026-11-18T01:02:03.000Z",
+              "endedAt": "2026-11-18T01:09:12.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRuns: Runs of the live version that people and API clients started",
+      "operation": "ListUnattendedRuns",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "agentVersion": "live",
+        "startedByTrigger": false
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs",
+        "query": {
+          "agentId": "GHT7YRWXPL",
+          "agentVersion": "live",
+          "startedByTrigger": "false"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "id": "0193a6f2-4d5e-7f60-8a71-b2c3d4e5f607",
+              "etag": "\"run-b2c3d4e5f607\"",
+              "agent": {
+                "id": "GHT7YRWXPL",
+                "version": "live"
+              },
+              "agentVersion": "contracts-v4",
+              "startedBy": {
+                "type": "person",
+                "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+              },
+              "prompt": "Review the attached supplier contract.",
+              "status": "succeeded",
+              "startedAt": "2026-11-18T03:10:00.000Z",
+              "endedAt": "2026-11-18T03:24:41.000Z"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "id": "0193a6f2-4d5e-7f60-8a71-b2c3d4e5f607",
+              "etag": "\"run-b2c3d4e5f607\"",
+              "agent": {
+                "id": "GHT7YRWXPL",
+                "version": "live"
+              },
+              "agentVersion": "contracts-v4",
+              "startedBy": {
+                "type": "person",
+                "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+              },
+              "prompt": "Review the attached supplier contract.",
+              "status": "succeeded",
+              "startedAt": "2026-11-18T03:10:00.000Z",
+              "endedAt": "2026-11-18T03:24:41.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRuns: A cursor from another list",
+      "operation": "ListUnattendedRuns",
+      "input": {
+        "cursor": "not-a-cursor"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs",
+        "query": {
+          "cursor": "not-a-cursor"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "VALIDATION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C04",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+          "title": "Validation failed",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C04",
+          "errors": [
+            {
+              "pointer": "/cursor",
+              "code": "VALIDATION_FAILED",
+              "detail": "The cursor is not one this list gave."
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C04"
+        }
+      }
+    },
+    {
+      "id": "ListUnattendedRuns: permission denied (403, synthesised)",
+      "operation": "ListUnattendedRuns",
+      "synthesised": true,
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "status": "failed",
+        "earliestStartedAt": "2026-11-18T00:00:00.000Z"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs",
+        "query": {
+          "agentId": "GHT7YRWXPL",
+          "status": "failed",
+          "earliestStartedAt": "2026-11-18T00:00:00.000Z"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ListUnattendedRuns.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "ListVoices: The first voice",
       "operation": "ListVoices",
       "input": {
@@ -11125,6 +13306,149 @@
       }
     },
     {
+      "id": "ReplayUnattendedRun: Run again after fixing the agent, on its draft",
+      "operation": "ReplayUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "version": "draft"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/replay",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "version": "draft"
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "Location": "/api/v3/unattended-runs/0193a6f3-0c1d-7e2f-8a3b-4c5d6e7f8091"
+        },
+        "body": {
+          "id": "0193a6f3-0c1d-7e2f-8a3b-4c5d6e7f8091",
+          "etag": "\"run-4c5d6e7f8091\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "draft"
+          },
+          "startedBy": {
+            "type": "person",
+            "id": "a1b2c3d4-0000-4000-8000-000000000001"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Supplier contract review",
+          "status": "running",
+          "replayedFrom": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "startedAt": "2026-11-18T02:10:00.000Z",
+          "heartbeatAt": "2026-11-18T02:10:01.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f3-0c1d-7e2f-8a3b-4c5d6e7f8091",
+          "etag": "\"run-4c5d6e7f8091\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "draft"
+          },
+          "startedBy": {
+            "type": "person",
+            "id": "a1b2c3d4-0000-4000-8000-000000000001"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Supplier contract review",
+          "status": "running",
+          "replayedFrom": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "startedAt": "2026-11-18T02:10:00.000Z",
+          "heartbeatAt": "2026-11-18T02:10:01.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "ReplayUnattendedRun: A run that does not exist, or that the caller may not see",
+      "operation": "ReplayUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/replay",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C14",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C14"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C14"
+        }
+      }
+    },
+    {
+      "id": "ReplayUnattendedRun: permission denied (403, synthesised)",
+      "operation": "ReplayUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "version": "draft"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/replay",
+        "query": {},
+        "headers": {
+          "idempotency-key": "*"
+        },
+        "body": {
+          "version": "draft"
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call ReplayUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "ReprocessDocuments: Update every out-of-date document",
       "operation": "ReprocessDocuments",
       "input": {
@@ -11654,6 +13978,175 @@
           "status": 404,
           "code": "NOT_FOUND",
           "detail": "No knowledge-bases record \"KB4T7YQ2WL\" that the caller may see.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
+      "id": "RotateUnattendedRunTrigger: Rotate a webhook trigger's secret",
+      "operation": "RotateUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-2b3c-7d4e-8f50-617283940516"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/rotate",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"trigger-617283940516r\""
+        },
+        "body": {
+          "id": "0193a6f0-2b3c-7d4e-8f50-617283940516",
+          "etag": "\"trigger-617283940516r\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Review each contract the document store receives",
+          "message": "Review the contract in the delivery against our procurement policy.",
+          "kind": "webhook",
+          "webhook": {
+            "url": "https://acme.getcaitlyn.ai/api/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/deliveries",
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "maxDeliveriesPerMinute": 10,
+            "rotationOverlapEndsAt": "2026-11-19T03:00:00.000Z"
+          },
+          "enabled": true,
+          "createdAt": "2026-11-18T01:00:00.000Z",
+          "updatedAt": "2026-11-18T03:00:00.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f0-2b3c-7d4e-8f50-617283940516",
+          "etag": "\"trigger-617283940516r\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Review each contract the document store receives",
+          "message": "Review the contract in the delivery against our procurement policy.",
+          "kind": "webhook",
+          "webhook": {
+            "url": "https://acme.getcaitlyn.ai/api/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/deliveries",
+            "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+            "maxDeliveriesPerMinute": 10,
+            "rotationOverlapEndsAt": "2026-11-19T03:00:00.000Z"
+          },
+          "enabled": true,
+          "createdAt": "2026-11-18T01:00:00.000Z",
+          "updatedAt": "2026-11-18T03:00:00.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "RotateUnattendedRunTrigger: A schedule trigger, which has no secret",
+      "operation": "RotateUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-1a2b-7c3d-8e4f-506172839405"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405/rotate",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "VALIDATION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C21",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+          "title": "Validation failed",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "detail": "A schedule trigger has nothing to rotate: it is reached with no secret or address.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C21"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C21"
+        }
+      }
+    },
+    {
+      "id": "RotateUnattendedRunTrigger: permission denied (403, synthesised)",
+      "operation": "RotateUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-2b3c-7d4e-8f50-617283940516"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/rotate",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call RotateUnattendedRunTrigger.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "RotateUnattendedRunTrigger: not found (404, synthesised)",
+      "operation": "RotateUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-2b3c-7d4e-8f50-617283940516"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/rotate",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "detail": "No unattended-run-triggers record \"0193a6f0-2b3c-7d4e-8f50-617283940516\" that the caller may see.",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
         }
       },
@@ -13920,6 +16413,348 @@
       }
     },
     {
+      "id": "UpdateUnattendedRun: Give a run a clearer title",
+      "operation": "UpdateUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "title": "Acme supplier contract review",
+        "ifMatch": "\"run-415263748596s\""
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {
+          "if-match": "\"run-415263748596s\""
+        },
+        "body": {
+          "title": "Acme supplier contract review"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"run-415263748596b\""
+        },
+        "body": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596b\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "startedBy": {
+            "type": "person"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Acme supplier contract review",
+          "status": "succeeded",
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "endedAt": "2026-11-18T01:04:40.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+          "etag": "\"run-415263748596b\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "startedBy": {
+            "type": "person"
+          },
+          "prompt": "Review the attached supplier contract against our procurement policy.",
+          "title": "Acme supplier contract review",
+          "status": "succeeded",
+          "startedAt": "2026-11-18T01:02:03.000Z",
+          "endedAt": "2026-11-18T01:04:40.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateUnattendedRun: A run that does not exist, or that the caller may not see",
+      "operation": "UpdateUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000",
+        "ifMatch": "\"run-000000000000\"",
+        "title": "Contract review"
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000",
+        "query": {},
+        "headers": {
+          "if-match": "\"run-000000000000\""
+        },
+        "body": {
+          "title": "Contract review"
+        }
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C05",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C05"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C05"
+        }
+      }
+    },
+    {
+      "id": "UpdateUnattendedRun: permission denied (403, synthesised)",
+      "operation": "UpdateUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "title": "Acme supplier contract review",
+        "ifMatch": "\"run-415263748596s\""
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596",
+        "query": {},
+        "headers": {
+          "if-match": "\"run-415263748596s\""
+        },
+        "body": {
+          "title": "Acme supplier contract review"
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call UpdateUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "UpdateUnattendedRunTrigger: Pause a trigger",
+      "operation": "UpdateUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "enabled": false,
+        "ifMatch": "\"trigger-506172839405\""
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "query": {},
+        "headers": {
+          "if-match": "\"trigger-506172839405\""
+        },
+        "body": {
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"trigger-506172839405b\""
+        },
+        "body": {
+          "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+          "etag": "\"trigger-506172839405b\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "kind": "schedule",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          },
+          "enabled": false,
+          "createdAt": "2026-11-18T01:00:00.000Z",
+          "updatedAt": "2026-11-18T03:00:00.000Z"
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+          "etag": "\"trigger-506172839405b\"",
+          "agent": {
+            "id": "GHT7YRWXPL",
+            "version": "live"
+          },
+          "title": "Overnight contract review",
+          "message": "Review the supplier contracts that arrived overnight.",
+          "kind": "schedule",
+          "schedule": {
+            "expression": "cron(0 7 ? * MON-FRI *)",
+            "timeZone": "Pacific/Auckland"
+          },
+          "enabled": false,
+          "createdAt": "2026-11-18T01:00:00.000Z",
+          "updatedAt": "2026-11-18T03:00:00.000Z"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateUnattendedRunTrigger: A schedule on a webhook trigger",
+      "operation": "UpdateUnattendedRunTrigger",
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-2b3c-7d4e-8f50-617283940516",
+        "ifMatch": "\"trigger-617283940516\"",
+        "schedule": {
+          "expression": "rate(1 hour)"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516",
+        "query": {},
+        "headers": {
+          "if-match": "\"trigger-617283940516\""
+        },
+        "body": {
+          "schedule": {
+            "expression": "rate(1 hour)"
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "VALIDATION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C19",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+          "title": "Validation failed",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "detail": "A webhook trigger has no schedule. Delete it and create a schedule trigger.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C19"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C19"
+        }
+      }
+    },
+    {
+      "id": "UpdateUnattendedRunTrigger: permission denied (403, synthesised)",
+      "operation": "UpdateUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "enabled": false,
+        "ifMatch": "\"trigger-506172839405\""
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "query": {},
+        "headers": {
+          "if-match": "\"trigger-506172839405\""
+        },
+        "body": {
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call UpdateUnattendedRunTrigger.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "UpdateUnattendedRunTrigger: not found (404, synthesised)",
+      "operation": "UpdateUnattendedRunTrigger",
+      "synthesised": true,
+      "input": {
+        "unattendedRunTriggerId": "0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "enabled": false,
+        "ifMatch": "\"trigger-506172839405\""
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/unattended-run-triggers/0193a6f0-1a2b-7c3d-8e4f-506172839405",
+        "query": {},
+        "headers": {
+          "if-match": "\"trigger-506172839405\""
+        },
+        "body": {
+          "enabled": false
+        }
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "detail": "No unattended-run-triggers record \"0193a6f0-1a2b-7c3d-8e4f-506172839405\" that the caller may see.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
       "id": "WatchConversation: Resume after a dropped connection",
       "operation": "WatchConversation",
       "input": {
@@ -14205,6 +17040,96 @@
       }
     },
     {
+      "id": "WatchUnattendedRun: Follow a run until it ends",
+      "operation": "WatchUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/stream",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "stream": true
+      },
+      "expected": {
+        "output": null
+      }
+    },
+    {
+      "id": "WatchUnattendedRun: A run that does not exist, or that the caller may not see",
+      "operation": "WatchUnattendedRun",
+      "input": {
+        "unattendedRunId": "0193a6f2-0000-7000-8000-000000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-0000-7000-8000-000000000000/stream",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07"
+        }
+      }
+    },
+    {
+      "id": "WatchUnattendedRun: permission denied (403, synthesised)",
+      "operation": "WatchUnattendedRun",
+      "synthesised": true,
+      "input": {
+        "unattendedRunId": "0193a6f2-9b1c-7d2e-8f30-415263748596"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596/stream",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call WatchUnattendedRun.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "WatchWorkspaceEvents: Wait for any answer in one conversation",
       "operation": "WatchWorkspaceEvents",
       "input": {
@@ -14267,6 +17192,91 @@
       }
     },
     {
+      "id": "WatchWorkspaceEvents: Follow one agent's unattended runs as they start and end",
+      "operation": "WatchWorkspaceEvents",
+      "input": {
+        "types": [
+          "unattended_run.status_changed"
+        ],
+        "agentIds": [
+          "GHT7YRWXPL"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/events/stream",
+        "query": {
+          "type": [
+            "unattended_run.status_changed"
+          ],
+          "agentId": [
+            "GHT7YRWXPL"
+          ]
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "stream": true
+      },
+      "expected": {
+        "output": null
+      }
+    },
+    {
+      "id": "WatchWorkspaceEvents: A filter the type does not take",
+      "operation": "WatchWorkspaceEvents",
+      "input": {
+        "types": [
+          "message.completed"
+        ],
+        "agentIds": [
+          "GHT7YRWXPL"
+        ]
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/events/stream",
+        "query": {
+          "type": [
+            "message.completed"
+          ],
+          "agentId": [
+            "GHT7YRWXPL"
+          ]
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "VALIDATION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+          "title": "Validation failed",
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "detail": "message.completed does not take agentId. agentId filters unattended_run.status_changed.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73",
+          "errors": [
+            {
+              "parameter": "agentId",
+              "code": "VALIDATION_FAILED"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "VALIDATION_FAILED",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73"
+        }
+      }
+    },
+    {
       "id": "WatchWorkspaceEvents: A stream that names nothing to listen to",
       "operation": "WatchWorkspaceEvents",
       "input": {},
@@ -14286,7 +17296,7 @@
           "title": "Validation failed",
           "status": 400,
           "code": "VALIDATION_FAILED",
-          "detail": "Name what to listen to: give type, conversationId, or both.",
+          "detail": "Name what to listen to: give type, a subject filter (conversationId or agentId), or both.",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B72"
         }
       },
