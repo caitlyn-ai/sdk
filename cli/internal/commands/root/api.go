@@ -165,6 +165,7 @@ func parseAPIArgs(f *cmdutil.Factory, args []string) (*apiArgs, error) {
 			a.describe = true
 		case "if-match":
 			v, err = take(&i, "--if-match")
+			v = invoke.IfMatchFlag(v)
 			a.ifMatch = &v
 		case "idempotency-key":
 			a.idemKey, err = take(&i, "--idempotency-key")

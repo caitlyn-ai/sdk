@@ -510,7 +510,7 @@ A mistyped command gets the nearest commands, and `caitlyn <group> help` to see 
 
 - Commands are classed by what they change: `read`, `write` (drafts and your own work), `user-facing` (what other people get, such as publishing a version) and `destructive` (what can't be undone). Destructive commands ask first, and in CI or under an AI agent they need `--yes`.
 - `--dry-run` on any command prints the request it would send and sends nothing; `--dry-run=curl` prints it as a curl command.
-- Writes that must not overwrite someone else's change take `--if-match` with the ETag you read.
+- Writes that must not overwrite someone else's change take `--if-match` with the ETag you read (`--query etag` prints it). Its double quotes are part of the ETag, but you can leave them out: the CLI adds them to a bare value, so `--if-match "run-4152"` still matches after the shell strips them.
 
 ## Finding your way
 
