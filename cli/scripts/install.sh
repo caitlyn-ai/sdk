@@ -203,7 +203,7 @@ case "$url" in
   *) url="${base}$version/$url" ;;
 esac
 
-say "Downloading caitlyn $version for $os/$arch…"
+say "Downloading caitlyn ${version} for ${os}/${arch}…"
 fetch "$url" "$tmp/caitlyn.tar.gz" || fail "the archive couldn't be downloaded"
 got_size="$(wc -c < "$tmp/caitlyn.tar.gz" | tr -d ' ')"
 [ "$got_size" = "$size" ] || fail "the archive is $got_size bytes, but the manifest says $size: nothing was installed"
