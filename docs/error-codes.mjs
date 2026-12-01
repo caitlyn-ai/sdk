@@ -43,9 +43,21 @@ export const ERROR_CODES = {
     meaning: 'The record does not exist, or the caller may not see it. The two are deliberately the same, so identifiers cannot be probed. For an agent version, it is also what someone without the agent\'s version access grant gets for the draft or a saved version.',
     action: 'Check the identifier, and that the caller has access to the record (and, for the draft or a saved version, the version access grant).',
   },
+  NO_LIVE_VERSION: {
+    meaning: 'The agent has no live version: none has been published or chosen yet, so `live` names nothing. Every operation that asks for `live` answers this, from reading the version to starting a run, creating a trigger on it, or listing runs with `agentVersion=live`.',
+    action: 'Name a version instead (`draft`, or one from `agents.versions.list`), or publish one to make it live, then try again.',
+  },
   CONFLICT: {
     meaning: "The resource's current state does not allow the request: for example, an upload that has already been used, or a message sent while an answer to the previous one is still being written.",
     action: '`detail` says what the conflict is. Wait for the other work to finish, or start from a fresh state (a new upload, for example), then try again.',
+  },
+  TRIGGER_CANNOT_START: {
+    meaning: "A trigger cannot start a run now: its client was revoked, its version names no role to run as, that role cannot start runs of the agent, the version cannot run unattended, or (on `live`) the agent has no live version. `detail` says which. A scheduled firing refused this way is skipped and reported, not retried.",
+    action: "Fix what `detail` names: set the version's `runAs` to a role that can start its runs (`unattended-runs.create` and the agent's read grant), make the version able to run unattended, or publish a live version. A trigger whose client was revoked must be created again.",
+  },
+  RUN_STILL_WRITING: {
+    meaning: 'The run was interrupted, but its server came back and is still writing to it.',
+    action: 'Delete it once it stops; retry later.',
   },
   RETIRED: {
     meaning: 'The operation, or a field the request set, was deprecated and its sunset day has passed: it no longer works. The `detail` names what was retired and what to use instead.',
@@ -74,6 +86,18 @@ export const ERROR_CODES = {
   IDEMPOTENCY_KEY_REUSED: {
     meaning: 'The `Idempotency-Key` was already used with a different request body.',
     action: 'Use a new key for a different request. The SDKs make a new key for every call and reuse it only for that call\'s retries, so this comes from passing your own key twice.',
+  },
+  RUN_AS_REQUIRED: {
+    meaning: 'The agent version names no role to run as, so it cannot run unattended: an unattended run acts as its version\'s `runAs` role.',
+    action: 'Set `runAs` on the agent version (in its draft, then publish), choosing a role whose access the run should have, and start the run again.',
+  },
+  NO_UNATTENDED_PHASE: {
+    meaning: 'No phase of the agent version\'s workflow runs unattended, so a run would stop at once waiting for a person.',
+    action: 'Mark the phases that need no person as unattended in the version\'s workflow, or start a conversation instead.',
+  },
+  FIELD_VALUE_INVALID: {
+    meaning: 'A run\'s start field is missing, or has a value the agent version does not accept: in a webhook delivery\'s `fields`, or in a paused trigger\'s start fields when it is resumed. Nothing starts.',
+    action: 'In a delivery, give every start field the trigger does not fix a value the version accepts, as you would to start the run yourself. For a trigger, change its start fields to suit its version in the same change that resumes it. See [Start runs from a webhook](/guides/run-an-agent-unattended/#start-runs-from-a-webhook).',
   },
   PRECONDITION_REQUIRED: {
     meaning: 'The update sent no `If-Match` header.',

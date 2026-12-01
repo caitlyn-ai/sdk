@@ -7,3 +7,4 @@ pub mod conversations;
 pub mod documents;
 pub mod ingestion;
 pub mod sign_in_modes;
+pub mod unattended;

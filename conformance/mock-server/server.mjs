@@ -8,6 +8,7 @@
 //   POST /__mock/reset              clear state, faults, the request log and any primed example
 //   POST /__mock/faults             merge a fault configuration (see DEFAULT_FAULTS)
 //   GET  /__mock/requests           the request log (method, path, selected headers, body, and the status once answered)
+//   GET  /__mock/logged?event=<e>   answers once the log has an entry with that event (server-holding-stream, say)
 //   POST /__mock/drop               cut the stream that dropOnSignal is holding (see DEFAULT_FAULTS)
 //   POST /__mock/example            prime the next request with an example case from
 //                                   conformance/cases/examples.json: {"id": "<case id>"}
@@ -264,6 +265,9 @@ let log;
 // with <n> (at once if one already has), so a case waits on that event rather than polling the log
 const answeredWaiters = new Set();
 const answeredMatch = (path, status) => log.some((e) => e.path.includes(path) && e.status === status);
+// GET /__mock/logged?event=<name>: answers once the log has an entry with that event (at once if it has), so a case
+// waits on the mock's own events (server-holding-stream) rather than polling the log
+const loggedWaiters = new Set();
 let state;
 let primed;
 // A document's versions, oldest first, kept off the document so no response shows them: [{number, status,
@@ -274,6 +278,12 @@ function reset() {
   faults = structuredClone(DEFAULT_FAULTS);
   dropSignalled = false;
   log = [];
+  // Each entry wakes the cases waiting on GET /__mock/logged
+  log.push = (...entries) => {
+    const n = Array.prototype.push.apply(log, entries);
+    for (const w of loggedWaiters) w();
+    return n;
+  };
   primed = null;
   state = {
     knowledgeBases: new Map([['KB4T7YQ2WL', makeDocuments('KB4T7YQ2WL', 7)]]),
@@ -3968,6 +3978,18 @@ const server = http.createServer(async (req, res) => {
       };
       answeredWaiters.add(answer);
       req.on('close', () => answeredWaiters.delete(answer));
+      return answer();
+    }
+    if (url.pathname === '/__mock/logged' && req.method === 'GET') {
+      const event = url.searchParams.get('event') ?? '';
+      const answer = () => {
+        if (!log.some((e) => e.event === event)) return;
+        loggedWaiters.delete(answer);
+        res.writeHead(204);
+        res.end();
+      };
+      loggedWaiters.add(answer);
+      req.on('close', () => loggedWaiters.delete(answer));
       return answer();
     }
     if (url.pathname === '/__mock/requests' && req.method === 'GET') {

@@ -134,6 +134,20 @@ func (m mock) requests(t *testing.T) []logged {
 	return out
 }
 
+// awaitLogged returns once the mock has logged event (such as server-holding-stream): the mock answers at that moment,
+// so a case waits on the event, not on a poll. event is a plain name, so it goes into the query as it is.
+func (m mock) awaitLogged(t *testing.T, event string) {
+	t.Helper()
+	resp, err := http.Get(m.base + "/__mock/logged?event=" + event)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("waiting for %s: %s", event, resp.Status)
+	}
+}
+
 func (m mock) matching(t *testing.T, pred func(logged) bool) []logged {
 	var out []logged
 	for _, r := range m.requests(t) {

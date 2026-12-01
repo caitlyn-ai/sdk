@@ -23,6 +23,7 @@ import {
   ReadersKind,
   NotFoundError,
   NotSupportedByServer,
+  PermissionDeniedError,
   PreconditionFailedError,
   ServiceUnavailableError,
   ValidationError,
@@ -146,6 +147,11 @@ beforeEach(async () => {
 const faults = (f: unknown) => fetch(`${BASE}/__mock/faults`, { method: 'POST', body: JSON.stringify(f) });
 const requests = async (): Promise<any[]> => (await fetch(`${BASE}/__mock/requests`)).json();
 const api = async (): Promise<any[]> => (await requests()).filter((r) => r.path?.startsWith('/v3/'));
+/** Returns once the mock has logged `event` (such as server-holding-stream): it answers at that moment. */
+const logged = async (event: string) => {
+  const res = await fetch(`${BASE}/__mock/logged?event=${encodeURIComponent(event)}`);
+  assert.equal(res.status, 204, `the mock logged ${event}`);
+};
 const client = (extra: Record<string, unknown> = {}) =>
   new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token: 'pat_test' }, endpoint: BASE, ...extra } as never);
 
@@ -1364,12 +1370,16 @@ export async function ifMatchTypes(c: Caitlyn, file: UploadFile) {
   await batch.update({}, {});
   // @ts-expect-error UpdateKnowledgeBase requires ifMatch
   await kb.update({}, {});
+  // @ts-expect-error UpdateUnattendedRun requires ifMatch
+  await c.unattendedRuns('run-1').update({ title: 'Renamed' }, {});
+  // @ts-expect-error UpdateUnattendedRunTrigger requires ifMatch
+  await c.unattendedRunTriggers('trigger-1').update({}, {});
 }
 
 // The operations ifMatchTypes names, by the set it types them in: each must still be in that set of the model's.
 const TYPED_IF_MATCH = {
   optional: ['CreateDocumentVersion', 'PublishAgentVersion', 'PutAccess', 'ReplaceDraftVersion', 'SaveDraftVersion', 'StartIngestionBatch', 'UpdateDraftVersion', 'UpdateField', 'UpdateIngestionBatchItem'],
-  required: ['ResetDraftVersion', 'UpdateAgent', 'UpdateDocument', 'UpdateFolder', 'UpdateIngestionBatch', 'UpdateKnowledgeBase'],
+  required: ['ResetDraftVersion', 'UpdateAgent', 'UpdateDocument', 'UpdateFolder', 'UpdateIngestionBatch', 'UpdateKnowledgeBase', 'UpdateUnattendedRun', 'UpdateUnattendedRunTrigger'],
 };
 
 test('[if-match.optional-set] ifMatch is optional exactly on the model’s @ifMatchOptional operations, and a call without it sends no If-Match; elsewhere it is required', async () => {
@@ -1849,6 +1859,166 @@ test('[wait.timeout] wait() given a time limit that passes raises a TimeoutError
     if (Date.now() > until) assert.fail(`the watch was not closed; the server saw ${JSON.stringify((await requests()).map((r) => r.event ?? `${r.method} ${r.path}`))}`);
     await new Promise((r) => setTimeout(r, 10));
   }
+});
+
+// ------------------------------------------------------------------------------------------- unattended runs
+
+const RUN_AGENT = 'GHT7YRWXPL';
+const ANSWER = 'Staff receive 20 days of annual leave.';
+/** Starts a run of the agent's draft, as an integrator would. */
+const startRun = (options?: { idempotencyKey?: string }) =>
+  client().agents(RUN_AGENT).draft.unattendedRuns.create({ message: 'Review the attached contract.', title: 'Contract review' }, options);
+/** The requests that opened a run's watch, in order. */
+const runWatches = async (id: string) => (await api()).filter((r) => r.method === 'GET' && r.path === `/v3/unattended-runs/${id}/stream`);
+
+test('[unattended.wait-succeeded] a run’s wait() follows its watch and returns the run, succeeded, with its result', async () => {
+  const run = await startRun();
+  assert.equal(run.status, 'pending');
+  const done = await run.wait();
+  assert.equal(done.status, 'succeeded');
+  assert.equal(done.id, run.id);
+  assert.equal(done.result?.text, ANSWER);
+  assert.equal((await runWatches(run.id)).length, 1, 'one watch');
+});
+
+for (const [status, extra] of [
+  ['failed', { failure: { code: 'needs_person', detail: 'The workflow reached the phase sign_off, which needs a person.', phase: 'sign_off' } }],
+  ['cancelled', {}],
+  ['interrupted', {}],
+  ['untracked', {}],
+] as const) {
+  test(`[unattended.wait-${status}] a run’s wait() returns the run ended ${status}, and raises nothing`, async () => {
+    await faults({ unattendedRun: { status, ...extra } });
+    const run = await startRun();
+    const done = await run.wait();
+    assert.equal(done.status, status);
+    assert.equal(done.result, undefined, 'no result');
+    if (status === 'failed') {
+      assert.equal(done.failure?.code, 'needs_person');
+      assert.equal(done.failure?.phase, 'sign_off');
+    }
+  });
+}
+
+test('[unattended.wait-ended-before-watch] caitlyn.unattendedRuns(id).wait() on a run that had already ended returns it at once', async () => {
+  await faults({ unattendedRun: { status: 'succeeded', endedAtCreate: true } });
+  const { id } = await startRun();
+  const before = (await api()).length;
+  const done = await client().unattendedRuns(id).wait();
+  assert.equal(done.status, 'succeeded');
+  assert.equal(done.result?.text, ANSWER);
+  // Without waiting: one watch and no reconnect; besides it, only reads of the run itself.
+  const after = (await api()).slice(before).map((r) => `${r.method} ${r.path}`);
+  assert.deepEqual(after.filter((r) => r.endsWith('/stream')), [`GET /v3/unattended-runs/${id}/stream`], 'one watch, no reconnect');
+  assert.ok(after.every((r) => r === `GET /v3/unattended-runs/${id}/stream` || r === `GET /v3/unattended-runs/${id}`), `only the watch and reads of the run: ${after.join(', ')}`);
+});
+
+test('[unattended.wait-reconnect] a run’s watch dropped mid-answer reconnects with Last-Event-ID, starts with a snapshot again and repeats no text; wait() still returns the run', async () => {
+  await faults({ dropAfterEvents: 6 });
+  const run = await startRun();
+  const text = (await collect(run.watch().text())).join('');
+  assert.equal(text, ANSWER, 'each delta once');
+  const watches = await runWatches(run.id);
+  assert.equal(watches.length, 2, 'one reconnect');
+  assert.equal(watches[0].headers['last-event-id'], undefined);
+  assert.equal(watches[1].headers['last-event-id'], `${run.id}:6`);
+  assert.equal((await run.wait()).status, 'succeeded');
+});
+
+test('[unattended.create-idempotent] create sends one Idempotency-Key, kept across a 503 retry; the same key gives the same run', async () => {
+  await faults({ status: { CreateUnattendedRun: [{ status: 503, retryAfter: 0 }] } });
+  const run = await startRun();
+  const posts = (await api()).filter((r) => r.method === 'POST' && r.path.endsWith('/unattended-runs'));
+  assert.equal(posts.length, 2, 'one retry');
+  assert.ok(posts[0].headers['idempotency-key'], 'a key');
+  assert.equal(posts[1].headers['idempotency-key'], posts[0].headers['idempotency-key'], 'the same key');
+  assert.equal(typeof run.wait, 'function', 'the run’s scope');
+  const first = await startRun({ idempotencyKey: 'contract-42' });
+  const again = await startRun({ idempotencyKey: 'contract-42' });
+  assert.equal(again.id, first.id, 'one run');
+  assert.equal((await api()).filter((r) => r.headers?.['idempotency-key'] === 'contract-42').length, 2);
+});
+
+test('[unattended.create-reused-key] a key already used for a different request is 422 IDEMPOTENCY_KEY_REUSED', async () => {
+  await startRun({ idempotencyKey: 'contract-43' });
+  const err = await expectError(client().agents(RUN_AGENT).draft.unattendedRuns.create({ message: 'Another message.' }, { idempotencyKey: 'contract-43' }));
+  assert.ok(err instanceof UnprocessableContentError);
+  assert.equal(err.status, 422);
+  assert.equal(err.code, ErrorCode.IDEMPOTENCY_KEY_REUSED);
+});
+
+test('[unattended.start-errors] RUN_AS_REQUIRED (403) and NO_UNATTENDED_PHASE (422) are raised as their typed errors', async () => {
+  await faults({ unattendedStartErrors: [{ status: 403, code: 'RUN_AS_REQUIRED' }, { status: 422, code: 'NO_UNATTENDED_PHASE' }] });
+  const runAs = await expectError(startRun());
+  assert.ok(runAs instanceof PermissionDeniedError);
+  assert.equal(runAs.code, 'RUN_AS_REQUIRED');
+  const phase = await expectError(startRun());
+  assert.ok(phase instanceof UnprocessableContentError);
+  assert.equal(phase.code, 'NO_UNATTENDED_PHASE');
+});
+
+test('[unattended.cancel] run.cancel().wait() returns the run ended cancelled, and raises nothing', async () => {
+  await faults({ holdAfterEvents: 2 });
+  const run = await startRun();
+  const watching = run.wait();
+  await logged('server-holding-stream'); // the run has started, and its watch is open
+  const cancel = run.cancel();
+  const accepted = await cancel;
+  assert.equal(accepted.id, run.id);
+  const out = await cancel.wait();
+  assert.equal(out.status, 'cancelled');
+  assert.equal((await watching).status, 'cancelled', 'a wait already open ends too');
+});
+
+test('[unattended.replay-default-version] run.replay() sends no version, so the run’s own is used; replay({version}) sends it; both return the new run’s scope', async () => {
+  const run = await startRun();
+  await run.wait();
+  const again = await run.replay();
+  assert.notEqual(again.id, run.id);
+  assert.equal(again.replayedFrom, run.id);
+  assert.equal(again.agent.version, 'draft');
+  assert.equal((await again.wait()).status, 'succeeded', 'the new run’s scope');
+  const named = await run.replay({ version: 'v12' });
+  const bodies = (await api()).filter((r) => r.method === 'POST' && r.path === `/v3/unattended-runs/${run.id}/replay`).map((r) => JSON.parse(r.body ?? '{}'));
+  assert.deepEqual(bodies, [{}, { version: 'v12' }]);
+  assert.equal(named.agent.version, 'v12');
+});
+
+test('[unattended.watch-reset] a run’s watch that gets stream.reset after a reconnect carries on to unattended_run.ended; wait() returns the run', async () => {
+  await faults({ dropAfterEvents: 6, resetOnResume: true });
+  const run = await startRun();
+  const types = (await collect(run.watch())).map((e) => e.type);
+  assert.ok(types.includes('stream.reset'), `events ${types}`);
+  assert.equal(types.at(-1), 'unattended_run.ended');
+  await faults({ dropAfterEvents: 3, resetOnResume: true });
+  const other = await startRun();
+  assert.equal((await other.wait()).status, 'succeeded');
+  assert.ok((await requests()).filter((r) => r.event === 'server-reset-stream').length === 2, 'both were reset');
+});
+
+test('[unattended.watch-text] run.watch().text() yields each text.delta in order and ends at unattended_run.ended; finalMessage() returns the ended run', async () => {
+  const run = await startRun();
+  assert.equal((await collect(run.watch().text())).join(''), ANSWER);
+  const ended = await run.watch().finalMessage();
+  assert.equal(ended.status, 'succeeded');
+  assert.equal(ended.result?.text, ANSWER);
+});
+
+test('[unattended.list-filters] caitlyn.unattendedRuns.list() sends each filter as a query parameter and pages through the runs', async () => {
+  for (let i = 0; i < 3; i++) await startRun();
+  const from = new Date('2026-01-01T00:00:00.000Z');
+  const to = new Date('2099-01-01T00:00:00.000Z');
+  const runs = await collect(client().unattendedRuns.list({ agentId: RUN_AGENT, status: 'pending', triggerId: 'trigger-1', earliestStartedAt: from, latestStartedAt: to, limit: 1 }));
+  assert.equal(runs.length, 0, 'no run was started by that trigger');
+  const lists = (await api()).filter((r) => r.method === 'GET' && r.path === '/v3/unattended-runs');
+  const { earliestStartedAt, latestStartedAt, ...rest } = Object.fromEntries(new URLSearchParams(lists[0].query));
+  assert.deepEqual(rest, { agentId: RUN_AGENT, status: 'pending', triggerId: 'trigger-1', limit: '1' });
+  // A timestamp goes as RFC 3339; the instant is what matters, not its spelling.
+  assert.equal(Date.parse(earliestStartedAt!), from.getTime());
+  assert.equal(Date.parse(latestStartedAt!), to.getTime());
+  const all = await collect(client().unattendedRuns.list({ agentId: RUN_AGENT, limit: 1 }));
+  assert.equal(all.length, 3, 'every page');
+  assert.ok(all.every((r) => r.agent.id === RUN_AGENT && r.status === 'pending'));
 });
 
 test('[scope.download] kb.documents(id).download() calls GetDocumentDownload and returns its {url, expiresAt}, sending nothing to the address', async () => {
@@ -3943,7 +4113,7 @@ function layout(operation: string, fills: string[]) {
   }
   const required = rest.filter((n) => members[n].traits?.['smithy.api#required'] !== undefined);
   const readers = (n: string) => SHAPES[members[n].target]?.members?.kind !== undefined;
-  const positional = !top && !upload?.includes('.') && required.length === 1 && rest.length <= 3 && !readers(required[0]!) ? required[0] : undefined;
+  const positional = !top && !upload?.includes('.') && required.length === 1 && rest.length <= 4 && !readers(required[0]!) ? required[0] : undefined;
   return { top, positional, rest: rest.filter((n) => n !== positional), options };
 }
 

@@ -31,6 +31,9 @@ address, for example `https://your-company.caitlyn.ai/settings/documentation/dev
   conventions in API Integration.
 - **Asking an agent a question and reading its cited answer.** [SendMessage](/reference/send-message/) streams
   the answer with its citations, for a person, an API client or a guest. It answers from the agent's draft for now.
+- **Unattended runs.** [Run an agent unattended](/guides/run-an-agent-unattended/) starts a run with documents,
+  follows it, reads what it produced, and starts runs on a schedule or from a webhook. It replaces the Unattended
+  Runs API guide once a release serves it.
 - **Loading documents** is described in [CreateUpload](/reference/create-upload/) and
   [CreateDocument](/reference/create-document/). They are not served yet, so KB to Citation stays in the app until
   they are.
