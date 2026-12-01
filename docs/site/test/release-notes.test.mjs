@@ -17,6 +17,28 @@ import { lineProblems } from '../../../scripts/docs-wording.mjs';
 const root = path.resolve(import.meta.dirname, '../../..');
 const backfill = path.join(import.meta.dirname, 'fixtures/release-notes');
 
+/**
+ * This checkout as a repository of its own, built once: one commit of every tracked file as the working tree has it.
+ * The tests that need a history build it on this, never on a clone of the checkout itself. CI's checkout is shallow
+ * and partial, and cloning it needs objects it never fetched: the clone fails, or not, by which ones happen to be
+ * there. Built from the files, the fixture is the same whatever the checkout's shape, and fetches nothing.
+ */
+let checkoutRepo;
+const checkout = () => {
+  if (checkoutRepo) return checkoutRepo;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'checkout-'));
+  process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const file of execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)) {
+    const from = path.join(root, file);
+    if (!fs.existsSync(from)) continue; // deleted in the working tree, or outside a sparse checkout
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.copyFileSync(from, path.join(dir, file));
+  }
+  const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
+  for (const args of [['init', '-q'], ['add', '-A', '-f', '.'], ['-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'chore: this checkout']]) execFileSync('git', args, { cwd: dir, env, stdio: 'ignore' });
+  return (checkoutRepo = dir);
+};
+
 const FILE = `---
 type: feat
 scope: typescript
@@ -243,8 +265,8 @@ test("the Unreleased preview reads main as the merge request branched from it, n
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unreleased-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', root, dir]);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', checkout(), dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const branch = git('rev-parse', 'HEAD').trim();
@@ -265,8 +287,8 @@ test('what main has since the newest beta: from its tag, or with no beta since t
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'since-beta-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   git('tag', 'v90.0.0');
@@ -298,8 +320,8 @@ test("a merge request's preview counts its Unreleased entry from the newest beta
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-since-beta-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const change = (name, summary, commit = true) => {
@@ -398,8 +420,8 @@ test("a beta's entry takes main's wording: an edited file, a dropped one, a spli
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'beta-wording-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const write = (name, front, body = '') => fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\n${front}---\n${body}`);
@@ -451,9 +473,9 @@ test('the check fetches the history a shallow checkout lacks, and says when it s
   const upstream = path.join(work, 'upstream');
   const env = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' };
   const gitIn = (cwd) => (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env });
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, upstream]);
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), upstream]);
   const up = gitIn(upstream);
-  up('checkout', '-q', '-b', 'main-here', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  up('checkout', '-q', '-b', 'main-here', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   up('tag', 'v90.0.0');
   fs.appendFileSync(path.join(upstream, 'typescript/packages/sdk-core/src/zz-fixture.ts'), 'export {};\n');
   up('add', 'typescript/packages/sdk-core/src/zz-fixture.ts');
@@ -503,8 +525,8 @@ test('each beta since the last stable release has only its own changes, newest f
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'each-beta-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
-  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', root, dir]);
-  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim());
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const change = (name, summary) => {
