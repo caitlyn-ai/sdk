@@ -23,6 +23,8 @@ __pycache__/
 /examples/python/reference/
 /examples/go/reference/
 /examples/rust/examples/
+# The Rust conformance harness's example calls, written from the model by scripts/docs-snippets.mjs rust-conformance.
+/conformance/rust/tests/generated/
 /examples/rust/target/
 /docs/site/src/content/docs/
 /docs/site/src/generated/

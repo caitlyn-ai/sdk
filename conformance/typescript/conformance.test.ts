@@ -1366,41 +1366,31 @@ export async function ifMatchTypes(c: Caitlyn, file: UploadFile) {
   await kb.update({}, {});
 }
 
+// The operations ifMatchTypes names, by the set it types them in: each must still be in that set of the model's.
+const TYPED_IF_MATCH = {
+  optional: ['CreateDocumentVersion', 'PublishAgentVersion', 'PutAccess', 'ReplaceDraftVersion', 'SaveDraftVersion', 'StartIngestionBatch', 'UpdateDraftVersion', 'UpdateField', 'UpdateIngestionBatchItem'],
+  required: ['ResetDraftVersion', 'UpdateAgent', 'UpdateDocument', 'UpdateFolder', 'UpdateIngestionBatch', 'UpdateKnowledgeBase'],
+};
+
 test('[if-match.optional-set] ifMatch is optional exactly on the model’s @ifMatchOptional operations, and a call without it sends no If-Match; elsewhere it is required', async () => {
+  // The sets come from the model, so an operation the model adds is checked with no change here.
   const sets = ifMatchSets();
-  // The compile-time half (ifMatchTypes above) names these sets; a re-lock that moves an operation fails here.
-  assert.deepEqual(sets.optional, ['CancelIngestionBatchItem', 'CreateDocumentVersion', 'PublishAgentVersion', 'PutAccess', 'ReplaceDraftVersion', 'SaveDraftVersion', 'StartIngestionBatch', 'UpdateDraftVersion', 'UpdateField', 'UpdateIngestionBatchItem']);
-  assert.deepEqual(sets.required, ['ResetDraftVersion', 'UpdateAgent', 'UpdateDocument', 'UpdateFolder', 'UpdateIngestionBatch', 'UpdateKnowledgeBase']);
-  const kb = client().knowledgeBases(KB);
-  const agent = client().agents('GHT7YRWXPL');
-  // A planned batch with one item the policy leaves unresolved: for start() and resolve().
-  await faults({ planConflicts: { '/hr/clash.pdf': 'duplicate_path' } });
-  const unresolved = await handBatch({ '/hr/clash.pdf': enc('%PDF clash') });
-  await unresolved.planned();
-  const [item] = await itemsOf(unresolved);
-  const plain = await handBatch(handFiles(1));
-  await plain.planned();
-  // A started batch's item still waiting for its upload: for cancel().
-  const waiting = await handBatch(handFiles(1, '/cancel/'));
-  await waiting.planned();
-  await waiting.start();
-  const [waitingItem] = await itemsOf(waiting);
-  const calls: Record<string, () => Promise<unknown>> = {
-    CancelIngestionBatchItem: () => waiting.items(waitingItem.id).cancel(),
-    CreateDocumentVersion: () => kb.documents('doc-0001').replace(UploadFile.fromBytes(enc('%PDF 2027'), { name: 'policy-1.pdf' })),
-    PublishAgentVersion: () => agent.versions('v12').publish(),
-    PutAccess: () => kb.folders('/hr/').access.set({ readers: 'everyone' }),
-    ReplaceDraftVersion: () => agent.draft.replace({ guidance: { instructions: 'Answer from the HR policies.' } }),
-    SaveDraftVersion: () => agent.draft.save('v99'),
-    StartIngestionBatch: () => plain.start(),
-    UpdateDraftVersion: () => agent.draft.update({ guidance: { instructions: 'Answer from the HR policies only.' } }),
-    UpdateField: () => kb.fields('policyOwner').update({ description: 'Who owns the policy' }),
-    UpdateIngestionBatchItem: () => unresolved.items(item.id).resolve('skip'),
-  };
-  assert.deepEqual(Object.keys(calls).sort(), sets.optional, 'a call for each operation in the set');
+  assert.ok(sets.optional.length && sets.required.length, 'the model has both kinds');
+  // The compile-time half (ifMatchTypes above): a re-lock that moves an operation it names fails here.
+  for (const kind of ['optional', 'required'] as const) {
+    for (const op of TYPED_IF_MATCH[kind]) assert.ok(sets[kind].includes(op), `${op} is typed with ifMatch ${kind}, but the model does not make it so`);
+  }
+  // The wire: each operation of the set, called through the scope tree with its example's input less ifMatch, sends no
+  // If-Match header.
   for (const op of sets.optional) {
+    const ex = EXAMPLES.find((e) => e.operation === op && !e.id.includes('synthesised'));
+    assert.ok(ex, `${op}: an example to call it with`);
+    const input = { ...ex.input };
+    delete input.ifMatch;
+    await fetch(`${BASE}/__mock/example`, { method: 'POST', body: JSON.stringify({ id: ex.id }) });
     const before = (await api()).length;
-    await calls[op]();
+    // The example expects its If-Match, so the mock may refuse the request: only what was sent matters here.
+    await callExample(client(), { ...ex, input }).catch(() => undefined);
     const sent = (await api()).slice(before).filter((r) => r.method !== 'GET' && r.path !== '/v3/uploads');
     assert.ok(sent.length >= 1, `${op}: sent`);
     assert.equal(sent[0].headers['if-match'], undefined, `${op}: no If-Match`);

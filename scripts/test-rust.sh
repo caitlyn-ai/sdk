@@ -17,6 +17,10 @@ node scripts/prepare-model.mjs > /dev/null
 node scripts/docs-snippets.mjs rust
 cd "$root/examples/rust"
 cargo clippy --locked --all-targets -- -D warnings
+# The harness's call for each example case, through the scope tree (a module it compiles in)
+cd "$root"
+node scripts/docs-snippets.mjs rust-conformance
+rustfmt --edition 2021 --config-path conformance/rust/rustfmt.toml conformance/rust/tests/generated/example_calls.rs
 cd "$root/conformance/rust"
 cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings

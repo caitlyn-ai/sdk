@@ -494,13 +494,17 @@ function go(ast, op, example) {
 /** A Rust method of the scope tree (Names.segment): snake case, `core` and `input` as they are. */
 const rustMethod = (n) => words(n).join('_');
 
-function rust(ast, op, example) {
-  const input = example.input ?? {};
+/**
+ * The Rust call of an operation with an input, through the scope tree, as far as the method and its arguments
+ * (`client.knowledge_base("…").documents().list()`), with the setters and call options for the rest of the input and
+ * the types its literals name. The reference programs and the conformance harness's example calls
+ * (rustConformanceCalls) both spell their calls with it.
+ */
+export function rustCall(ast, op, input, receiver = 'client') {
   // Placed through the scope tree (scripts/docs-scopes.mjs), as every language's reference programs are.
   const place = placement(op.name, input);
   place.name = place.estimate ? `estimate_${rustMethod(place.method.name)}` : rustMethod(place.method.name);
-  const error = example.error ? local(example.error.shapeId).replace(/Error$/, '') : null;
-  const imports = new Set(['Auth', 'Client']);
+  const imports = new Set();
   rustImports.clear();
   const str = (v) => JSON.stringify(String(v));
   const shape = ast.shapes[op.shape.input.target];
@@ -548,7 +552,7 @@ function rust(ast, op, example) {
   args.push(...positional.map((p) => p.code));
   for (const n of rustImports) imports.add(n);
   rustImports.clear();
-  let call = 'client';
+  let call = receiver;
   for (const step of place.steps) {
     if (!step.args) {
       call += `\n    .${rustMethod(step.name)}()`;
@@ -560,7 +564,16 @@ function rust(ast, op, example) {
     call += `\n    .${rustMethod(step.singular)}(${values.map(str).join(', ')})`;
   }
   call += `\n    .${place.name}(${args.join(', ')})`;
-  for (const x of [...setters, ...options]) call += `\n    ${x}`;
+  return { call, setters, options, imports, place, withFile };
+}
+
+function rust(ast, op, example) {
+  const input = example.input ?? {};
+  const error = example.error ? local(example.error.shapeId).replace(/Error$/, '') : null;
+  const parts = rustCall(ast, op, input);
+  const imports = new Set(['Auth', 'Client', ...parts.imports]);
+  let call = parts.call;
+  for (const x of [...parts.setters, ...parts.options]) call += `\n    ${x}`;
   let body;
   const k = kind(ast, op);
   if (k === 'stream') {
@@ -591,6 +604,74 @@ function rust(ast, op, example) {
 }
 
 const RENDER = { typescript, python, go, rust };
+
+// ------------------------------------------------------------------------------------------------ Rust: the harness's example calls
+
+/** Where rustConformanceCalls writes: a module of the Rust conformance harness, written before it is compiled. */
+export const RUST_CONFORMANCE_CALLS = path.join(root, 'conformance/rust/tests/generated/example_calls.rs');
+
+/**
+ * The Rust conformance harness's call for each example case (conformance/cases/examples.json), by its id: Rust has no
+ * reflection to find a method by name, so the calls are written from the scope tree, as the reference programs are
+ * (rustCall), and a new operation in the model is called with no hand-written entry. The input is the example's JSON,
+ * whole (`.input(i)`, with the members the request sends outside its body set by name), so the request is the one the
+ * example describes; the method's own arguments, which `.input(i)` replaces, are the example's values. A call that
+ * takes a file stays hand-written in the harness (call_example), and none is written here.
+ */
+export function rustConformanceCalls(ast, cases) {
+  const byName = new Map(operations(ast).map((op) => [op.name, op]));
+  const arms = [];
+  const skipped = [];
+  for (const ex of cases) {
+    const op = byName.get(ex.operation);
+    if (!op) throw new Error(`docs-snippets: ${ex.operation} (example ${ex.id}) is not an operation of the model`);
+    const parts = rustCall(ast, op, ex.input, 'c');
+    if (parts.withFile) {
+      skipped.push(ex.operation);
+      continue;
+    }
+    const members = ast.shapes[op.shape.input.target]?.members ?? {};
+    const outside = Object.entries(members).filter(([name, m]) => ['path', 'query', 'header'].includes(binding(m).in) && !callOption(name, m));
+    const lines = [`let ${outside.length ? 'mut ' : ''}i: ${op.name}Input = serde_json::from_value(input.clone()).ok()?;`];
+    for (const [name] of outside) lines.push(`i.${names.rust(name)} = field(input, ${JSON.stringify(name)});`);
+    const out = ast.shapes[op.shape.output?.target]?.members ?? {};
+    // A response that is a thing (an @httpPayload member) is that thing in Rust, which carries only the headers it has as
+    // members of its own (its etag). A create's scope and a started call's handle give the response as result().
+    // (An estimate is placed on its job's method, but starts nothing.)
+    const handle = !parts.place.estimate && !!(parts.place.method.creates || parts.place.method.longRunning);
+    const payload = Object.values(out).find((m) => binding(m).in === 'payload');
+    const carried = payload ? (ast.shapes[payload.target]?.members ?? {}) : null;
+    const headers = Object.entries(out)
+      .filter(([name, m]) => binding(m).in === 'header' && (!carried || name in carried))
+      .map(([name, m]) => `(${JSON.stringify(name)}, ${m.traits?.[T('required')] ? `Some(o.${names.rust(name)}.as_str())` : `o.${names.rust(name)}.as_deref()`})`);
+    const h = `&[${headers.join(', ')}]`;
+    const call = `${parts.call}\n    .input(i)\n    .options(options(input))`;
+    const k = kind(ast, op);
+    if (k === 'stream') lines.push(`drain(${call}\n    .send()\n    .await)\n.await`);
+    else if (k === 'list') lines.push(`match ${call}\n    .page()\n    .await\n{\n    Ok(o) => Ok(with_headers(&o, ${h})),\n    Err(e) => Err(e),\n}`);
+    else if (handle) lines.push(`${call}\n    .send()\n    .await\n    .map(|o| {\n        let o = o.result();\n        with_headers(o, ${h})\n    })`);
+    else lines.push(`${call}\n    .send()\n    .await\n    .map(|o| with_headers(&o, ${h}))`);
+    arms.push(`        ${JSON.stringify(ex.id)} => {\n${indent(lines.join('\n'), 12)}\n        }`);
+  }
+  const code = [
+    '// Generated by scripts/docs-snippets.mjs rust-conformance from the scope tree and the example cases. Do not edit.',
+    '#![allow(unused_imports, clippy::all)]',
+    '',
+    'use super::{drain, field, options, with_headers};',
+    'use caitlyn_sdk::*;',
+    'use serde_json::Value;',
+    '',
+    '/// Calls an example case by its id, through the scope tree: None for a case written by hand (a call that takes a file).',
+    'pub(super) async fn call(c: &Client, id: &str, input: &Value) -> Option<Result<Value, Error>> {',
+    '    Some(match id {',
+    ...arms,
+    '        _ => return None,',
+    '    })',
+    '}',
+    '',
+  ].join('\n');
+  return { code, count: arms.length, skipped: [...new Set(skipped)].sort() };
+}
 
 /**
  * Every example of every public operation: [{ op, example, index, file, code: {typescript, python, go, rust} }], in the
@@ -641,7 +722,13 @@ export function writeChecks(ast, lang) {
   return all.length;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2] === 'rust-conformance') {
+  const cases = JSON.parse(fs.readFileSync(path.join(root, 'conformance/cases/examples.json'), 'utf8')).cases;
+  const { code, count, skipped } = rustConformanceCalls(loadModel(), cases);
+  fs.mkdirSync(path.dirname(RUST_CONFORMANCE_CALLS), { recursive: true });
+  fs.writeFileSync(RUST_CONFORMANCE_CALLS, code);
+  console.log(`docs-snippets: ${count} Rust example calls through the scope tree; by hand, with a file: ${skipped.join(', ')}`);
+} else if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const lang = process.argv[2];
   const n = writeChecks(loadModel(), lang);
   console.log(`docs-snippets: ${n} ${lang} programs from the model's @examples, for the compiler to check`);

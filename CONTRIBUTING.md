@@ -182,8 +182,13 @@ There are two kinds of case:
   entity and whose examples have no 404. The case holds the input, the exact request an SDK must send for it (worked out from the HTTP bindings)
   and the response. The harness calls the operation with the input; the mock server checks the request; the
   harness checks the output or the typed error. A new operation gets cases the moment the model has examples
-  for it: TypeScript and Python find the method from the model; the Go and Rust harnesses need an entry in their
-  example tables (`examples` in Go, `call_example` in Rust) and fail until they have it.
+  for it, and every harness calls it through the scope tree (`conformance/cases/scope-tree.json`) with no change of
+  its own: TypeScript and Python find the method from the model, Go by reflection on the generated client
+  (`conformance/go/examples_test.go`), and Rust through calls `scripts/docs-snippets.mjs rust-conformance` writes
+  from the scope tree before the harness is compiled (`conformance/rust/tests/generated/`, not committed). Only a
+  call the scope tree does not describe is written by hand: one that takes a file (Go's `exampleOverrides`, Rust's
+  `HAND_WRITTEN_CALLS`), a message with its options and Go's per-document watch. So `model:main` passes for a model
+  that only adds operations.
 
 `scripts/check-conformance.mjs` reads each harness's report (`build/conformance/`) and fails if any case is
 missing or failed in any language.

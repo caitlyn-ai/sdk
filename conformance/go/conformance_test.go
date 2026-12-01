@@ -1615,15 +1615,68 @@ func take[E, F any](s *core.Stream[E, F], stop func(E) bool) ([]E, error) {
 // as call options.
 func fill[I any](t *testing.T, raw json.RawMessage) (*I, []caitlyn.CallOption) {
 	t.Helper()
-	in := decode[I](t, raw)
+	in, opts := fillValue(t, raw, reflect.TypeFor[I]())
+	return in.Interface().(*I), opts
+}
+
+// fillValue is fill for a type known only at run time (viaScopeTree): it returns a pointer to a new value of typ.
+func fillValue(t *testing.T, raw json.RawMessage, typ reflect.Type) (reflect.Value, []caitlyn.CallOption) {
+	t.Helper()
+	ptr := reflect.New(typ)
 	var members map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &members); err != nil {
 		t.Fatal(err)
 	}
-	v := reflect.ValueOf(in).Elem()
+	// A member the SDK takes as files (a call's attachments, PROTOCOL.md 16) is the example's upload ids, as UploadIDs:
+	// JSON cannot make a File, so those members are set here and left out of the decode.
+	fileType := reflect.TypeFor[caitlyn.File]()
+	files := map[int]json.RawMessage{}
+	body := map[string]json.RawMessage{}
+	for k, val := range members {
+		body[k] = val
+	}
+	for i := 0; i < typ.NumField(); i++ {
+		f := typ.Field(i)
+		if f.Type != fileType && f.Type != reflect.SliceOf(fileType) {
+			continue
+		}
+		// By its json name, or by its field name where the SDK keeps it out of the JSON (json:"-")
+		tag := strings.Split(f.Tag.Get("json"), ",")[0]
+		for name, val := range members {
+			if name == tag || (tag == "-" || tag == "") && strings.EqualFold(name, f.Name) {
+				files[i] = val
+				delete(body, name)
+			}
+		}
+	}
+	rest, _ := json.Marshal(body)
+	if err := json.Unmarshal(rest, ptr.Interface()); err != nil {
+		t.Fatal(err)
+	}
+	v := ptr.Elem()
+	for i, val := range files {
+		var refs []struct {
+			UploadID string `json:"uploadId"`
+		}
+		if len(val) > 0 && val[0] != '[' {
+			val = append(append(json.RawMessage{'['}, val...), ']')
+		}
+		if err := json.Unmarshal(val, &refs); err != nil {
+			t.Fatalf("%s: %v", typ.Field(i).Name, err)
+		}
+		if v.Field(i).Kind() == reflect.Slice {
+			list := reflect.MakeSlice(v.Field(i).Type(), 0, len(refs))
+			for _, r := range refs {
+				list = reflect.Append(list, reflect.ValueOf(caitlyn.UploadID(r.UploadID)))
+			}
+			v.Field(i).Set(list)
+		} else if len(refs) > 0 {
+			v.Field(i).Set(reflect.ValueOf(caitlyn.UploadID(refs[0].UploadID)))
+		}
+	}
 	for i := 0; i < v.NumField(); i++ {
 		f := v.Type().Field(i)
-		if !f.IsExported() || f.Tag.Get("json") != "-" {
+		if _, file := files[i]; !f.IsExported() || f.Tag.Get("json") != "-" || file {
 			continue
 		}
 		for name, value := range members {
@@ -1643,7 +1696,7 @@ func fill[I any](t *testing.T, raw json.RawMessage) (*I, []caitlyn.CallOption) {
 	if m := member(t, members, "ifMatch"); m != "" {
 		opts = append(opts, caitlyn.WithIfMatch(m))
 	}
-	return in, opts
+	return ptr, opts
 }
 
 // member is a string member of an example's input, or "".
@@ -1699,17 +1752,6 @@ func response(v any) any {
 	return v
 }
 
-func call[I, O any](t *testing.T, raw json.RawMessage, fn func(context.Context, *I, ...caitlyn.CallOption) (*O, error)) (any, error) {
-	in, opts := fill[I](t, raw)
-	return result(fn(context.Background(), in, opts...))
-}
-
-// call0 calls a method that takes nothing but its scope's identifiers.
-func call0[O any](t *testing.T, raw json.RawMessage, fn func(context.Context, ...caitlyn.CallOption) (*O, error)) (any, error) {
-	_, opts := fill[struct{}](t, raw)
-	return result(fn(context.Background(), opts...))
-}
-
 // callFile calls a method that takes a file in place of an upload's id: the example's upload id, as an UploadID.
 func callFile[I, O any](t *testing.T, raw json.RawMessage, member string, fn func(context.Context, caitlyn.File, *I, ...caitlyn.CallOption) (*O, error)) (any, error) {
 	in, opts := fill[I](t, raw)
@@ -1747,307 +1789,32 @@ func callEstimate0[O any](t *testing.T, raw json.RawMessage, member string, fn f
 	return result(fn(context.Background(), estimateFile(t, raw, member), opts...))
 }
 
-// callLead2 calls a building block that takes two identifiers as leading arguments.
-func callLead2[I, O any](t *testing.T, raw json.RawMessage, a, b string, fn func(context.Context, string, string, *I, ...caitlyn.CallOption) (*O, error)) (any, error) {
-	in, opts := fill[I](t, raw)
-	return result(fn(context.Background(), str(t, raw, a), str(t, raw, b), in, opts...))
-}
-
-func callLead2NoInput[O any](t *testing.T, raw json.RawMessage, a, b string, fn func(context.Context, string, string, ...caitlyn.CallOption) (*O, error)) (any, error) {
-	_, opts := fill[struct{}](t, raw)
-	return result(fn(context.Background(), str(t, raw, a), str(t, raw, b), opts...))
-}
-
-// firstPage reads a list's page with its ...Page method (PROTOCOL.md 10): every example is one page.
-func firstPage[I, P any](t *testing.T, raw json.RawMessage, fn func(context.Context, *I, ...caitlyn.CallOption) (*P, error)) (any, error) {
-	in, opts := fill[I](t, raw)
-	return result(fn(context.Background(), in, opts...))
-}
-
-func firstPageLead[I, P any](t *testing.T, raw json.RawMessage, a string, fn func(context.Context, string, *I, ...caitlyn.CallOption) (*P, error)) (any, error) {
-	in, opts := fill[I](t, raw)
-	return result(fn(context.Background(), str(t, raw, a), in, opts...))
-}
-
-func firstEvent[I, E, F any](t *testing.T, raw json.RawMessage, fn func(context.Context, *I, ...caitlyn.CallOption) (*core.Stream[E, F], error)) (any, error) {
-	in, opts := fill[I](t, raw)
-	return drain(fn(context.Background(), in, opts...))
-}
-
 func firstEvent0[E, F any](t *testing.T, raw json.RawMessage, fn func(context.Context, ...caitlyn.CallOption) (*core.Stream[E, F], error)) (any, error) {
 	_, opts := fill[struct{}](t, raw)
 	return drain(fn(context.Background(), opts...))
 }
 
-// examples calls each operation with an example's input, through the scope tree (conformance/cases/scope-tree.json):
-// the example's identifiers make the scope, and the rest is the call's input. A new operation in the model fails
-// TestExamples until it has an entry here.
-var examples = map[string]func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error){
-	"BatchCreateIngestionBatchItems": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return callLead2(t, in, "knowledgeBaseId", "ingestionBatchId", c.Core.Ingestion.AddItems)
-	},
-	"BatchDeleteDocuments": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Documents.DeleteMany)
-	},
-	"CancelDocumentProcessing": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).CancelProcessing)
-	},
-	"CancelIngestionBatch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Cancel)
-	},
-	"CancelIngestionBatchItem": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Item(str(t, in, "itemId")).Cancel)
-	},
-	"CancelOperation": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Core.Operation(str(t, in, "knowledgeBaseId"), str(t, in, "operationId")).Cancel)
-	},
-	"CompareAgentVersions": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Version(str(t, in, "version")).Compare)
-	},
-	"CompleteIngestionBatchUploads": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return callLead2(t, in, "knowledgeBaseId", "ingestionBatchId", c.Core.Ingestion.CompleteUploads)
-	},
-	"CreateAgent": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agents.Create)
-	},
-	"CreateConversation": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Version(str(t, in, "version")).Conversations.Create)
-	},
+// exampleOverrides calls the operations whose call the scope tree does not describe; every other operation is called
+// through the scope tree (viaScopeTree, examples_test.go), so a new operation needs no entry here. A file in place of
+// an upload's id (CreateDocument, CreateDocumentVersion), a file job's estimate, which takes the file it describes
+// (EstimateIngestion, EstimateDocumentVersion), a message with its options (SendMessage), and the watch of one
+// document, folder or batch, which Go adds to the knowledge base's (WatchKnowledgeBase). TestExampleOverrides holds
+// the list to these.
+var exampleOverrides = map[string]func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error){
 	"CreateDocument": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
 		return callFile(t, in, "uploadId", c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Documents.Create)
 	},
 	"CreateDocumentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
 		return callFile(t, in, "uploadId", c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Replace)
 	},
-	"CreateField": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Fields.Create)
-	},
-	"CreateFolder": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Folders.Create)
-	},
-	"CreateIngestionBatch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batches.Create)
-	},
-	"CreateIngestionBatchUploadPolicy": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return callLead2NoInput(t, in, "knowledgeBaseId", "ingestionBatchId", c.Core.Ingestion.UploadPolicy)
-	},
-	"CreateKnowledgeBase": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBases.Create)
-	},
-	"CreateUpload": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Core.Uploads.Reserve)
-	},
-	"DeleteAgent": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Agent(str(t, in, "agentId")).Delete)
-	},
-	"DeleteAgentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Agent(str(t, in, "agentId")).Version(str(t, in, "version")).Delete)
-	},
-	"DeleteDocument": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Delete)
-	},
-	"DeleteDocumentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Version(str(t, in, "version")).Delete)
-	},
-	"DeleteField": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Field(str(t, in, "fieldKey")).Delete)
-	},
-	"DeleteFolder": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Folder(str(t, in, "folderPath")).Delete)
-	},
-	"DeleteKnowledgeBase": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Delete)
-	},
-	"EnableLayoutAwareSearch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).LayoutAwareSearch.Enable)
-	},
 	"EstimateDocumentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
 		return callEstimate(t, in, "file", c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).EstimateReplace)
-	},
-	"EstimateFillInFields": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Fields.EstimateFillIn)
 	},
 	"EstimateIngestion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
 		return callEstimate0(t, in, "documents", c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Documents.EstimateCreate)
 	},
-	"EstimateLayoutAwareSearch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).LayoutAwareSearch.EstimateEnable)
-	},
-	"EstimateReprocessDocuments": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Documents.EstimateReprocess)
-	},
-	"FillInFields": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Fields.FillIn)
-	},
-	"GetAccess": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		switch {
-		case has(in, "knowledgeBaseId") && has(in, "document"):
-			return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "document")).Access.Get)
-		case has(in, "knowledgeBaseId") && has(in, "folder"):
-			return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Folder(str(t, in, "folder")).Access.Get)
-		default:
-			return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Access.Get)
-		}
-	},
-	"GetAgent": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Agent(str(t, in, "agentId")).Get)
-	},
-	"GetAgentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Agent(str(t, in, "agentId")).Version(str(t, in, "version")).Get)
-	},
-	"GetCaller": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Me)
-	},
-	"GetConversation": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Conversation(str(t, in, "conversationId")).Get)
-	},
-	"GetDocument": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Get)
-	},
-	"GetDocumentContent": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return callLead2(t, in, "knowledgeBaseId", "documentId", c.Core.Documents.Content)
-	},
-	"GetDocumentDownload": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Download)
-	},
-	"GetDocumentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Version(str(t, in, "version")).Get)
-	},
-	"GetField": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Field(str(t, in, "fieldKey")).Get)
-	},
-	"GetHistoryEntry": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Agent(str(t, in, "agentId")).HistoryEntry(str(t, in, "historyEntryId")).Get)
-	},
-	"GetIngestionBatch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Get)
-	},
-	"GetIngestionBatchItem": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Item(str(t, in, "itemId")).Get)
-	},
-	"GetKnowledgeBase": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Get)
-	},
-	"GetOperation": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Core.Operation(str(t, in, "knowledgeBaseId"), str(t, in, "operationId")).Get)
-	},
-	"GetUpload": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.Core.Upload(str(t, in, "uploadId")).Get)
-	},
-	"ListAgentVersions": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agent(str(t, in, "agentId")).Versions.ListPage)
-	},
-	"ListAgents": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agents.ListPage)
-	},
-	"ListConversations": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agent(str(t, in, "agentId")).Conversations.ListPage)
-	},
-	"ListDocumentVersions": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Versions.ListPage)
-	},
-	"ListDocuments": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Documents.ListPage)
-	},
-	"ListFields": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Fields.ListPage)
-	},
-	"ListFolders": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Folders.ListPage)
-	},
-	"ListGuardrails": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agents.Options.GuardrailsPage)
-	},
-	"ListHistoryEntries": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agent(str(t, in, "agentId")).History.ListPage)
-	},
-	"ListIngestionBatchItems": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Items.ListPage)
-	},
-	"ListIngestionBatches": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batches.ListPage)
-	},
-	"ListKnowledgeBases": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.KnowledgeBases.ListPage)
-	},
-	"ListMemoryStores": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agents.Options.MemoryStoresPage)
-	},
-	"ListMessages": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Conversation(str(t, in, "conversationId")).Messages.ListPage)
-	},
-	"ListModels": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agents.Options.ModelsPage)
-	},
-	"ListOperations": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPageLead(t, in, "knowledgeBaseId", c.Core.Operations.ListPage)
-	},
-	"ListTools": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agents.Options.ToolsPage)
-	},
-	"ListVoices": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstPage(t, in, c.Agents.Options.VoicesPage)
-	},
-	"PublishAgentVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Version(str(t, in, "version")).Publish)
-	},
-	"PutAccess": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		switch {
-		case has(in, "knowledgeBaseId") && has(in, "document"):
-			return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "document")).Access.Set)
-		case has(in, "knowledgeBaseId") && has(in, "folder"):
-			return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Folder(str(t, in, "folder")).Access.Set)
-		default:
-			return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Access.Set)
-		}
-	},
-	"ReplaceDraftVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Draft().Replace)
-	},
-	"ReprocessDocuments": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Documents.Reprocess)
-	},
-	"ResetDraftVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Draft().Reset)
-	},
-	"RetryDocument": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Retry)
-	},
-	"SaveDraftVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Draft().Save)
-	},
 	"SendMessage": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
 		return sendExample(t, c, in)
-	},
-	"StartIngestionBatch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Start)
-	},
-	"UpdateAgent": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Update)
-	},
-	"UpdateDocument": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Document(str(t, in, "documentId")).Update)
-	},
-	"UpdateDraftVersion": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.Agent(str(t, in, "agentId")).Draft().Update)
-	},
-	"UpdateField": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Field(str(t, in, "fieldKey")).Update)
-	},
-	"UpdateFolder": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Folder(str(t, in, "folderPath")).Update)
-	},
-	"UpdateIngestionBatch": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Update)
-	},
-	"UpdateIngestionBatchItem": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Ingestion.Batch(str(t, in, "ingestionBatchId")).Item(str(t, in, "itemId")).Resolve)
-	},
-	"UpdateKnowledgeBase": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return call(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Update)
-	},
-	"WatchConversation": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstEvent(t, in, c.Conversation(str(t, in, "conversationId")).Watch)
 	},
 	"WatchKnowledgeBase": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
 		switch {
@@ -2060,12 +1827,6 @@ var examples = map[string]func(t *testing.T, c *caitlyn.Client, in json.RawMessa
 		default:
 			return firstEvent0(t, in, c.KnowledgeBase(str(t, in, "knowledgeBaseId")).Watch)
 		}
-	},
-	"WatchOperation": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstEvent(t, in, c.Core.Operation(str(t, in, "knowledgeBaseId"), str(t, in, "operationId")).Watch)
-	},
-	"WatchWorkspaceEvents": func(t *testing.T, c *caitlyn.Client, in json.RawMessage) (any, error) {
-		return firstEvent(t, in, c.Events.Watch)
 	},
 }
 
@@ -2160,13 +1921,11 @@ func TestExamples(t *testing.T) {
 	if err := json.Unmarshal(b, &file); err != nil {
 		t.Fatal(err)
 	}
+	places := scopePlaces(t)
 	for _, ex := range file.Cases {
 		t.Run(ex.ID, func(t *testing.T) {
 			m := fresh(t)
-			call, ok := examples[ex.Operation]
-			if !ok {
-				t.Fatalf("no example entry for %s", ex.Operation)
-			}
+			call := exampleCall(places, ex.Operation)
 			m.primeExample(t, ex.ID)
 			out, err := call(t, client(t, m), ex.Input)
 			res := m.exampleResult(t)
