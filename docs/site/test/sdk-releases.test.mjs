@@ -12,6 +12,7 @@ import {
   BETA_TITLE,
   REMOVED_TITLE,
   CLI_CALLOUT,
+  CLI_NO_STABLE,
   INSTALL_BETA,
   INSTALL_CLI,
   apiChannels,
@@ -24,6 +25,7 @@ import {
   cliVersions,
   compareTags,
   fillChannelToggles,
+  fillCliInstall,
   fillCliRelease,
   fillInstall,
   fillSdkRelease,
@@ -267,6 +269,55 @@ test('the CLI: the Beta label on every page until a stable CLI release, and the 
   assert.deepEqual(cliVersions({ stable: '0.12.4', beta: null }), { version: '0.12.4', minor: '0.12' });
   assert.deepEqual(cliVersions(null), { version: 'X.Y.Z', minor: 'X.Y' });
   for (const l of none.split('\n')) assert.deepEqual(lineProblems(l), []);
+});
+
+// The CLI's install tabs (`<!-- cli-install -->`): the stable commands, and while the CLI's beta channel is ahead of its
+// stable one, the site's Stable | Beta switch with the commands that really install the beta, and an honest line where
+// a way to install it has no beta (Homebrew, Scoop and the container image carry stable releases only).
+test('the CLI install tabs: the stable commands, and the beta\'s behind the switch while a beta is ahead', () => {
+  const page = 'Intro.\n\n<!-- cli-install -->\n\nAfter.\n';
+  const tabsIn = (md) => (md.match(/^```sh tab-install="([^"]+)"$/gm) ?? []).map((l) => /"([^"]+)"/.exec(l)[1]);
+  const LABELS = ['macOS and Linux', 'Windows', 'Homebrew', 'Scoop', 'Container'];
+  // No release, or no beta ahead of the stable release: the stable commands alone, no switch
+  for (const release of [null, { stable: '0.13.0', beta: null }, { stable: '0.13.0', beta: '0.13.0' }]) {
+    const md = fillCliInstall(page, release);
+    assert.deepEqual(tabsIn(md), LABELS, JSON.stringify(release));
+    assert.doesNotMatch(md, /data-channel-only|data-set-channel|CAITLYN_CHANNEL/);
+    assert.ok(md.includes('curl -fsSL https://build.caitlyn.ai/releases/cli/install.sh | sh\n'));
+  }
+  // A beta and no stable release: the switch, the stable side under its callout, the beta's commands under theirs
+  const md = fillCliInstall(page, { stable: null, beta: '0.13.0-beta.1' });
+  const side = (name) => new RegExp(`<div data-channel-only="${name}">\\n\\n([\\s\\S]*?)\\n\\n</div>`).exec(md)[1];
+  assert.match(md, /data-set-channel="stable"[^>]*>Stable releases<\/button><button[^>]*data-set-channel="beta"[^>]*>Beta 0\.13\.0-beta\.1</);
+  assert.ok(side('stable').startsWith(`${CLI_NO_STABLE('0.13.0-beta.1')}\n\n\`\`\`sh tab-install=`));
+  assert.deepEqual(tabsIn(side('stable')), LABELS);
+  const beta = side('beta');
+  assert.deepEqual(tabsIn(beta), LABELS);
+  assert.ok(beta.startsWith('> **A beta can still change before its stable release.**\n\n'));
+  // The channel goes to the shell (or PowerShell's environment), never to curl
+  assert.ok(beta.includes('curl -fsSL https://build.caitlyn.ai/releases/cli/install.sh | CAITLYN_CHANNEL=beta sh\n'));
+  assert.ok(beta.includes("$env:CAITLYN_CHANNEL = 'beta'; irm https://build.caitlyn.ai/releases/cli/install.ps1 | iex\n"));
+  // No command that doesn't install a beta: Homebrew, Scoop and the image say so instead
+  assert.doesNotMatch(beta, /brew install|scoop install|docker run/);
+  assert.match(beta, /^# Homebrew has stable releases only/m);
+  assert.match(beta, /^# Scoop has stable releases only/m);
+  assert.match(beta, /^# The container image has stable releases only/m);
+  // A stable release with a newer beta: no callout on the stable side
+  const both = fillCliInstall(page, { stable: '0.13.0', beta: '0.14.0-beta.1' });
+  assert.match(both, />Stable 0\.13\.0<\/button>/);
+  assert.doesNotMatch(both, /No stable release yet/);
+  // The Markdown copy: both sides under their names, no switch
+  const plain = plainChannels(md);
+  assert.match(plain, /^\*\*Stable releases:\*\*$/m);
+  assert.match(plain, /^\*\*Beta 0\.13\.0-beta\.1:\*\*$/m);
+  assert.doesNotMatch(plain, /<span|<button/);
+  // Every page that installs the CLI uses the tabs, and writes no install command of its own
+  for (const file of ['docs/getting-started.md', 'docs/cli/index.md', 'docs/cli/install.md']) {
+    const text = fs.readFileSync(path.join(root, file), 'utf8');
+    assert.match(text, /^<!-- cli-install -->$/m, file);
+    assert.doesNotMatch(text, /install\.sh \| sh|install\.ps1 \| iex/, file);
+  }
+  for (const l of CLI_NO_STABLE('0.13.0-beta.1').split('\n')) assert.deepEqual(lineProblems(l), []);
 });
 
 // The reference fed the real diff (scripts/model-diff.mjs modelChanges), whose changes name shapes by their local
