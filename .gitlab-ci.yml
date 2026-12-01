@@ -27,15 +27,15 @@
 #                          so an SDK fix needn't wait for an app model change; published as model:main's betas are.
 #   release:go             By hand, from a pipeline run on main with GO_TAG=vX.Y.Z: tags a release for Go when the
 #                          release job's Go tag failed.
-#   release:*              A placeholder for the Homebrew release, and pointers to the GitHub workflows for npm, PyPI
-#                          and crates.io. Off until RELEASES_ENABLED is "true".
 #   cli:vet, cli:test      The CLI (cli/): gofmt, go vet and staticcheck; the tests under the race detector.
 #   cli:snapshot           Every pipeline: a GoReleaser snapshot build of every archive and package (no signing, no
 #                          image, nothing published), so a release can't be the first time the configuration runs.
-#   cli:release, cli:publish, cli:packages  By hand, on a protected release tag, once RELEASES_ENABLED is "true":
-#                          build, sign and lay out the release, upload it to s3://cd-caitlyn-cli-releases and move the
-#                          channel pointers (cli/scripts/release-publish.sh), and only then push the Homebrew formula
-#                          and the Scoop manifest that point at it (cli/scripts/release-packages.sh).
+#   cli:release, cli:publish, cli:packages  On their own, on every protected release or beta tag, once
+#                          RELEASES_ENABLED is "true" and the tag passes release:version: build, sign and lay out the
+#                          release, upload it to s3://cd-caitlyn-cli-releases and move the channel pointers
+#                          (cli/scripts/release-publish.sh), and only then push the Homebrew formula and the Scoop
+#                          manifest that point at it (cli/scripts/release-packages.sh). cli:image, the container
+#                          image, is still by hand until a docker-privileged runner exists.
 #   model:main             Triggered by a merge to the app's main that changes its model: builds that model, regenerates
 #                          every SDK, and only once all four conformance suites pass commits it to main with a beta tag
 #                          (scripts/model-main.sh); the tag publishes the Python, Rust and Go betas, and stages npm's
@@ -83,7 +83,7 @@ workflow:
     # commit, which its v* tag's pipeline checks.
     - if: $CI_COMMIT_TAG =~ /^go\//
       when: never
-    # A v* tag (made by the release job) runs release:version, and the tag-driven release:* placeholders once
+    # A v* tag (made by the release job, release:beta or model:main) runs release:version, and the CLI's release once
     # RELEASES_ENABLED is "true". Nothing else: npm, PyPI and crates.io release from the tag on the GitHub mirror.
     - if: $CI_COMMIT_TAG
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -1135,34 +1135,10 @@ release:gitlab-beta:
 
 # ---------------------------------------------------------------------------- package releases
 
-# Placeholders. npm, PyPI and crates.io releases run on the GitHub mirror, and Go is a tag (below). The Homebrew
-# tap can only be claimed by a first publish, which is still to be set up: Sigstore signatures, software bills of
-# materials and provenance come with it.
-.release-placeholder:
-  stage: release
-  image: alpine:3.22
-  needs: []
-  script:
-    - echo "$RELEASE_WHAT is not built yet." && exit 1
-  rules:
-    - if: $RELEASES_ENABLED == "true" && $CI_COMMIT_TAG
-      when: manual
-
-# npm releases run on the GitHub mirror, not here: npm trusted publishing (with provenance) accepts OpenID
-# Connect tokens from GitHub Actions, not from this GitLab. See .github/workflows/release-npm.yml and
-# CONTRIBUTING.md, "Releasing". This placeholder says so if someone runs it.
-release:npm:
-  extends: .release-placeholder
-  variables:
-    RELEASE_WHAT: 'npm publishing here (it runs on the GitHub mirror: .github/workflows/release-npm.yml)'
-
-# PyPI releases run on the GitHub mirror, not here: PyPI trusted publishing (with attestations) accepts OpenID
-# Connect tokens from GitHub Actions, not from this GitLab. See .github/workflows/release-pypi.yml and
-# CONTRIBUTING.md, "Releasing". This placeholder says so if someone runs it.
-release:pypi:
-  extends: .release-placeholder
-  variables:
-    RELEASE_WHAT: 'PyPI publishing here (it runs on the GitHub mirror: .github/workflows/release-pypi.yml)'
+# npm, PyPI and crates.io release from the tag on the GitHub mirror, not here: their trusted publishing accepts OpenID
+# Connect tokens from GitHub Actions, not from this GitLab (.github/workflows/release-npm.yml, release-pypi.yml and
+# release-crates.yml; CONTRIBUTING.md, "Releasing"). Go is a tag (below), and the CLI's release is its own (further
+# down). No GitLab job stands in for them.
 
 # Go needs no publishing: the module github.com/caitlyn-ai/sdk/go is go/ in the GitHub mirror, and a release is the
 # tag go/vX.Y.Z on the release commit, which semantic-release creates with vX.Y.Z (.releaserc.yml,
@@ -1183,19 +1159,6 @@ release:go:
     - if: $CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $GO_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/
       when: manual
 
-# crates.io releases run on the GitHub mirror, not here: crates.io trusted publishing accepts OpenID Connect
-# tokens from GitHub Actions, not from this GitLab. See .github/workflows/release-crates.yml and CONTRIBUTING.md,
-# "Releasing". This placeholder says so if someone runs it.
-release:crates:
-  extends: .release-placeholder
-  variables:
-    RELEASE_WHAT: 'crates.io publishing here (it runs on the GitHub mirror: .github/workflows/release-crates.yml)'
-
-release:homebrew:
-  extends: .release-placeholder
-  variables:
-    RELEASE_WHAT: 'Building the CLI and updating the github.com/caitlyn-ai Homebrew tap'
-
 # ---------------------------------------------------------------------------- the CLI's releases
 
 # Signing with the release key in AWS KMS (alias/caitlyn-cli-release): the job's GitLab id_token is exchanged for the
@@ -1212,11 +1175,13 @@ release:homebrew:
     AWS_REGION: ap-southeast-2
     CLI_COSIGN_KEY: awskms:///alias/caitlyn-cli-release
 
-# By hand, on a protected release tag, once RELEASES_ENABLED is "true", with the variables listed at the top.
+# On their own, on a protected release or beta tag, once RELEASES_ENABLED is "true", with the variables listed at the
+# top. A tag is already a person's decision (the release and release:beta jobs) or a model change that passed every
+# suite (model:main), and the SDK packages publish from the same tag on GitHub without another click, so the CLI does
+# too. cli:release waits for release:version, so a tag whose files don't carry its version publishes nothing.
 .cli-release-rules:
   rules:
     - if: $RELEASES_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/ && $CI_COMMIT_REF_PROTECTED == "true"
-      when: manual
 
 # Builds every archive and package with SBOMs, signs checksums.txt (which names them all by SHA-256) with the release
 # key in AWS KMS, and lays out the release as build.caitlyn.ai/releases/cli/ serves it, with cosign.pub. It first checks that
@@ -1231,6 +1196,8 @@ cli:release:
   needs:
     - job: toolchain
       optional: true
+    - job: release:version
+      artifacts: false
   script:
     # The minisign key the binaries are built with must be set and well formed, before anything is built or signed
     - cli/scripts/minisign-key-check.sh
@@ -1339,11 +1306,12 @@ cli:image:
     - cli/scripts/release-image.sh build/cli-release
   after_script:
     - docker logout ghcr.io || true
-  rules: !reference [.cli-release-rules, rules]
+  # Still by hand: it needs the docker-privileged runner, and none is registered yet. Run on its own, it would take
+  # cli-releases while it waited for one, and hold up the next release's cli:publish and cli:packages until GitLab
+  # failed it as stuck. Make it automatic (the .cli-release-rules rule) once that runner exists.
+  rules:
+    - if: $RELEASES_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+/ && $CI_COMMIT_REF_PROTECTED == "true"
+      when: manual
 
-# Mirrors cli/integrations/gitlab to caitlyn-ai/ci-components and cli/integrations/github/* to
-# caitlyn-ai/setup-caitlyn and caitlyn-ai/diff-comment, tagged with the release, once those projects exist.
-cli:integrations:
-  extends: .release-placeholder
-  variables:
-    RELEASE_WHAT: 'Mirroring the CLI integrations to their own projects'
+# Still to come: a job that mirrors cli/integrations/gitlab to caitlyn-ai/ci-components and cli/integrations/github/*
+# to caitlyn-ai/setup-caitlyn and caitlyn-ai/diff-comment, tagged with the release, once those projects exist.

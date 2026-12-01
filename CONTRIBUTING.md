@@ -441,6 +441,12 @@ user's build compiles it and a change to it releases nothing.
 6. On npmjs.com, account settings → Staged Packages: check both versions (name, version, dist-tag `latest`,
    publisher), then approve them, `sdk-core` with or before `sdk`, since the SDK depends on that exact
    `sdk-core` version. A batch approves both with one two-factor challenge.
+7. The CLI releases from the same tag, here, with no click: once `release:version` passes, `cli:release` builds
+   and signs it, `cli:publish` uploads it to build.caitlyn.ai and moves its channel, then `cli:packages` pushes the
+   Homebrew formula and the Scoop manifest. A beta tag moves only the beta channel and skips Homebrew and Scoop.
+   Until the first stable CLI release, a beta also replaces the installers and the minisign key on build.caitlyn.ai.
+   `cli:image`, the container image, is still started by hand: it needs a `docker-privileged` runner, and none is
+   registered yet.
 
 **GitHub releases.** On the same tag, `.github/workflows/release-github.yml` creates the GitHub release for it on the
 mirror, titled with the tag, with the version's section of the tag's `CHANGELOG.md` as its notes
@@ -570,8 +576,7 @@ What is set up (by the maintainers who own the `caitlyn-ai` GitHub organisation 
    workflow can only stage, and only a maintainer with two-factor authentication can make a version public.
    Staged publishing needs npm 11.15.0 or later; the workflow pins its npm version.
 
-The steps of a release are under "Releasing" above. The GitLab job `release:npm` is a placeholder that says where
-npm releases run.
+The steps of a release are under "Releasing" above.
 
 ### PyPI
 
@@ -608,8 +613,6 @@ authentication):
 3. **The first release.** Nothing to do: the next release tag runs the workflow, which publishes both projects.
 4. **Co-maintainers.** Once both projects exist, add the other maintainers on each: the project → Manage →
    Collaborators, role Owner, so more than one person can manage each project.
-
-The GitLab job `release:pypi` is a placeholder that says where PyPI releases run.
 
 ### crates.io
 
@@ -661,8 +664,6 @@ GitHub and a verified email address):
    repository variable: `CRATES_IO_TRUSTED_PUBLISHING`, value `true`.
 7. **Co-owners.** Add the other maintainers as owners of each crate, on crates.io under the crate's Settings →
    Owners (or `cargo owner --add <github-login> <crate>`, with a token that has the `change-owners` scope).
-
-The GitLab job `release:crates` is a placeholder that says where crates.io releases run.
 
 ### Go
 
