@@ -15,7 +15,7 @@ import { withExperimental } from './model-channel-fixture.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const stamped = execFileSync('node', [path.join(root, 'scripts/version.mjs'), 'files'], { encoding: 'utf8' }).trim().split('\n');
-const REAL = ['scripts/model-main.sh', 'scripts/error-code-texts.mjs', 'docs/error-codes.mjs', 'scripts/model-main-publish.sh', 'scripts/model-main-suites.sh', 'scripts/package-inputs.mjs', 'scripts/version.mjs', 'typescript/build-config/sdk-core.json', 'typescript/build-config/sdk.json', 'model/model.lock.json', 'model/model.json', 'scripts/model-channel.mjs', 'scripts/model-diff.mjs', 'scripts/model-channel-fixture.mjs', ...stamped];
+const REAL = ['scripts/model-main.sh', 'scripts/next-beta.sh', 'scripts/error-code-texts.mjs', 'docs/error-codes.mjs', 'scripts/model-main-publish.sh', 'scripts/model-main-suites.sh', 'scripts/package-inputs.mjs', 'scripts/version.mjs', 'typescript/build-config/sdk-core.json', 'typescript/build-config/sdk.json', 'model/model.lock.json', 'model/model.json', 'scripts/model-channel.mjs', 'scripts/model-diff.mjs', 'scripts/model-channel-fixture.mjs', ...stamped];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-main-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));

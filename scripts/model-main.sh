@@ -62,12 +62,8 @@ scripts/generate.sh
 scripts/cli-tree.sh
 changed="$(node scripts/package-inputs.mjs changed "$base")"
 if [ -n "$changed" ]; then
-  # The release tags' names, from the remote's refs (nothing is fetched)
-  tags="$(git ls-remote --tags --refs "$push_url" 'v*' | sed 's#.*refs/tags/##')"
-  stable="$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$tags" | sort -V | tail -1 | sed 's/^v//')"
-  next="$(node -p "const [a, b] = '${stable}'.split('.').map(Number); \`\${a}.\${b + 1}.0\`")"
-  count="$({ grep -E "^v${next//./\\.}-beta\.[0-9]+$" <<<"$tags" || true; } | wc -l | tr -d ' ')"
-  version="${next}-beta.$((count + 1))"
+  # From the release tags' names (scripts/next-beta.sh, which release:beta shares)
+  version="$(scripts/next-beta.sh "$push_url" | sed -n 1p)"
   echo "Beta ${version}, from app commit ${APP_COMMIT}. The packages it changes:"
   while IFS= read -r line; do echo "  $line"; done <<<"$changed"
   # Does the stable channel change too? The same stable model gives the same stable output from these generators.
