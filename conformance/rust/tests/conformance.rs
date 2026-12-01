@@ -108,6 +108,19 @@ impl Mock {
             .expect("mock answered");
     }
 
+    /// Returns once the mock has logged `event` (such as server-holding-stream): the mock answers at that moment, so a
+    /// case waits on the event, not on a poll.
+    async fn logged(&self, event: &str) {
+        self.http
+            // `event` is a plain name, so it goes into the query as it is
+            .get(format!("{}/__mock/logged?event={event}", self.base))
+            .send()
+            .await
+            .expect("mock")
+            .error_for_status()
+            .expect("mock logged");
+    }
+
     async fn requests(&self) -> Vec<Value> {
         self.get("/__mock/requests").await.as_array().cloned().unwrap_or_default()
     }
@@ -5864,7 +5877,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             }
             Ok(())
         }),
-        _ => return None,
+        _ => return unattended(id, m),
     })
 }
 
@@ -5898,6 +5911,291 @@ fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
         next = c.source();
     }
     out
+}
+
+// ---------------------------------------------------------------------------------------------- unattended runs
+
+const RUN_AGENT: &str = "GHT7YRWXPL";
+
+/// Starts a run of the agent's draft, as an integrator would.
+async fn start_run(c: &Client, key: Option<&str>) -> Result<caitlyn_sdk_core::Created<scope::UnattendedRunScope, UnattendedRun>, Error> {
+    let mut req = c
+        .agent(RUN_AGENT)
+        .draft()
+        .unattended_runs()
+        .create("Review the attached contract.")
+        .title("Contract review");
+    if let Some(k) = key {
+        req = req.idempotency_key(k);
+    }
+    req.send().await
+}
+
+/// The requests that opened a run's watch, in order.
+async fn run_watches(m: &Mock, id: &str) -> Vec<Value> {
+    let path = format!("/v3/unattended-runs/{id}/stream");
+    m.matching(move |r| str_at(r, "method") == "GET" && str_at(r, "path") == path).await
+}
+
+async fn wait_run(run: &scope::UnattendedRunScope) -> Result<UnattendedRun, String> {
+    run.wait().timeout(Duration::from_secs(10)).await.map_err(s)
+}
+
+/// A run's wait() returns the run for each final status, and raises none of them (PROTOCOL.md 16).
+async fn wait_final(m: &Mock, status: &str, failure: Option<Value>) -> R {
+    let mut outcome = json!({ "status": status });
+    if let Some(f) = &failure {
+        outcome["failure"] = f.clone();
+    }
+    m.faults(json!({ "unattendedRun": outcome })).await;
+    let run = start_run(&client(m), None).await.map_err(s)?;
+    let done = wait_run(&run).await?;
+    ensure!(done.status.as_str() == status && done.result.is_none(), "got {done:?}");
+    if failure.is_some() {
+        let f = done.failure.as_ref().ok_or("no failure")?;
+        ensure!(
+            f.code.as_str() == "needs_person" && f.phase.as_deref() == Some("sign_off"),
+            "failure {f:?}"
+        );
+    }
+    Ok(())
+}
+
+fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
+    Some(match id {
+        "unattended.wait-succeeded" => Box::pin(async move {
+            let run = start_run(&client(m), None).await.map_err(s)?;
+            ensure!(run.result().status.as_str() == "pending", "created {:?}", run.result().status);
+            let done = wait_run(&run).await?;
+            ensure!(
+                done.status.as_str() == "succeeded"
+                    && done.id == run.result().id
+                    && done.result.as_ref().map(|r| r.text.as_str()) == Some(ANSWER),
+                "got {done:?}"
+            );
+            ensure!(run_watches(m, &done.id).await.len() == 1, "one watch");
+            Ok(())
+        }),
+        "unattended.wait-failed" => Box::pin(async move {
+            wait_final(
+                m,
+                "failed",
+                Some(json!({"code": "needs_person", "detail": "The workflow reached the phase sign_off, which needs a person.", "phase": "sign_off"})),
+            )
+            .await
+        }),
+        "unattended.wait-cancelled" => Box::pin(async move { wait_final(m, "cancelled", None).await }),
+        "unattended.wait-interrupted" => Box::pin(async move { wait_final(m, "interrupted", None).await }),
+        "unattended.wait-untracked" => Box::pin(async move { wait_final(m, "untracked", None).await }),
+        "unattended.wait-ended-before-watch" => Box::pin(async move {
+            m.faults(json!({"unattendedRun": {"status": "succeeded", "endedAtCreate": true}}))
+                .await;
+            let c = client(m);
+            let id = start_run(&c, None).await.map_err(s)?.result().id.clone();
+            let before = m.api().await.len();
+            let done = wait_run(&c.unattended_run(id.clone())).await?;
+            ensure!(
+                done.status.as_str() == "succeeded" && done.result.as_ref().map(|r| r.text.as_str()) == Some(ANSWER),
+                "got {done:?}"
+            );
+            // Without waiting: one watch and no reconnect; besides it, only reads of the run itself
+            let after: Vec<String> = m.api().await[before..]
+                .iter()
+                .map(|r| format!("{} {}", str_at(r, "method"), str_at(r, "path")))
+                .collect();
+            let (watch, read) = (
+                format!("GET /v3/unattended-runs/{id}/stream"),
+                format!("GET /v3/unattended-runs/{id}"),
+            );
+            ensure!(after.iter().filter(|r| **r == watch).count() == 1, "one watch: {after:?}");
+            ensure!(
+                after.iter().all(|r| *r == watch || *r == read),
+                "only the watch and reads of the run: {after:?}"
+            );
+            Ok(())
+        }),
+        "unattended.wait-reconnect" => Box::pin(async move {
+            m.faults(json!({"dropAfterEvents": 6})).await;
+            let run = start_run(&client(m), None).await.map_err(s)?;
+            let id = run.result().id.clone();
+            let text = run.watch().send().await.map_err(s)?.text().collect().await.map_err(s)?;
+            ensure!(text == ANSWER, "text {text:?}");
+            let watches = run_watches(m, &id).await;
+            ensure!(watches.len() == 2, "{} watches", watches.len());
+            ensure!(watches[0]["headers"].get("last-event-id").is_none(), "the first sent a cursor");
+            ensure!(
+                str_at(&watches[1]["headers"], "last-event-id") == format!("{id}:6"),
+                "reconnect {:?}",
+                watches[1]["headers"]
+            );
+            ensure!(wait_run(&run).await?.status.as_str() == "succeeded", "not succeeded");
+            Ok(())
+        }),
+        "unattended.create-idempotent" => Box::pin(async move {
+            m.faults(status("CreateUnattendedRun", &[(503, 0)])).await;
+            let c = client(m);
+            start_run(&c, None).await.map_err(s)?;
+            let posts = m
+                .matching(|r| str_at(r, "method") == "POST" && str_at(r, "path").ends_with("/unattended-runs"))
+                .await;
+            ensure!(posts.len() == 2, "{} posts", posts.len());
+            let key = str_at(&posts[0]["headers"], "idempotency-key");
+            ensure!(
+                !key.is_empty() && str_at(&posts[1]["headers"], "idempotency-key") == key,
+                "keys {posts:?}"
+            );
+            let first = start_run(&c, Some("contract-42")).await.map_err(s)?;
+            let again = start_run(&c, Some("contract-42")).await.map_err(s)?;
+            ensure!(first.result().id == again.result().id, "two runs");
+            Ok(())
+        }),
+        "unattended.create-reused-key" => Box::pin(async move {
+            let c = client(m);
+            start_run(&c, Some("contract-43")).await.map_err(s)?;
+            let r = c
+                .agent(RUN_AGENT)
+                .draft()
+                .unattended_runs()
+                .create("Another message.")
+                .idempotency_key("contract-43")
+                .send()
+                .await;
+            ensure!(
+                matches!(&r, Err(Error::UnprocessableContent(e)) if e.code == "IDEMPOTENCY_KEY_REUSED" && e.status == 422),
+                "got {:?}",
+                r.err()
+            );
+            Ok(())
+        }),
+        "unattended.start-errors" => Box::pin(async move {
+            m.faults(json!({"unattendedStartErrors": [{"status": 403, "code": "RUN_AS_REQUIRED"}, {"status": 422, "code": "NO_UNATTENDED_PHASE"}]}))
+                .await;
+            let c = client(m);
+            let r = start_run(&c, None).await;
+            ensure!(
+                matches!(&r, Err(Error::PermissionDenied(e)) if e.code == "RUN_AS_REQUIRED"),
+                "got {:?}",
+                r.err()
+            );
+            let r = start_run(&c, None).await;
+            ensure!(
+                matches!(&r, Err(Error::UnprocessableContent(e)) if e.code == "NO_UNATTENDED_PHASE"),
+                "got {:?}",
+                r.err()
+            );
+            Ok(())
+        }),
+        "unattended.cancel" => Box::pin(async move {
+            m.faults(json!({"holdAfterEvents": 2})).await;
+            let run = start_run(&client(m), None).await.map_err(s)?;
+            let scope = run.scope().clone();
+            let waiting = tokio::spawn(async move { scope.wait().timeout(Duration::from_secs(20)).await });
+            m.logged("server-holding-stream").await; // the run has started, and its watch is open
+            let started = run.cancel().send().await.map_err(s)?;
+            ensure!(started.result().id == run.result().id, "cancelled {:?}", started.result().id);
+            let out = started.wait().timeout(Duration::from_secs(10)).await.map_err(s)?;
+            ensure!(out.status.as_str() == "cancelled", "got {out:?}");
+            let open = waiting.await.map_err(s)?.map_err(s)?;
+            ensure!(open.status.as_str() == "cancelled", "the open wait got {open:?}");
+            Ok(())
+        }),
+        "unattended.replay-default-version" => Box::pin(async move {
+            let run = start_run(&client(m), None).await.map_err(s)?;
+            wait_run(&run).await?;
+            let id = run.result().id.clone();
+            let again = run.replay().send().await.map_err(s)?;
+            ensure!(
+                again.result().id != id
+                    && again.result().replayed_from.as_deref() == Some(id.as_str())
+                    && again.result().agent.version == "draft",
+                "replayed {:?}",
+                again.result()
+            );
+            ensure!(wait_run(&again).await?.status.as_str() == "succeeded", "the new run's scope");
+            let named = run.replay().version("v12").send().await.map_err(s)?;
+            let sent = bodies(m, "POST", &format!("/v3/unattended-runs/{id}/replay")).await;
+            ensure!(sent == [json!({}), json!({"version": "v12"})], "bodies {sent:?}");
+            ensure!(named.result().agent.version == "v12", "version {}", named.result().agent.version);
+            Ok(())
+        }),
+        "unattended.watch-reset" => Box::pin(async move {
+            m.faults(json!({"dropAfterEvents": 6, "resetOnResume": true})).await;
+            let c = client(m);
+            let run = start_run(&c, None).await.map_err(s)?;
+            let mut stream = run.watch().send().await.map_err(s)?;
+            let (events, err) = collect(&mut stream).await;
+            ensure!(err.is_none(), "error {err:?}");
+            let types: Vec<String> = events.iter().map(|e| e.event_type().to_owned()).collect();
+            ensure!(
+                types.iter().any(|t| t == "stream.reset") && types.last().map(String::as_str) == Some("unattended_run.ended"),
+                "events {types:?}"
+            );
+            m.faults(json!({"dropAfterEvents": 3, "resetOnResume": true})).await;
+            let other = start_run(&c, None).await.map_err(s)?;
+            ensure!(wait_run(&other).await?.status.as_str() == "succeeded", "not succeeded");
+            let resets = m.matching(|r| str_at(r, "event") == "server-reset-stream").await;
+            ensure!(resets.len() == 2, "{} resets", resets.len());
+            Ok(())
+        }),
+        "unattended.watch-text" => Box::pin(async move {
+            let run = start_run(&client(m), None).await.map_err(s)?;
+            let text = run.watch().send().await.map_err(s)?.text().collect().await.map_err(s)?;
+            ensure!(text == ANSWER, "text {text:?}");
+            let ended = run.watch().send().await.map_err(s)?.final_message().await.map_err(s)?;
+            ensure!(
+                ended.status.as_str() == "succeeded" && ended.result.as_ref().map(|r| r.text.as_str()) == Some(ANSWER),
+                "got {ended:?}"
+            );
+            Ok(())
+        }),
+        "unattended.list-filters" => Box::pin(async move {
+            let c = client(m);
+            for _ in 0..3 {
+                start_run(&c, None).await.map_err(s)?;
+            }
+            let since: chrono::DateTime<chrono::Utc> = "2026-01-01T00:00:00Z".parse().map_err(s)?;
+            let until: chrono::DateTime<chrono::Utc> = "2099-01-01T00:00:00Z".parse().map_err(s)?;
+            let none = c
+                .unattended_runs()
+                .list()
+                .agent_id(RUN_AGENT)
+                .status("pending")
+                .trigger_id("trigger-1")
+                .earliest_started_at(since)
+                .latest_started_at(until)
+                .limit(1)
+                .collect()
+                .await
+                .map_err(s)?;
+            ensure!(none.is_empty(), "{} runs from a trigger", none.len());
+            let lists = m
+                .matching(|r| str_at(r, "method") == "GET" && str_at(r, "path") == "/v3/unattended-runs")
+                .await;
+            let q: std::collections::HashMap<String, String> =
+                url::form_urlencoded::parse(str_at(&lists[0], "query").trim_start_matches('?').as_bytes())
+                    .into_owned()
+                    .collect();
+            ensure!(
+                q.get("agentId").map(String::as_str) == Some(RUN_AGENT)
+                    && q.get("status").map(String::as_str) == Some("pending")
+                    && q.get("triggerId").map(String::as_str) == Some("trigger-1")
+                    && q.get("limit").map(String::as_str) == Some("1"),
+                "query {q:?}"
+            );
+            for (name, want) in [("earliestStartedAt", since), ("latestStartedAt", until)] {
+                let got: chrono::DateTime<chrono::Utc> = q.get(name).ok_or(name)?.parse().map_err(s)?;
+                ensure!(got == want, "{name} {got}");
+            }
+            let all = c.unattended_runs().list().agent_id(RUN_AGENT).limit(1).collect().await.map_err(s)?;
+            ensure!(all.len() == 3, "{} runs, want 3", all.len());
+            ensure!(
+                all.iter().all(|r| r.agent.id == RUN_AGENT && r.status.as_str() == "pending"),
+                "runs {all:?}"
+            );
+            Ok(())
+        }),
+        _ => return None,
+    })
 }
 
 // ---------------------------------------------------------------------------------------------- files and ingest

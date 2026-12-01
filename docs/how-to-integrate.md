@@ -46,9 +46,9 @@ each failure. Anything else can call the HTTP API directly with the same request
 
 - [Getting started](/getting-started/): install an SDK and make a first call.
 - [Authentication](/authentication/): every way a client signs in, as a person or as itself.
-- Guides: [Ask an agent](/guides/ask-an-agent/), [Load documents](/guides/load-documents/),
-  [How ingestion works](/guides/how-ingestion-works/), [Change an agent safely](/guides/change-an-agent-safely/) and
-  [Sign in from a browser](/guides/sign-in-from-a-browser/).
+- Guides: [Ask an agent](/guides/ask-an-agent/), [Run an agent unattended](/guides/run-an-agent-unattended/),
+  [Load documents](/guides/load-documents/), [How ingestion works](/guides/how-ingestion-works/),
+  [Change an agent safely](/guides/change-an-agent-safely/) and [Sign in from a browser](/guides/sign-in-from-a-browser/).
 - Reference: the [SDK reference](/sdk/), every call in each language, and the [HTTP API reference](/api/), every
   request with curl.
 

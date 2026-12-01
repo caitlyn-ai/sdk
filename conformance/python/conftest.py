@@ -40,6 +40,12 @@ class Mock:
     def requests(self) -> list[dict[str, Any]]:
         return self._get("/__mock/requests")
 
+    def logged(self, event: str) -> None:
+        """Returns once the mock has logged `event` (such as server-holding-stream): it answers at that moment, so a case
+        waits on the event, not on a poll. It blocks: from an async case, run it with asyncio.to_thread."""
+        with urllib.request.urlopen(self.base + "/__mock/logged?event=" + urllib.parse.quote(event)) as resp:
+            assert resp.status == 204, f"waiting for {event}: {resp.status}"
+
     def api(self) -> list[dict[str, Any]]:
         """Requests to the API itself (not the upload target)."""
         return [r for r in self.requests() if str(r.get("path", "")).startswith("/v3/")]

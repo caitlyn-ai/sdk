@@ -24,7 +24,7 @@ import uuid
 from types import SimpleNamespace
 from collections.abc import AsyncIterable, AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import Enum
 from pathlib import Path
 from typing import Any, TypeVar, cast
@@ -52,9 +52,11 @@ from caitlyn import (
     ConflictError,
     NotFoundError,
     NotSupportedByServer,
+    PermissionDeniedError,
     PreconditionFailedError,
     ServiceUnavailableError,
     UnauthenticatedError,
+    UnprocessableContentError,
     ValidationError,
 )
 from caitlyn import _operations as operations  # pyright: ignore[reportPrivateUsage]
@@ -2797,6 +2799,189 @@ async def test_wait_snapshot_entry(mock: Mock, tmp_path: Path, case_id: str) -> 
                 assert got.response_metadata is not None and api_paths(mock)[-1][0] == "GET"
             [watch] = watches(mock)[before:]
             assert query_of(watch) == {filter: key}, "one connection, filtered by the scope's name for the thing"
+
+
+# ------------------------------------------------------------------ unattended runs
+
+RUN_AGENT = "GHT7YRWXPL"
+ANSWER = "Staff receive 20 days of annual leave."
+
+
+async def start_run(c: AsyncCaitlyn, **kw: Any) -> Any:
+    """Starts a run of the agent's draft, as an integrator would."""
+    return await c.agents(RUN_AGENT).draft.unattended_runs.create("Review the attached contract.", title="Contract review", **kw)
+
+
+def run_watches(mock: Mock, run_id: str) -> list[dict[str, Any]]:
+    return [r for r in mock.api() if r.get("method") == "GET" and r.get("path") == f"/v3/unattended-runs/{run_id}/stream"]
+
+
+@case("unattended.wait-succeeded")
+async def test_unattended_wait_succeeded(mock: Mock, case_id: str) -> None:
+    run = await start_run(client(mock))
+    assert run.result.status == "pending"
+    done = await run.wait(timeout=10)
+    assert (done.status, done.id) == ("succeeded", run.id)
+    assert done.result is not None and done.result.text == ANSWER
+    assert len(run_watches(mock, run.id)) == 1
+
+
+@pytest.mark.parametrize(
+    ("case_id", "status", "extra"),
+    [
+        ("unattended.wait-failed", "failed", {"failure": {"code": "needs_person", "detail": "The workflow reached the phase sign_off, which needs a person.", "phase": "sign_off"}}),
+        ("unattended.wait-cancelled", "cancelled", {}),
+        ("unattended.wait-interrupted", "interrupted", {}),
+        ("unattended.wait-untracked", "untracked", {}),
+    ],
+    ids=["[unattended.wait-failed]", "[unattended.wait-cancelled]", "[unattended.wait-interrupted]", "[unattended.wait-untracked]"],
+)
+async def test_unattended_wait_final(mock: Mock, case_id: str, status: str, extra: dict[str, Any]) -> None:
+    mock.faults(unattendedRun={"status": status, **extra})
+    run = await start_run(client(mock))
+    done = await run.wait(timeout=10)  # raises nothing: a run's end is data on the run
+    assert done.status == status
+    assert done.result is None
+    if status == "failed":
+        assert done.failure is not None
+        assert (done.failure.code, done.failure.phase) == ("needs_person", "sign_off")
+
+
+@case("unattended.wait-ended-before-watch")
+async def test_unattended_wait_ended_before_watch(mock: Mock, case_id: str) -> None:
+    mock.faults(unattendedRun={"status": "succeeded", "endedAtCreate": True})
+    c = client(mock)
+    run_id = (await start_run(c)).id
+    before = len(mock.api())
+    done = await c.unattended_runs(run_id).wait(timeout=10)
+    assert done.status == "succeeded"
+    assert done.result is not None and done.result.text == ANSWER
+    # Without waiting: one watch and no reconnect; besides it, only reads of the run itself
+    after = [f"{r['method']} {r['path']}" for r in mock.api()[before:]]
+    watch, read = f"GET /v3/unattended-runs/{run_id}/stream", f"GET /v3/unattended-runs/{run_id}"
+    assert [r for r in after if r.endswith("/stream")] == [watch], after
+    assert all(r in (watch, read) for r in after), after
+
+
+@case("unattended.wait-reconnect")
+async def test_unattended_wait_reconnect(mock: Mock, case_id: str) -> None:
+    mock.faults(dropAfterEvents=6)
+    run = await start_run(client(mock))
+    async with run.watch() as stream:
+        text = "".join([t async for t in stream.text()])
+    assert text == ANSWER
+    watches = run_watches(mock, run.id)
+    assert len(watches) == 2
+    assert watches[0]["headers"].get("last-event-id") is None
+    assert watches[1]["headers"].get("last-event-id") == f"{run.id}:6"
+    assert (await run.wait(timeout=10)).status == "succeeded"
+
+
+@case("unattended.create-idempotent")
+async def test_unattended_create_idempotent(mock: Mock, case_id: str) -> None:
+    mock.faults(status={"CreateUnattendedRun": [{"status": 503, "retryAfter": 0}]})
+    c = client(mock)
+    run = await start_run(c)
+    posts = [r for r in mock.api() if r.get("method") == "POST" and r.get("path", "").endswith("/unattended-runs")]
+    assert len(posts) == 2
+    assert posts[0]["headers"].get("idempotency-key")
+    assert posts[1]["headers"].get("idempotency-key") == posts[0]["headers"].get("idempotency-key")
+    assert callable(run.wait)
+    first = await start_run(c, idempotency_key="contract-42")
+    again = await start_run(c, idempotency_key="contract-42")
+    assert again.id == first.id
+
+
+@case("unattended.create-reused-key")
+async def test_unattended_create_reused_key(mock: Mock, case_id: str) -> None:
+    c = client(mock)
+    await start_run(c, idempotency_key="contract-43")
+    err = await expect_error(c.agents(RUN_AGENT).draft.unattended_runs.create("Another message.", idempotency_key="contract-43"))
+    assert isinstance(err, UnprocessableContentError)
+    assert (err.status, err.code) == (422, "IDEMPOTENCY_KEY_REUSED")
+
+
+@case("unattended.start-errors")
+async def test_unattended_start_errors(mock: Mock, case_id: str) -> None:
+    mock.faults(unattendedStartErrors=[{"status": 403, "code": "RUN_AS_REQUIRED"}, {"status": 422, "code": "NO_UNATTENDED_PHASE"}])
+    c = client(mock)
+    run_as = await expect_error(start_run(c))
+    assert isinstance(run_as, PermissionDeniedError) and run_as.code == "RUN_AS_REQUIRED"
+    phase = await expect_error(start_run(c))
+    assert isinstance(phase, UnprocessableContentError) and phase.code == "NO_UNATTENDED_PHASE"
+
+
+@case("unattended.cancel")
+async def test_unattended_cancel(mock: Mock, case_id: str) -> None:
+    mock.faults(holdAfterEvents=2)
+    run = await start_run(client(mock))
+    watching = asyncio.ensure_future(run.wait(timeout=20))
+    await asyncio.to_thread(mock.logged, "server-holding-stream")  # the run has started, and its watch is open
+    started = await run.cancel()
+    assert started.result.id == run.id
+    out = await started.wait(timeout=10)
+    assert out.status == "cancelled"
+    assert (await watching).status == "cancelled"
+
+
+@case("unattended.replay-default-version")
+async def test_unattended_replay_default_version(mock: Mock, case_id: str) -> None:
+    run = await start_run(client(mock))
+    await run.wait(timeout=10)
+    again = await run.replay()
+    assert again.id != run.id
+    assert again.result.replayed_from == run.id
+    assert again.result.agent.version == "draft"
+    assert (await again.wait(timeout=10)).status == "succeeded"
+    named = await run.replay(version="v12")
+    bodies = [json.loads(r.get("body") or "{}") for r in mock.api() if r.get("method") == "POST" and r.get("path") == f"/v3/unattended-runs/{run.id}/replay"]
+    assert bodies == [{}, {"version": "v12"}]
+    assert named.result.agent.version == "v12"
+
+
+@case("unattended.watch-reset")
+async def test_unattended_watch_reset(mock: Mock, case_id: str) -> None:
+    mock.faults(dropAfterEvents=6, resetOnResume=True)
+    c = client(mock)
+    run = await start_run(c)
+    async with run.watch() as stream:
+        types = [e.type async for e in stream]
+    assert "stream.reset" in types
+    assert types[-1] == "unattended_run.ended"
+    mock.faults(dropAfterEvents=3, resetOnResume=True)
+    other = await start_run(c)
+    assert (await other.wait(timeout=10)).status == "succeeded"
+    assert len([r for r in mock.requests() if r.get("event") == "server-reset-stream"]) == 2
+
+
+@case("unattended.watch-text")
+async def test_unattended_watch_text(mock: Mock, case_id: str) -> None:
+    run = await start_run(client(mock))
+    async with run.watch() as stream:
+        assert "".join([t async for t in stream.text()]) == ANSWER
+    async with run.watch() as stream:
+        ended = await stream.final_message()
+    assert ended.status == "succeeded"
+    assert ended.result is not None and ended.result.text == ANSWER
+
+
+@case("unattended.list-filters")
+async def test_unattended_list_filters(mock: Mock, case_id: str) -> None:
+    c = client(mock)
+    for _ in range(3):
+        await start_run(c)
+    since = datetime(2026, 1, 1, tzinfo=UTC)
+    until = datetime(2099, 1, 1, tzinfo=UTC)
+    none = await collect(c.unattended_runs.list(agent_id=RUN_AGENT, status="pending", trigger_id="trigger-1", earliest_started_at=since, latest_started_at=until, limit=1))
+    assert none == []
+    first = next(r for r in mock.api() if r.get("method") == "GET" and r.get("path") == "/v3/unattended-runs")
+    q = dict(urllib.parse.parse_qsl(first["query"].lstrip("?")))
+    assert {k: q[k] for k in ("agentId", "status", "triggerId", "limit")} == {"agentId": RUN_AGENT, "status": "pending", "triggerId": "trigger-1", "limit": "1"}
+    assert datetime.fromisoformat(q["earliestStartedAt"]) == since
+    assert datetime.fromisoformat(q["latestStartedAt"]) == until
+    runs = await collect(c.unattended_runs.list(agent_id=RUN_AGENT, limit=1))
+    assert len(runs) == 3
+    assert all(r.agent.id == RUN_AGENT and r.status == "pending" for r in runs)
 
 
 @case("scope.download")

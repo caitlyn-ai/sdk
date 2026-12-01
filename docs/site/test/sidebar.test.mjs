@@ -51,7 +51,7 @@ test('no group repeats its parent\'s name: a section\'s own pages sit at its roo
   for (const [name, items] of Object.entries(sidebars)) check(items, name, name);
   const agents = sdkSidebar.find((i) => i.label === 'Agents');
   assert.equal(agents.items[0].label, 'List agents');
-  assert.deepEqual(agents.items.filter((i) => i.items).map((i) => i.label), ['Draft', 'Versions', 'History', 'Conversations', 'Configuration options']);
+  assert.deepEqual(agents.items.filter((i) => i.items).map((i) => i.label), ['Draft', 'Versions', 'History', 'Conversations', 'Configuration options', 'Unattended runs', 'Unattended run triggers']);
 });
 
 test('a shortened sidebar label names an operation or helper, and is shorter than the title it stands for', () => {
