@@ -90,6 +90,9 @@ else
   exit 0
 fi
 
+# Every error code in the model has its text, which the docs build and the release notes need: checked before the
+# suites, so a model that would break them on main is never committed (scripts/error-code-texts.mjs)
+node scripts/error-code-texts.mjs
 # The suites, at once, each with its own log (scripts/model-main-suites.sh), then the conformance check
 node scripts/prepare-model.mjs
 scripts/model-main-suites.sh
