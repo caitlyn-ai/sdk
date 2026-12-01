@@ -1265,6 +1265,10 @@ cli:publish:
       aud: https://git.customd.com
   variables:
     ROLE_ARN: $CLI_RELEASE_ROLE_ARN
+    # The bucket, the secret and the role are in ap-southeast-2; the AWS CLI image names no region of its own, so
+    # without these release-publish.sh's first call (the secret) stops with "You must specify a region".
+    AWS_REGION: ap-southeast-2
+    AWS_DEFAULT_REGION: ap-southeast-2
   before_script: !reference [.docs-aws, before_script]
   script:
     - export PATH="$CI_PROJECT_DIR/build/cli-tools:$PATH"
