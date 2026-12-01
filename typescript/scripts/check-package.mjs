@@ -54,14 +54,26 @@ import { gzipSync } from 'node:zlib';
 // regenerates on every app model change and runs these, so a budget set a few bytes above today's size would fail it on
 // the next operation or member the app adds. Raise a budget, again with about 1 KB to spare, when a change leaves less
 // than 300 bytes.
+// Since 2026-12-01 a budget also grows with the model: it is set at BUDGET_OPERATIONS operations, and each operation
+// the built model has above (or below) that adds (or takes away) the entry's `perOperation` bytes, so model:main passes
+// for a model that only adds operations while a change to the runtime or the generator still spends the 1 KB. Every
+// Command and its schema is kept whichever operations a bundle imports, so every entry grows with the operation count:
+// the app's unattended runs (87 to 108 operations, the generator and runtime unchanged) added 144 to 147 bytes an
+// operation to the bundles of one operation (40 092 to 43 178 for one operation; 45 349 to 48 374 with streaming chat;
+// 43 265 to 46 300 for Node) and 186 to the Caitlyn class (58 332 to 62 237). The allowance is about 10% above that.
+// The budgets are the ones set on 2026-11-25, at the 87 operations of the model locked then. A runtime change still
+// raises `budget` by hand, with about 1 KB to spare at BUDGET_OPERATIONS.
+const BUDGET_OPERATIONS = 87;
 const ENTRIES = {
   'client + one operation': {
     budget: 41_000,
+    perOperation: 160,
     code: `import { createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk';
 export const run = (token) => getAgentVersion(createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token } }), { agentId: 'A', version: 'draft' });`,
   },
   'client + one operation + oauth sign-in': {
     budget: 41_100,
+    perOperation: 160,
     code: `import { createAuth, createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk';
 const options = { workspace: 'your-company.caitlyn.ai', auth: { mode: 'oauth', clientId: 'app', redirectUri: location.origin + '/callback' } };
 const auth = createAuth(options);
@@ -73,12 +85,14 @@ export const run = () => getAgentVersion(client, { agentId: 'A', version: 'draft
   'client + streaming chat': {
     budget: 46_200, // 0.10.1: a message's attachments are sent with the storage stall timer (files.ts); the stream runtime's resume from a
     // watch's own Last-Event-ID (45 109)
+    perOperation: 160,
     code: `import { createCaitlynClient, sendMessage } from '@caitlyn-ai/sdk';
 const client = createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'session' } });
 export const ask = async (conversationId, message, onText) => { for await (const e of sendMessage(client, { conversationId, message })) if (e.type === 'text.delta') onText(e.delta); };`,
   },
   'Caitlyn class (every operation)': {
-    budget: 59_200, // grows with every operation the model gains, and with the stream runtime: raise it with the change that needs it
+    budget: 59_200, // grows with every operation the model gains (perOperation), and with the stream runtime: raise it with the runtime change that needs it
+    perOperation: 200,
     code: `import { Caitlyn } from '@caitlyn-ai/sdk';
 export const caitlyn = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token: 't' } });`,
   },
@@ -87,12 +101,14 @@ export const caitlyn = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth:
   // A Node bundle (a Lambda, say): the Node build, on fetch, with nothing from the Smithy HTTP handlers.
   'client + one operation, bundled for Node': {
     budget: 44_200,
+    perOperation: 160,
     platform: 'node',
     code: `import { createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk';
 export const run = (token) => getAgentVersion(createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token } }), { agentId: 'A', version: 'draft' });`,
   },
   'client + one operation, @caitlyn-ai/sdk/browser in a web worker': {
     budget: 41_000,
+    perOperation: 160,
     conditions: ['worker'],
     code: `import { createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk/browser';
 export const run = (token) => getAgentVersion(createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token } }), { agentId: 'A', version: 'draft' });`,
@@ -178,8 +194,14 @@ for (const minify of [false, true]) {
 console.log('error class names survive bundling (constructor.name unminified, err.name minified)');
 
 // 5. Size
+// The operations of the model the SDK was built from (scripts/prepare-model.mjs writes it), for each budget's allowance
+const builtModel = path.resolve(root, '..', 'build/model/model.json');
+if (!fs.existsSync(builtModel)) throw new Error(`${builtModel} is missing: run scripts/prepare-model.mjs (as make generate does) first`);
+const operationCount = Object.values(JSON.parse(fs.readFileSync(builtModel, 'utf8')).shapes).filter((s) => s.type === 'operation').length;
+console.log(`size budgets for ${operationCount} operations (set at ${BUDGET_OPERATIONS})`);
 const sizes = {};
-for (const [name, { code, budget, conditions, platform = 'browser' }] of Object.entries(ENTRIES)) {
+for (const [name, { code, budget: atBudgetOperations, perOperation, conditions, platform = 'browser' }] of Object.entries(ENTRIES)) {
+  const budget = atBudgetOperations + perOperation * (operationCount - BUDGET_OPERATIONS);
   const file = path.join(work, `size-${Object.keys(sizes).length}.mjs`);
   fs.writeFileSync(file, code);
   const out = await build({ entryPoints: [file], bundle: true, minify: true, splitting: true, format: 'esm', platform, conditions, outdir: path.join(work, 'size-out', String(Object.keys(sizes).length)), write: false, metafile: true, logLevel: 'error', absWorkingDir: work });

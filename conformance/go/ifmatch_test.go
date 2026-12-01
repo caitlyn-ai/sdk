@@ -80,6 +80,7 @@ func init() {
 				inputs[ex.Operation] = ex.Input
 			}
 		}
+		places := scopePlaces(t)
 		ops := ifMatchOperations(t)
 		names := make([]string, 0, len(ops))
 		for op := range ops {
@@ -88,9 +89,9 @@ func init() {
 		sort.Strings(names)
 		for _, op := range names {
 			optional := ops[op]
-			call, ok := examples[op]
+			call := exampleCall(places, op)
 			raw, hasInput := inputs[op]
-			if !ok || !hasInput {
+			if !hasInput {
 				t.Fatalf("%s: no example to call it with", op)
 			}
 			// The example's input without its If-Match

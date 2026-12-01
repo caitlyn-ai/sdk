@@ -15,3 +15,6 @@ futures-util = { version = "0.3", default-features = false }
 tokio-util = { version = "0.7", features = ["io"] }
 tokio = { version = "1.40", features = ["macros", "rt-multi-thread", "time"] }
 serde_json = "1"
+# A timestamp an example passes (a list's earliestStartedAt), as the SDK takes it: chrono::DateTime<Utc>, so a
+# reference program for any operation with a date compiles.
+chrono = { version = "0.4", default-features = false, features = ["std"] }
