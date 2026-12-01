@@ -194,6 +194,7 @@ func (r *Run) input() error {
 	}
 	if op.IfMatch != nil {
 		if v, _ := cmd.Flags().GetString("if-match"); v != "" {
+			v = invoke.IfMatchFlag(v)
 			in.IfMatch = &v
 		}
 		if in.IfMatch == nil && op.IfMatch.Required && !skeleton {

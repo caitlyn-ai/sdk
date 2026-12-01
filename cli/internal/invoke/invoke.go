@@ -32,6 +32,17 @@ type Input struct {
 	Header http.Header
 }
 
+// IfMatchFlag is an --if-match value as it is sent. An entity tag is always quoted ("run-415263748596s", or W/"…"
+// when weak), so a bare one can never match: it is what a shell leaves of a printed ETag pasted unquoted
+// (--if-match "run-415263748596s" reaches the CLI as run-415263748596s). A bare value is quoted again; one that is
+// already quoted, weak or `*`, or that holds a quote of its own, is sent as given.
+func IfMatchFlag(v string) string {
+	if v == "" || v == "*" || strings.Contains(v, `"`) {
+		return v
+	}
+	return `"` + v + `"`
+}
+
 // NewInput returns an empty input.
 func NewInput() *Input { return &Input{Values: map[string]any{}, Header: http.Header{}} }
 

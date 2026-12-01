@@ -86,6 +86,10 @@ func (r *Run) wait(ctx context.Context, lr *spec.LongRunning, thing []byte) erro
 		if lr.Watch == "WatchKnowledgeBase" && ids["knowledgeBaseId"] == "" {
 			ids["knowledgeBaseId"] = createdID(obj, r.location)
 		}
+		// A started run: the run is the response, and its 202's Location names it too
+		if lr.Watch == "WatchUnattendedRun" && ids["unattendedRunId"] == "" {
+			ids["unattendedRunId"] = createdID(obj, r.location)
+		}
 		if lr.Watch == "WatchOperation" && ids["operationId"] == "" {
 			ids["operationId"] = firstString(obj, "operationId", "id")
 			if op, ok := obj["operation"].(map[string]any); ok && ids["operationId"] == "" {
@@ -96,6 +100,10 @@ func (r *Run) wait(ctx context.Context, lr *spec.LongRunning, thing []byte) erro
 	if lr.Watch == "WatchKnowledgeBase" && ids["knowledgeBaseId"] == "" {
 		return &cmdutil.Error{Exit: exitcode.Failed, Code: "WAIT_TARGET_UNKNOWN", Title: "Done, but the response doesn't say which knowledge base to wait for.",
 			Detail: "It has no id and no Location. Follow it with caitlyn knowledge-bases watch <knowledge base>."}
+	}
+	if lr.Watch == "WatchUnattendedRun" && ids["unattendedRunId"] == "" {
+		return &cmdutil.Error{Exit: exitcode.Failed, Code: "WAIT_TARGET_UNKNOWN", Title: "Done, but the response doesn't say which run to wait for.",
+			Detail: "It has no id and no Location. Find the run with caitlyn unattended-runs list, then caitlyn unattended-runs wait <run>."}
 	}
 	resume := r.resumeLine(lr, ids)
 	if r.F.Agent.On || !r.F.IO.IsStderrTTY() {
@@ -203,14 +211,36 @@ func (r *Run) resumeLine(lr *spec.LongRunning, ids map[string]string) string {
 		return fmt.Sprintf("caitlyn kb ingestion batches wait %s --kb %s", q(ids["ingestionBatchId"]), q(kb))
 	case lr.Watch == "WatchKnowledgeBase" && kb != "":
 		return fmt.Sprintf("caitlyn kb wait %s", q(kb))
+	case lr.Watch == "WatchUnattendedRun" && ids["unattendedRunId"] != "":
+		return fmt.Sprintf("caitlyn unattended-runs wait %s", q(ids["unattendedRunId"]))
 	case lr.Watch == "WatchOperation" && ids["operationId"] != "":
 		return fmt.Sprintf("caitlyn core operations watch %s --kb %s", q(ids["operationId"]), q(kb))
 	}
 	return ""
 }
 
+// Waitable reports whether waitFor can follow a watch: every watch a command's waits, longRunning or scopeWatch
+// names must be one (TestEveryWaitIsWaitable).
+func Waitable(lr *spec.LongRunning) bool {
+	switch lr.Watch {
+	case "WatchKnowledgeBase":
+		switch lr.Filter {
+		case "", "document", "folder", "batch":
+			return true
+		}
+	case "WatchUnattendedRun":
+		return lr.Filter == ""
+	case "WatchOperation":
+		return true
+	}
+	return false
+}
+
 // waitFor calls the SDK scope's Wait for a watch and filter, and returns the settled thing's JSON.
 func waitFor(ctx context.Context, tc *caitlyn.Client, lr *spec.LongRunning, ids map[string]string, opts []core.WaitOption) ([]byte, error) {
+	if !Waitable(lr) {
+		return nil, fmt.Errorf("waiting on %s is not supported by this CLI yet; follow it with its watch command", strings.TrimPrefix(lr.Watch, "Watch"))
+	}
 	kbID := ids["knowledgeBaseId"]
 	switch lr.Watch {
 	case "WatchKnowledgeBase":
@@ -241,6 +271,13 @@ func waitFor(ctx context.Context, tc *caitlyn.Client, lr *spec.LongRunning, ids 
 			}
 			return v.RawJSON(), nil
 		}
+	case "WatchUnattendedRun":
+		// Whatever status the run ended with, it is printed: a run's failure is data on the run, not an error
+		v, err := tc.UnattendedRun(ids["unattendedRunId"]).Wait(ctx, opts...)
+		if err != nil || v == nil {
+			return nil, err
+		}
+		return v.RawJSON(), nil
 	case "WatchOperation":
 		wctx, cancel := core.WaitContext(ctx, opts)
 		defer cancel()

@@ -10,6 +10,9 @@ knowledge-bases fields delete
 knowledge-bases folders delete
 knowledge-bases ingestion batches cancel
 knowledge-bases ingestion batches items cancel
+unattended-run-triggers delete
+unattended-runs cancel
+unattended-runs delete
 ["agentId","name"]
 https://build.caitlyn.ai/cli/reference/agents/draft/#save
 Conflict or stale
