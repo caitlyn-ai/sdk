@@ -406,7 +406,8 @@ places:
   the last release that changed a package input, and their types set the bump (feat minor, fix, perf and revert
   patch, a breaking change minor before 1.0). No such commit, no release; the release notes leave out the others.
 - **Betas** (`model:main`): a beta only when a regenerated package differs from `main` ("How a model change reaches
-  the SDK").
+  the SDK"). **Betas by hand** (`release:beta`): a beta only when the release notes since the last beta or stable
+  release have an entry and a package input changed ("Betas", below).
 - **Merge request titles** (`changes:check`): a releasing title (feat, fix, perf, revert, or `!`) must change a
   package input, and a change to one needs a releasing title, with its change file (`changes/README.md`).
 
@@ -483,7 +484,26 @@ README, https://git.customd.com/custom-d/devops-platform/ci-templates/semantic-v
 ### Betas
 
 `model:main` tags a beta, `v<next>-beta.<n>`, with each model change it commits ("How a model change reaches the
-SDK"). A beta tag publishes, with no one involved apart from the npm approval:
+SDK"). A fix or a feature merged here, with no model change, reaches a beta by hand: the `release:beta` job on a
+`main` pipeline (`scripts/release-beta.sh`).
+
+- **When:** start it from the newest `main` pipeline once its suites and `conformance` have passed. It cuts a beta of
+  that pipeline's commit, and refuses (pushing nothing) when `main` has moved since.
+- **What it checks:** whether anything that makes a release has merged since the tag before it. That is the newest
+  beta of `<next>`, or the last stable release when there is none. It asks the release notes
+  (`release-notes.mjs since-beta`, the Changelog's Unreleased entry) and the package inputs (`package-inputs.mjs`).
+  With no entry, or only `entry: none` change files, or no package change, it says so, passes and tags nothing.
+- **The number:** both jobs count from the same tags (`scripts/next-beta.sh`): the minor version after the last
+  stable release, and one more than that version's betas so far, whichever job made them.
+- **What it pushes:** as `model:main` does (`scripts/model-main-publish.sh`). A commit on `main` stamps the beta's
+  version into every file that carries one, so `main` names the newest beta and the tag passes `release:version`.
+  It is tagged and pushed with `main` atomically, then comes the Go tag. The commit is `build(beta): v<version>, …`,
+  which makes no release of its own. It is never semantic-release's `chore(release): …`, and it writes no
+  `CHANGELOG.md`, which is a stable release's.
+- **Order:** it shares the `main-push` resource group with `model:main` and `release`, so none of them moves `main`
+  under another.
+
+A beta tag publishes, whichever job made it, with no one involved apart from the npm approval:
 
 - **Python**: `caitlyn-core` and `caitlyn` to PyPI as `<next>b<n>` (PEP 440's spelling), which `pip` installs only
   when asked for a pre-release;

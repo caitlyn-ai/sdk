@@ -22,6 +22,9 @@
 #                          the same commit go/vX.Y.Z for the Go module, and creates the GitLab release when the
 #                          commits since the last tag call for one. The push mirror takes the tags to GitHub, which
 #                          stages the npm packages and publishes to PyPI and crates.io (CONTRIBUTING.md, "Releasing").
+#   release:beta           By hand, on main: cuts the next beta (v<x.y.z>-beta.<n>) from what main has, when something
+#                          that makes a release merged since the last beta or stable release (scripts/release-beta.sh),
+#                          so an SDK fix needn't wait for an app model change; published as model:main's betas are.
 #   release:go             By hand, from a pipeline run on main with GO_TAG=vX.Y.Z: tags a release for Go when the
 #                          release job's Go tag failed.
 #   release:*              A placeholder for the Homebrew release, and pointers to the GitHub workflows for npm, PyPI
@@ -43,7 +46,7 @@
 #   ASK_CAITLYN_CLIENT_ID and ASK_CAITLYN_CLIENT_SECRET (masked, protected),
 #   GITLAB_TOKEN (masked, protected: a project access token with the Maintainer role, which may create the
 #   protected v* and go/v* tags, and the api and write_repository scopes; semantic-release, scripts/go-tag.mjs and
-#   release:go and model:main use it), RELEASES_ENABLED, GO_TAG (release:go only),
+#   release:go, model:main and release:beta use it), RELEASES_ENABLED, GO_TAG (release:go only),
 #   for the CLI's release (protected, so only protected v* tags see them): CLI_RELEASE_ROLE_ARN,
 #   CLI_MINISIGN_SECRET_ID, CLI_DISTRIBUTION_ID, CAITLYN_MINISIGN_PUBLIC_KEY, CLI_SIGNING_ROLE_ARN (the role that may
 #   sign with the KMS release key) and CAITLYN_COSIGN_PUBLIC_KEY (that key's public half, one line of base64 DER), CAITLYN_TELEMETRY_ENDPOINT (an override
@@ -607,7 +610,7 @@ release:scripts:
     - job: toolchain
       optional: true
   script:
-    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs scripts/gitlab-release.test.mjs scripts/git-history.test.mjs
+    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/release-beta.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs scripts/gitlab-release.test.mjs scripts/git-history.test.mjs
   # No history: each test makes the repositories it needs
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -1072,6 +1075,32 @@ release:
       when: manual
   variables:
     SEMANTIC_RELEASE_PACKAGE: 'Caitlyn SDKs'
+
+# A beta of what main has, by hand, so a fix or a feature merged here reaches a beta without waiting for an app model
+# change (scripts/release-beta.sh): the next v<x.y.z>-beta.<n>, numbered after model:main's betas, from this pipeline's
+# commit once its suites and conformance have passed. It cuts one only when something that makes a release merged
+# since the tag before (the release notes have an entry, and a package's inputs changed); otherwise it says so and
+# passes. It publishes as model:main does (scripts/model-main-publish.sh): a `build(beta): …` commit that stamps the
+# version, tagged and pushed with main atomically while main is still this pipeline's commit, then the Go tag; the tag's
+# own pipeline and the GitHub mirror publish the beta. Main pipelines only, never one model:main started: it pushes to
+# main, so it shares main-push with model:main and release.
+release:beta:
+  extends: [.toolchain, .light]
+  stage: release
+  needs:
+    - job: conformance
+    - job: toolchain
+      optional: true
+  interruptible: false
+  resource_group: main-push
+  # The checkout is 20 deep: the script fetches the tag before by name and deepens to it (scripts/git-history.mjs)
+  script:
+    - scripts/release-beta.sh
+  rules:
+    - if: $SEMVER_DISABLED || $CI_DEPLOY_FREEZE || $APP_COMMIT
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
 
 # On the tag the release job made: the tag's tree must already carry its version in every stamped file (the release
 # commit). GitHub's release-npm checks the same before it stages anything.
