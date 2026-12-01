@@ -15,7 +15,7 @@ import { withExperimental } from './model-channel-fixture.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const stamped = execFileSync('node', [path.join(root, 'scripts/version.mjs'), 'files'], { encoding: 'utf8' }).trim().split('\n');
-const REAL = ['scripts/model-main.sh', 'scripts/model-main-publish.sh', 'scripts/model-main-suites.sh', 'scripts/package-inputs.mjs', 'scripts/version.mjs', 'typescript/build-config/sdk-core.json', 'typescript/build-config/sdk.json', 'model/model.lock.json', 'model/model.json', 'scripts/model-channel.mjs', 'scripts/model-diff.mjs', 'scripts/model-channel-fixture.mjs', ...stamped];
+const REAL = ['scripts/model-main.sh', 'scripts/error-code-texts.mjs', 'docs/error-codes.mjs', 'scripts/model-main-publish.sh', 'scripts/model-main-suites.sh', 'scripts/package-inputs.mjs', 'scripts/version.mjs', 'typescript/build-config/sdk-core.json', 'typescript/build-config/sdk.json', 'model/model.lock.json', 'model/model.json', 'scripts/model-channel.mjs', 'scripts/model-diff.mjs', 'scripts/model-channel-fixture.mjs', ...stamped];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'model-main-'));
 test.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
@@ -29,24 +29,26 @@ const write = (file, text, mode = 0o644) => {
 };
 
 // The stand-ins. SCENARIO says what the app's model changes: `lock` (nothing but the lock's provenance), `model` (the
-// model, no package) or `package` (a generated package file too). FAIL names a suite that fails.
+// model, no package), `package` (a generated package file too) or `undocumented` (a package change whose model has an
+// error code with no text in docs/error-codes.mjs). FAIL names a suite that fails.
 const STUBS = {
   'scripts/model-pull.sh': `#!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")/.."
 # A prerelease pull always rewrites the lock's record of where the model came from
 node -e 'const f="model/model.lock.json",l=JSON.parse(require("fs").readFileSync(f));l.source="prerelease: app "+process.env.APP_COMMIT;require("fs").writeFileSync(f,JSON.stringify(l,null,2)+"\\n")'
-case "$SCENARIO" in model|package|experimental) echo '{"changes":["a trait only the docs read"]}' > model/changes/next.json ;; esac
+case "$SCENARIO" in model|package|experimental|undocumented) echo '{"changes":["a trait only the docs read"]}' > model/changes/next.json ;; esac
 # package: a preview operation's documentation changes; experimental: an experimental operation is added
 case "$SCENARIO" in
   package) node -e 'const fs=require("fs"),f="model/model.json",m=JSON.parse(fs.readFileSync(f));m.shapes["ai.caitlyn.v3#GetCaller"].traits["smithy.api#documentation"]+=" Now with more.";fs.writeFileSync(f,JSON.stringify(m))' ;;
   experimental) node --input-type=module -e 'import fs from "node:fs"; import { withExperimental } from "./scripts/model-channel-fixture.mjs"; fs.writeFileSync("model/model.json", JSON.stringify(withExperimental()))' ;;
+  undocumented) node -e 'const fs=require("fs"),f="model/model.json",m=JSON.parse(fs.readFileSync(f));m.shapes["ai.caitlyn.v3#ConflictError"].traits["ai.caitlyn.traits#errorCodes"].push("BRAND_NEW_CODE");fs.writeFileSync(f,JSON.stringify(m))' ;;
 esac
 `,
   'scripts/generate.sh': `#!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")/.."
-case "$SCENARIO" in package|experimental) printf '// a new operation\\n' >> rust/caitlyn-sdk/src/lib.rs ;; esac
+case "$SCENARIO" in package|experimental|undocumented) printf '// a new operation\\n' >> rust/caitlyn-sdk/src/lib.rs ;; esac
 echo generated
 `,
   'scripts/cli-tree.sh': '#!/usr/bin/env bash\necho cli-tree\n',
@@ -167,4 +169,15 @@ test('a beta that changes what the stable channel has carries no Stable-Release 
   const run = r.run('package');
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.doesNotMatch(git(r.bare, 'log', '-1', '--format=%B', 'main'), /Stable-Release/);
+});
+
+test('a model with an error code that has no text in docs/error-codes.mjs fails before the suites, and commits nothing', () => {
+  const r = setup('undocumented');
+  const run = r.run('undocumented');
+  assert.notEqual(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stderr, /error-code-texts: the model has error codes with no text in docs\/error-codes\.mjs.*BRAND_NEW_CODE \(ConflictError\)/);
+  assert.equal(git(r.bare, 'rev-parse', 'refs/heads/main'), r.base, 'main moved');
+  assert.deepEqual(tags(r.bare), ['v0.11.0']);
+  assert.equal(fs.readFileSync(r.goTags, 'utf8'), '');
+  assert.doesNotMatch(run.stdout, /suite ran/, 'the suites ran');
 });
