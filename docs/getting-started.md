@@ -32,22 +32,7 @@ The `caitlyn` command line does the same from a terminal or a script, and needs 
 
 <!-- cli-release -->
 
-```sh tab-install="macOS and Linux"
-curl -fsSL https://build.caitlyn.ai/releases/cli/install.sh | sh
-```
-```sh tab-install="Windows"
-irm https://build.caitlyn.ai/releases/cli/install.ps1 | iex
-```
-```sh tab-install="Homebrew"
-brew install caitlyn-ai/tap/caitlyn
-```
-```sh tab-install="Scoop"
-scoop bucket add caitlyn https://github.com/caitlyn-ai/scoop-bucket
-scoop install caitlyn
-```
-```sh tab-install="Container"
-docker run --rm ghcr.io/caitlyn-ai/caitlyn:{{cliMinor}} caitlyn version
-```
+<!-- cli-install -->
 
 Sign in, then check who you are:
 

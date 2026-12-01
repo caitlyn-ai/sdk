@@ -396,6 +396,42 @@ export function withCliNotice(body, notice) {
 }
 /** The `<!-- cli-release -->` line: the callout while there is no CLI release, else nothing. */
 export const fillCliRelease = (markdown, release = cliRelease()) => markdown.replace(/^<!-- cli-release -->\n(\n?)/gm, (_, gap) => (release ? '' : `${CLI_CALLOUT}\n${gap}`));
+/**
+ * The CLI's install commands, one tab per way to install it (`tab-install`, so the tab chosen is remembered apart from
+ * the language). A beta's are what really install it: the installers read CAITLYN_CHANNEL (the shell's, not curl's);
+ * Homebrew and Scoop carry stable releases only (cli/scripts/release-packages.sh skips a prerelease); and the
+ * container image's X.Y and latest tags are stable releases', so the beta's tabs say to use the script there instead of
+ * giving a command that doesn't work.
+ */
+const SCRIPT = 'https://build.caitlyn.ai/releases/cli/install.sh';
+const PS_SCRIPT = 'https://build.caitlyn.ai/releases/cli/install.ps1';
+const CLI_INSTALL = [
+  { tab: 'macOS and Linux', stable: [`curl -fsSL ${SCRIPT} | sh`], beta: [`curl -fsSL ${SCRIPT} | CAITLYN_CHANNEL=beta sh`] },
+  { tab: 'Windows', stable: [`irm ${PS_SCRIPT} | iex`], beta: [`$env:CAITLYN_CHANNEL = 'beta'; irm ${PS_SCRIPT} | iex`] },
+  { tab: 'Homebrew', stable: ['brew install caitlyn-ai/tap/caitlyn'], beta: ['# Homebrew has stable releases only: install a beta with the script (macOS and Linux)'] },
+  { tab: 'Scoop', stable: ['scoop bucket add caitlyn https://github.com/caitlyn-ai/scoop-bucket', 'scoop install caitlyn'], beta: ['# Scoop has stable releases only: install a beta with the script (Windows)'] },
+  { tab: 'Container', stable: ['docker run --rm ghcr.io/caitlyn-ai/caitlyn:{{cliMinor}} caitlyn version'], beta: ['# The container image has stable releases only: install a beta with the script'] },
+];
+const cliTabs = (side) => CLI_INSTALL.flatMap((t) => [`\`\`\`sh tab-install="${t.tab}"`, ...t[side], '```']).join('\n');
+/** The stable side's callout while the CLI has betas and no stable release, in the site's callout form (as CLI_CALLOUT) */
+export const CLI_NO_STABLE = (beta) => `> **No stable release yet.** The newest release is the beta, ${beta}.`;
+
+/**
+ * The `<!-- cli-install -->` line (Getting started, the CLI's Overview and Installing the CLI): the CLI's install tabs.
+ * While its beta channel is ahead of its stable one, one block that follows the site's Stable | Beta switch (the same
+ * stored choice as the SDKs' install step, so picking Beta in one picks it in every install block): the stable commands,
+ * under a callout while there is no stable release yet, or the beta's. With no newer beta (or no CLI release at all),
+ * the stable commands alone, and no switch.
+ */
+export function fillCliInstall(markdown, release = cliRelease()) {
+  return markdown.replace(/^<!-- cli-install -->$/gm, () => {
+    const stable = cliTabs('stable');
+    if (!release?.beta || release.beta === release.stable) return stable;
+    const stableSide = release.stable ? stable : [CLI_NO_STABLE(release.beta), '', stable].join('\n');
+    return channelBlock({ stable: release.stable ?? 'releases', beta: release.beta }, stableSide, [BETA_CALLOUT, '', cliTabs('beta')].join('\n'));
+  });
+}
+
 /** The CLI's version and minor line for the install examples ({{cliVersion}}, {{cliMinor}}): its stable release's, or placeholders. */
 export function cliVersions(release = cliRelease()) {
   const v = release?.stable ?? null;

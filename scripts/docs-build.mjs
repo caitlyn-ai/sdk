@@ -25,7 +25,7 @@ import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
 import { betaTagsSince, eachBeta, sinceBeta, unreleased } from './release-notes.mjs';
 import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandProblems, commandsByOperation, errorSection, llmsFiles, loadCli, swallowedPlaceholders, uncapturedOutput, unrunConsoleBlocks } from './docs-cli.mjs';
 import { ERROR_CODES } from '../docs/error-codes.mjs';
-import { BETA_MARKER, sidebarBeta, soleTopic, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliRelease, fillInstall, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
+import { BETA_MARKER, sidebarBeta, soleTopic, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliInstall, fillCliRelease, fillInstall, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
 import { modelChanges } from './model-diff.mjs';
 
 // Where the site is served: https://build.caitlyn.ai, at the root; a merge request's preview is the same build at the
@@ -108,11 +108,11 @@ for (const p of readPages()) {
   const isCli = p.slug === 'cli' || p.slug.startsWith('cli/');
   if (isCli && p.metadata && p.metadata.pageType !== 'cli') fail(p.file, `pageType is "${p.metadata.pageType}", not cli`);
   // The Beta label on each new section (`<!-- sdk-release: … -->`), the stable-or-beta switch on each section written
-  // both ways (`<!-- channel-toggle: … -->`), the install commands, and the CLI's notice (scripts/docs-releases.mjs)
+  // both ways (`<!-- channel-toggle: … -->`), the SDKs' and the CLI's install commands, and the CLI's notice (scripts/docs-releases.mjs)
   const sdkRelease = fillSdkRelease(fillNotAvailable(p.markdown, { operations: p.metadata?.operations ?? [] }), { stable: releaseChannels.stable });
   const toggles = fillChannelToggles(sdkRelease.markdown, { stable: releaseChannels.stable });
   for (const problem of [...sdkRelease.problems, ...toggles.problems]) fail(p.file, problem);
-  const filled = fillCliRelease(fillInstall(toggles.markdown, releaseChannels), cliReleased);
+  const filled = fillCliRelease(fillCliInstall(fillInstall(toggles.markdown, releaseChannels), cliReleased), cliReleased);
   const body = handWrittenBody(fillIfMatchOptional(filled, ifMatchOptional(ast)));
   pages.push({ slug: p.slug, title: p.title, metadata: p.metadata, body: isCli ? withCliNotice(body, cliBeta) : body, source: p.file, kind: p.slug.startsWith('guides/') ? 'guides' : isCli ? 'cli' : section ? section.dir : 'pages' });
 }

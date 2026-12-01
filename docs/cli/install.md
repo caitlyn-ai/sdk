@@ -8,14 +8,11 @@ operations: []
 
 # Installing the CLI
 
-`caitlyn` is one binary for macOS, Linux and Windows, on amd64 and arm64. Every channel below installs the same release.
+`caitlyn` is one binary for macOS, Linux and Windows, on amd64 and arm64. Every way to install it below installs the same release.
 
 ## The install script
 
-```sh
-curl -fsSL https://build.caitlyn.ai/releases/cli/install.sh | sh          # macOS and Linux
-irm https://build.caitlyn.ai/releases/cli/install.ps1 | iex                # Windows (PowerShell)
-```
+<!-- cli-install -->
 
 The script reads the release's manifest, downloads the archive for your machine, checks its size and SHA-256 against the manifest, and installs the binary: to `~/.local/bin` on macOS and Linux, and to `%LOCALAPPDATA%\Programs\caitlyn` on Windows, which it adds to your `PATH`. These variables change what it does:
 
