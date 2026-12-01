@@ -1,3 +1,6 @@
+# The CI jobs' caches (GOMODCACHE, GOCACHE, CARGO_HOME and the rest point under .cache/ in .gitlab-ci.yml). Ignored so
+# a job that restores them still has a clean tree: goreleaser release refuses an untracked file (cli:release).
+/.cache/
 # Build output: the prepared model, generator builds, conformance reports, bundles.
 /build/
 /codegen/build/
