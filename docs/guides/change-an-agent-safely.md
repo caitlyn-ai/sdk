@@ -462,3 +462,46 @@ match version.delete().await {
     }
 }
 ```
+
+## Archive a version
+
+A published version can't be deleted, but it can be archived:
+[ArchiveAgentVersion](/reference/archive-agent-version/) keeps it, with its configuration, and leaves it out of
+the versions list unless you ask for archived ones. An archived version can't be published until
+[RestoreAgentVersion](/reference/restore-agent-version/) restores it. A version something still uses is refused
+with 409 [VERSION_IN_USE](/errors/VERSION_IN_USE/), and one never published with 409
+[VERSION_NOT_PUBLISHED](/errors/VERSION_NOT_PUBLISHED/) (delete it instead).
+
+<!-- example: examples/typescript/agents.ts#archive-version -->
+```ts tab="TypeScript"
+// An archived version is kept, with its configuration, but left out of the list and not publishable until restored
+const archived = await caitlyn.agents(agentId).versions(version).archive();
+console.log(archived.status); // archived
+await caitlyn.agents(agentId).versions(version).restore();
+```
+<!-- example: examples/python/agents.py#archive-version -->
+```python tab="Python"
+# An archived version is kept, with its configuration, but left out of the list and not publishable until restored.
+archived = agent.versions(name).archive()
+print(archived.status)  # archived
+restored = agent.versions(name).restore()
+```
+<!-- example: examples/go/agents/agents.go#archive-version -->
+```go tab="Go"
+// An archived version is kept, with its configuration, but left out of the list and not publishable until restored
+version := client.Agent(agentID).Version(name)
+if _, err := version.Archive(ctx); err != nil {
+	return err
+}
+if _, err := version.Restore(ctx); err != nil {
+	return err
+}
+```
+<!-- example: examples/rust/src/agents.rs#archive-version -->
+```rust tab="Rust"
+// An archived version is kept, with its configuration, but left out of the list and not publishable until restored.
+let version = agent.version(name);
+let archived = version.archive().await?;
+println!("{:?}", archived.status); // Some(Archived)
+let restored = version.restore().await?;
+```

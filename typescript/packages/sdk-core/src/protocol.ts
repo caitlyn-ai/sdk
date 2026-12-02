@@ -181,6 +181,21 @@ function fromJson(s: Shape, value: any): any {
   return value;
 }
 
+/**
+ * Whether a JSON value is the kind its shape is: an array for a list, an object for a structure or map, the matching
+ * typeof for a scalar. A document is any value.
+ */
+function hasKind(s: Shape, v: unknown): boolean {
+  if (isDocument(s)) return true;
+  if (isList(s)) return Array.isArray(v);
+  if (isStruct(s) || isMap(s)) return typeof v === 'object' && v !== null && !Array.isArray(v);
+  if (isTimestamp(s)) return typeof v === 'string' || typeof v === 'number';
+  if (isString(s) || isBlob(s)) return typeof v === 'string';
+  if (isNumber(s)) return typeof v === 'number';
+  if (isBoolean(s)) return typeof v === 'boolean';
+  return true;
+}
+
 /** A member bound to a label, header or query parameter, as text. */
 function toText(s: Shape, value: any): string {
   if (value === null) return 'null';
@@ -512,16 +527,24 @@ export class CaitlynRestJsonProtocol {
     const s = shape(schema);
     const exception = new (registry.getErrorCtor(schema as never) ?? (Error as any))({ message });
     const fields: Record<string, unknown> = {};
+    const decorated: Record<string, unknown> = { ...body };
     for (const [name, m] of members(s)) {
       if (m.traits.httpHeader) {
         // header-bound members, e.g. Retry-After, which the body carries too, as the Node build's does
         const value = response.headers[String(m.traits.httpHeader).toLowerCase()];
         if (value != null) body[name] = fromText(m, value);
         if (body[name] !== undefined) fields[name] = body[name];
-      } else if (body[m.traits.jsonName ?? name] !== undefined) {
-        fields[name] = fromJson(m, body[m.traits.jsonName ?? name]);
+      } else {
+        // Every body member, the problem-details fields (detail, title…) and the error shape's own (docs/errors.md,
+        // "The fields"): absent, null or not its kind is left out, as its type says it may be, and stays in rawBody as
+        // received. decorateServiceException copies the body's keys onto the error, so the member's key goes from the
+        // copy it is given: only the typed value reaches the error.
+        const key = m.traits.jsonName ?? name;
+        const value = body[key];
+        delete decorated[key];
+        if (value != null && hasKind(m, value)) fields[name] = fromJson(m, value);
       }
     }
-    throw decorateServiceException(Object.assign(exception, errorMetadata, { $fault: s.traits.error, message }, fields), body);
+    throw decorateServiceException(Object.assign(exception, errorMetadata, { $fault: s.traits.error, message }, fields), decorated);
   }
 }

@@ -585,7 +585,7 @@ public final class ScopeTree {
         return CaitlynTraits.stringMember(op, CaitlynTraits.CLIENT_METHOD, "namespace");
     }
 
-    private static String methodName(OperationShape op, ResourceShape r) {
+    private String methodName(OperationShape op, ResourceShape r) {
         Optional<String> name = CaitlynTraits.stringMember(op, CaitlynTraits.CLIENT_METHOD, "name");
         if (name.isPresent()) return name.get();
         if (r != null) {
@@ -595,7 +595,7 @@ public final class ScopeTree {
             if (r.getDelete().filter(op.getId()::equals).isPresent()) return "delete";
             if (r.getList().filter(op.getId()::equals).isPresent()) return "list";
             if (r.getPut().filter(op.getId()::equals).isPresent()) return "put";
-            return ClientMethod.instanceMethod(op.getId().getName(), r);
+            return ClientMethod.instanceMethod(model, op.getId().getName(), r);
         }
         return lowerFirst(op.getId().getName());
     }

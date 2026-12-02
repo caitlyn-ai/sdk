@@ -263,7 +263,8 @@ export function operations(ast) {
   const out = [];
   // PROTOCOL.md 10 (model-support's ClientMethod): namespaces follow the resource tree, a child named after its parent
   // drops the parent's part (IngestionBatchItem under IngestionBatch: ingestionBatches.items), and a bound operation's
-  // method drops its resource's own name (StartIngestionBatch: ingestionBatches.start).
+  // method drops its resource's name, qualified by its parents' first, longest first, then its own
+  // (StartIngestionBatch: ingestionBatches.start; ArchiveAgentVersion on Version under Agent: agents.versions.archive).
   const visit = (id, resource, parent) => {
     const s = S[id];
     const own = local(id).replace(/Resource$/, '');
@@ -271,12 +272,14 @@ export function operations(ast) {
     const name = up && own.startsWith(up) && own.length > up.length && /[A-Z]/.test(own[up.length]) ? own.slice(up.length) : own;
     const namespace = (parent ? `${parent.namespace}.` : '') + lowerFirst(plural(name));
     const identifiers = Object.keys(s.identifiers ?? {});
+    const ancestors = parent ? [...parent.ancestors, parent.own] : [];
+    const names = ancestors.map((_, i) => ancestors.slice(i).join('') + own).concat(own);
     const bind = (target, lifecycle) =>
-      out.push({ id: target, resource, own, namespace, lifecycle, instance: !lifecycle && identifiers.length === 1 ? identifiers[0] : null });
+      out.push({ id: target, resource, own, names, namespace, lifecycle, instance: !lifecycle && identifiers.length === 1 ? identifiers[0] : null });
     for (const k of ['create', 'put', 'read', 'update', 'delete', 'list']) if (s[k]) bind(s[k].target, k === 'read' ? 'get' : k);
     for (const { target } of s.operations ?? []) bind(target, null);
-    for (const { target } of s.collectionOperations ?? []) out.push({ id: target, resource, own, namespace, lifecycle: null, instance: null });
-    for (const { target } of s.resources ?? []) visit(target, target, { own, namespace });
+    for (const { target } of s.collectionOperations ?? []) out.push({ id: target, resource, own, names, namespace, lifecycle: null, instance: null });
+    for (const { target } of s.resources ?? []) visit(target, target, { own, namespace, ancestors });
   };
   const service = Object.keys(S).find((k) => S[k].type === 'service');
   for (const { target } of S[service].operations ?? []) out.push({ id: target, resource: null, lifecycle: null, instance: null });
@@ -289,8 +292,8 @@ export function operations(ast) {
       const name = local(o.id);
       const override = t[C('clientMethod')];
       const namespace = override?.namespace ?? o.namespace;
-      const rest = o.own ? name.replace(o.own, '') : name;
-      const method = override?.name ?? o.lifecycle ?? lowerFirst(rest && rest !== name ? rest : name);
+      const strip = (o.names ?? []).map((n) => name.replace(n, '')).find((r) => r && r !== name);
+      const method = override?.name ?? o.lifecycle ?? lowerFirst(strip ?? name);
       // PROTOCOL.md 10: a non-lifecycle instance operation of a resource with exactly one identifier takes it
       // positionally. A @clientMethod override keeps that rule (conversations.send, versions.updateDraft).
       const input = S[shape.input.target];

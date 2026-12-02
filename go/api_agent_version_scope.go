@@ -130,7 +130,7 @@ func (s *AgentVersionScope) Delete(ctx context.Context, in *DeleteAgentVersionIn
 	return s.c.callDeleteAgentVersion(ctx, p, opts)
 }
 
-// ArchiveAgent archives a published version: it is left out of ListAgentVersions unless asked for, and
+// Archive archives a published version: it is left out of ListAgentVersions unless asked for, and
 // cannot be
 // published until it is restored.
 //
@@ -142,7 +142,7 @@ func (s *AgentVersionScope) Delete(ctx context.Context, in *DeleteAgentVersionIn
 // it. Returns the version.
 //
 // Since Caitlyn 5.165.0; preview.
-func (s *AgentVersionScope) ArchiveAgent(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
+func (s *AgentVersionScope) Archive(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
 	p := &archiveAgentVersionParams{}
 	p.AgentID = s.agentID
 	p.Version = s.version
@@ -207,14 +207,14 @@ func (s *AgentVersionScope) Publish(ctx context.Context, in *PublishAgentVersion
 	return s.c.callPublishAgentVersion(ctx, p, opts)
 }
 
-// RestoreAgent restores an archived version: it is `published` again, listed by default, and can be
+// Restore restores an archived version: it is `published` again, listed by default, and can be
 // published.
 //
 // `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
 // archived changes nothing and answers with it. Returns the version.
 //
 // Since Caitlyn 5.165.0; preview.
-func (s *AgentVersionScope) RestoreAgent(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
+func (s *AgentVersionScope) Restore(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
 	p := &restoreAgentVersionParams{}
 	p.AgentID = s.agentID
 	p.Version = s.version

@@ -1189,7 +1189,7 @@ impl AgentVersionScope {
     /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.165.0; preview.
-    pub fn archive_agent(&self) -> ArchiveAgentVersionRequest {
+    pub fn archive(&self) -> ArchiveAgentVersionRequest {
         let mut input = ArchiveAgentVersionInput::default();
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();
@@ -1265,7 +1265,7 @@ impl AgentVersionScope {
     /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.165.0; preview.
-    pub fn restore_agent(&self) -> RestoreAgentVersionRequest {
+    pub fn restore(&self) -> RestoreAgentVersionRequest {
         let mut input = RestoreAgentVersionInput::default();
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();

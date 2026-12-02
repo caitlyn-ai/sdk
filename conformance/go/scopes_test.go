@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -127,6 +128,28 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		}
 		if _, ok := reflect.TypeOf(a.Draft()).MethodByName("Delete"); ok {
 			t.Fatal("the draft has Delete")
+		}
+	},
+
+	"scope.save-unnamed": func(t *testing.T, m mock) {
+		ctx := context.Background()
+		draft := client(t, m).Agent(agent).Draft()
+		saves := func() []logged {
+			return m.matching(t, func(r logged) bool { return r.Method == "POST" && strings.HasSuffix(r.Path, "/save") })
+		}
+		unnamed, err := draft.Save(ctx, &caitlyn.SaveDraftVersionInput{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, has := jsonBody(t, saves()[0])["name"]; has || !regexp.MustCompile(`^v[0-9]+$`).MatchString(unnamed.Name) {
+			t.Fatalf("sent %v, got version %q: want no name sent and the server's v<n>", jsonBody(t, saves()[0]), unnamed.Name)
+		}
+		named, err := draft.Save(ctx, &caitlyn.SaveDraftVersionInput{Name: caitlyn.Ptr("checked")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if jsonBody(t, saves()[1])["name"] != "checked" || named.Name != "checked" {
+			t.Fatalf("sent %v, got version %q", jsonBody(t, saves()[1]), named.Name)
 		}
 	},
 

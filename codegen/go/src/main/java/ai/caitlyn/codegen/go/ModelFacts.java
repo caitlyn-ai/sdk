@@ -146,28 +146,12 @@ final class ModelFacts {
         return Versions.compare(a, b);
     }
 
-    /** Structures written to types.go (inputs live with their operation; streaming outputs become streams). */
-    /**
-     * An error shape's members beyond the problem-details fields: typed fields on its error, decoded from the problem
-     * body. A header-bound one (other than Retry-After, which the runtime carries) and a union are not supported yet.
-     */
+    /** An error shape's members beyond the problem-details fields (model-support's ProblemDetails.errorMembers). */
     List<MemberShape> errorMembers(Model model, StructureShape e) {
-        List<MemberShape> out = new ArrayList<>();
-        for (MemberShape m : e.getAllMembers().values()) {
-            if (problemFields.contains(m.getMemberName())) {
-                continue;
-            }
-            if (m.hasTrait(HttpHeaderTrait.class)) {
-                throw new CodegenException(m.getId() + ": header-bound error members beyond Retry-After are not supported yet");
-            }
-            if (model.expectShape(m.getTarget()).isUnionShape()) {
-                throw new CodegenException(m.getId() + ": error members that are unions are not supported yet");
-            }
-            out.add(m);
-        }
-        return out;
+        return ProblemDetails.errorMembers(model, problemFields, e);
     }
 
+    /** Structures written to types.go (inputs live with their operation; streaming outputs become streams). */
     boolean isGenerated(StructureShape s) {
         return !inputs.contains(s.getId()) && !streamingOutputs.contains(s.getId())
                 && !duplicateResults.contains(s.getId()) && !thingPayloads.containsKey(s.getId())

@@ -174,3 +174,15 @@ pub async fn versions_and_history(client: &Client, agent_id: &str) -> Result<(),
     // #endregion
     Ok(())
 }
+
+/// Archives a published version, then restores it.
+pub async fn archive_version(agent: &AgentScope, name: &str) -> Result<AgentVersion, Error> {
+    // #region archive-version
+    // An archived version is kept, with its configuration, but left out of the list and not publishable until restored.
+    let version = agent.version(name);
+    let archived = version.archive().await?;
+    println!("{:?}", archived.status); // Some(Archived)
+    let restored = version.restore().await?;
+    // #endregion
+    Ok(restored)
+}

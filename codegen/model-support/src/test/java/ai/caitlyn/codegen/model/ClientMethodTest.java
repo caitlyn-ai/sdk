@@ -25,6 +25,18 @@ class ClientMethodTest {
                 identifiers: { knowledgeBaseId: String, documentId: String, version: String }
                 read: GetDocumentVersion
             }
+            resource Agent {
+                identifiers: { agentId: String }
+                resources: [Version]
+            }
+            resource Version {
+                identifiers: { agentId: String, version: String }
+                operations: [ArchiveAgentVersion, PublishVersion]
+            }
+            @http(method: "POST", uri: "/a/{agentId}/versions/{version}/archive")
+            operation ArchiveAgentVersion { input := { @required @httpLabel agentId: String, @required @httpLabel version: String } }
+            @http(method: "POST", uri: "/a/{agentId}/versions/{version}/publish")
+            operation PublishVersion { input := { @required @httpLabel agentId: String, @required @httpLabel version: String } }
             resource IngestionBatch {
                 identifiers: { ingestionBatchId: String }
                 resources: [IngestionBatchItem]
@@ -69,5 +81,14 @@ class ClientMethodTest {
         assertEquals("keys", ClientMethod.plural("Key"));
         assertEquals("boxes", ClientMethod.plural("Box"));
         assertEquals("liveHistoryEntries", ClientMethod.plural("LiveHistoryEntry"));
+    }
+
+    @Test
+    void anInstanceMethodDropsTheResourceNameItsParentsQualify() {
+        // ArchiveAgentVersion on Version under Agent: AgentVersion goes, not only Version (which left archiveAgent).
+        assertEquals("archive", method("ArchiveAgentVersion").method());
+        // The resource's own name still goes when the qualified one is not there.
+        assertEquals("publish", method("PublishVersion").method());
+        assertEquals("start", method("StartIngestionBatch").method());
     }
 }

@@ -74,8 +74,8 @@ async fn read_archive_agent_version(resp: rt::Response) -> Result<AgentVersion, 
     Ok(out)
 }
 
-/// The request ArchiveAgentVersion sends: made by `client.agent(…).version(…).archive_agent(…)`. Set
-/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// The request ArchiveAgentVersion sends: made by `client.agent(…).version(…).archive(…)`. Set the
+/// members the call did not take as arguments, and the call options, then `.send().await` it (or
 /// `.await` it). It sends nothing until then.
 #[derive(Debug, Clone)]
 #[must_use = "a request does nothing until it is sent"]
@@ -15623,8 +15623,8 @@ async fn read_restore_agent_version(resp: rt::Response) -> Result<AgentVersion, 
     Ok(out)
 }
 
-/// The request RestoreAgentVersion sends: made by `client.agent(…).version(…).restore_agent(…)`. Set
-/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// The request RestoreAgentVersion sends: made by `client.agent(…).version(…).restore(…)`. Set the
+/// members the call did not take as arguments, and the call options, then `.send().await` it (or
 /// `.await` it). It sends nothing until then.
 #[derive(Debug, Clone)]
 #[must_use = "a request does nothing until it is sent"]

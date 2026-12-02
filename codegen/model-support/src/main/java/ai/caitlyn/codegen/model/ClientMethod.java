@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.model;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import software.amazon.smithy.codegen.core.CodegenException;
@@ -69,21 +70,45 @@ public record ClientMethod(String namespace, String method, Optional<String> pos
         if (bound == null) {
             throw new CodegenException(id + " is bound to no resource and has no @clientMethod");
         }
-        return new ClientMethod(namespaceOf(model, bound), lifecycle != null ? lifecycle : instanceMethod(id.getName(), bound), positional,
+        return new ClientMethod(namespaceOf(model, bound), lifecycle != null ? lifecycle : instanceMethod(model, id.getName(), bound), positional,
                 Optional.of(bound));
     }
 
     /**
-     * A bound operation's method: the operation's name less the resource's own name, lower camel case
+     * A bound operation's method: the operation's name less the resource's name, lower camel case
      * ({@code StartIngestionBatch} gives {@code start}, {@code CompleteIngestionBatchUploads} {@code completeUploads},
      * {@code RetryDocument} {@code retry}), or the whole name when it does not contain the resource's name
-     * ({@code EnableLayoutAwareSearch}).
+     * ({@code EnableLayoutAwareSearch}). The resource's name qualified by its parents' is tried first, longest first,
+     * then its own: {@code ArchiveAgentVersion} on {@code Version} under {@code Agent} gives {@code archive}, not
+     * {@code archiveAgent}.
      */
-    static String instanceMethod(String operation, ResourceShape r) {
-        String own = r.getId().getName().replaceFirst("Resource$", "");
-        String rest = operation.replaceFirst(own, "");
-        String name = rest.isEmpty() || rest.equals(operation) ? operation : rest;
-        return Character.toLowerCase(name.charAt(0)) + name.substring(1);
+    static String instanceMethod(Model model, String operation, ResourceShape r) {
+        List<String> names = new ArrayList<>();
+        String qualified = bare(r);
+        for (Optional<ResourceShape> p = parentOf(model, r); p.isPresent(); p = parentOf(model, p.get())) {
+            qualified = bare(p.get()) + qualified;
+            names.add(0, qualified);
+        }
+        names.add(bare(r));
+        for (String n : names) {
+            int at = operation.indexOf(n);
+            if (at < 0) {
+                continue;
+            }
+            String rest = operation.substring(0, at) + operation.substring(at + n.length());
+            if (!rest.isEmpty()) {
+                return Character.toLowerCase(rest.charAt(0)) + rest.substring(1);
+            }
+        }
+        return Character.toLowerCase(operation.charAt(0)) + operation.substring(1);
+    }
+
+    private static String bare(ResourceShape r) {
+        return r.getId().getName().replaceFirst("Resource$", "");
+    }
+
+    private static Optional<ResourceShape> parentOf(Model model, ResourceShape r) {
+        return model.getResourceShapes().stream().filter(p -> p.getResources().contains(r.getId())).findFirst();
     }
 
     /**

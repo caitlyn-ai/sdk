@@ -121,3 +121,13 @@ def update_agent_picture(agent: AgentScope, picture: Path) -> Agent:
     print(updated.avatar)
     # #endregion
     return updated
+
+
+def archive_version(agent: AgentScope, name: str) -> AgentVersion:
+    # #region archive-version
+    # An archived version is kept, with its configuration, but left out of the list and not publishable until restored.
+    archived = agent.versions(name).archive()
+    print(archived.status)  # archived
+    restored = agent.versions(name).restore()
+    # #endregion
+    return restored

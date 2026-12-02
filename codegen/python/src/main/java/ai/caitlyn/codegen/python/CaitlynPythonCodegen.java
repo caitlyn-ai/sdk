@@ -261,6 +261,14 @@ final class CaitlynPythonCodegen implements DirectedCodegen<GenerationContext, P
 
     // ------------------------------------------------------------------ errors
 
+    /**
+     * Names an error's own members may not take: what CaitlynError (and Exception) already has, as attributes, class
+     * variables or methods.
+     */
+    static final java.util.Set<String> CAITLYN_ERROR_NAMES = java.util.Set.of("status", "code", "title", "detail", "type", "request_id",
+            "retry_after_seconds", "errors", "raw", "raw_body", "raw_body_truncated", "report", "http_status", "retryable", "throttling",
+            "members", "args", "with_traceback", "add_note");
+
     @Override
     public void generateError(GenerateErrorDirective<GenerationContext, PythonSettings> directive) {
         error(directive.context(), directive.shape());
@@ -291,6 +299,10 @@ final class CaitlynPythonCodegen implements DirectedCodegen<GenerationContext, P
             for (MemberShape m : shape.getAllMembers().values()) {
                 if (facts.problemFields.contains(m.getMemberName())) {
                     continue;
+                }
+                if (CAITLYN_ERROR_NAMES.contains(Names.member(m.getMemberName()))) {
+                    throw new CodegenException(m.getId() + ": a member named " + Names.member(m.getMemberName())
+                            + " clashes with CaitlynError's attribute or method");
                 }
                 boolean header = m.hasTrait(HttpHeaderTrait.class);
                 String wire = header ? m.expectTrait(HttpHeaderTrait.class).getValue() : m.getMemberName();

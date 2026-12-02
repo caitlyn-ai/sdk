@@ -440,7 +440,7 @@
                                     ]
                                 },
                                 {
-                                    "name": "archiveAgent",
+                                    "name": "archive",
                                     "operation": "ArchiveAgentVersion",
                                     "fills": [
                                         {
@@ -483,7 +483,7 @@
                                     "ifMatchOptional": true
                                 },
                                 {
-                                    "name": "restoreAgent",
+                                    "name": "restore",
                                     "operation": "RestoreAgentVersion",
                                     "fills": [
                                         {

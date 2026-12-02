@@ -54,6 +54,27 @@ class PrimaryMembersTest {
     }
 
     @Test
+    void theRepositorysModelValidates() {
+        PrimaryMembers.validate(model);
+    }
+
+    @Test
+    void validateFailsForAnEntryWhoseOperationIsGone() {
+        Model gone = model.toBuilder().removeShape(op("SaveDraftVersion")).build();
+        CodegenException e = assertThrows(CodegenException.class, () -> PrimaryMembers.validate(gone));
+        assertEquals("PrimaryMembers names SaveDraftVersion, which the model has no operation called: remove it", e.getMessage());
+    }
+
+    @Test
+    void validateFailsForARequiredMember() {
+        Model required = withMessage(b -> {
+            MemberShape m = b.build().getMember("message").orElseThrow();
+            return b.addMember(m.toBuilder().addTrait(new RequiredTrait()).build());
+        });
+        assertThrows(CodegenException.class, () -> PrimaryMembers.validate(required));
+    }
+
+    @Test
     void anEntryForAMissingMemberFails() {
         Model missing = withMessage(b -> b.removeMember("message"));
         CodegenException e = assertThrows(CodegenException.class, () -> PrimaryMembers.optional(missing, op("SendMessage")));
