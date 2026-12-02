@@ -2022,6 +2022,16 @@ async def test_scope_named(mock: Mock, case_id: str) -> None:
     assert callable(agent.versions("v1").publish) and callable(agent.versions("v1").delete)
 
 
+@case("scope.save-unnamed")
+async def test_scope_save_unnamed(mock: Mock, case_id: str) -> None:
+    draft = client(mock).agents(AGENT).draft
+    unnamed = await draft.save()
+    named = await draft.save("checked")
+    first, second = [json.loads(r["body"]) for r in mock.api() if r["method"] == "POST" and r["path"].endswith("/save")]
+    assert "name" not in first and re.fullmatch(r"v[0-9]+", unnamed.name), (first, unnamed.name)
+    assert second["name"] == "checked" and named.name == "checked"
+
+
 @case("scope.from-scope")
 async def test_scope_from_scope(mock: Mock, case_id: str) -> None:
     kb = client(mock).knowledge_bases(KB)

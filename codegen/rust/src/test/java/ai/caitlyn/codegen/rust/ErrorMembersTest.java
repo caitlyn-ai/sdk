@@ -94,6 +94,17 @@ class ErrorMembersTest {
     }
 
     @Test
+    void aMemberThatWouldHideTheProblemDetailsIsRefused() {
+        for (String member : new String[] {"raw", "source", "rawBody", "rawBodyTruncated"}) {
+            CodegenException e = assertThrows(CodegenException.class, () -> generate(withConflictMembers(c -> c
+                    .addMember(member, ShapeId.from("smithy.api#String")))));
+            String field = Names.snake(member);
+            assertEquals("ai.caitlyn.v3#ConflictError$" + member + ": a member named " + field
+                    + " clashes with the problem details' field, which the error derefs to", e.getMessage());
+        }
+    }
+
+    @Test
     void aHeaderBoundMemberIsNotSupportedYet() {
         CodegenException e = assertThrows(CodegenException.class, () -> generate(withConflictMembers(c -> c
                 .addMember("lockedBy", ShapeId.from("smithy.api#String"), m -> m.addTrait(new HttpHeaderTrait("Locked-By"))))));

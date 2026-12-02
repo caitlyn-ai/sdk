@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HttpResponse, type HttpRequest } from '@smithy/core/protocols';
-import { Caitlyn, CaitlynError, NotFoundError, ValidationError } from '@caitlyn-ai/sdk';
+import { Caitlyn, CaitlynError, ConflictError, NotFoundError, ValidationError } from '@caitlyn-ai/sdk';
 
 /** A client whose every call is answered with this status, headers and body. */
 const answering = (statusCode: number, body: string, headers: Record<string, string> = {}) =>
@@ -54,4 +54,28 @@ test('the generic error for a status the model does not name is a CaitlynError w
 
 test('anything else is not a CaitlynError', () => {
   assert.equal(describe(new Error('x')), undefined);
+});
+
+test("an error's own members: present is typed; absent, null and the wrong kind are undefined and stay in the body", async () => {
+  const conflict = async (extra: Record<string, unknown>) => {
+    const e = await caught(answering(409, problem(409, 'VERSION_IN_USE', extra), { 'content-type': 'application/problem+json' }).agents('A').versions('v1').delete());
+    assert.ok(e instanceof ConflictError);
+    return e;
+  };
+  const listed = await conflict({ unattendedRunTriggers: [{ id: 't1', title: 'Nightly' }] });
+  assert.deepEqual(listed.unattendedRunTriggers?.map((t) => [t.id, t.title]), [['t1', 'Nightly']]);
+  assert.equal((await conflict({})).unattendedRunTriggers, undefined, 'absent');
+  assert.equal((await conflict({ unattendedRunTriggers: null })).unattendedRunTriggers, undefined, 'null');
+  for (const wrong of ['t1', 3, true, { id: 't1' }]) {
+    const e = await conflict({ unattendedRunTriggers: wrong });
+    assert.equal(e.unattendedRunTriggers, undefined, `wrong kind ${JSON.stringify(wrong)}`);
+    assert.equal(JSON.parse((e as CaitlynError).rawBody ?? '{}').unattendedRunTriggers?.toString(), wrong.toString(), 'kept in the body');
+  }
+});
+
+test('a problem-details field that is null is undefined, not null: detail', async () => {
+  const e = await caught(answering(404, problem(404, 'NOT_FOUND', { detail: null }), { 'content-type': 'application/problem+json' }).agents('A').draft.get());
+  assert.ok(e instanceof NotFoundError);
+  assert.equal(e.detail, undefined);
+  assert.equal(e.title, 'Problem');
 });

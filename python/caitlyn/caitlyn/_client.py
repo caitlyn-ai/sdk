@@ -1745,7 +1745,7 @@ class AgentVersionScope:
             DeleteAgentVersionResult,
         )
 
-    def archive_agent(self) -> AgentVersion:
+    def archive(self) -> AgentVersion:
         """Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
         published until it is restored.
 
@@ -1875,7 +1875,7 @@ class AgentVersionScope:
             PublishAgentVersionResult,
         )
 
-    def restore_agent(self) -> AgentVersion:
+    def restore(self) -> AgentVersion:
         """Restores an archived version: it is `published` again, listed by default, and can be published.
 
         `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
@@ -9226,7 +9226,7 @@ class AsyncAgentVersionScope:
             DeleteAgentVersionResult,
         )
 
-    async def archive_agent(self) -> AgentVersion:
+    async def archive(self) -> AgentVersion:
         """Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
         published until it is restored.
 
@@ -9356,7 +9356,7 @@ class AsyncAgentVersionScope:
             PublishAgentVersionResult,
         )
 
-    async def restore_agent(self) -> AgentVersion:
+    async def restore(self) -> AgentVersion:
         """Restores an archived version: it is `published` again, listed by default, and can be published.
 
         `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not

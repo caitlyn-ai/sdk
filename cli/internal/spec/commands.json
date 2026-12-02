@@ -731,9 +731,9 @@
       "path": [
         "agents",
         "versions",
-        "archive-agent"
+        "archive"
       ],
-      "place": "caitlyn.agents(agentId).versions(version).archiveAgent",
+      "place": "caitlyn.agents(agentId).versions(version).archive",
       "operation": "ArchiveAgentVersion",
       "args": [
         {
@@ -804,9 +804,9 @@
       "path": [
         "agents",
         "versions",
-        "restore-agent"
+        "restore"
       ],
-      "place": "caitlyn.agents(agentId).versions(version).restoreAgent",
+      "place": "caitlyn.agents(agentId).versions(version).restore",
       "operation": "RestoreAgentVersion",
       "args": [
         {

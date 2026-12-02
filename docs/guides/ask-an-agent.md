@@ -217,7 +217,7 @@ given, and then sends the message naming them; if a file fails to upload, no mes
 up by the message, so sending the same files again uploads them again.
 
 The text is optional when there are attachments: leave it out and the agent is asked to use the documents, and the
-conversation shows the message as the documents alone. That is `send(undefined, { attachments })` in TypeScript,
+conversation shows the message as the documents alone. That is `send({ attachments })` in TypeScript,
 `send(attachments=[…])` in Python, `Send(ctx, "", caitlyn.WithAttachments(…))` in Go and `send(None).attachments(…)`
 in Rust. A message with neither text nor attachments is refused with 400 `VALIDATION_FAILED` at `/message`.
 

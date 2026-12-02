@@ -316,6 +316,9 @@ mod tests {
 
 /// What a method takes for a text argument it may go without, such as `send`'s message: a string, or `None` to leave
 /// it out (`conversation.send(None).attachments([…])` sends the attachments alone).
+///
+/// It takes `&str`, `String`, `&String`, `Cow<str>`, `Box<str>` and `Option<String>`. An `Option<&str>` goes in as
+/// `opt.map(String::from)`: with an impl for it too, a bare `None` would need its type spelled out.
 pub trait OptionalText {
     /// The text, or `None`.
     fn into_text(self) -> Option<String>;
@@ -339,6 +342,18 @@ impl OptionalText for &String {
     }
 }
 
+impl OptionalText for std::borrow::Cow<'_, str> {
+    fn into_text(self) -> Option<String> {
+        Some(self.into_owned())
+    }
+}
+
+impl OptionalText for Box<str> {
+    fn into_text(self) -> Option<String> {
+        Some(self.into_string())
+    }
+}
+
 impl OptionalText for Option<String> {
     fn into_text(self) -> Option<String> {
         self
@@ -359,6 +374,11 @@ mod optional_text_tests {
         assert_eq!(take("text"), Some("text".to_owned()));
         assert_eq!(take(&owned), Some("owned".to_owned()));
         assert_eq!(take(owned.clone()), Some("owned".to_owned()));
+        assert_eq!(take(std::borrow::Cow::Borrowed("cow")), Some("cow".to_owned()));
+        assert_eq!(take(std::borrow::Cow::<str>::Owned("cow".into())), Some("cow".to_owned()));
+        assert_eq!(take(Box::<str>::from("boxed")), Some("boxed".to_owned()));
+        let maybe: Option<&str> = Some("borrowed");
+        assert_eq!(take(maybe.map(String::from)), Some("borrowed".to_owned()));
         assert_eq!(take(Some(owned)), Some("owned".to_owned()));
         // A bare None has one type it can be, so it needs no annotation.
         assert_eq!(take(None), None);

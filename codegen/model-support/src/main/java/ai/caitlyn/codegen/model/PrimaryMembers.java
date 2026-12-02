@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.model;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import software.amazon.smithy.codegen.core.CodegenException;
@@ -15,7 +16,7 @@ import software.amazon.smithy.model.traits.RequiredTrait;
  * Optional members a client method still takes as its positional argument. A method's lone required member is its
  * positional argument in TypeScript, Python and Rust ({@code send(message)}); a member listed here keeps that place
  * though the model leaves it optional, so {@code send("text")} and {@code save(name)} read as they always have, and
- * leaving it out is still possible: TypeScript {@code send(undefined, { attachments })}, Python
+ * leaving it out is still possible: TypeScript {@code send({ attachments })}, Python
  * {@code send(attachments=[…])}, Rust {@code send(None).attachments(…)}.
  *
  * <p>Only a member that is the call's subject belongs here: SendMessage's message, which became optional so a message
@@ -44,6 +45,21 @@ public final class PrimaryMembers {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    /**
+     * Checks every entry against the model before anything is generated: its operation exists, and its member exists
+     * and is optional. Each generator calls it as it starts, so a stale entry fails generation however the operation is
+     * reached (or not reached) later.
+     */
+    public static void validate(Model model) {
+        OPTIONAL.forEach((name, member) -> {
+            List<OperationShape> ops = model.getOperationShapes().stream().filter(o -> o.getId().getName().equals(name)).toList();
+            if (ops.isEmpty()) {
+                throw new CodegenException("PrimaryMembers names " + name + ", which the model has no operation called: remove it");
+            }
+            ops.forEach(op -> optional(model, op));
+        });
     }
 
     /**

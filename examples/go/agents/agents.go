@@ -199,3 +199,18 @@ func DeleteVersion(ctx context.Context, client *caitlyn.Client, agentID, name st
 	// #endregion
 	return nil
 }
+
+// ArchiveVersion archives a published version, then restores it.
+func ArchiveVersion(ctx context.Context, client *caitlyn.Client, agentID, name string) error {
+	// #region archive-version
+	// An archived version is kept, with its configuration, but left out of the list and not publishable until restored
+	version := client.Agent(agentID).Version(name)
+	if _, err := version.Archive(ctx); err != nil {
+		return err
+	}
+	if _, err := version.Restore(ctx); err != nil {
+		return err
+	}
+	// #endregion
+	return nil
+}

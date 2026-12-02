@@ -1178,6 +1178,18 @@ test('[scope.named] a named scope sends its fixed value, merges a singleton of t
   assert.equal(typeof agent.versions('v13').publish, 'function');
 });
 
+test('[scope.save-unnamed] draft.save() sends no name and returns the version the server named; save(name) sends it', async () => {
+  const draft = client().agents('GHT7YRWXPL').draft;
+  const unnamed = await draft.save();
+  const named = await draft.save('checked');
+  const sent = (await api()).filter((r) => r.method === 'POST' && r.path.endsWith('/save')).map((r) => JSON.parse(r.body));
+  assert.equal(sent.length, 2);
+  assert.ok(!('name' in sent[0]!), 'no name sent');
+  assert.match(unnamed.name, /^v\d+$/);
+  assert.equal(sent[1]!.name, 'checked');
+  assert.equal(named.name, 'checked');
+});
+
 test('[scope.from-scope] an operation with @fromScope sends the member filled from the scope: folder, document, or neither', async () => {
   const kb = client().knowledgeBases(KB);
   await kb.access.get();
@@ -2096,16 +2108,21 @@ test('[send.attachments] send(text, {attachments}) uploads each file for the con
   assert.equal((await api()).filter((r) => r.path === `/v3/conversations/${id}/messages` && r.method === 'POST').length, messagesBefore, 'no message sent');
 });
 
-test('[send.attachments-only] send(undefined, {attachments}) sends the attachments alone, with no message member; neither is a 400 at /message', async () => {
+test('[send.attachments-only] send({attachments}), and send(undefined, {attachments}), send the attachments alone, with no message member; neither is a 400 at /message', async () => {
   const c = client();
   const conversation = await c.agents(AGENT).live.conversations.create();
   const id = conversation.id;
-  await collect(conversation.send(undefined, { attachments: [UploadFile.fromBytes(enc('%PDF leave form'), { name: 'leave-form.pdf' })] }));
+  const leave = () => UploadFile.fromBytes(enc('%PDF leave form'), { name: 'leave-form.pdf' });
+  // The input alone, and the same with undefined in the text's place
+  await collect(conversation.send({ attachments: [leave()] }));
+  await collect(conversation.send(undefined, { attachments: [leave()] }));
   const sent = (await api()).filter((r) => r.method === 'POST' && r.path === `/v3/conversations/${id}/messages`);
-  assert.equal(sent.length, 1);
-  const body = JSON.parse(sent[0].body);
-  assert.ok(!('message' in body), 'no message member');
-  assert.equal(body.attachments.length, 1);
+  assert.equal(sent.length, 2);
+  for (const r of sent) {
+    const body = JSON.parse(r.body);
+    assert.ok(!('message' in body), 'no message member');
+    assert.equal(body.attachments.length, 1);
+  }
   // Neither text nor attachments: the server refuses it at /message.
   const err = await expectError(collect(conversation.send()));
   assert.equal(err.name, 'ValidationError');

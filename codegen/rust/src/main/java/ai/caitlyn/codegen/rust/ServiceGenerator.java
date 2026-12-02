@@ -1433,6 +1433,14 @@ fn running(j: &Job) -> bool {
         return String.join(", ", names);
     }
 
+    /**
+     * Names an error struct's own fields may not take: its `api`, and rt::ApiError's fields, which `e.status` and the
+     * rest reach through Deref and a field of the same name would hide. Methods are not hidden by a field (`e.source()`
+     * still calls the method), so they are not listed.
+     */
+    static final Set<String> API_ERROR_NAMES = Set.of("api", "status", "code", "title", "detail", "r#type", "type", "request_id",
+            "retry_after_seconds", "errors", "raw", "raw_body", "raw_body_truncated", "source");
+
     /** The error shape has members beyond the problem-details fields, so its variant holds a struct of its own. */
     boolean hasErrorMembers(StructureShape e) {
         return !facts.errorMembers(model, e).isEmpty();
@@ -1458,8 +1466,9 @@ fn running(j: &Job) -> bool {
         StringBuilder reads = new StringBuilder();
         for (MemberShape m : facts.errorMembers(model, e)) {
             String field = Names.snake(m.getMemberName());
-            if (field.equals("api")) {
-                throw new CodegenException(m.getId() + ": a member named api clashes with the problem details' field");
+            if (API_ERROR_NAMES.contains(field)) {
+                throw new CodegenException(m.getId() + ": a member named " + field + " clashes with the problem details' "
+                        + (field.equals("api") ? "field" : "field, which the error derefs to"));
             }
             String text = CaitlynRustCodegen.memberDoc(ctx, m);
             String wire = ModelFacts.wireName(m);

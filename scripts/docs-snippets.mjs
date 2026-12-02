@@ -270,8 +270,7 @@ function typescript(ast, op, example) {
   const items = restNames.map((n) => `${n}: ${value(own, n)}`);
   const opts = own.options.filter((n) => input[n] !== undefined).map((n) => `${callOption(n, own.members[n])}: ${literal(ast, 'typescript', 'smithy.api#String', input[n])}`);
   const after = opts.length ? [`{ ${opts.join(', ')} }`] : [];
-  // An optional positional member left out still holds its place when anything follows it: send(undefined, { attachments }).
-  if (job.positional && input[job.positional] === undefined && (items.length || opts.length)) before.push('undefined');
+  // An optional positional member left out is simply left out: the method also takes its input alone, send({ attachments }).
   const o = { open: '{ ', close: ' }', empty: '{}', indent: '  ', comma: ',' };
   const call = (ownMembers ? ownMembers.length : job.rest.length)
     ? hug(head, before, items, o, after)

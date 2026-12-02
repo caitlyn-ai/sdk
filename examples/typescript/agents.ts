@@ -109,3 +109,13 @@ export async function createAgentWithPicture(caitlyn: Caitlyn, picture: FileInpu
   // #endregion
   return updated;
 }
+
+/** Archives a published version, then restores it. */
+export async function archiveVersion(caitlyn: Caitlyn, agentId: string, version: string) {
+  // #region archive-version
+  // An archived version is kept, with its configuration, but left out of the list and not publishable until restored
+  const archived = await caitlyn.agents(agentId).versions(version).archive();
+  console.log(archived.status); // archived
+  await caitlyn.agents(agentId).versions(version).restore();
+  // #endregion
+}

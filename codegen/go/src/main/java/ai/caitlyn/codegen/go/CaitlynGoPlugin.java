@@ -22,6 +22,8 @@ public final class CaitlynGoPlugin implements SmithyBuildPlugin {
     @Override
     public void execute(PluginContext context) {
         GoSettings settings = GoSettings.from(context.getSettings());
+        // A stale entry fails here, before anything is generated
+        ai.caitlyn.codegen.model.PrimaryMembers.validate(context.getModel());
         ServiceShape service = context.getModel().expectShape(settings.service(), ServiceShape.class);
         if (!service.hasTrait(CaitlynTraits.PROTOCOL)) {
             throw new CodegenException(settings.service() + " must have the " + CaitlynTraits.PROTOCOL + " protocol trait");

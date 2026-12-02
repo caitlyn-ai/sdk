@@ -487,6 +487,16 @@ export function withFields<S extends object>(scope: S, response: Json, thing: Js
   return Object.assign(out, scope) as S;
 }
 
+/**
+ * The arguments of a method whose first argument may be left out (an optional primary member: `send(text, input?,
+ * options?)` or `send(input, options?)`), as [first, input, options]. An object first is the input.
+ */
+export function primaryArgs<F, I, O>(args: readonly unknown[]): [F | undefined, I | undefined, O | undefined] {
+  return typeof args[0] === 'object' && args[0] !== null
+    ? [undefined, args[0] as I, args[1] as O | undefined]
+    : [args[0] as F | undefined, args[1] as I | undefined, args[2] as O | undefined];
+}
+
 /** A conversation's send(): sends the message now, whether or not the stream is ever read (PROTOCOL.md 16). */
 export function eager<S extends { opened(): Promise<void> }>(stream: S): S {
   stream.opened().catch(() => {});

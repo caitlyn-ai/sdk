@@ -2370,6 +2370,26 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             );
             Ok(())
         }),
+        "scope.save-unnamed" => Box::pin(async move {
+            let draft = client(m).agent(AGENT).draft();
+            let unnamed = draft.save(None).await.map_err(s)?;
+            let named = draft.save("checked").await.map_err(s)?;
+            let sent: Vec<Value> = m
+                .requests()
+                .await
+                .iter()
+                .filter(|r| str_at(r, "method") == "POST" && str_at(r, "path").ends_with("/save"))
+                .map(|r| serde_json::from_str::<Value>(str_at(r, "body")).unwrap_or(Value::Null))
+                .collect();
+            ensure!(
+                sent.len() == 2 && sent[0].get("name").is_none() && sent[1]["name"] == "checked",
+                "sent {sent:?}"
+            );
+            let n = unnamed.name.strip_prefix('v').unwrap_or("");
+            ensure!(!n.is_empty() && n.chars().all(|c| c.is_ascii_digit()), "named {:?}", unnamed.name);
+            ensure!(named.name == "checked", "named {:?}", named.name);
+            Ok(())
+        }),
         "scope.from-scope" => Box::pin(async move {
             let c = client(m);
             let kb = c.knowledge_base(KB);

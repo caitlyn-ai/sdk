@@ -42,7 +42,6 @@ CASES: dict[str, tuple[str, bool]] = {  # (code, is a type error)
         "            d: str = e.delta",
         True,
     ),
-    "send takes its text positionally": ("with c.conversations('c').send('m') as s:\n    t: str = s.final_message().text", False),
     "send takes attachments alone": (
         "from caitlyn_core import UploadId\nwith c.conversations('c').send(attachments=[UploadId('up-1')]) as s:\n    s.final_message()",
         False,

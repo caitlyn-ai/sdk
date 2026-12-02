@@ -125,7 +125,7 @@ final class ScopeEmitter {
         boolean sync = g.hasSyncOperations();
         StringBuilder out = new StringBuilder(FacadeGenerator.HEADER)
             .append("import { CaitlynClient } from \"../CaitlynClient\";\n")
-            .append("import { clientConfig, createAuth, getCaitlynAuthPlugin, getCaitlynConnectionErrorPlugin, getCaitlynTelemetryPlugin, WorkPromise, waitFor, waitForJob, readers, trimFolder, withFields, eager, describeFile")
+            .append("import { clientConfig, createAuth, getCaitlynAuthPlugin, getCaitlynConnectionErrorPlugin, getCaitlynTelemetryPlugin, WorkPromise, waitFor, waitForJob, readers, trimFolder, withFields, eager, primaryArgs, describeFile")
             .append(usesReread ? ", rereadAtDeadline" : "")
             .append(sync ? ", thingOf, batchUpload, estimateUpload, type BatchFiles, type BatchUpload, type BatchUploadOptions, sync as runSync, estimateSync, type SyncDeps, type SyncItemInput, type SyncOptions, type SyncPlan, type SyncReport" : "")
             .append(", type AuthSession, type CaitlynOptions, type CallOptions, type FileInput, type ReadersShorthand, type UploadDescription, type ScopeWatchAccessor, type SseStream, type WaitOptions, type WaitSpec, type WithRaw } from \"@caitlyn-ai/sdk-core\";\n")
@@ -413,6 +413,23 @@ final class ScopeEmitter {
                 .append("    estimate(").append(eParams).append("): ").append(eType).append(";\n  };\n");
             impl.append("    ").append(m.name).append(": Object.assign(").append(arrow).append(", {\n      estimate: async (").append(eParams).append("): Promise<Awaited<").append(eType).append(">> => ")
                 .append(estimateCall(m, p, e, ids)).append(",\n    }),\n");
+        } else if (p.positional != null && !p.positional.hasTrait(RequiredTrait.class) && isScalar(p.positional) && !p.rest.isEmpty()
+                && !p.restRequired() && !(p.optionsRequired) && p.uploadMember == null && m.leading.isEmpty()) {
+            // An optional primary member (PrimaryMembers): also callable with the input alone, `send({ attachments })`,
+            // so leaving the text out needs no `undefined` before it. Only for a scalar: the call tells an object first
+            // argument for the input, which a structure, list or map member would be taken for.
+            String name = p.positional.getMemberName();
+            String first = p.inName + "[" + str(name) + "]";
+            String rest = p.restType();
+            String opts = p.optionsType(false);
+            types.append(doc).append("  ").append(m.name).append("(").append(params).append("): ").append(type).append(";\n");
+            types.append(doc).append("  ").append(m.name).append("(input: ").append(rest).append(", options?: ").append(opts).append("): ").append(type).append(";\n");
+            // One line, as the docs read a method's return type from the line that calls its operation
+            impl.append("    ").append(m.name).append(": (...args: [").append(name).append("?: ").append(first).append(", input?: ").append(rest)
+                .append(", options?: ").append(opts).append("] | [input: ").append(rest).append(", options?: ").append(opts).append("]): ").append(type)
+                .append(" => ((").append(name).append(": ").append(first).append(" | undefined, input: ").append(rest).append(" | undefined, options: ")
+                .append(opts).append(" | undefined) => ").append(body).append(")(...primaryArgs<").append(first).append(", ").append(rest).append(", ")
+                .append(opts).append(">(args)),\n");
         } else {
             types.append(doc).append("  ").append(m.name).append("(").append(params).append("): ").append(type).append(";\n");
             impl.append("    ").append(m.name).append(": ").append(arrow).append(",\n");
@@ -818,6 +835,13 @@ final class ScopeEmitter {
     }
 
     // ------------------------------------------------------------------------------------------------ helpers
+
+    /** A member whose value is never a JavaScript object: a string, number, boolean or enum (a timestamp can be a Date, a blob a Uint8Array). */
+    private boolean isScalar(MemberShape m) {
+        Shape t = model.expectShape(m.getTarget());
+        return !(t.isStructureShape() || t.isUnionShape() || t.isListShape() || t.isMapShape() || t.isDocumentShape()
+                || t.isBlobShape() || t.isTimestampShape());
+    }
 
     /** A structure that is the readers shorthand's target: a required enum `kind` with a `specific` value. */
     private boolean isReaders(MemberShape m) {

@@ -48,6 +48,17 @@ public final class CaitlynTypeScriptIntegration implements TypeScriptIntegration
         SchemaGenerationAllowlist.allowProtocol(PROTOCOL);
     }
 
+    /**
+     * The first thing generation does with the model: a stale PrimaryMembers entry, or an error member that would hide a
+     * CaitlynError property, fails here, before any file is written.
+     */
+    @Override
+    public Model preprocessModel(Model model, TypeScriptSettings settings) {
+        ai.caitlyn.codegen.model.PrimaryMembers.validate(model);
+        ErrorMemberNames.check(model, settings.getService());
+        return model;
+    }
+
     @Override
     public void customize(software.amazon.smithy.typescript.codegen.TypeScriptCodegenContext context) {
         if (PROTOCOL.equals(context.settings().getProtocol())) {
