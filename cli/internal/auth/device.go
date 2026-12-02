@@ -42,15 +42,32 @@ func (c *oauthClient) startDevice(ctx context.Context, scopes []string) (*device
 	if len(scopes) > 0 {
 		form.Set("scope", strings.Join(scopes, " "))
 	}
+	unsupported := func(detail string, cause error) error {
+		e := &cmdutil.Error{Exit: exitcode.NotSupported, Code: "DEVICE_SIGN_IN_UNSUPPORTED", Cause: cause,
+			Title: c.Workspace + " doesn't offer device sign-in yet.", Detail: detail}
+		e.AddNext("caitlyn auth login", "sign in with the browser instead")
+		return e
+	}
+	endpoint, err := c.deviceURL(ctx)
+	if err != nil {
+		var ae *core.AuthError
+		switch {
+		case errors.As(err, &ae) && ae.Status == 404:
+			return nil, unsupported("It publishes no OAuth server metadata ("+metadataPath+"), so the Caitlyn CLI can't find its device authorisation endpoint.", err)
+		case errors.As(err, &ae) && ae.Code == "device_endpoint_missing":
+			return nil, unsupported("Its OAuth server metadata ("+metadataPath+") names no device_authorization_endpoint.", err)
+		case errors.As(err, &ae) && ae.Code == "device_endpoint_off_origin":
+			return nil, &cmdutil.Error{Exit: exitcode.Failed, Code: "DEVICE_ENDPOINT_REFUSED", Cause: err,
+				Title:  "The Caitlyn CLI won't use " + c.Workspace + "'s device authorisation endpoint.",
+				Detail: ae.Message + ". The CLI sends sign-in requests only to the workspace."}
+		}
+		return nil, err
+	}
 	var d deviceAuthorization
-	if _, err := c.postForm(ctx, c.deviceURL(), form, &d); err != nil {
+	if _, err := c.postForm(ctx, endpoint, form, &d); err != nil {
 		var ae *core.AuthError
 		if errors.As(err, &ae) && (ae.Status == 404 || ae.Code == "unsupported_grant_type" || ae.Code == "unauthorized_client") {
-			e := &cmdutil.Error{Exit: exitcode.NotSupported, Code: "DEVICE_SIGN_IN_UNSUPPORTED", Cause: err,
-				Title:  "This workspace doesn't offer device sign-in yet.",
-				Detail: "Its release has no device authorisation endpoint for the Caitlyn CLI."}
-			e.AddNext("caitlyn auth login", "sign in with the browser instead")
-			return nil, e
+			return nil, unsupported("Its release has no device authorisation endpoint for the Caitlyn CLI.", err)
 		}
 		return nil, err
 	}

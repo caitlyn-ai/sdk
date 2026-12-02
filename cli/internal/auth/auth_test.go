@@ -412,6 +412,9 @@ func TestDeviceFlow(t *testing.T) {
 						t.Error("no tokens saved")
 					}
 					h.fake.with(func(f *fakeOAuth) {
+						if f.devicePaths[0] != "/api/oauth/device-authorization" {
+							t.Errorf("device authorisation at %s", f.devicePaths[0])
+						}
 						s := f.deviceStarts[0]
 						if s.Get("client_id") != "caitlyn-cli" || s.Get("resource") != "https://"+ws+"/api" {
 							t.Errorf("device authorisation request: %v", s)
@@ -424,6 +427,100 @@ func TestDeviceFlow(t *testing.T) {
 				}
 				if stored(t, personKey("default")) != nil {
 					t.Error("tokens saved after a failed device sign-in")
+				}
+			})
+		})
+	}
+}
+
+// The device authorisation endpoint is the one the workspace's metadata names, fetched once, not a path the CLI
+// builds: a metadata that moves it is followed.
+func TestDeviceEndpointDiscovered(t *testing.T) {
+	h := newHarness(t)
+	h.memory = true
+	h.fake.with(func(f *fakeOAuth) {
+		f.deviceScript = []string{"ok"}
+		f.deviceEndpoint = "{base}/api/oauth/device-elsewhere"
+	})
+	synctest.Test(t, func(t *testing.T) {
+		r := h.run("", "auth", "login", "--workspace", ws, "--device")
+		if r.code != 0 {
+			t.Fatalf("exit %d: %s", r.code, r.errOut)
+		}
+	})
+	h.fake.with(func(f *fakeOAuth) {
+		if len(f.devicePaths) != 1 || f.devicePaths[0] != "/api/oauth/device-elsewhere" {
+			t.Errorf("device authorisation requests at %v, want one at the metadata's /api/oauth/device-elsewhere", f.devicePaths)
+		}
+		if f.metadataGets != 1 {
+			t.Errorf("%d metadata requests, want 1", f.metadataGets)
+		}
+	})
+}
+
+// A workspace whose metadata names no device endpoint, or that publishes no metadata, is said to have no device
+// sign-in, by name; the CLI never guesses a path.
+func TestDeviceEndpointMissing(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(f *fakeOAuth)
+		want  string
+	}{
+		{"no device_authorization_endpoint", func(f *fakeOAuth) { f.deviceEndpoint = "none" }, "device_authorization_endpoint"},
+		{"no metadata", func(f *fakeOAuth) { f.noMetadata = true }, "oauth-authorization-server"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := newHarness(t)
+			h.fake.with(c.setup)
+			r := h.run("", "auth", "login", "--workspace", ws, "--device")
+			if r.code != 8 {
+				t.Fatalf("exit %d, want 8: %s", r.code, r.errOut)
+			}
+			p := r.problem(t)
+			if p["code"] != "DEVICE_SIGN_IN_UNSUPPORTED" {
+				t.Errorf("code %v, want DEVICE_SIGN_IN_UNSUPPORTED", p["code"])
+			}
+			if !strings.Contains(r.errOut, ws) || !strings.Contains(r.errOut, c.want) {
+				t.Errorf("the error doesn't name the workspace and %s: %s", c.want, r.errOut)
+			}
+			h.fake.with(func(f *fakeOAuth) {
+				if len(f.deviceStarts) != 0 {
+					t.Error("a device code was requested")
+				}
+			})
+		})
+	}
+}
+
+// A device endpoint off the workspace's origin (another host, another port, another scheme) is refused before
+// anything is sent to it: the CLI's client ID and resource go only to the workspace.
+func TestDeviceEndpointOffOriginRefused(t *testing.T) {
+	for _, endpoint := range []string{
+		"https://attacker.example/api/oauth/device-authorization",
+		"https://" + ws + "/api/oauth/device-authorization", // the workspace's name, but not the origin the CLI talks to
+		"http://127.0.0.1:1/api/oauth/device-authorization",
+		"/api/oauth/device-authorization",
+		"http://user@{host}/api/oauth/device-authorization",
+	} {
+		t.Run(endpoint, func(t *testing.T) {
+			h := newHarness(t)
+			h.fake.with(func(f *fakeOAuth) {
+				f.deviceEndpoint = strings.ReplaceAll(endpoint, "{host}", strings.TrimPrefix(f.srv.URL, "http://"))
+			})
+			r := h.run("", "auth", "login", "--workspace", ws, "--device")
+			if r.code != 1 {
+				t.Fatalf("exit %d, want 1: %s", r.code, r.errOut)
+			}
+			if p := r.problem(t); p["code"] != "DEVICE_ENDPOINT_REFUSED" {
+				t.Errorf("code %v, want DEVICE_ENDPOINT_REFUSED", p["code"])
+			}
+			if !strings.Contains(r.errOut, ws) {
+				t.Errorf("the error doesn't name the workspace: %s", r.errOut)
+			}
+			h.fake.with(func(f *fakeOAuth) {
+				if len(f.deviceStarts) != 0 {
+					t.Error("a device code was requested")
 				}
 			})
 		})
