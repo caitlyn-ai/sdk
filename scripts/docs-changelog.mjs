@@ -12,6 +12,7 @@
 // 'experimental' (or 'beta', preview's older name), ... }] }, its
 // kinds operationAdded, operationRemoved, stabilityChanged, errorAdded, errorRemoved, serviceErrorAdded,
 // serviceErrorRemoved, errorCodeAdded, errorCodeRemoved, memberAdded, memberRemoved, memberChanged, enumValueAdded and enumValueRemoved.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { allErrors } from './docs-model.mjs';
@@ -172,6 +173,67 @@ const compareReleases = (a, b) => {
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
   return 0;
 };
+
+// ------------------------------------------------------------------------------------------------ Release times
+
+/**
+ * When each release tag was made, from `git for-each-ref` lines `<tag>\t<tagger date>\t<commit date>` (ISO 8601): a
+ * Map from the version (the tag without its `v`) to a UTC RFC 3339 time, such as 2026-12-01T04:20:30Z. An annotated
+ * tag's time is its tagger date (the betas' tags are annotated); a lightweight tag's, its commit's date (the stable
+ * releases' tags are lightweight).
+ */
+export function parseTagTimes(lines) {
+  const times = new Map();
+  for (const line of lines.split('\n').filter(Boolean)) {
+    const [tag, tagger, committed] = line.split('\t');
+    const at = new Date(tagger || committed);
+    if (!/^v\d+\.\d+\.\d+/.test(tag) || Number.isNaN(at.getTime())) continue;
+    times.set(tag.slice(1), at.toISOString().replace(/\.\d{3}Z$/, 'Z'));
+  }
+  return times;
+}
+
+/**
+ * The release tags' times in the repository at `cwd` (parseTagTimes), from the tags it has. The docs build fetches
+ * every release tag by name, each with its own commit (scripts/git-history.mjs docs), which is all this reads; a tag
+ * it doesn't have has no time, and its feed entry is dated at midnight (feedTime). Never fails the build, but says so
+ * through `warn` when git can't list the tags (one bad ref, such as a stale tag naming a missing object, makes the
+ * whole listing fail), or lists release tags and none of them has a time: every entry then falls back to midnight, and
+ * the feed's own time can go back from one build to the next.
+ */
+export function readTagTimes(cwd, { warn = console.warn } = {}) {
+  let out;
+  try {
+    out = execFileSync('git', ['for-each-ref', '--format=%(refname:strip=2)%09%(taggerdate:iso-strict)%09%(*committerdate:iso-strict)%(committerdate:iso-strict)', 'refs/tags/v*'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) {
+    // git's own message (all of it: a bad ref can end in a terse `fatal`), else why git didn't run (ENOENT)
+    const said = `${e.stderr ?? ''}`.trim().split('\n').filter(Boolean).join('; ');
+    const why = e.code === 'ENOENT' ? e.message : `${said || 'no message'}, ${e.signal ? `killed by ${e.signal}` : `exit ${e.status}`}`;
+    warn(`warning: could not read the release tags' times (git for-each-ref: ${why}), so every Changelog feed entry is dated at midnight UTC.`);
+    return new Map();
+  }
+  const times = parseTagTimes(out);
+  const releaseTags = out.split('\n').filter((l) => /^v\d+\.\d+\.\d+/.test(l));
+  if (releaseTags.length && !times.size) warn(`warning: ${releaseTags.length} release tags, and none with a time git could read, so every Changelog feed entry is dated at midnight UTC.`);
+  return times;
+}
+
+/**
+ * Each SDK release (stable or beta) with the time of its tag, `v<version>`, from `times` (readTagTimes), as `time`:
+ * the feed dates its entry by it, so two releases on one day are told apart and a feed reader sees the later one as
+ * new. A time that falls on another day than the release's date is left out, so an entry never disagrees with the date
+ * the page gives it. API releases have a date alone. Changes `releases` in place and returns them.
+ */
+export function addTagTimes(releases, times) {
+  for (const r of releases) {
+    const t = !r.api && !r.unreleased && !r.pending ? times.get(r.version) : undefined;
+    if (t && t.slice(0, 10) === r.date) r.time = t;
+  }
+  return releases;
+}
+
+/** A release's time in the feed: its tag's (addTagTimes), else its date at midnight UTC. */
+export const feedTime = (r) => r.time ?? `${r.date}T00:00:00Z`;
 
 /** SDK and API releases together, newest first by date; on the same day the SDK release comes first. */
 export function mergeReleases(sdk, api = []) {
@@ -666,7 +728,8 @@ export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/'
   // A merge request's Unreleased entry is a preview, never in a feed. The In beta row is a pre-release: the stable feed
   // leaves it out (betas come with each API change, several a day at times), and the beta feed (`betas`) has it.
   releases = releases.filter((r) => !r.unreleased && (betas || !r.beta));
-  const updated = releases[0] ? `${releases[0].date}T00:00:00Z` : '1970-01-01T00:00:00Z';
+  // The feed changes when its newest entry does: the latest of their times (an RFC 3339 UTC time sorts as text)
+  const updated = releases.map(feedTime).sort().at(-1) ?? '1970-01-01T00:00:00Z';
   const entries = releases.map((r) => {
     let html;
     let title;
@@ -699,7 +762,7 @@ export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/'
       `    <title>${title}</title>`,
       `    <id>${page}#${idOf(r)}</id>`,
       `    <link rel="alternate" type="text/html" href="${page}#${idOf(r)}"/>`,
-      `    <updated>${r.date}T00:00:00Z</updated>`,
+      `    <updated>${feedTime(r)}</updated>`,
       `    <summary>${summary}</summary>`,
       `    <content type="html">${esc(html)}</content>`,
       '  </entry>',

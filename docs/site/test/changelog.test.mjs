@@ -9,8 +9,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { apiSections, atomFeed, changeLinks, changelogPage, longDate, mergeReleases, parseChangelog, readApiReleases, releaseViews } from '../../../scripts/docs-changelog.mjs';
+import { addTagTimes, apiSections, atomFeed, changeLinks, changelogPage, longDate, mergeReleases, parseChangelog, parseTagTimes, readApiReleases, readTagTimes, releaseViews } from '../../../scripts/docs-changelog.mjs';
 import { lineProblems } from '../../../scripts/docs-wording.mjs';
 
 const SAMPLE = `## [0.9.1](https://github.com/caitlyn-ai/sdk/compare/v0.9.0...v0.9.1) (2026-12-02)
@@ -468,3 +469,139 @@ test('each beta is its own entry, newest first, with only its own changes, and t
   assert.doesNotMatch(of('0.10.0-beta.1'), /only beta two has this/i);
   assert.doesNotMatch(feed, /merged since the beta|unreleased-in-beta/i);
 });
+
+// Three betas tagged on one day, as 0.13.0's were (04:20, 11:20 and 20:15 UTC), above the stable release before them
+const SAME_DAY = ['3', '2', '1']
+  .map((n) => `# [0.13.0-beta.${n}](https://github.com/caitlyn-ai/sdk/compare/v0.12.0...v0.13.0-beta.${n}) (2026-12-01)\n\n\n### Features\n\n* beta ${n} adds a thing ([${n.repeat(7)}](https://github.com/caitlyn-ai/sdk/commit/${n.repeat(7)}))\n`)
+  .join('\n')
+  .concat('\n', SAMPLE);
+const TAG_TIMES = new Map([
+  ['0.13.0-beta.1', '2026-12-01T04:20:30Z'],
+  ['0.13.0-beta.2', '2026-12-01T11:20:23Z'],
+  ['0.13.0-beta.3', '2026-12-01T20:15:25Z'],
+]);
+const entryTimes = (feed) => feed.split('<entry>').slice(1).map((e) => [/<title>(.*?)<\/title>/.exec(e)[1], /<updated>(.*?)<\/updated>/.exec(e)[1]]);
+
+test("each SDK release's feed entry has its tag's time, so releases on one day are told apart, newest first", () => {
+  const sdk = addTagTimes(parseChangelog(SAME_DAY), TAG_TIMES);
+  const api = { api: true, version: '5.120.0', previousVersion: '5.119.0', date: '2026-12-01', changes: [] };
+  const feed = atomFeed(mergeReleases(sdk, [api]), [], { base: 'https://build.caitlyn.ai', feed: '/changelog/beta.xml', betas: true });
+  assert.deepEqual(entryTimes(feed), [
+    // CHANGELOG.md's 0.9.1 (a stand-in, dated the day after), with no tag time here
+    ['Caitlyn SDKs 0.9.1', '2026-12-02T00:00:00Z'],
+    ['Caitlyn SDKs 0.13.0-beta.3 (beta)', '2026-12-01T20:15:25Z'],
+    ['Caitlyn SDKs 0.13.0-beta.2 (beta)', '2026-12-01T11:20:23Z'],
+    ['Caitlyn SDKs 0.13.0-beta.1 (beta)', '2026-12-01T04:20:30Z'],
+    // An API release has a date alone
+    ['Caitlyn API 5.120.0', '2026-12-01T00:00:00Z'],
+    ['Caitlyn SDKs 0.9.0', '2026-11-30T00:00:00Z'],
+  ]);
+  assert.match(feed.split('<entry>')[0], /<updated>2026-12-02T00:00:00Z<\/updated>/);
+  // The feed's own time is its newest entry's, so it moves with each beta: before beta.3, with it, and with 0.9.1
+  const upTo = (n) => atomFeed(sdk.filter((r) => r.beta && Number(r.version.at(-1)) <= n), [], { base: 'https://build.caitlyn.ai', betas: true }).split('<entry>')[0];
+  assert.match(upTo(1), /<updated>2026-12-01T04:20:30Z<\/updated>/);
+  assert.match(upTo(2), /<updated>2026-12-01T11:20:23Z<\/updated>/);
+  assert.match(upTo(3), /<updated>2026-12-01T20:15:25Z<\/updated>/);
+  // The stable feed leaves the betas out, and is as new as its newest stable release
+  const stable = atomFeed(mergeReleases(sdk, []), [], { base: 'https://build.caitlyn.ai' });
+  assert.match(stable.split('<entry>')[0], /<updated>2026-12-02T00:00:00Z<\/updated>/);
+  // The page still gives each its date alone
+  const { siteBody } = changelogPage(mergeReleases(sdk, [api]), []);
+  assert.match(siteBody, /Beta, <time datetime="2026-12-01">1 December 2026<\/time>/);
+  assert.doesNotMatch(siteBody, /T\d\d:\d\d/);
+});
+
+test("a release whose tag isn't here, or whose tag's time is on another day, is dated at midnight", () => {
+  const times = new Map([
+    ['0.13.0-beta.3', '2026-12-01T20:15:25Z'],
+    // Not the date CHANGELOG.md gives 0.9.1 (2026-12-02), so left out
+    ['0.9.1', '2026-12-03T01:00:00Z'],
+  ]);
+  const releases = addTagTimes(parseChangelog(SAME_DAY), times);
+  assert.equal(releases.find((r) => r.version === '0.13.0-beta.2').time, undefined);
+  assert.equal(releases.find((r) => r.version === '0.9.1').time, undefined);
+  const feed = atomFeed(mergeReleases(releases, []), [], { base: 'https://build.caitlyn.ai', betas: true });
+  const at = Object.fromEntries(entryTimes(feed));
+  assert.equal(at['Caitlyn SDKs 0.13.0-beta.3 (beta)'], '2026-12-01T20:15:25Z');
+  assert.equal(at['Caitlyn SDKs 0.13.0-beta.2 (beta)'], '2026-12-01T00:00:00Z');
+  assert.equal(at['Caitlyn SDKs 0.13.0-beta.1 (beta)'], '2026-12-01T00:00:00Z');
+  assert.equal(at['Caitlyn SDKs 0.9.1'], '2026-12-02T00:00:00Z');
+  // The order is still the page's: by date, then as listed
+  assert.deepEqual(Object.keys(at), ['Caitlyn SDKs 0.9.1', 'Caitlyn SDKs 0.13.0-beta.3 (beta)', 'Caitlyn SDKs 0.13.0-beta.2 (beta)', 'Caitlyn SDKs 0.13.0-beta.1 (beta)', 'Caitlyn SDKs 0.9.0']);
+  assert.match(feed.split('<entry>')[0], /<updated>2026-12-02T00:00:00Z<\/updated>/);
+  // No time at all: every entry at midnight, as before
+  assert.ok(entryTimes(atomFeed(addTagTimes(parseChangelog(SAME_DAY), new Map()), [], { base: 'https://build.caitlyn.ai', betas: true })).every(([, t]) => t.endsWith('T00:00:00Z')));
+});
+
+test("a tag's time is its tagger date when it is annotated, else its commit's, in UTC", () => {
+  const times = parseTagTimes(['v0.13.0-beta.1\t2026-12-01T17:20:30+13:00\t2026-12-01T04:00:00Z', 'v0.12.0\t\t2026-11-30T08:14:32+13:00', 'go/v0.12.0\t\t2026-11-30T08:14:32+13:00', 'vnext\t\tnot a date', ''].join('\n'));
+  assert.deepEqual([...times], [
+    ['0.13.0-beta.1', '2026-12-01T04:20:30Z'],
+    ['0.12.0', '2026-11-29T19:14:32Z'],
+  ]);
+});
+
+test('the release tags are read from git: annotated and lightweight', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-tags-'));
+  try {
+    tagRepo(dir);
+    const warnings = [];
+    const times = readTagTimes(dir, { warn: (m) => warnings.push(m) });
+    assert.equal(times.get('0.12.0'), '2026-11-29T19:14:32Z');
+    assert.equal(times.get('0.13.0-beta.1'), '2026-12-01T04:20:30Z');
+    assert.deepEqual(warnings, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("when git can't read the tags, there are no times, the build carries on, and a warning names git's error", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'changelog-no-git-'));
+  try {
+    const read = (where) => {
+      const warnings = [];
+      const times = readTagTimes(where, { warn: (m) => warnings.push(m) });
+      return { times, warnings };
+    };
+    // A real, empty directory that isn't a repository (git stops looking at the temporary directory's parent)
+    process.env.GIT_CEILING_DIRECTORIES = path.dirname(dir);
+    const empty = read(dir);
+    assert.equal(empty.times.size, 0);
+    assert.equal(empty.warnings.length, 1);
+    assert.match(empty.warnings[0], /could not read the release tags' times \(git for-each-ref: .*not a git repository.*, exit 128\)/i);
+    // A directory that doesn't exist (ENOENT): no git error to name, the error itself instead
+    const missing = read(path.join(dir, 'missing'));
+    assert.equal(missing.times.size, 0);
+    assert.match(missing.warnings[0], /could not read the release tags' times \(git for-each-ref: .*ENOENT/);
+    // One bad ref, a tag naming an object that isn't here (as a stale tag in a runner's cached clone can), makes the
+    // whole listing fail: every time is lost, and the warning says so
+    const repo = path.join(dir, 'repo');
+    fs.mkdirSync(repo);
+    tagRepo(repo);
+    fs.writeFileSync(path.join(repo, '.git/refs/tags/v0.14.0'), `${'1'.repeat(40)}\n`);
+    const bad = read(repo);
+    assert.equal(bad.times.size, 0);
+    assert.equal(bad.warnings.length, 1);
+    // git's message varies (Linux git names the missing object; some builds crash with a signal), so only its form
+    assert.match(bad.warnings[0], /could not read the release tags' times \(git for-each-ref: .+, (?:exit \d+|killed by SIG\w+)\)/);
+    // A repository with no release tags is no problem
+    const none = path.join(dir, 'none');
+    fs.mkdirSync(none);
+    git(none, ['init', '-q'], '2026-11-29T19:14:32Z');
+    assert.deepEqual(read(none), { times: new Map(), warnings: [] });
+  } finally {
+    delete process.env.GIT_CEILING_DIRECTORIES;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const GIT_ENV = { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+const git = (cwd, args, date) => execFileSync('git', args, { cwd, env: { ...process.env, ...GIT_ENV, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date }, stdio: 'ignore' });
+/** A repository with a lightweight release tag, v0.12.0, and an annotated beta tagged later than its commit. */
+function tagRepo(dir) {
+  git(dir, ['init', '-q'], '2026-11-29T19:14:32Z');
+  git(dir, ['commit', '-q', '--allow-empty', '-m', 'release'], '2026-11-29T19:14:32Z');
+  git(dir, ['tag', 'v0.12.0'], '2026-11-29T19:14:32Z');
+  // Tagged later than its commit: the tag's own time wins
+  git(dir, ['tag', '-a', '-m', 'beta', 'v0.13.0-beta.1'], '2026-12-01T04:20:30Z');
+}

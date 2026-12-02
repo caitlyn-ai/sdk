@@ -20,7 +20,7 @@ import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publish
 import { documentProblems, lineProblems } from './docs-wording.mjs';
 import { LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
 import { gitHistory } from './git-history.mjs';
-import { atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases } from './docs-changelog.mjs';
+import { addTagTimes, atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases, readTagTimes } from './docs-changelog.mjs';
 import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
 import { betaTagsSince, eachBeta, sinceBeta, unreleased } from './release-notes.mjs';
 import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandProblems, commandsByOperation, errorSection, llmsFiles, loadCli, swallowedPlaceholders, uncapturedOutput, unrunConsoleBlocks } from './docs-cli.mjs';
@@ -291,6 +291,9 @@ if (process.env.DOCS_UNRELEASED === 'on') {
   sdkReleases.splice(sdkReleases[0]?.unreleased ? 1 : 0, 0, ...betas.filter(Boolean));
   if (releaseChannels.beta && !betas.some((b) => b?.version === releaseChannels.beta)) fail('CHANGELOG.md', `the newest beta, ${releaseChannels.beta}, has no tag in this checkout`);
 }
+// Each SDK release's feed entry is dated by its tag's time (scripts/docs-changelog.mjs addTagTimes), so a feed reader
+// sees each of several betas in a day; a release whose tag this checkout lacks is dated at midnight
+addTagTimes(sdkReleases, readTagTimes(root));
 const releases = mergeReleases(sdkReleases, apiReleases.releases);
 {
   const { body, siteBody, operations } = changelogPage(releases, pages, { feed: CHANGELOG_FEED, feedUrl: `${PROD_URL}${CHANGELOG_FEED}`, betaFeed: CHANGELOG_BETA_FEED, betaFeedUrl: `${PROD_URL}${CHANGELOG_BETA_FEED}`, errorCodes, codeOperations });
