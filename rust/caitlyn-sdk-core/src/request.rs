@@ -313,3 +313,54 @@ mod tests {
         assert_eq!(super::path_greedy_label("/hr/leave policies/"), "hr/leave%20policies");
     }
 }
+
+/// What a method takes for a text argument it may go without, such as `send`'s message: a string, or `None` to leave
+/// it out (`conversation.send(None).attachments([…])` sends the attachments alone).
+pub trait OptionalText {
+    /// The text, or `None`.
+    fn into_text(self) -> Option<String>;
+}
+
+impl OptionalText for &str {
+    fn into_text(self) -> Option<String> {
+        Some(self.to_owned())
+    }
+}
+
+impl OptionalText for String {
+    fn into_text(self) -> Option<String> {
+        Some(self)
+    }
+}
+
+impl OptionalText for &String {
+    fn into_text(self) -> Option<String> {
+        Some(self.clone())
+    }
+}
+
+impl OptionalText for Option<String> {
+    fn into_text(self) -> Option<String> {
+        self
+    }
+}
+
+#[cfg(test)]
+mod optional_text_tests {
+    use super::OptionalText;
+
+    fn take(v: impl OptionalText) -> Option<String> {
+        v.into_text()
+    }
+
+    #[test]
+    fn a_string_or_none() {
+        let owned = String::from("owned");
+        assert_eq!(take("text"), Some("text".to_owned()));
+        assert_eq!(take(&owned), Some("owned".to_owned()));
+        assert_eq!(take(owned.clone()), Some("owned".to_owned()));
+        assert_eq!(take(Some(owned)), Some("owned".to_owned()));
+        // A bare None has one type it can be, so it needs no annotation.
+        assert_eq!(take(None), None);
+    }
+}

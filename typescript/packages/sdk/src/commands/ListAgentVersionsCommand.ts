@@ -23,12 +23,18 @@ export interface ListAgentVersionsCommandInput extends ListAgentVersionsInput {}
 export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput, __MetadataBearer {}
 
 /**
- * Lists an agent's named versions in the order they were made, oldest first.
+ * Lists an agent's named versions, newest first.
  *
- * Each entry says how the version was made, who made it, whether live points at it, and which
- * members differ from the version it was made from. The draft and live are not entries: read them
- * with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
- * included, does.
+ * Each entry says how the version was made, who made it, its status, whether live points at it, and
+ * which members differ from the version it was made from. Versions in `draft` and `published`
+ * status are listed unless `status` says otherwise; archived versions only when `status` names
+ * `archived`. The draft and live are not entries: read them with `draft` and `live`.
+ *
+ * Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+ * in `draft` status needs the agent's draft grant, a published or archived one its `history`
+ * grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+ * gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+ * theirs to see.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
  * ```javascript
@@ -41,6 +47,9 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *   agentId: "STRING_VALUE", // required
  *   limit: Number("int"),
  *   cursor: "STRING_VALUE",
+ *   status: [ // VersionStatusList
+ *     "draft" || "published" || "archived",
+ *   ],
  * };
  * const command = new ListAgentVersionsCommand(input);
  * const response = await client.send(command);
@@ -63,6 +72,13 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //       },
  * //       publishedAt: new Date("TIMESTAMP"),
  * //       publishedBy: {
+ * //         userId: "STRING_VALUE",
+ * //         apiClientId: "STRING_VALUE",
+ * //         displayName: "STRING_VALUE", // required
+ * //       },
+ * //       status: "draft" || "published" || "archived",
+ * //       archivedAt: new Date("TIMESTAMP"),
+ * //       archivedBy: {
  * //         userId: "STRING_VALUE",
  * //         apiClientId: "STRING_VALUE",
  * //         displayName: "STRING_VALUE", // required
@@ -435,6 +451,75 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //         runAs: { // RunAs
  * //           roleId: "STRING_VALUE", // required
  * //         },
+ * //         unattended: { // UnattendedSettings
+ * //           notice: "STRING_VALUE",
+ * //           progress: "phases" || "policy_sections",
+ * //           emails: { // UnattendedRunEmails
+ * //             succeeded: { // UnattendedRunEmail
+ * //               subject: "STRING_VALUE", // required
+ * //               actionLabel: "STRING_VALUE",
+ * //               blocks: [ // EmailBlockList // required
+ * //                 { // EmailBlock
+ * //                   kind: "paragraph" || "heading" || "list", // required
+ * //                   text: "STRING_VALUE",
+ * //                   items: [ // EmailTextList
+ * //                     "STRING_VALUE",
+ * //                   ],
+ * //                   shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //                 },
+ * //               ],
+ * //             },
+ * //             needsPerson: {
+ * //               subject: "STRING_VALUE", // required
+ * //               actionLabel: "STRING_VALUE",
+ * //               blocks: [ // required
+ * //                 {
+ * //                   kind: "paragraph" || "heading" || "list", // required
+ * //                   text: "STRING_VALUE",
+ * //                   items: [
+ * //                     "STRING_VALUE",
+ * //                   ],
+ * //                   shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //                 },
+ * //               ],
+ * //             },
+ * //             failed: {
+ * //               subject: "STRING_VALUE", // required
+ * //               actionLabel: "STRING_VALUE",
+ * //               blocks: [ // required
+ * //                 {
+ * //                   kind: "paragraph" || "heading" || "list", // required
+ * //                   text: "STRING_VALUE",
+ * //                   items: [
+ * //                     "STRING_VALUE",
+ * //                   ],
+ * //                   shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //                 },
+ * //               ],
+ * //             },
+ * //             interrupted: {
+ * //               subject: "STRING_VALUE", // required
+ * //               actionLabel: "STRING_VALUE",
+ * //               blocks: [ // required
+ * //                 {
+ * //                   kind: "paragraph" || "heading" || "list", // required
+ * //                   text: "STRING_VALUE",
+ * //                   items: [
+ * //                     "STRING_VALUE",
+ * //                   ],
+ * //                   shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //                 },
+ * //               ],
+ * //             },
+ * //           },
+ * //           recipients: { // UnattendedRunRecipients
+ * //             invoker: true || false,
+ * //             addresses: [ // EmailAddressList
+ * //               "STRING_VALUE",
+ * //             ],
+ * //             addressesWhen: "always" || "no_invoker",
+ * //           },
+ * //         },
  * //       },
  * //       etag: "STRING_VALUE", // required
  * //     },
@@ -479,14 +564,15 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
  *
  *
- * @example The first two versions of an agent
+ * @example The two newest versions of an agent
  * ```javascript
  * //
  * const input = {
@@ -501,15 +587,17 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *     {
  *       agentId: "GHT7YRWXPL",
  *       basedOn: "draft",
- *       createdAt: "2026-10-01T22:10:00.000Z",
+ *       createdAt: "2026-11-20T01:00:00.000Z",
  *       createdBy: {
  *         displayName: "Aroha Ngata",
  *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *       },
- *       etag: `"october-release-1-Hn7cVb3kRd9wYu"`,
+ *       etag: `"v4-7Kp2Wc9sRm4tLx"`,
  *       matchesLive: false,
- *       name: "october-release",
- *       source: "publish"
+ *       name: "v4",
+ *       note: "Trying a shorter answer style.",
+ *       source: "save",
+ *       status: "draft"
  *     },
  *     {
  *       agentId: "GHT7YRWXPL",
@@ -526,10 +614,59 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *       matchesLive: true,
  *       name: "november-release",
  *       note: "Quotes the policy clause it relied on.",
- *       source: "publish"
+ *       publishedAt: "2026-11-14T02:03:04.000Z",
+ *       publishedBy: {
+ *         displayName: "Aroha Ngata",
+ *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
+ *       },
+ *       source: "publish",
+ *       status: "published"
  *     }
  *   ],
  *   nextCursor: "c1.MEUCIQBv7d"
+ * }
+ * *\/
+ * ```
+ *
+ * @example Only the archived versions
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   status: [
+ *     "archived"
+ *   ]
+ * };
+ * const command = new ListAgentVersionsCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   items: [
+ *     {
+ *       agentId: "GHT7YRWXPL",
+ *       archivedAt: "2026-11-20T03:00:00.000Z",
+ *       archivedBy: {
+ *         displayName: "Aroha Ngata",
+ *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
+ *       },
+ *       basedOn: "draft",
+ *       createdAt: "2026-10-01T22:10:00.000Z",
+ *       createdBy: {
+ *         displayName: "Aroha Ngata",
+ *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
+ *       },
+ *       etag: `"october-release-1-Hn7cVb3kRd9wYu"`,
+ *       matchesLive: false,
+ *       name: "october-release",
+ *       publishedAt: "2026-10-01T22:10:00.000Z",
+ *       publishedBy: {
+ *         displayName: "Aroha Ngata",
+ *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
+ *       },
+ *       source: "publish",
+ *       status: "archived"
+ *     }
+ *   ]
  * }
  * *\/
  * ```

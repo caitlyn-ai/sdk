@@ -240,6 +240,10 @@ const DEFAULT_FAULTS = {
   unattendedRun: { status: 'succeeded' },
   // CreateUnattendedRun's refusals, served once each: [{status: 403, code: 'RUN_AS_REQUIRED'}].
   unattendedStartErrors: [],
+  // Unattended run triggers that use an agent version, by version name: { checked: [{id, title}] }. DeleteAgentVersion
+  // refuses that version with 409 VERSION_IN_USE listing them (unattendedRunTriggers), unless deleteTriggers=true,
+  // which deletes them with it.
+  versionTriggers: {},
 };
 
 // The error catalogue (the model's errors.smithy): one shape per status.
@@ -408,7 +412,7 @@ function sendProblem(res, rid, body, extra = {}) {
 }
 
 /** A problem from the catalogue. `fieldErrors` fills `errors` on a 400 VALIDATION_FAILED. */
-function problem(res, rid, status, code, detail, { extra = {}, fieldErrors } = {}) {
+function problem(res, rid, status, code, detail, { extra = {}, fieldErrors, members = {} } = {}) {
   const body = {
     type: `https://build.caitlyn.ai/errors/${code}`,
     title: ERRORS[status]?.[1] ?? 'Error',
@@ -417,6 +421,8 @@ function problem(res, rid, status, code, detail, { extra = {}, fieldErrors } = {
     ...(detail ? { detail } : {}),
     requestId: rid,
     ...(fieldErrors ? { errors: fieldErrors } : {}),
+    // An error shape's own members, beyond the problem details (ConflictError's unattendedRunTriggers)
+    ...members,
   };
   sendProblem(res, rid, body, extra);
 }
@@ -1048,7 +1054,8 @@ async function listDocuments(req, res, rid, [kb], url) {
 async function sendMessage(req, res, rid, [conversationId], url, body) {
   if (statusFault('SendMessage', res, rid)) return;
   const input = parseJson(body);
-  if (!input.message) return problem(res, rid, 400, 'VALIDATION_FAILED', 'message is required', { fieldErrors: [{ pointer: '/message', code: 'VALIDATION_FAILED', detail: 'Required' }] });
+  // A message may carry attachments alone; one with neither is refused at /message, as the server does.
+  if (!input.message && input.attachments === undefined) return problem(res, rid, 400, 'VALIDATION_FAILED', 'Send a message, attachments or both', { fieldErrors: [{ pointer: '/message', code: 'VALIDATION_FAILED', detail: 'Required without attachments' }] });
   const id = decodeURIComponent(conversationId);
   // attachments: 1 to 10 {uploadId}, each an upload reserved with purpose {conversationId} for this conversation, its
   // bytes sent and not yet used. All are checked before any is used; each is used up when the message is saved.
@@ -3347,7 +3354,8 @@ function saveDraft(a, name, note, source) {
 
 const VERSION_NAME = /^[a-z0-9][a-z0-9._-]{0,62}$/;
 
-// SaveDraftVersion: 201 with the new version; If-Match optional; a taken name is 409 ALREADY_EXISTS.
+// SaveDraftVersion: 201 with the new version, named v<n> when the call gives no name; If-Match optional; a taken name
+// is 409 ALREADY_EXISTS.
 async function saveDraftVersion(req, res, rid, [agentId], url, body) {
   const key = req.headers['idempotency-key'];
   if (statusFault('SaveDraftVersion', res, rid)) return;
@@ -3355,8 +3363,13 @@ async function saveDraftVersion(req, res, rid, [agentId], url, body) {
   if (!a) return;
   const ifMatch = req.headers['if-match'];
   if (ifMatch && !etagMatches(ifMatch, etagOf(a))) return problem(res, rid, 412, 'PRECONDITION_FAILED', `The draft of agent ${a.agent.id} changed since you read it.`);
-  const { name, note } = parseJson(body) ?? {};
-  if (!VERSION_NAME.test(name ?? '') || ['draft', 'live'].includes(name)) return problem(res, rid, 400, 'VALIDATION_FAILED', 'name is a version name, not draft or live', { fieldErrors: [{ pointer: '/name', code: 'VALIDATION_FAILED' }] });
+  const given = parseJson(body) ?? {};
+  const { note } = given;
+  // Without a name, the server names the version v<n>.
+  let n = a.named.size + 1;
+  while (given.name === undefined && a.named.has(`v${n}`)) n++;
+  const name = given.name ?? `v${n}`;
+  if (!VERSION_NAME.test(name) || ['draft', 'live'].includes(name)) return problem(res, rid, 400, 'VALIDATION_FAILED', 'name is a version name, not draft or live', { fieldErrors: [{ pointer: '/name', code: 'VALIDATION_FAILED' }] });
   const result = idempotent(key, `SaveDraftVersion:${a.agent.id}`, () => {
     if (a.named.has(name)) return { status: 409, problem: ['ALREADY_EXISTS', `Agent ${a.agent.id} already has a version ${name}.`] };
     saveDraft(a, name, note, 'save');
@@ -3407,7 +3420,7 @@ async function compareAgentVersions(req, res, rid, [agentId, version], url) {
   sendJson(res, rid, 200, { changes });
 }
 
-async function deleteAgentVersion(req, res, rid, [agentId, version]) {
+async function deleteAgentVersion(req, res, rid, [agentId, version], url) {
   if (statusFault('DeleteAgentVersion', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
@@ -3415,6 +3428,11 @@ async function deleteAgentVersion(req, res, rid, [agentId, version]) {
   if (version === 'draft' || version === 'live') return problem(res, rid, 400, 'VERSION_NOT_DELETABLE', `${version} cannot be deleted.`);
   if (!a.named.has(version)) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has no version ${version}.`);
   if (a.live === version) return problem(res, rid, 409, 'VERSION_IN_USE', `Live points at ${version}.`);
+  const triggers = faults.versionTriggers?.[version] ?? [];
+  if (triggers.length && url.searchParams.get('deleteTriggers') !== 'true') {
+    return problem(res, rid, 409, 'VERSION_IN_USE', `${triggers.length} unattended run triggers use ${version}.`, { members: { unattendedRunTriggers: triggers } });
+  }
+  delete faults.versionTriggers?.[version];
   a.named.delete(version);
   res.writeHead(204, baseHeaders(rid));
   res.end();
@@ -3548,6 +3566,8 @@ function newUnattendedRun(agentId, version, input, attachments, replayOf) {
     startedBy: { type: 'person', id: 'mock-caller' },
     prompt: input.message,
     ...(input.title ? { title: input.title } : {}),
+    // Whether it emails when it ends with nobody watching: absent is true.
+    sendEmail: input.sendEmail ?? true,
     status: 'pending',
     ...(replayOf ? { replayedFrom: replayOf } : {}),
     startedAt: nowIso(),

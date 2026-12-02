@@ -48,7 +48,7 @@ const refusedPort = await freePort();
 // 2. The harness, for a page
 const mockAuth = await import(path.join(repo, 'conformance/mock-server/auth.mjs'));
 const constants = Object.fromEntries(Object.entries(mockAuth).filter(([, v]) => typeof v !== 'function'));
-const files = Object.fromEntries(['conformance/cases/examples.json', 'conformance/cases/content-types.json', 'conformance/cases/scope-tree.json', 'VERSION', 'model/model.lock.json', 'model/model.json'].map((f) => [f, fs.readFileSync(path.join(repo, f), 'utf8')]));
+const files = Object.fromEntries(['conformance/cases/examples.json', 'conformance/cases/content-types.json', 'conformance/cases/scope-tree.json', 'VERSION', 'model/model.lock.json', 'model/model.json', 'codegen/model-support/src/main/resources/ai/caitlyn/codegen/model/primary-members.json'].map((f) => [f, fs.readFileSync(path.join(repo, f), 'utf8')]));
 const env = {
   CAITLYN_REPO_ROOT: '/repo',
   CAITLYN_SDK_BUILD: 'browser',

@@ -291,6 +291,11 @@ Each SDK spells these in its own style (the examples above show it).
 | `rawBody` | The response body as received, as text, at most its first 8 KiB. |
 | `rawBodyTruncated` | True when the body was longer than 8 KiB and `rawBody` holds only its start. |
 
+An error can carry members of its own beyond these, which its reference page lists. Each SDK reads them from the
+body into typed fields of that error's class. In Rust, the error's variant then holds a struct named after the error,
+which derefs to `ApiError`, so `e.status` and `e.code` still read directly. A member the body lacks, or one that is
+not the documented type, is empty, and stays in the body as received.
+
 ## When the body is not a Caitlyn error
 
 Something in front of Caitlyn can answer instead of it: a load balancer's `502` page, or an HTML `404` for an

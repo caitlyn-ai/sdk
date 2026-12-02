@@ -1324,7 +1324,7 @@
         },
         "/v3/agents/{agentId}/history": {
             "get": {
-                "description": "Lists an agent's live history, newest first: every time live moved to another version.\n\nEach entry names the version live pointed at after the change and before it, what kind of change\nit was, who made it and when, and which members differ between the two versions. Read the\nconfiguration live had with GetHistoryEntry. Entries are never edited or deleted.",
+                "description": "Lists an agent's live history, newest first: every time live moved to another version.\n\nEach entry names the version live pointed at after the change and before it, what kind of change\nit was, who made it and when, and which members differ between the two versions. Read the\nconfiguration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the\nagent's `history` grant.",
                 "operationId": "ListHistoryEntries",
                 "parameters": [
                     {
@@ -1549,7 +1549,7 @@
         },
         "/v3/agents/{agentId}/history/{historyEntryId}": {
             "get": {
-                "description": "Gets one live history entry, with the configuration live had after the change.\n\nThe configuration is that of the entry's `version`, which never changes. Reading the entry (who\nchanged live, when, and to which version) needs agent read; its `configuration` needs what\nreading that version needs, so a caller without the permission to read versions, or without the\nagent's version access grant, gets the entry without it. It is also absent when that version was\ndeleted through an older API that does not protect versions named in live history.",
+                "description": "Gets one live history entry, with the configuration live had after the change.\n\nThe configuration is that of the entry's `version`, which never changes. Reading the entry (who\nchanged live, when, and to which version) needs the agent's `history` grant; its `configuration`\nneeds what reading that version needs, so a caller who may not read that version gets the entry\nwithout it. It is also absent when that version was\ndeleted through an older API that does not protect versions named in live history.",
                 "operationId": "GetHistoryEntry",
                 "parameters": [
                     {
@@ -1772,7 +1772,7 @@
         },
         "/v3/agents/{agentId}/versions": {
             "get": {
-                "description": "Lists an agent's named versions in the order they were made, oldest first.\n\nEach entry says how the version was made, who made it, whether live points at it, and which\nmembers differ from the version it was made from. The draft and live are not entries: read them\nwith `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`\nincluded, does.",
+                "description": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status, whether live points at it, and\nwhich members differ from the version it was made from. Versions in `draft` and `published`\nstatus are listed unless `status` says otherwise; archived versions only when `status` names\n`archived`. The draft and live are not entries: read them with `draft` and `live`.\n\nNeeds `agents.read` on the agent. Each row is listed only when the caller may read it: a version\nin `draft` status needs the agent's draft grant, a published or archived one its `history`\ngrant. So a caller with only the draft grant sees only draft versions, and a caller with neither\ngets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is\ntheirs to see.",
                 "operationId": "ListAgentVersions",
                 "parameters": [
                     {
@@ -1788,11 +1788,16 @@
                         "required": true,
                         "examples": {
                             "ListAgentVersions_example1": {
-                                "summary": "The first two versions of an agent",
+                                "summary": "The two newest versions of an agent",
                                 "description": "",
                                 "value": "GHT7YRWXPL"
                             },
                             "ListAgentVersions_example2": {
+                                "summary": "Only the archived versions",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "ListAgentVersions_example3": {
                                 "summary": "An agent that does not exist, or that the caller may not see",
                                 "description": "",
                                 "value": "NOPE0000"
@@ -1812,7 +1817,7 @@
                         },
                         "examples": {
                             "ListAgentVersions_example1": {
-                                "summary": "The first two versions of an agent",
+                                "summary": "The two newest versions of an agent",
                                 "description": "",
                                 "value": 2
                             }
@@ -1827,6 +1832,32 @@
                             "maxLength": 2048,
                             "minLength": 1,
                             "description": "The `nextCursor` from the previous page. Absent for the first page."
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or\nlist only, archived versions. A cursor is valid only with the statuses it was made with.",
+                        "style": "form",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/components/schemas/VersionStatus"
+                            },
+                            "maxItems": 3,
+                            "minItems": 1,
+                            "uniqueItems": true,
+                            "description": "The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or\nlist only, archived versions. A cursor is valid only with the statuses it was made with."
+                        },
+                        "explode": true,
+                        "examples": {
+                            "ListAgentVersions_example2": {
+                                "summary": "Only the archived versions",
+                                "description": "",
+                                "value": [
+                                    "archived"
+                                ]
+                            }
                         }
                     }
                 ],
@@ -1861,22 +1892,24 @@
                                 },
                                 "examples": {
                                     "ListAgentVersions_example1": {
-                                        "summary": "The first two versions of an agent",
+                                        "summary": "The two newest versions of an agent",
                                         "description": "",
                                         "value": {
                                             "items": [
                                                 {
-                                                    "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+                                                    "etag": "\"v4-7Kp2Wc9sRm4tLx\"",
                                                     "agentId": "GHT7YRWXPL",
-                                                    "name": "october-release",
-                                                    "source": "publish",
+                                                    "name": "v4",
+                                                    "source": "save",
                                                     "basedOn": "draft",
+                                                    "status": "draft",
                                                     "matchesLive": false,
-                                                    "createdAt": "2026-10-01T22:10:00.000Z",
+                                                    "createdAt": "2026-11-20T01:00:00.000Z",
                                                     "createdBy": {
                                                         "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                                                         "displayName": "Aroha Ngata"
-                                                    }
+                                                    },
+                                                    "note": "Trying a shorter answer style."
                                                 },
                                                 {
                                                     "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
@@ -1884,9 +1917,15 @@
                                                     "name": "november-release",
                                                     "source": "publish",
                                                     "basedOn": "draft",
+                                                    "status": "published",
                                                     "matchesLive": true,
                                                     "createdAt": "2026-11-14T02:03:04.000Z",
                                                     "createdBy": {
+                                                        "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                        "displayName": "Aroha Ngata"
+                                                    },
+                                                    "publishedAt": "2026-11-14T02:03:04.000Z",
+                                                    "publishedBy": {
                                                         "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                                                         "displayName": "Aroha Ngata"
                                                     },
@@ -1897,6 +1936,38 @@
                                                 }
                                             ],
                                             "nextCursor": "c1.MEUCIQBv7d"
+                                        }
+                                    },
+                                    "ListAgentVersions_example2": {
+                                        "summary": "Only the archived versions",
+                                        "description": "",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+                                                    "agentId": "GHT7YRWXPL",
+                                                    "name": "october-release",
+                                                    "source": "publish",
+                                                    "basedOn": "draft",
+                                                    "status": "archived",
+                                                    "matchesLive": false,
+                                                    "createdAt": "2026-10-01T22:10:00.000Z",
+                                                    "createdBy": {
+                                                        "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                        "displayName": "Aroha Ngata"
+                                                    },
+                                                    "publishedAt": "2026-10-01T22:10:00.000Z",
+                                                    "publishedBy": {
+                                                        "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                        "displayName": "Aroha Ngata"
+                                                    },
+                                                    "archivedAt": "2026-11-20T03:00:00.000Z",
+                                                    "archivedBy": {
+                                                        "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                        "displayName": "Aroha Ngata"
+                                                    }
+                                                }
+                                            ]
                                         }
                                     }
                                 }
@@ -1941,7 +2012,7 @@
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
                                 },
                                 "examples": {
-                                    "ListAgentVersions_example2": {
+                                    "ListAgentVersions_example3": {
                                         "summary": "An agent that does not exist, or that the caller may not see",
                                         "description": "",
                                         "value": {
@@ -2042,6 +2113,63 @@
                                     }
                                 },
                                 "UpdateDraftVersion_example3": {
+                                    "summary": "Tell the people a run is for, and the privacy team for a trigger's runs, how it ended",
+                                    "description": "",
+                                    "value": {
+                                        "unattended": {
+                                            "notice": "You can close this page; we'll email you when your assessment is ready.",
+                                            "progress": "policy_sections",
+                                            "recipients": {
+                                                "addresses": [
+                                                    "privacy-team@agency-a.govt.nz"
+                                                ]
+                                            },
+                                            "emails": {
+                                                "succeeded": {
+                                                    "subject": "{{run_title}} is ready",
+                                                    "actionLabel": "Open the assessment",
+                                                    "blocks": [
+                                                        {
+                                                            "kind": "paragraph",
+                                                            "text": "Kia ora {{recipient_name}}, {{agent_name}} has finished {{run_title}}."
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "UpdateDraftVersion_example4": {
+                                    "summary": "An email that names a value the platform does not fill",
+                                    "description": "",
+                                    "value": {
+                                        "unattended": {
+                                            "emails": {
+                                                "failed": {
+                                                    "subject": "{{agent_answer}} went wrong",
+                                                    "blocks": [
+                                                        {
+                                                            "kind": "paragraph",
+                                                            "text": "Quote {{run_id}}."
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "UpdateDraftVersion_example5": {
+                                    "summary": "Saying when fixed addresses are emailed, with no addresses",
+                                    "description": "",
+                                    "value": {
+                                        "unattended": {
+                                            "recipients": {
+                                                "addressesWhen": "always"
+                                            }
+                                        }
+                                    }
+                                },
+                                "UpdateDraftVersion_example6": {
                                     "summary": "A configuration over the size limit",
                                     "description": "",
                                     "value": {
@@ -2078,6 +2206,21 @@
                                 "value": "GHT7YRWXPL"
                             },
                             "UpdateDraftVersion_example3": {
+                                "summary": "Tell the people a run is for, and the privacy team for a trigger's runs, how it ended",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "UpdateDraftVersion_example4": {
+                                "summary": "An email that names a value the platform does not fill",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "UpdateDraftVersion_example5": {
+                                "summary": "Saying when fixed addresses are emailed, with no addresses",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "UpdateDraftVersion_example6": {
                                 "summary": "A configuration over the size limit",
                                 "description": "",
                                 "value": "GHT7YRWXPL"
@@ -2106,6 +2249,21 @@
                                 "value": "\"draft-D0xHBHKiojWLi1EK\""
                             },
                             "UpdateDraftVersion_example3": {
+                                "summary": "Tell the people a run is for, and the privacy team for a trigger's runs, how it ended",
+                                "description": "",
+                                "value": "\"draft-ZmeDr4VIILFpik5n\""
+                            },
+                            "UpdateDraftVersion_example4": {
+                                "summary": "An email that names a value the platform does not fill",
+                                "description": "",
+                                "value": "\"draft-ZmeDr4VIILFpik5n\""
+                            },
+                            "UpdateDraftVersion_example5": {
+                                "summary": "Saying when fixed addresses are emailed, with no addresses",
+                                "description": "",
+                                "value": "\"draft-ZmeDr4VIILFpik5n\""
+                            },
+                            "UpdateDraftVersion_example6": {
                                 "summary": "A configuration over the size limit",
                                 "description": "",
                                 "value": "\"draft-ZmeDr4VIILFpik5n\""
@@ -2150,6 +2308,11 @@
                                         "summary": "Change the instructions and clear the identity",
                                         "description": "",
                                         "value": "\"draft-ZmeDr4VIILFpik5n\""
+                                    },
+                                    "UpdateDraftVersion_example3": {
+                                        "summary": "Tell the people a run is for, and the privacy team for a trigger's runs, how it ended",
+                                        "description": "",
+                                        "value": "\"draft-Qm4vX2a9LtR7cW1e\""
                                     }
                                 }
                             }
@@ -2185,6 +2348,49 @@
                                                 }
                                             }
                                         }
+                                    },
+                                    "UpdateDraftVersion_example3": {
+                                        "summary": "Tell the people a run is for, and the privacy team for a trigger's runs, how it ended",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"draft-Qm4vX2a9LtR7cW1e\"",
+                                            "agentId": "GHT7YRWXPL",
+                                            "name": "draft",
+                                            "basedOn": "november-release",
+                                            "matchesLive": false,
+                                            "createdAt": "2026-11-02T03:04:05.000Z",
+                                            "changedMembers": [
+                                                "unattended"
+                                            ],
+                                            "configuration": {
+                                                "models": {
+                                                    "answer": {
+                                                        "model": "claude-sonnet-5-5"
+                                                    }
+                                                },
+                                                "unattended": {
+                                                    "notice": "You can close this page; we'll email you when your assessment is ready.",
+                                                    "progress": "policy_sections",
+                                                    "recipients": {
+                                                        "addresses": [
+                                                            "privacy-team@agency-a.govt.nz"
+                                                        ]
+                                                    },
+                                                    "emails": {
+                                                        "succeeded": {
+                                                            "subject": "{{run_title}} is ready",
+                                                            "actionLabel": "Open the assessment",
+                                                            "blocks": [
+                                                                {
+                                                                    "kind": "paragraph",
+                                                                    "text": "Kia ora {{recipient_name}}, {{agent_name}} has finished {{run_title}}."
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -2198,7 +2404,43 @@
                                     "$ref": "#/components/schemas/ValidationErrorResponseContent"
                                 },
                                 "examples": {
-                                    "UpdateDraftVersion_example3": {
+                                    "UpdateDraftVersion_example4": {
+                                        "summary": "An email that names a value the platform does not fill",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+                                            "title": "Validation failed",
+                                            "status": 400,
+                                            "code": "VALIDATION_FAILED",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B81",
+                                            "errors": [
+                                                {
+                                                    "pointer": "/unattended/emails/failed/subject",
+                                                    "code": "VALIDATION_FAILED",
+                                                    "detail": "{{agent_answer}} is not a value an email may use. Use one of recipient_name, agent_name, run_title, run_id, status, outcome, started_at, ended_at, link."
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "UpdateDraftVersion_example5": {
+                                        "summary": "Saying when fixed addresses are emailed, with no addresses",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/VALIDATION_FAILED",
+                                            "title": "Validation failed",
+                                            "status": 400,
+                                            "code": "VALIDATION_FAILED",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B82",
+                                            "errors": [
+                                                {
+                                                    "pointer": "/unattended/recipients/addressesWhen",
+                                                    "code": "VALIDATION_FAILED",
+                                                    "detail": "addressesWhen says when the fixed addresses are emailed, so give addresses with it."
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "UpdateDraftVersion_example6": {
                                         "summary": "A configuration over the size limit",
                                         "description": "",
                                         "value": {
@@ -2930,7 +3172,7 @@
         },
         "/v3/agents/{agentId}/versions/draft/save": {
             "post": {
-                "description": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. Versions never change once made. Send\nthe draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as\nit is now. Returns the new version, and `Location` names it.",
+                "description": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. Without `name`, the server names the version\n`v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
                 "operationId": "SaveDraftVersion",
                 "requestBody": {
                     "content": {
@@ -2956,8 +3198,7 @@
                                 }
                             }
                         }
-                    },
-                    "required": true
+                    }
                 },
                 "parameters": [
                     {
@@ -3265,7 +3506,7 @@
         },
         "/v3/agents/{agentId}/versions/{version}": {
             "delete": {
-                "description": "Deletes a named version that live does not point at and live history does not name.\n\nVersions serve as the record of what live was, so these are refused: `draft` and `live`, which\nevery agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409\n`VERSION_IN_USE` (point live at another version first); and any version a live history entry names,\nwith 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every\nchange, it is audited.",
+                "description": "Deletes a version in `draft` status: one saved and never published.\n\nPublished versions serve as the record of what live was, so they are kept; archive one instead.\nThese are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;\nthe version live points at, or one a share link, a domain, a live avatar or an unattended run\ntrigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live\nhistory entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,\nwith 409 `VERSION_PUBLISHED`. Like every change, it is audited.\n\nA version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose\n`unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made\non, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`\nto delete them with the version. Triggers another workspace made on a shared agent are counted in\nthe detail but not listed, and only that workspace can delete them.\n\nA deleted version's name can be given to a later version. Nothing that was made on the deleted\nversion moves to the new one: a run, a trigger or a conversation keeps the version it was made on,\nand one whose version has been deleted is refused with 404 rather than run on another.",
                 "operationId": "DeleteAgentVersion",
                 "parameters": [
                     {
@@ -3335,6 +3576,15 @@
                                 "description": "",
                                 "value": "october-release"
                             }
+                        }
+                    },
+                    {
+                        "name": "deleteTriggers",
+                        "in": "query",
+                        "description": "`true` deletes the unattended run triggers in this workspace that run the version, then\nthe version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,\nlisting the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and\n`settings.unattended-runs.view`. It covers triggers only: anything else that uses the\nversion still refuses it, and so does a trigger another workspace made on a shared agent.\nThe triggers go first, so a delete that fails part way leaves the version in place, never a\ntrigger on a version that is gone.",
+                        "schema": {
+                            "type": "boolean",
+                            "description": "`true` deletes the unattended run triggers in this workspace that run the version, then\nthe version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,\nlisting the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and\n`settings.unattended-runs.view`. It covers triggers only: anything else that uses the\nversion still refuses it, and so does a trigger another workspace made on a shared agent.\nThe triggers go first, so a delete that fails part way leaves the version in place, never a\ntrigger on a version that is gone."
                         }
                     }
                 ],
@@ -3516,7 +3766,7 @@
                 }
             },
             "get": {
-                "description": "Gets one version of an agent, with its full configuration and its ETag.\n\n`version` is `draft`, `live` or the name of a saved or published version. Live is the version the\nagent's live pointer names, read as `live`; it is readable by everyone with access to the agent.\nThe draft and named versions are readable only by the people and groups on the agent's version\naccess grant, and anyone else gets 404. An agent with no live version, because none has been\npublished or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.",
+                "description": "Gets one version of an agent, with its full configuration and its ETag.\n\n`version` is `draft`, `live` or the name of a saved or published version. Live is the version the\nagent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`\nneeds: its configuration is the agent's details. Any other version also needs the agent's grant\nfor it: `history` for a published or archived version, and the draft grant (the one that edits\nthe draft) for the draft or a draft version. The agent's `live` grant is for chatting with live\nand does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or\nchosen yet, answers `live` with 404 `NO_LIVE_VERSION`.",
                 "operationId": "GetAgentVersion",
                 "parameters": [
                     {
@@ -3750,6 +4000,612 @@
                                             "code": "NOT_FOUND",
                                             "detail": "Agent GHT7YRWXPL has no version v99.",
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B5X"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Edits a version in `draft` status: one saved and not yet published. `If-Match` is required.\n\nThe same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by\nmember, lists are replaced whole, and `clear` returns members to their defaults. Every reference\nis checked as it is on the draft. Once a version is published it never changes, so a published or\narchived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish\nit instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and\nits new ETag.",
+                "operationId": "UpdateAgentVersion",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAgentVersionRequestContent"
+                            },
+                            "examples": {
+                                "UpdateAgentVersion_example1": {
+                                    "summary": "Change the instructions of a version saved for testing",
+                                    "description": "",
+                                    "value": {
+                                        "guidance": {
+                                            "instructions": "Answer in three sentences or fewer."
+                                        }
+                                    }
+                                },
+                                "UpdateAgentVersion_example2": {
+                                    "summary": "A published version, which never changes",
+                                    "description": "",
+                                    "value": {
+                                        "guidance": {
+                                            "instructions": "…"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "agentId",
+                        "in": "path",
+                        "description": "The agent whose version is edited.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "The agent whose version is edited."
+                        },
+                        "required": true,
+                        "examples": {
+                            "UpdateAgentVersion_example1": {
+                                "summary": "Change the instructions of a version saved for testing",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "UpdateAgentVersion_example2": {
+                                "summary": "A published version, which never changes",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            }
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "The version to edit: the name of a version in `draft` status.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 63,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+                            "description": "The version to edit: the name of a version in `draft` status."
+                        },
+                        "required": true,
+                        "examples": {
+                            "UpdateAgentVersion_example1": {
+                                "summary": "Change the instructions of a version saved for testing",
+                                "description": "",
+                                "value": "v4"
+                            },
+                            "UpdateAgentVersion_example2": {
+                                "summary": "A published version, which never changes",
+                                "description": "",
+                                "value": "november-release"
+                            }
+                        }
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "The version's current ETag, from a Get or an earlier edit. A stale value is refused with\n412. The SDKs will not send a call without it; a raw HTTP request that leaves it out is\nrefused with 428.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 256,
+                            "minLength": 1,
+                            "description": "The version's current ETag, from a Get or an earlier edit. A stale value is refused with\n412. The SDKs will not send a call without it; a raw HTTP request that leaves it out is\nrefused with 428."
+                        },
+                        "required": true,
+                        "examples": {
+                            "UpdateAgentVersion_example1": {
+                                "summary": "Change the instructions of a version saved for testing",
+                                "description": "",
+                                "value": "\"v4-7Kp2Wc9sRm4tLx\""
+                            },
+                            "UpdateAgentVersion_example2": {
+                                "summary": "A published version, which never changes",
+                                "description": "",
+                                "value": "\"november-release-1-Qp4mLw8sZt2aXe\""
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "UpdateAgentVersion 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version's new ETag; send it as `If-Match` to change it again.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The version's new ETag; send it as `If-Match` to change it again."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "UpdateAgentVersion_example1": {
+                                        "summary": "Change the instructions of a version saved for testing",
+                                        "description": "",
+                                        "value": "\"v4-Rb8nQ1vXw3eYtK\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentVersion"
+                                },
+                                "examples": {
+                                    "UpdateAgentVersion_example1": {
+                                        "summary": "Change the instructions of a version saved for testing",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"v4-Rb8nQ1vXw3eYtK\"",
+                                            "agentId": "GHT7YRWXPL",
+                                            "name": "v4",
+                                            "source": "save",
+                                            "basedOn": "draft",
+                                            "status": "draft",
+                                            "matchesLive": false,
+                                            "createdAt": "2026-11-20T01:00:00.000Z",
+                                            "createdBy": {
+                                                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "changedMembers": [
+                                                "guidance.instructions"
+                                            ],
+                                            "configuration": {
+                                                "guidance": {
+                                                    "instructions": "Answer in three sentences or fewer."
+                                                },
+                                                "models": {
+                                                    "answer": {
+                                                        "model": "claude-sonnet-5-5"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "NotFoundError 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "ConflictError 409 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header. Present on\n`DOCUMENT_INGESTION_IN_PROGRESS` and `TARGET_IN_USE` answers; a batch item that failed with\n`TARGET_IN_USE` has none. The SDKs do not retry a 409 on their own.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header. Present on\n`DOCUMENT_INGESTION_IN_PROGRESS` and `TARGET_IN_USE` answers; a batch item that failed with\n`TARGET_IN_USE` has none. The SDKs do not retry a 409 on their own."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                },
+                                "examples": {
+                                    "UpdateAgentVersion_example2": {
+                                        "summary": "A published version, which never changes",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/VERSION_PUBLISHED",
+                                            "title": "Version published",
+                                            "status": 409,
+                                            "code": "VERSION_PUBLISHED",
+                                            "detail": "Version november-release of agent GHT7YRWXPL is published, so it never changes. Edit the draft, then publish it.",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B91"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "PreconditionFailedError 412 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreconditionFailedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "PreconditionRequiredError 428 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreconditionRequiredErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v3/agents/{agentId}/versions/{version}/archive": {
+            "post": {
+                "description": "Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be\npublished until it is restored.\n\nThe version is kept, with its configuration, and live history still names it. These are refused:\n`draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409\n`VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,\na domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,\nwhose detail names what uses it. Archiving an archived version changes nothing and answers with\nit. Returns the version.",
+                "operationId": "ArchiveAgentVersion",
+                "parameters": [
+                    {
+                        "name": "agentId",
+                        "in": "path",
+                        "description": "The agent whose version is archived.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "The agent whose version is archived."
+                        },
+                        "required": true,
+                        "examples": {
+                            "ArchiveAgentVersion_example1": {
+                                "summary": "Archive a version nobody uses any more",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "ArchiveAgentVersion_example2": {
+                                "summary": "A version a share link still uses",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            }
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "The version to archive: the name of a published version.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 63,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+                            "description": "The version to archive: the name of a published version."
+                        },
+                        "required": true,
+                        "examples": {
+                            "ArchiveAgentVersion_example1": {
+                                "summary": "Archive a version nobody uses any more",
+                                "description": "",
+                                "value": "october-release"
+                            },
+                            "ArchiveAgentVersion_example2": {
+                                "summary": "A version a share link still uses",
+                                "description": "",
+                                "value": "september-release"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ArchiveAgentVersion 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version's ETag. Archiving does not change it: the configuration is the same.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The version's ETag. Archiving does not change it: the configuration is the same."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "ArchiveAgentVersion_example1": {
+                                        "summary": "Archive a version nobody uses any more",
+                                        "description": "",
+                                        "value": "\"october-release-1-Hn7cVb3kRd9wYu\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentVersion"
+                                },
+                                "examples": {
+                                    "ArchiveAgentVersion_example1": {
+                                        "summary": "Archive a version nobody uses any more",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+                                            "agentId": "GHT7YRWXPL",
+                                            "name": "october-release",
+                                            "source": "publish",
+                                            "basedOn": "draft",
+                                            "status": "archived",
+                                            "matchesLive": false,
+                                            "createdAt": "2026-10-01T22:10:00.000Z",
+                                            "createdBy": {
+                                                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "publishedAt": "2026-10-01T22:10:00.000Z",
+                                            "publishedBy": {
+                                                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "archivedAt": "2026-11-20T03:00:00.000Z",
+                                            "archivedBy": {
+                                                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "configuration": {
+                                                "guidance": {
+                                                    "instructions": "Answer leave and pay questions from the HR policy knowledge base."
+                                                },
+                                                "models": {
+                                                    "answer": {
+                                                        "model": "claude-sonnet-5-5"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "NotFoundError 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "ConflictError 409 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header. Present on\n`DOCUMENT_INGESTION_IN_PROGRESS` and `TARGET_IN_USE` answers; a batch item that failed with\n`TARGET_IN_USE` has none. The SDKs do not retry a 409 on their own.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header. Present on\n`DOCUMENT_INGESTION_IN_PROGRESS` and `TARGET_IN_USE` answers; a batch item that failed with\n`TARGET_IN_USE` has none. The SDKs do not retry a 409 on their own."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                },
+                                "examples": {
+                                    "ArchiveAgentVersion_example2": {
+                                        "summary": "A version a share link still uses",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/VERSION_IN_USE",
+                                            "title": "Version in use",
+                                            "status": 409,
+                                            "code": "VERSION_IN_USE",
+                                            "detail": "Version september-release of agent GHT7YRWXPL is used by share link \"Board pack review\". Point it at another version first.",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B92"
                                         }
                                     }
                                 }
@@ -4345,7 +5201,7 @@
         },
         "/v3/agents/{agentId}/versions/{version}/publish": {
             "post": {
-                "description": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version named `name`, then points live at it,\nso live always names a version. The publish permission alone is enough for both: publishing the\ndraft needs no permission to create versions, which SaveDraftVersion needs to keep a version\nwithout making it live. Called on a named version, it points live at that version, which\nrolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is\n`rollback`. Versions never change once made, so live answers exactly as the version it names.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries\nlive's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as\nit is. Returns live, the version published, and the history entry the publish wrote.",
+                "description": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself, and a\nversion in `draft` status becomes `published`: it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries\nlive's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as\nit is. Returns live, the version published, and the history entry the publish wrote.",
                 "operationId": "PublishAgentVersion",
                 "requestBody": {
                     "content": {
@@ -4750,9 +5606,275 @@
                 }
             }
         },
+        "/v3/agents/{agentId}/versions/{version}/restore": {
+            "post": {
+                "description": "Restores an archived version: it is `published` again, listed by default, and can be published.\n\n`draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not\narchived changes nothing and answers with it. Returns the version.",
+                "operationId": "RestoreAgentVersion",
+                "parameters": [
+                    {
+                        "name": "agentId",
+                        "in": "path",
+                        "description": "The agent whose version is restored.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "The agent whose version is restored."
+                        },
+                        "required": true,
+                        "examples": {
+                            "RestoreAgentVersion_example1": {
+                                "summary": "Bring an archived version back",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "RestoreAgentVersion_example2": {
+                                "summary": "The draft, which is never archived",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            }
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "path",
+                        "description": "The version to restore: the name of an archived version.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 63,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
+                            "description": "The version to restore: the name of an archived version."
+                        },
+                        "required": true,
+                        "examples": {
+                            "RestoreAgentVersion_example1": {
+                                "summary": "Bring an archived version back",
+                                "description": "",
+                                "value": "october-release"
+                            },
+                            "RestoreAgentVersion_example2": {
+                                "summary": "The draft, which is never archived",
+                                "description": "",
+                                "value": "draft"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "RestoreAgentVersion 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The version's ETag. Restoring does not change it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The version's ETag. Restoring does not change it."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "RestoreAgentVersion_example1": {
+                                        "summary": "Bring an archived version back",
+                                        "description": "",
+                                        "value": "\"october-release-1-Hn7cVb3kRd9wYu\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentVersion"
+                                },
+                                "examples": {
+                                    "RestoreAgentVersion_example1": {
+                                        "summary": "Bring an archived version back",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+                                            "agentId": "GHT7YRWXPL",
+                                            "name": "october-release",
+                                            "source": "publish",
+                                            "basedOn": "draft",
+                                            "status": "published",
+                                            "matchesLive": false,
+                                            "createdAt": "2026-10-01T22:10:00.000Z",
+                                            "createdBy": {
+                                                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "publishedAt": "2026-10-01T22:10:00.000Z",
+                                            "publishedBy": {
+                                                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "configuration": {
+                                                "guidance": {
+                                                    "instructions": "Answer leave and pay questions from the HR policy knowledge base."
+                                                },
+                                                "models": {
+                                                    "answer": {
+                                                        "model": "claude-sonnet-5-5"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                },
+                                "examples": {
+                                    "RestoreAgentVersion_example2": {
+                                        "summary": "The draft, which is never archived",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/VERSION_NOT_ARCHIVABLE",
+                                            "title": "Version not archivable",
+                                            "status": 400,
+                                            "code": "VERSION_NOT_ARCHIVABLE",
+                                            "detail": "The draft version is never archived.",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B93"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "NotFoundError 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "ConflictError 409 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header. Present on\n`DOCUMENT_INGESTION_IN_PROGRESS` and `TARGET_IN_USE` answers; a batch item that failed with\n`TARGET_IN_USE` has none. The SDKs do not retry a 409 on their own.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header. Present on\n`DOCUMENT_INGESTION_IN_PROGRESS` and `TARGET_IN_USE` answers; a batch item that failed with\n`TARGET_IN_USE` has none. The SDKs do not retry a 409 on their own."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v3/agents/{agentId}/versions/{version}/unattended-run-triggers": {
             "post": {
-                "description": "Creates a trigger that starts unattended runs of one version of an agent by itself: on a\nschedule, or when a signed webhook arrives.\n\nEach firing starts an ordinary run with the trigger's message, context and documents, whose\n`startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run\ndoes; that role needs no permission to start runs.\n\nA trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another\n`owner`. For a personal access token that is its person, and for a service token the person who\ncreated its API client. Changing the trigger later does not change its owner: only `owner` does.\nEach firing checks that the owner still holds `unattended-runs.create` and the agent's read grant\n(and the version's access, for a version other than live), that their token or API client is not\nrevoked or expired, and that they can still sign in. When they no longer do, the trigger is paused\n(`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs\nunattended) is skipped and reported, and the trigger stays enabled.\n\nA webhook trigger answers with its signing secret, once. Send deliveries to\nSendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.\n\nThe version must be able to run unattended now: one that names no role to run as is refused with\n403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.\n`live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever\nversion live points at when it fires; live can be moved but never cleared, so it always has one.",
+                "description": "Creates a trigger that starts unattended runs of one version of an agent by itself: on a\nschedule, or when a signed webhook arrives.\n\nEach firing starts an ordinary run with the trigger's message, context and documents, whose\n`startedBy` names the trigger. Each run acts as the role its version names in `runAs`, as every run\ndoes; that role needs no permission to start runs.\n\nA trigger starts its runs with its `owner`'s access: you, as you call this, unless you name another\n`owner`. For a personal access token that is its person, and for a service token the person who\ncreated its API client. Changing the trigger later does not change its owner: only `owner` does.\nEach firing checks that the owner still holds `unattended-runs.create` and the agent's read grant\n(and the version's access, for a version other than live), that their token or API client is not\nrevoked or expired, and that they can still sign in. When they no longer do, the trigger is paused\n(`enabled` false, with `pausedReason`) and starts nothing until it is resumed with an owner who can. A firing the version cannot run (no role to run as, or no phase that runs\nunattended) is skipped and reported, and the trigger stays enabled.\n\nA webhook trigger answers with its signing secret, once. Send deliveries to\nSendUnattendedRunTriggerDelivery, signed as Standard Webhooks describes.\n\nThe version must be able to run unattended now: one that names no role to run as is refused with\n403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.\n`live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever\nversion live points at when it fires; live can be moved but never cleared, so it always has one. A\ntrigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that\nversion and no other, for as long as the trigger exists: the version cannot be deleted while the\ntrigger uses it, and a later version given the same name is never run in its place.",
                 "operationId": "CreateUnattendedRunTrigger",
                 "requestBody": {
                     "content": {
@@ -4907,6 +6029,7 @@
                                             "title": "Overnight contract review",
                                             "message": "Review the supplier contracts that arrived overnight.",
                                             "kind": "schedule",
+                                            "sendEmail": true,
                                             "schedule": {
                                                 "expression": "cron(0 7 ? * MON-FRI *)",
                                                 "timeZone": "Pacific/Auckland"
@@ -5082,20 +6205,28 @@
                                     }
                                 },
                                 "CreateUnattendedRun_example2": {
+                                    "summary": "An integration that reports the result itself, so nobody is emailed",
+                                    "description": "",
+                                    "value": {
+                                        "message": "Review the attached supplier contract against our procurement policy.",
+                                        "sendEmail": false
+                                    }
+                                },
+                                "CreateUnattendedRun_example3": {
                                     "summary": "A version that names no role to run as",
                                     "description": "",
                                     "value": {
                                         "message": "Review the attached contract."
                                     }
                                 },
-                                "CreateUnattendedRun_example3": {
+                                "CreateUnattendedRun_example4": {
                                     "summary": "An agent that does not exist, or that the caller may not see",
                                     "description": "",
                                     "value": {
                                         "message": "Review the attached contract."
                                     }
                                 },
-                                "CreateUnattendedRun_example4": {
+                                "CreateUnattendedRun_example5": {
                                     "summary": "Live on an agent that has no live version yet",
                                     "description": "",
                                     "value": {
@@ -5126,16 +6257,21 @@
                                 "value": "GHT7YRWXPL"
                             },
                             "CreateUnattendedRun_example2": {
-                                "summary": "A version that names no role to run as",
+                                "summary": "An integration that reports the result itself, so nobody is emailed",
                                 "description": "",
                                 "value": "GHT7YRWXPL"
                             },
                             "CreateUnattendedRun_example3": {
+                                "summary": "A version that names no role to run as",
+                                "description": "",
+                                "value": "GHT7YRWXPL"
+                            },
+                            "CreateUnattendedRun_example4": {
                                 "summary": "An agent that does not exist, or that the caller may not see",
                                 "description": "",
                                 "value": "ZZZZZZZZZZ"
                             },
-                            "CreateUnattendedRun_example4": {
+                            "CreateUnattendedRun_example5": {
                                 "summary": "Live on an agent that has no live version yet",
                                 "description": "",
                                 "value": "GHT7YRWXPL"
@@ -5161,16 +6297,21 @@
                                 "value": "live"
                             },
                             "CreateUnattendedRun_example2": {
+                                "summary": "An integration that reports the result itself, so nobody is emailed",
+                                "description": "",
+                                "value": "live"
+                            },
+                            "CreateUnattendedRun_example3": {
                                 "summary": "A version that names no role to run as",
                                 "description": "",
                                 "value": "draft"
                             },
-                            "CreateUnattendedRun_example3": {
+                            "CreateUnattendedRun_example4": {
                                 "summary": "An agent that does not exist, or that the caller may not see",
                                 "description": "",
                                 "value": "live"
                             },
-                            "CreateUnattendedRun_example4": {
+                            "CreateUnattendedRun_example5": {
                                 "summary": "Live on an agent that has no live version yet",
                                 "description": "",
                                 "value": "live"
@@ -5192,6 +6333,11 @@
                                 "summary": "Review a contract with the agent's live version",
                                 "description": "",
                                 "value": "contract-2026-11-08-0042"
+                            },
+                            "CreateUnattendedRun_example2": {
+                                "summary": "An integration that reports the result itself, so nobody is emailed",
+                                "description": "",
+                                "value": "contract-2026-11-30-0007"
                             }
                         }
                     }
@@ -5232,6 +6378,11 @@
                                         "summary": "Review a contract with the agent's live version",
                                         "description": "",
                                         "value": "/api/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-415263748596"
+                                    },
+                                    "CreateUnattendedRun_example2": {
+                                        "summary": "An integration that reports the result itself, so nobody is emailed",
+                                        "description": "",
+                                        "value": "/api/v3/unattended-runs/0193a6f2-9b1c-7d2e-8f30-4152637485a1"
                                     }
                                 }
                             }
@@ -5261,10 +6412,36 @@
                                                 "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
                                             },
                                             "prompt": "Review the attached supplier contract against our procurement policy.",
+                                            "sendEmail": true,
                                             "title": "Supplier contract review",
                                             "status": "running",
                                             "startedAt": "2026-11-18T01:02:03.000Z",
                                             "heartbeatAt": "2026-11-18T01:02:04.000Z"
+                                        }
+                                    },
+                                    "CreateUnattendedRun_example2": {
+                                        "summary": "An integration that reports the result itself, so nobody is emailed",
+                                        "description": "",
+                                        "value": {
+                                            "id": "0193a6f2-9b1c-7d2e-8f30-4152637485a1",
+                                            "etag": "\"run-4152637485a1\"",
+                                            "agent": {
+                                                "id": "GHT7YRWXPL",
+                                                "version": "live"
+                                            },
+                                            "agentVersion": "november-release",
+                                            "runAs": {
+                                                "roleId": "contract-reviewer"
+                                            },
+                                            "startedBy": {
+                                                "type": "api_client",
+                                                "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
+                                            },
+                                            "prompt": "Review the attached supplier contract against our procurement policy.",
+                                            "sendEmail": false,
+                                            "status": "running",
+                                            "startedAt": "2026-11-30T01:02:03.000Z",
+                                            "heartbeatAt": "2026-11-30T01:02:04.000Z"
                                         }
                                     }
                                 }
@@ -5299,7 +6476,7 @@
                                     "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
                                 },
                                 "examples": {
-                                    "CreateUnattendedRun_example2": {
+                                    "CreateUnattendedRun_example3": {
                                         "summary": "A version that names no role to run as",
                                         "description": "",
                                         "value": {
@@ -5323,7 +6500,7 @@
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
                                 },
                                 "examples": {
-                                    "CreateUnattendedRun_example3": {
+                                    "CreateUnattendedRun_example4": {
                                         "summary": "An agent that does not exist, or that the caller may not see",
                                         "description": "",
                                         "value": {
@@ -5334,7 +6511,7 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C02"
                                         }
                                     },
-                                    "CreateUnattendedRun_example4": {
+                                    "CreateUnattendedRun_example5": {
                                         "summary": "Live on an agent that has no live version yet",
                                         "description": "",
                                         "value": {
@@ -5840,7 +7017,7 @@
                 }
             },
             "post": {
-                "description": "Sends a message and streams the answer as server-sent events.\n\nThe message is sent when the call is made, whether or not anyone reads the stream. The stream ends\nwith exactly one `message.completed` or `message.failed`. If the connection drops, the SDK\nre-attaches with `WatchConversation` and `Last-Event-ID`, so no event is lost or repeated. Not retried automatically: a send that fails before the stream starts is\nreported to the caller.\n\nA message may carry documents in `attachments`, each named by an upload reserved for this\nconversation. The SDKs also take files there: each file is uploaded for the conversation first,\nand the message is sent once every upload has arrived.\n\nOnly a participant may send: whoever started the conversation, or someone it is shared with for\nwriting (the update grant), who may still see the conversation's agent and holds that agent's\nversion access grant (the conversation's version may be `live`). A caller without any of\nthese gets 404, so revoking someone's access to the agent stops them chatting in conversations\nthey already started.",
+                "description": "Sends a message and streams the answer as server-sent events.\n\nThe message is sent when the call is made, whether or not anyone reads the stream. The stream ends\nwith exactly one `message.completed` or `message.failed`. If the connection drops, the SDK\nre-attaches with `WatchConversation` and `Last-Event-ID`, so no event is lost or repeated. Not retried automatically: a send that fails before the stream starts is\nreported to the caller.\n\nA message may carry documents in `attachments`, each named by an upload reserved for this\nconversation. The SDKs also take files there: each file is uploaded for the conversation first,\nand the message is sent once every upload has arrived.\n\nOnly a participant may send: whoever started the conversation, or someone it is shared with for\nwriting (the update grant), who may still see the conversation's agent and holds that agent's\ngrant for the conversation's version (`live` when it was started on live). A caller without any of\nthese gets 404, so revoking someone's access to the agent stops them chatting in conversations\nthey already started.",
                 "operationId": "SendMessage",
                 "requestBody": {
                     "content": {
@@ -5899,8 +7076,7 @@
                                 }
                             }
                         }
-                    },
-                    "required": true
+                    }
                 },
                 "parameters": [
                     {
@@ -6334,7 +7510,7 @@
         },
         "/v3/events/stream": {
             "get": {
-                "description": "Streams the workspace's events the caller asks for, from a cursor or from now.\n\nA stream listens to what it names and nothing else: give `type`, a subject filter, or both.\nEach event type takes the subject filters that fit what it is about: `conversationId` for a\nconversation's events, `agentId` for an unattended run's. A stream with no `type` receives every\ntype that takes all the filters it names. Naming a filter that a type you asked for does not take\nis refused with 400, which names the type and the filter.\nEvery event is about a subject (a conversation or an unattended run), and the caller receives it\nonly when it may read that subject, decided per event as a read of the subject would be: the same\npermission and, for a token, the same scope. An answer, a tool call or an input request needs\nwhat `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives\nnone of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and\n`chat-session-messages.read`, because it carries the run's answer once it has ended; it never\ncarries what the run cost.\n\nEach event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to\ncarry on from it without missing or repeating an event; without either, the stream starts now.\nA cursor the stream cannot carry on from is answered with `stream.reset` and a new cursor, not\nan error. To wait for something your own call will cause, open the stream first, then make the\ncall.\n\nCatching up after a cursor covers activity through the v3 API. A conversation event comes\nwith its content, in the same structures as the conversation's own stream.",
+                "description": "Streams the workspace's events the caller asks for, from a cursor or from now.\n\nA stream listens to what it names and nothing else: give `type`, a subject filter, or both.\nEach event type takes the subject filters that fit what it is about: `conversationId` for a\nconversation's events, `agentId` for an unattended run's. A stream with no `type` receives every\ntype that takes all the filters it names. Naming a filter that a type you asked for does not take\nis refused with 400, which names the type and the filter.\nEvery event is about a subject (a conversation or an unattended run), and the caller receives it\nonly when it may read that subject, decided per event as a read of the subject would be: the same\npermission and, for a token, the same scope. An answer, a tool call or an input request needs\nwhat `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives\nnone of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and\n`chat-session-messages.read`, because it carries the run's answer once it has ended; it never\ncarries what the run cost. A run's `unattended_run.progress_changed` needs only what\n`GetUnattendedRun` needs, because it carries only the count.\n\nEach event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to\ncarry on from it without missing or repeating an event; without either, the stream starts now.\nA cursor the stream cannot carry on from is answered with `stream.reset` and a new cursor, not\nan error. To wait for something your own call will cause, open the stream first, then make the\ncall.\n\nCatching up after a cursor covers activity through the v3 API. A conversation event comes\nwith its content, in the same structures as the conversation's own stream.",
                 "operationId": "WatchWorkspaceEvents",
                 "parameters": [
                     {
@@ -22161,6 +23337,7 @@
                                                     "title": "Overnight contract review",
                                                     "message": "Review the supplier contracts that arrived overnight.",
                                                     "kind": "schedule",
+                                                    "sendEmail": true,
                                                     "schedule": {
                                                         "expression": "cron(0 7 ? * MON-FRI *)",
                                                         "timeZone": "Pacific/Auckland"
@@ -22528,6 +23705,7 @@
                                             "title": "Review each contract the document store receives",
                                             "message": "Review the contract in the delivery against our procurement policy.",
                                             "kind": "webhook",
+                                            "sendEmail": true,
                                             "webhook": {
                                                 "url": "https://acme.getcaitlyn.ai/api/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/deliveries",
                                                 "maxDeliveriesPerMinute": 10
@@ -22785,6 +23963,7 @@
                                             "title": "Overnight contract review",
                                             "message": "Review the supplier contracts that arrived overnight.",
                                             "kind": "schedule",
+                                            "sendEmail": true,
                                             "schedule": {
                                                 "expression": "cron(0 7 ? * MON-FRI *)",
                                                 "timeZone": "Pacific/Auckland"
@@ -23129,6 +24308,7 @@
                                                 "id": "0193a6f0-2b3c-7d4e-8f50-617283940516"
                                             },
                                             "prompt": "Review the contract in the delivery against our procurement policy.",
+                                            "sendEmail": true,
                                             "status": "pending",
                                             "startedAt": "2026-11-18T01:00:01.000Z"
                                         }
@@ -23364,6 +24544,7 @@
                                             "title": "Review each contract the document store receives",
                                             "message": "Review the contract in the delivery against our procurement policy.",
                                             "kind": "webhook",
+                                            "sendEmail": true,
                                             "webhook": {
                                                 "url": "https://acme.getcaitlyn.ai/api/v3/unattended-run-triggers/0193a6f0-2b3c-7d4e-8f50-617283940516/deliveries",
                                                 "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
@@ -23596,6 +24777,42 @@
                         }
                     },
                     {
+                        "name": "hostConversationId",
+                        "in": "query",
+                        "description": "Only the runs started from this conversation's agent, and their replays: what an app shows\nbeside the conversation. Reading these needs read access to the conversation, not to the\nruns screen.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "Only the runs started from this conversation's agent, and their replays: what an app shows\nbeside the conversation. Reading these needs read access to the conversation, not to the\nruns screen."
+                        },
+                        "examples": {
+                            "ListUnattendedRuns_example3": {
+                                "summary": "The runs a conversation's agent started",
+                                "description": "",
+                                "value": "c0ffee00-1111-4222-8333-444455556666"
+                            }
+                        }
+                    },
+                    {
+                        "name": "replayedFrom",
+                        "in": "query",
+                        "description": "Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to\nfind the run that replaced an interrupted one.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to\nfind the run that replaced an interrupted one."
+                        },
+                        "examples": {
+                            "ListUnattendedRuns_example4": {
+                                "summary": "The run that replaced an interrupted one",
+                                "description": "",
+                                "value": "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5"
+                            }
+                        }
+                    },
+                    {
                         "name": "earliestStartedAt",
                         "in": "query",
                         "description": "Only runs started at or after this time.",
@@ -23632,6 +24849,13 @@
                             "maximum": 100,
                             "minimum": 1,
                             "description": "The most runs to return, from 1 to 100. Defaults to 50."
+                        },
+                        "examples": {
+                            "ListUnattendedRuns_example4": {
+                                "summary": "The run that replaced an interrupted one",
+                                "description": "",
+                                "value": 1
+                            }
                         }
                     },
                     {
@@ -23645,7 +24869,7 @@
                             "description": "The `nextCursor` from the previous page. Absent for the first page."
                         },
                         "examples": {
-                            "ListUnattendedRuns_example3": {
+                            "ListUnattendedRuns_example5": {
                                 "summary": "A cursor from another list",
                                 "description": "",
                                 "value": "not-a-cursor"
@@ -23700,6 +24924,7 @@
                                                         "id": "0193a6f0-1a2b-7c3d-8e4f-506172839405"
                                                     },
                                                     "prompt": "Review the supplier contracts that arrived overnight.",
+                                                    "sendEmail": true,
                                                     "status": "failed",
                                                     "failure": {
                                                         "code": "step_limit_reached",
@@ -23730,9 +24955,70 @@
                                                         "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
                                                     },
                                                     "prompt": "Review the attached supplier contract.",
+                                                    "sendEmail": true,
                                                     "status": "succeeded",
                                                     "startedAt": "2026-11-18T03:10:00.000Z",
                                                     "endedAt": "2026-11-18T03:24:41.000Z"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "ListUnattendedRuns_example3": {
+                                        "summary": "The runs a conversation's agent started",
+                                        "description": "",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+                                                    "etag": "\"run-90a1b2c3d4e5\"",
+                                                    "agent": {
+                                                        "id": "policy.privacy-act-ipps",
+                                                        "version": "live"
+                                                    },
+                                                    "startedBy": {
+                                                        "type": "agent",
+                                                        "id": "3561539A",
+                                                        "displayName": "Privacy by Design Advisor"
+                                                    },
+                                                    "host": {
+                                                        "conversationId": "c0ffee00-1111-4222-8333-444455556666",
+                                                        "messageId": "Xn3kP9qL2vT8"
+                                                    },
+                                                    "prompt": "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",
+                                                    "sendEmail": true,
+                                                    "status": "succeeded",
+                                                    "startedAt": "2026-11-30T02:10:00.000Z",
+                                                    "endedAt": "2026-11-30T02:21:14.000Z"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "ListUnattendedRuns_example4": {
+                                        "summary": "The run that replaced an interrupted one",
+                                        "description": "",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": "7a2d3e4f-5c6b-4d7e-8f90-a1b2c3d4e5f6",
+                                                    "etag": "\"run-a1b2c3d4e5f6\"",
+                                                    "agent": {
+                                                        "id": "policy.privacy-act-ipps",
+                                                        "version": "live"
+                                                    },
+                                                    "startedBy": {
+                                                        "type": "person",
+                                                        "id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+                                                        "displayName": "Aroha Ngata"
+                                                    },
+                                                    "host": {
+                                                        "conversationId": "c0ffee00-1111-4222-8333-444455556666"
+                                                    },
+                                                    "prompt": "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",
+                                                    "sendEmail": true,
+                                                    "status": "running",
+                                                    "replayedFrom": "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+                                                    "startedAt": "2026-11-30T03:00:00.000Z",
+                                                    "heartbeatAt": "2026-11-30T03:00:20.000Z"
                                                 }
                                             ]
                                         }
@@ -23749,7 +25035,7 @@
                                     "$ref": "#/components/schemas/ValidationErrorResponseContent"
                                 },
                                 "examples": {
-                                    "ListUnattendedRuns_example3": {
+                                    "ListUnattendedRuns_example5": {
                                         "summary": "A cursor from another list",
                                         "description": "",
                                         "value": {
@@ -24074,6 +25360,11 @@
                                 "value": "0193a6f2-9b1c-7d2e-8f30-415263748596"
                             },
                             "GetUnattendedRun_example2": {
+                                "summary": "A review another agent started from a conversation, part way through",
+                                "description": "",
+                                "value": "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5"
+                            },
+                            "GetUnattendedRun_example3": {
                                 "summary": "A run that does not exist, or that the caller may not see",
                                 "description": "",
                                 "value": "0193a6f2-0000-7000-8000-000000000000"
@@ -24118,6 +25409,11 @@
                                         "summary": "A run that stopped on a phase that needs a person",
                                         "description": "",
                                         "value": "\"run-415263748596f\""
+                                    },
+                                    "GetUnattendedRun_example2": {
+                                        "summary": "A review another agent started from a conversation, part way through",
+                                        "description": "",
+                                        "value": "\"run-90a1b2c3d4e5\""
                                     }
                                 }
                             }
@@ -24147,6 +25443,7 @@
                                                 "id": "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001"
                                             },
                                             "prompt": "Review the attached supplier contract against our procurement policy.",
+                                            "sendEmail": true,
                                             "title": "Supplier contract review",
                                             "status": "failed",
                                             "failure": {
@@ -24156,6 +25453,44 @@
                                             },
                                             "startedAt": "2026-11-18T01:02:03.000Z",
                                             "endedAt": "2026-11-18T01:04:40.000Z"
+                                        }
+                                    },
+                                    "GetUnattendedRun_example2": {
+                                        "summary": "A review another agent started from a conversation, part way through",
+                                        "description": "",
+                                        "value": {
+                                            "id": "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+                                            "etag": "\"run-90a1b2c3d4e5\"",
+                                            "agent": {
+                                                "id": "policy.privacy-act-ipps",
+                                                "version": "live"
+                                            },
+                                            "startedBy": {
+                                                "type": "agent",
+                                                "id": "3561539A",
+                                                "displayName": "Privacy by Design Advisor"
+                                            },
+                                            "authorisedBy": {
+                                                "userId": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+                                                "displayName": "Aroha Ngata"
+                                            },
+                                            "host": {
+                                                "conversationId": "c0ffee00-1111-4222-8333-444455556666",
+                                                "messageId": "Xn3kP9qL2vT8"
+                                            },
+                                            "progress": {
+                                                "completed": 3,
+                                                "total": 9,
+                                                "unit": "policy_sections",
+                                                "label": "Data retention"
+                                            },
+                                            "notice": "You can close this page; we'll email you when it's ready.",
+                                            "prompt": "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",
+                                            "sendEmail": true,
+                                            "title": "Privacy Act IPPs review",
+                                            "status": "running",
+                                            "startedAt": "2026-11-30T02:10:00.000Z",
+                                            "heartbeatAt": "2026-11-30T02:12:30.000Z"
                                         }
                                     }
                                 }
@@ -24200,7 +25535,7 @@
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
                                 },
                                 "examples": {
-                                    "GetUnattendedRun_example2": {
+                                    "GetUnattendedRun_example3": {
                                         "summary": "A run that does not exist, or that the caller may not see",
                                         "description": "",
                                         "value": {
@@ -24407,6 +25742,7 @@
                                                 "type": "person"
                                             },
                                             "prompt": "Review the attached supplier contract against our procurement policy.",
+                                            "sendEmail": true,
                                             "title": "Acme supplier contract review",
                                             "status": "succeeded",
                                             "startedAt": "2026-11-18T01:02:03.000Z",
@@ -25436,6 +26772,7 @@
                                                 "type": "person"
                                             },
                                             "prompt": "Review the attached supplier contract against our procurement policy.",
+                                            "sendEmail": true,
                                             "status": "running",
                                             "startedAt": "2026-11-18T01:02:03.000Z",
                                             "heartbeatAt": "2026-11-18T01:03:00.000Z"
@@ -26108,6 +27445,7 @@
                                                 "id": "a1b2c3d4-0000-4000-8000-000000000001"
                                             },
                                             "prompt": "Review the attached supplier contract against our procurement policy.",
+                                            "sendEmail": true,
                                             "title": "Supplier contract review",
                                             "status": "running",
                                             "replayedFrom": "0193a6f2-9b1c-7d2e-8f30-415263748596",
@@ -26257,7 +27595,7 @@
         },
         "/v3/unattended-runs/{unattendedRunId}/stream": {
             "get": {
-                "description": "Watches an unattended run: how it stands, the answer being written, and each change of status,\nuntil the run ends.\n\nEvery connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves\nthe caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a\nconversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating\ntext; an answer too long to replay is sent as `stream.reset`, and read with\nListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the\nwhole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream\nends; a run that had already ended gets it straight after the snapshot.\n\nA failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The\nstream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`\nis built on this watch, and returns the run whatever its status.",
+                "description": "Watches an unattended run: how it stands, the answer being written, and each change of status,\nuntil the run ends.\n\nEvery connection starts with `snapshot`: the run as it stands, with no event ID, so it never moves\nthe caller's cursor. While the run is writing an answer, the answer's events follow, with the IDs a\nconversation's watch gives them, so a reconnect with `Last-Event-ID` carries on without repeating\ntext; an answer too long to replay is sent as `stream.reset`, and read with\nListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the\nwhole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream\nends; a run that had already ended gets it straight after the snapshot.\n\nEvery run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,\n`unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of\nthe last answer event before it, then a UUID version 7 unique across connections. Before any answer\nevent the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,\n\"last event ID buffer\") an event with no `id:` is reported with the previous event's ID, so a client\nthat drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding\na run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the\nsame as none. Run events are never replayed: each connection's snapshot carries the run as it\nstands, its progress included.\n\nA watch counts as its caller being there, so the run's email is not sent to them, only when the\ncaller is one of the people the run is for (the host conversation's owner, and whoever replayed the\nrun from it), signed in and watching through that conversation. Each counts only for themselves.\nAnyone else the conversation is shared with may watch, but does not count.\n\nA failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The\nstream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`\nis built on this watch, and returns the run whatever its status.",
                 "operationId": "WatchUnattendedRun",
                 "parameters": [
                     {
@@ -26287,12 +27625,12 @@
                     {
                         "name": "Last-Event-ID",
                         "in": "header",
-                        "description": "The `id` of the last event received. Absent means from the run as it stands.",
+                        "description": "The `id` of the last event received. Absent means from the run as it stands. A run event's ID\n(`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.",
                         "schema": {
                             "type": "string",
                             "maxLength": 128,
                             "minLength": 1,
-                            "description": "The `id` of the last event received. Absent means from the run as it stands."
+                            "description": "The `id` of the last event received. Absent means from the run as it stands. A run event's ID\n(`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`."
                         }
                     }
                 ],
@@ -27302,6 +28640,9 @@
                     },
                     "runAs": {
                         "$ref": "#/components/schemas/RunAs"
+                    },
+                    "unattended": {
+                        "$ref": "#/components/schemas/UnattendedSettings"
                     }
                 }
             },
@@ -27467,10 +28808,21 @@
                     },
                     "publishedAt": {
                         "type": "string",
-                        "description": "On `live`: when live was pointed at this version.",
+                        "description": "On `live`: when live was pointed at this version. On a published or archived version: when it\nwas first published.",
                         "format": "date-time"
                     },
                     "publishedBy": {
+                        "$ref": "#/components/schemas/Actor"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/VersionStatus"
+                    },
+                    "archivedAt": {
+                        "type": "string",
+                        "description": "On an archived version: when it was archived.",
+                        "format": "date-time"
+                    },
+                    "archivedBy": {
                         "$ref": "#/components/schemas/Actor"
                     },
                     "note": {
@@ -28084,6 +29436,9 @@
                         "type": "number",
                         "minimum": 1,
                         "description": "The page the passage is on, starting at 1, for paged documents."
+                    },
+                    "message": {
+                        "$ref": "#/components/schemas/CitedMessage"
                     }
                 },
                 "required": [
@@ -28099,6 +29454,28 @@
                         "description": "Whether the agent may cite the person's own earlier messages. Defaults to false."
                     }
                 }
+            },
+            "CitedMessage": {
+                "type": "object",
+                "description": "A conversation message an answer cites.",
+                "properties": {
+                    "conversationId": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The conversation the cited message is in; GetConversation reads it."
+                    },
+                    "messageId": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The cited message, which ListMessages returns with the conversation's other messages."
+                    }
+                },
+                "required": [
+                    "conversationId",
+                    "messageId"
+                ]
             },
             "ClearableAgentField": {
                 "type": "string",
@@ -28141,7 +29518,12 @@
                     "voice",
                     "liveAvatar",
                     "journey",
-                    "runAs"
+                    "runAs",
+                    "unattended",
+                    "unattended.notice",
+                    "unattended.progress",
+                    "unattended.emails",
+                    "unattended.recipients"
                 ]
             },
             "ClearableKnowledgeBaseField": {
@@ -28207,7 +29589,7 @@
             },
             "ConflictErrorResponseContent": {
                 "type": "object",
-                "description": "The resource's state does not allow the request, a unique name is taken, or a request with the\nsame idempotency key is still in progress. An agent version that live points at\n(`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A\ndocument still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an\ningestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).\n`TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document\n(CreateDocument, or UpdateDocument renaming or moving a document onto it) while the batch holds\nthe path; once the batch's reservation has lapsed, the path is free and the write goes ahead. It\nis also an ingestion batch item's failure when the document its plan found changed, or something\nelse took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and\n`TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's\nreservation. A document whose versions are not numbered yet cannot have one deleted by number\n(`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change\nthat resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up\nwith can no longer start these runs (and the trigger is paused); the detail says which.\nAn unattended run that has been reported `interrupted` but whose server came back and is still\nwriting to it cannot be deleted until it stops (`RUN_STILL_WRITING`).",
+                "description": "The resource's state does not allow the request, a unique name is taken, or a request with the\nsame idempotency key is still in progress. An agent version that live points at, or that a share\nlink, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an\nunattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that\nlive history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot\nbe deleted or edited; an archived version cannot be published until it is restored\n(`VERSION_ARCHIVED`); and a version that has never been published cannot be archived\n(`VERSION_NOT_PUBLISHED`). A\ndocument still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an\ningestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).\n`TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document\n(CreateDocument, or UpdateDocument renaming or moving a document onto it) while the batch holds\nthe path; once the batch's reservation has lapsed, the path is free and the write goes ahead. It\nis also an ingestion batch item's failure when the document its plan found changed, or something\nelse took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and\n`TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's\nreservation. A document whose versions are not numbered yet cannot have one deleted by number\n(`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change\nthat resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up\nwith can no longer start these runs (and the trigger is paused); the detail says which.\nAn unattended run that has been reported `interrupted` but whose server came back and is still\nwriting to it cannot be deleted until it stops (`RUN_STILL_WRITING`).",
                 "properties": {
                     "type": {
                         "type": "string",
@@ -28250,6 +29632,13 @@
                             "$ref": "#/components/schemas/FieldError"
                         },
                         "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                    },
+                    "unattendedRunTriggers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/VersionTrigger"
+                        },
+                        "description": "The unattended run triggers in the caller's workspace that use the version, by ID and title.\nPresent on a `VERSION_IN_USE` answer to DeleteAgentVersion when triggers use the version:\ndelete them, or send `deleteTriggers=true` to delete them with the version."
                     }
                 },
                 "required": [
@@ -28790,6 +30179,10 @@
                         "minLength": 1,
                         "description": "What the run is asked to do, at most 32,000 characters."
                     },
+                    "sendEmail": {
+                        "type": "boolean",
+                        "description": "Whether the run sends its version's email when it ends and nobody is watching. Set it to\nfalse when your own system reports the result. Absent: true."
+                    },
                     "context": {
                         "type": "array",
                         "items": {
@@ -28835,6 +30228,10 @@
                         "maxLength": 32000,
                         "minLength": 1,
                         "description": "What each run is asked to do."
+                    },
+                    "sendEmail": {
+                        "type": "boolean",
+                        "description": "Whether each run the trigger starts sends its version's email when it ends and nobody is\nwatching. Absent: true."
                     },
                     "context": {
                         "type": "array",
@@ -29425,6 +30822,48 @@
                     "latest",
                     "number",
                     "status"
+                ]
+            },
+            "EmailBlock": {
+                "type": "object",
+                "description": "A block of an email's body.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/EmailBlockKind"
+                    },
+                    "text": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "description": "The text, for a paragraph or a heading."
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "minLength": 1,
+                            "description": "Email text, at most 2,000 characters."
+                        },
+                        "maxItems": 20,
+                        "minItems": 1,
+                        "description": "The items, for a list."
+                    },
+                    "shownWhen": {
+                        "$ref": "#/components/schemas/UnattendedRunEmailValue"
+                    }
+                },
+                "required": [
+                    "kind"
+                ]
+            },
+            "EmailBlockKind": {
+                "type": "string",
+                "description": "What an email block is. Open: new values may be added.",
+                "enum": [
+                    "paragraph",
+                    "heading",
+                    "list"
                 ]
             },
             "EnableLayoutAwareSearchResponseContent": {
@@ -31415,7 +32854,7 @@
                         "items": {
                             "$ref": "#/components/schemas/AgentVersion"
                         },
-                        "description": "This page of versions, oldest first."
+                        "description": "This page of versions, newest first."
                     },
                     "nextCursor": {
                         "type": "string",
@@ -33584,11 +35023,13 @@
             },
             "ProgressUnit": {
                 "type": "string",
-                "description": "What a unit of an Operation's work is. Open: new values may be added.",
+                "description": "What a unit of work is, for an Operation or an unattended run. Open: new values may be added.",
                 "enum": [
                     "documents",
                     "passages",
-                    "stages"
+                    "stages",
+                    "phases",
+                    "policy_sections"
                 ]
             },
             "PublishAgentVersionRequestContent": {
@@ -33606,7 +35047,7 @@
                         "maxLength": 63,
                         "minLength": 1,
                         "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
-                        "description": "When publishing `draft`: the name of the new version the draft is kept as. Required then,\nand refused with 400 `VALIDATION_FAILED` for any other version. A name already used by\nthis agent is refused with 409 `ALREADY_EXISTS`."
+                        "description": "When publishing `draft`: the name of the new version the draft is kept as. Without one,\nthe server names it `v<n>`, one more than the highest `v` number the agent has used.\nRefused with 400 `VALIDATION_FAILED` for any other version. A name already used by this\nagent is refused with 409 `ALREADY_EXISTS`."
                     },
                     "note": {
                         "type": "string",
@@ -33719,6 +35160,14 @@
                     }
                 }
             },
+            "RecipientAddressesWhen": {
+                "type": "string",
+                "description": "When an agent's fixed addresses receive a run's email. Open: new values may be added.",
+                "enum": [
+                    "always",
+                    "no_invoker"
+                ]
+            },
             "RemoveRule": {
                 "type": "string",
                 "description": "What to do with a `remove` item. Open: new values may be added.",
@@ -33795,6 +35244,9 @@
                     },
                     "runAs": {
                         "$ref": "#/components/schemas/RunAs"
+                    },
+                    "unattended": {
+                        "$ref": "#/components/schemas/UnattendedSettings"
                     }
                 }
             },
@@ -33806,7 +35258,11 @@
                         "maxLength": 63,
                         "minLength": 1,
                         "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
-                        "description": "The version to run: `live`, `draft` or a version name. Absent means the version the earlier\nrun used."
+                        "description": "The version to run: `live`, `draft` or a version name. Absent means the version the earlier\nrun used. Ignored for a run another agent started (one with a `host`): it is started again as\nthat agent started it, for the same conversation."
+                    },
+                    "sendEmail": {
+                        "type": "boolean",
+                        "description": "Whether the new run sends its version's email when it ends and nobody is watching. Absent:\nthe earlier run's choice."
                     }
                 }
             },
@@ -34024,7 +35480,7 @@
                         "maxLength": 63,
                         "minLength": 1,
                         "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$",
-                        "description": "The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A\nname already used is refused with 409 `ALREADY_EXISTS`."
+                        "description": "The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A\nname already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the\nversion `v<n>`, one more than the highest `v` number the agent has used."
                     },
                     "note": {
                         "type": "string",
@@ -34032,10 +35488,7 @@
                         "minLength": 0,
                         "description": "Why it was saved, at most 2,000 characters."
                     }
-                },
-                "required": [
-                    "name"
-                ]
+                }
             },
             "SearchMode": {
                 "type": "string",
@@ -34066,7 +35519,7 @@
                         "type": "string",
                         "maxLength": 32000,
                         "minLength": 1,
-                        "description": "The message, at most 32,000 characters."
+                        "description": "The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent\nis then asked to use them, and the conversation shows the message as its documents alone. A\ncall with neither is refused with 400 `VALIDATION_FAILED` at `/message`."
                     },
                     "context": {
                         "type": "array",
@@ -34085,10 +35538,7 @@
                         "minItems": 1,
                         "description": "Documents the message carries. The answering agent version's `attachments.maxFiles`\nlimits the whole conversation: a message carrying more than `maxFiles` on its own is\nrefused with 400 `VALIDATION_FAILED` at `/attachments`, and an upload that would take the\nconversation over its limit with 400 `VALIDATION_FAILED` at `/attachments/N/uploadId`.\nEach upload must be the caller's, reserved for this conversation (CreateUpload with\n`purpose.conversationId`), received and not yet used; otherwise the call is refused with\n400 `VALIDATION_FAILED` at `/attachments/N/uploadId`. Each upload is used up when the\nmessage is saved."
                     }
-                },
-                "required": [
-                    "message"
-                ]
+                }
             },
             "SendUnattendedRunTriggerDeliveryInputPayload": {
                 "description": "The delivery's JSON body, added to the run's context."
@@ -34534,6 +35984,14 @@
                     "url"
                 ]
             },
+            "UnattendedProgressSource": {
+                "type": "string",
+                "description": "How a run counts its progress. Open: new values may be added.",
+                "enum": [
+                    "phases",
+                    "policy_sections"
+                ]
+            },
             "UnattendedRun": {
                 "type": "object",
                 "description": "An unattended run of an agent.",
@@ -34562,6 +36020,22 @@
                     },
                     "authorisedBy": {
                         "$ref": "#/components/schemas/Actor"
+                    },
+                    "host": {
+                        "$ref": "#/components/schemas/UnattendedRunHost"
+                    },
+                    "progress": {
+                        "$ref": "#/components/schemas/UnattendedRunProgress"
+                    },
+                    "notice": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "description": "The notice to show people while the run works: the version's `unattended.notice`, or the\nplatform's. Present only while the run has not ended and someone will be emailed if nobody\nis watching when it ends."
+                    },
+                    "sendEmail": {
+                        "type": "boolean",
+                        "description": "Whether the run sends its version's email when it ends and nobody is watching. A run another\nagent started always does. It is for the host conversation's owner, and when someone the\nconversation is shared with replays it, for that person too. Each of them is emailed unless they\nthemselves were watching the run through that conversation, signed in, when it ended. Anyone\nelse the conversation is shared with may watch the run, but does not count."
                     },
                     "prompt": {
                         "type": "string",
@@ -34629,6 +36103,7 @@
                     "etag",
                     "id",
                     "prompt",
+                    "sendEmail",
                     "startedAt",
                     "status"
                 ]
@@ -34655,6 +36130,70 @@
                     "id",
                     "version"
                 ]
+            },
+            "UnattendedRunEmail": {
+                "type": "object",
+                "description": "One email. Its text may use `{{value}}` for the values UnattendedRunEmailValue lists, and nothing\nelse: no email ever holds text a model wrote. Text naming another value is refused with 400\n`VALIDATION_FAILED` at its pointer, for example `/unattended/emails/failed/subject`, and the\ndetail lists the values allowed.",
+                "properties": {
+                    "subject": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "description": "The subject line."
+                    },
+                    "actionLabel": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "minLength": 1,
+                        "description": "The button's label. The button opens where the run was started. Absent: \"Open the\nconversation\"."
+                    },
+                    "blocks": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EmailBlock"
+                        },
+                        "maxItems": 30,
+                        "minItems": 1,
+                        "description": "The body, in order, at most 30 blocks."
+                    }
+                },
+                "required": [
+                    "blocks",
+                    "subject"
+                ]
+            },
+            "UnattendedRunEmailValue": {
+                "type": "string",
+                "description": "A value an unattended run's email may use, written `{{value}}`. The platform fills each one and\nescapes it; none is text a model wrote. The server accepts only these. Open: new values may be\nadded.",
+                "enum": [
+                    "recipient_name",
+                    "agent_name",
+                    "run_title",
+                    "run_id",
+                    "status",
+                    "outcome",
+                    "started_at",
+                    "ended_at",
+                    "link"
+                ]
+            },
+            "UnattendedRunEmails": {
+                "type": "object",
+                "description": "The email for each way a run can end. Cancelled runs send no email.",
+                "properties": {
+                    "succeeded": {
+                        "$ref": "#/components/schemas/UnattendedRunEmail"
+                    },
+                    "needsPerson": {
+                        "$ref": "#/components/schemas/UnattendedRunEmail"
+                    },
+                    "failed": {
+                        "$ref": "#/components/schemas/UnattendedRunEmail"
+                    },
+                    "interrupted": {
+                        "$ref": "#/components/schemas/UnattendedRunEmail"
+                    }
+                }
             },
             "UnattendedRunFailure": {
                 "type": "object",
@@ -34692,6 +36231,84 @@
                     "internal"
                 ]
             },
+            "UnattendedRunHost": {
+                "type": "object",
+                "description": "The conversation an agent started a run from.",
+                "properties": {
+                    "conversationId": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The conversation; GetConversation reads it."
+                    },
+                    "messageId": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The answer in that conversation whose tool call started the run. Absent on a replay started\nfrom outside the conversation."
+                    }
+                },
+                "required": [
+                    "conversationId"
+                ]
+            },
+            "UnattendedRunProgress": {
+                "type": "object",
+                "description": "How far a run has got. The member names are an Operation's (OperationProgress).",
+                "properties": {
+                    "completed": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Units done."
+                    },
+                    "total": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Units in all."
+                    },
+                    "unit": {
+                        "$ref": "#/components/schemas/ProgressUnit"
+                    },
+                    "label": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 1,
+                        "description": "What the run is doing now, for display, for example \"Reviewing section 3: Data retention\"."
+                    }
+                },
+                "required": [
+                    "completed",
+                    "total",
+                    "unit"
+                ]
+            },
+            "UnattendedRunRecipients": {
+                "type": "object",
+                "description": "Who receives an unattended run's email: the person who started the run, a fixed list of\naddresses, or both. An address is never taken from the run's own input.",
+                "properties": {
+                    "invoker": {
+                        "type": "boolean",
+                        "description": "Email the run's invoker, at the address on their user record. The invoker is the person who\nstarted the run: in the Caitlyn app, with a personal access token, through an application\nacting for them, or through another agent's conversation (the run's `authorisedBy`). A run a\ntrigger or a service token started has no invoker. A person with no address on their record is\nnot emailed. Absent: true."
+                    },
+                    "addresses": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 320,
+                            "minLength": 3,
+                            "pattern": "^[^@\\s]+@[^@\\s]+$",
+                            "description": "An email address."
+                        },
+                        "maxItems": 20,
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "description": "Fixed addresses to email, at most 20, each once. Exported as a template variable, so a\nconfiguration bundle carries no addresses."
+                    },
+                    "addressesWhen": {
+                        "$ref": "#/components/schemas/RecipientAddressesWhen"
+                    }
+                }
+            },
             "UnattendedRunStarter": {
                 "type": "object",
                 "description": "What started a run.",
@@ -34723,7 +36340,8 @@
                     "person",
                     "personal_access_token",
                     "api_client",
-                    "trigger"
+                    "trigger",
+                    "agent"
                 ]
             },
             "UnattendedRunStatus": {
@@ -34761,6 +36379,10 @@
                     "message": {
                         "type": "string",
                         "description": "What each run is asked to do."
+                    },
+                    "sendEmail": {
+                        "type": "boolean",
+                        "description": "Whether each run the trigger starts sends its version's email when it ends and nobody is\nwatching."
                     },
                     "context": {
                         "type": "array",
@@ -34845,6 +36467,7 @@
                     "id",
                     "kind",
                     "message",
+                    "sendEmail",
                     "title"
                 ]
             },
@@ -34926,6 +36549,27 @@
                     "outputTokens"
                 ]
             },
+            "UnattendedSettings": {
+                "type": "object",
+                "description": "What an agent's unattended runs tell people while they work and when they end.",
+                "properties": {
+                    "notice": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "description": "The notice a host conversation shows while a run works. Shown only when an email will\nreally be sent. Never say how long a run takes. Absent: \"You can close this page; we'll email\nyou when it's ready.\""
+                    },
+                    "progress": {
+                        "$ref": "#/components/schemas/UnattendedProgressSource"
+                    },
+                    "emails": {
+                        "$ref": "#/components/schemas/UnattendedRunEmails"
+                    },
+                    "recipients": {
+                        "$ref": "#/components/schemas/UnattendedRunRecipients"
+                    }
+                }
+            },
             "UnauthenticatedErrorResponseContent": {
                 "type": "object",
                 "description": "No credential was sent, or it is expired or not valid.",
@@ -34991,7 +36635,7 @@
             },
             "UnprocessableContentErrorResponseContent": {
                 "type": "object",
-                "description": "The idempotency key was already used with a different request body; supplied metadata does not\nfit the knowledge base's field definitions or limits (`METADATA_FIELD_UNDEFINED`,\n`METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one\nentry per field in `errors`; an ingestion batch item gives both or neither of its content's\ndescription and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused\na file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so\nan unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's\nbody, or a trigger being resumed, does not give a start field a value it accepts\n(`FIELD_VALUE_INVALID`); or a\ngrant of a knowledge base to a role that guests or anonymous visitors use is not safe for them\n(`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.",
+                "description": "The idempotency key was already used with a different request body; supplied metadata does not\nfit the knowledge base's field definitions or limits (`METADATA_FIELD_UNDEFINED`,\n`METADATA_VALUE_INVALID`, `METADATA_FIELD_PASSAGE_SCOPED`, `METADATA_LIMIT_EXCEEDED`), with one\nentry per field in `errors`; an ingestion batch item gives both or neither of its content's\ndescription and a `fetchUrl` (`BATCH_ITEM_CONTENT_AMBIGUOUS`); or the document guardrail refused\na file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so\nan unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's\nbody, or a trigger being resumed, does not give a start field a value it accepts\n(`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous\nvisitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not\nfor what the caller lacks; or an agent version would need more stored records than one database\ntransaction can write (`VERSION_TOO_LARGE`).",
                 "properties": {
                     "type": {
                         "type": "string",
@@ -35068,6 +36712,86 @@
                             "$ref": "#/components/schemas/ClearableAgentField"
                         },
                         "description": "Members to remove."
+                    }
+                }
+            },
+            "UpdateAgentVersionRequestContent": {
+                "type": "object",
+                "description": "The members of an agent configuration, shared by the configuration a version returns and by the\ndraft's update and replace operations.",
+                "properties": {
+                    "guidance": {
+                        "$ref": "#/components/schemas/AgentGuidance"
+                    },
+                    "models": {
+                        "$ref": "#/components/schemas/AgentModels"
+                    },
+                    "knowledgeBases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/KnowledgeBaseBinding"
+                        },
+                        "maxItems": 50,
+                        "description": "The knowledge bases the agent searches, and how hard, at most 50, each at most once."
+                    },
+                    "policies": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PolicyBinding"
+                        },
+                        "maxItems": 20,
+                        "description": "The policies the agent's policy reviews and checked phases use, at most 20. Exported as a\ntemplate variable."
+                    },
+                    "connectors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ConnectorBinding"
+                        },
+                        "maxItems": 20,
+                        "description": "The workspace's connectors the agent may use, at most 20. Exported as a template variable."
+                    },
+                    "workflow": {
+                        "$ref": "#/components/schemas/AgentWorkflow"
+                    },
+                    "answers": {
+                        "$ref": "#/components/schemas/AnswerSettings"
+                    },
+                    "conversation": {
+                        "$ref": "#/components/schemas/ConversationSettings"
+                    },
+                    "attachments": {
+                        "$ref": "#/components/schemas/AttachmentSettings"
+                    },
+                    "contentSafety": {
+                        "$ref": "#/components/schemas/ContentSafety"
+                    },
+                    "deniedDocuments": {
+                        "type": "boolean",
+                        "description": "When true, the answer stream tells the caller which documents were withheld from them.\nDefaults to false."
+                    },
+                    "memory": {
+                        "$ref": "#/components/schemas/MemorySettings"
+                    },
+                    "voice": {
+                        "$ref": "#/components/schemas/VoiceSettings"
+                    },
+                    "liveAvatar": {
+                        "$ref": "#/components/schemas/LiveAvatarSettings"
+                    },
+                    "journey": {
+                        "$ref": "#/components/schemas/JourneySettings"
+                    },
+                    "runAs": {
+                        "$ref": "#/components/schemas/RunAs"
+                    },
+                    "unattended": {
+                        "$ref": "#/components/schemas/UnattendedSettings"
+                    },
+                    "clear": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClearableDraftField"
+                        },
+                        "description": "Members to return to their default, as paths."
                     }
                 }
             },
@@ -35197,6 +36921,9 @@
                     },
                     "runAs": {
                         "$ref": "#/components/schemas/RunAs"
+                    },
+                    "unattended": {
+                        "$ref": "#/components/schemas/UnattendedSettings"
                     },
                     "clear": {
                         "type": "array",
@@ -35371,6 +37098,10 @@
                         "maxLength": 32000,
                         "minLength": 1,
                         "description": "What each run is asked to do from now on."
+                    },
+                    "sendEmail": {
+                        "type": "boolean",
+                        "description": "Whether each run the trigger starts from now on sends its version's email when it ends and\nnobody is watching."
                     },
                     "context": {
                         "type": "array",
@@ -35561,7 +37292,7 @@
             },
             "ValidationErrorResponseContent": {
                 "type": "object",
-                "description": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps; an agent configuration would be\nlarger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.",
+                "description": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments.",
                 "properties": {
                     "type": {
                         "type": "string",
@@ -35631,6 +37362,37 @@
                     "publish",
                     "migration",
                     "import"
+                ]
+            },
+            "VersionStatus": {
+                "type": "string",
+                "description": "Where a named version is in its life. Open: new values may be added.",
+                "enum": [
+                    "draft",
+                    "published",
+                    "archived"
+                ]
+            },
+            "VersionTrigger": {
+                "type": "object",
+                "description": "An unattended run trigger that uses an agent version.",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The trigger that uses the version: delete it with DeleteUnattendedRunTrigger, or read it\nwith GetUnattendedRunTrigger to make it again on another version."
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 1,
+                        "description": "The title the trigger was given, to show to the person deleting the version."
+                    }
+                },
+                "required": [
+                    "id",
+                    "title"
                 ]
             },
             "VoiceProvider": {

@@ -216,6 +216,11 @@ as a file, or as the ID of an upload you made already. The SDK uploads each file
 given, and then sends the message naming them; if a file fails to upload, no message is sent. Each upload is used
 up by the message, so sending the same files again uploads them again.
 
+The text is optional when there are attachments: leave it out and the agent is asked to use the documents, and the
+conversation shows the message as the documents alone. That is `send(undefined, { attachments })` in TypeScript,
+`send(attachments=[…])` in Python, `Send(ctx, "", caitlyn.WithAttachments(…))` in Go and `send(None).attachments(…)`
+in Rust. A message with neither text nor attachments is refused with 400 `VALIDATION_FAILED` at `/message`.
+
 <!-- example: examples/typescript/conversations.ts#send-attachments -->
 ```ts tab="TypeScript"
 // A path, a File or Blob, or an UploadFile; { uploadId } for a file uploaded already. If one fails to upload, no

@@ -29,6 +29,8 @@ from caitlyn.models import (
     ToolFinished,
     ToolStatus,
     UnattendedRun,
+    UnattendedRunProgress,
+    UnattendedRunProgressChanged,
     UnattendedRunStatusChanged,
 )
 
@@ -608,7 +610,9 @@ class UnattendedRunSnapshotEvent(CaitlynEvent):
 
 
 class UnattendedRunStatusChangedEvent(CaitlynEvent):
-    """The `unattended_run.status_changed` event. The run's status changed; it carries the whole run."""
+    """The `unattended_run.status_changed` event. The run's status changed; it carries the whole run. Its event ID is `<answer cursor>.run.<event id>`
+    (see WatchUnattendedRun), unique across connections.
+    """
 
     unattended_run: UnattendedRun
     """The run, with its new status."""
@@ -621,7 +625,8 @@ class UnattendedRunStatusChangedEvent(CaitlynEvent):
 
 class UnattendedRunEndedEvent(CaitlynEvent):
     """The `unattended_run.ended` event. The run has ended, whatever its final status; it carries the finished run, and the stream ends
-    with it.
+    with it. Its event ID is `<answer cursor>.run.<event id>` (see WatchUnattendedRun), unique across
+    connections.
     """
 
     unattended_run: UnattendedRun
@@ -635,7 +640,24 @@ class UnattendedRunEndedEvent(CaitlynEvent):
         return "unattended_run.ended"
 
 
-UnattendedRunEvent: TypeAlias = UnattendedRunSnapshotEvent | MessageStartedEvent | PhaseChangedEvent | ProgressUpdatedEvent | TextDeltaEvent | CitationAddedEvent | ToolStartedEvent | ToolFinishedEvent | MessageCompletedEvent | UnattendedRunStatusChangedEvent | UnattendedRunEndedEvent | StreamResetEvent
+class UnattendedRunProgressChangedEvent(CaitlynEvent):
+    """The `unattended_run.progress_changed` event. How far the run has got changed. Sent only by a run whose version counts progress. A
+    reconnect's snapshot carries the latest progress, so nothing is lost while disconnected. Its event
+    ID is `<answer cursor>.run.<event id>` (see WatchUnattendedRun), unique across connections.
+    """
+
+    unattended_run_id: str
+    """The run whose progress changed, which GetUnattendedRun reads in full."""
+    progress: UnattendedRunProgress
+    """How far it has now got."""
+
+    @property
+    def type(self) -> Literal["unattended_run.progress_changed"]:
+        """The SSE event name."""
+        return "unattended_run.progress_changed"
+
+
+UnattendedRunEvent: TypeAlias = UnattendedRunSnapshotEvent | MessageStartedEvent | PhaseChangedEvent | ProgressUpdatedEvent | TextDeltaEvent | CitationAddedEvent | ToolStartedEvent | ToolFinishedEvent | MessageCompletedEvent | UnattendedRunStatusChangedEvent | UnattendedRunEndedEvent | UnattendedRunProgressChangedEvent | StreamResetEvent
 """The events on an unattended run's stream, each named by its SSE `event:` line: the run as it stands,
 its answers' events, each change of status, and its end. Clients skip event names they do not know.
 
@@ -654,6 +676,7 @@ UNATTENDED_RUN_EVENT_TYPES: Final[dict[str, type[UnattendedRunEvent]]] = {
     "message.completed": MessageCompletedEvent,
     "unattended_run.status_changed": UnattendedRunStatusChangedEvent,
     "unattended_run.ended": UnattendedRunEndedEvent,
+    "unattended_run.progress_changed": UnattendedRunProgressChangedEvent,
     "stream.reset": StreamResetEvent,
 }
 
@@ -793,7 +816,32 @@ class WorkspaceUnattendedRunStatusChangedEvent(CaitlynEvent):
         return "unattended_run.status_changed"
 
 
-WorkspaceEvent: TypeAlias = WorkspaceConversationCreatedEvent | WorkspaceMessageCompletedEvent | WorkspaceMessageFailedEvent | WorkspaceToolFinishedEvent | WorkspaceInputRequestedEvent | WorkspaceUnattendedRunStatusChangedEvent | StreamResetEvent
+class WorkspaceUnattendedRunProgressChangedEvent(CaitlynEvent):
+    """The `unattended_run.progress_changed` event. How far an unattended run has got changed. Its subject is the run. It is sent to a caller who
+    may read the run (GetUnattendedRun), through its host conversation or the runs screen. It
+    carries only the count, never the run's answer or what it cost. Takes the `agentId` filter.
+    """
+
+    id: str
+    """The event's identifier: a cursor, sent back as `after` or `Last-Event-ID`."""
+    type_: str
+    """The event's type, the same as its SSE `event:` name."""
+    occurred_at: datetime
+    """When it happened."""
+    subject: EventSubject
+    """What the event is about."""
+    actor: EventActor
+    """Who caused it. Named only to the owner of the subject; everyone else sees only its type."""
+    data: UnattendedRunProgressChanged
+    """How far the run has got, as `unattended_run.progress_changed` on the run's own stream."""
+
+    @property
+    def type(self) -> Literal["unattended_run.progress_changed"]:
+        """The SSE event name."""
+        return "unattended_run.progress_changed"
+
+
+WorkspaceEvent: TypeAlias = WorkspaceConversationCreatedEvent | WorkspaceMessageCompletedEvent | WorkspaceMessageFailedEvent | WorkspaceToolFinishedEvent | WorkspaceInputRequestedEvent | WorkspaceUnattendedRunStatusChangedEvent | WorkspaceUnattendedRunProgressChangedEvent | StreamResetEvent
 """The events on the workspace stream, each named by its SSE `event:` line, which equals the
 event's `type`. Clients skip event names they do not know.
 
@@ -807,5 +855,6 @@ WORKSPACE_EVENT_TYPES: Final[dict[str, type[WorkspaceEvent]]] = {
     "tool.finished": WorkspaceToolFinishedEvent,
     "input.requested": WorkspaceInputRequestedEvent,
     "unattended_run.status_changed": WorkspaceUnattendedRunStatusChangedEvent,
+    "unattended_run.progress_changed": WorkspaceUnattendedRunProgressChangedEvent,
     "stream.reset": StreamResetEvent,
 }

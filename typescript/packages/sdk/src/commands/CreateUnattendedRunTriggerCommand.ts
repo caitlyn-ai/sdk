@@ -45,7 +45,10 @@ export interface CreateUnattendedRunTriggerCommandOutput extends CreateUnattende
  * The version must be able to run unattended now: one that names no role to run as is refused with
  * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
  * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
- * version live points at when it fires; live can be moved but never cleared, so it always has one.
+ * version live points at when it fires; live can be moved but never cleared, so it always has one. A
+ * trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+ * version and no other, for as long as the trigger exists: the version cannot be deleted while the
+ * trigger uses it, and a later version given the same name is never run in its place.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
  * ```javascript
@@ -60,6 +63,7 @@ export interface CreateUnattendedRunTriggerCommandOutput extends CreateUnattende
  *   idempotencyKey: "STRING_VALUE",
  *   title: "STRING_VALUE", // required
  *   message: "STRING_VALUE", // required
+ *   sendEmail: true || false,
  *   context: [ // ContextItemList
  *     { // ContextItem
  *       type: "STRING_VALUE", // required
@@ -104,6 +108,7 @@ export interface CreateUnattendedRunTriggerCommandOutput extends CreateUnattende
  * //     },
  * //     title: "STRING_VALUE", // required
  * //     message: "STRING_VALUE", // required
+ * //     sendEmail: true || false, // required
  * //     context: [ // ContextItemList
  * //       { // ContextItem
  * //         type: "STRING_VALUE", // required
@@ -172,8 +177,13 @@ export interface CreateUnattendedRunTriggerCommandOutput extends CreateUnattende
  *
  * @throws {@link ConflictError} (client fault)
  *  The resource's state does not allow the request, a unique name is taken, or a request with the
- * same idempotency key is still in progress. An agent version that live points at
- * (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+ * same idempotency key is still in progress. An agent version that live points at, or that a share
+ * link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+ * unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+ * live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+ * be deleted or edited; an archived version cannot be published until it is restored
+ * (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+ * (`VERSION_NOT_PUBLISHED`). A
  * document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
  * ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
  * `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -204,15 +214,17 @@ export interface CreateUnattendedRunTriggerCommandOutput extends CreateUnattende
  * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
  * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
  * body, or a trigger being resumed, does not give a start field a value it accepts
- * (`FIELD_VALUE_INVALID`); or a
- * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
- * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
+ * (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+ * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+ * for what the caller lacks; or an agent version would need more stored records than one database
+ * transaction can write (`VERSION_TOO_LARGE`).
  *
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -272,6 +284,7 @@ export interface CreateUnattendedRunTriggerCommandOutput extends CreateUnattende
  *       expression: "cron(0 7 ? * MON-FRI *)",
  *       timeZone: "Pacific/Auckland"
  *     },
+ *     sendEmail: true,
  *     title: "Overnight contract review"
  *   }
  * }

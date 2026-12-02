@@ -55,6 +55,10 @@ import { W3CTraceContextPropagator } from '@opentelemetry/core';
 import { MOCK_AWS, MOCK_CLIENT, MOCK_OAUTH_CLIENT, MOCK_PAT, MOCK_SESSION_COOKIE, mockOidcToken } from '../mock-server/auth.mjs';
 
 const ROOT = process.env.CAITLYN_REPO_ROOT ?? path.resolve(import.meta.dirname, '../..');
+// Optional members a method still takes positionally, as the generators read them (codegen/model-support's PrimaryMembers).
+const PRIMARY_MEMBERS: Record<string, string> = JSON.parse(
+  fs.readFileSync(path.join(ROOT, 'codegen/model-support/src/main/resources/ai/caitlyn/codegen/model/primary-members.json'), 'utf8'),
+);
 const EXAMPLES: ExampleCase[] = JSON.parse(fs.readFileSync(path.join(ROOT, 'conformance/cases/examples.json'), 'utf8')).cases;
 const SDK_VERSION = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim(); // every SDK sends it in its user agent
 const MODEL_LOCK = JSON.parse(fs.readFileSync(path.join(ROOT, 'model/model.lock.json'), 'utf8'));
@@ -760,6 +764,18 @@ test('[errors.409] a 409 is ConflictError', async () => {
   assert.equal(err.status, 409);
   assert.equal(err.code, 'CONFLICT');
   assert.equal(err.code, ErrorCode.CONFLICT, 'the constant is the code itself');
+});
+
+test('[errors.conflict-members] deleting a version triggers use is ConflictError VERSION_IN_USE with its unattendedRunTriggers; deleteTriggers deletes them with it', async () => {
+  const triggers = [{ id: 'trg-1', title: 'Nightly contract review' }, { id: 'trg-2', title: 'Webhook intake' }];
+  await faults({ versionTriggers: { v12: triggers } });
+  const version = client().agents('GHT7YRWXPL').versions('v12');
+  const err = await expectError(version.delete());
+  assert.ok(err instanceof ConflictError, `got ${err.name}`);
+  assert.equal(err.status, 409);
+  assert.equal(err.code, ErrorCode.VERSION_IN_USE);
+  assert.deepEqual((err as ConflictError).unattendedRunTriggers?.map((t) => ({ id: t.id, title: t.title })), triggers);
+  await version.delete({ deleteTriggers: true });
 });
 
 test('[errors.versions-not-numbered] deleting a version by number before the versions are numbered is ConflictError VERSIONS_NOT_NUMBERED', async () => {
@@ -2078,6 +2094,24 @@ test('[send.attachments] send(text, {attachments}) uploads each file for the con
   const err = await expectError(collect(conversation.send('One more?', { attachments: [a] })));
   assert.equal(err.code, 'UPLOAD_PUT_FAILED');
   assert.equal((await api()).filter((r) => r.path === `/v3/conversations/${id}/messages` && r.method === 'POST').length, messagesBefore, 'no message sent');
+});
+
+test('[send.attachments-only] send(undefined, {attachments}) sends the attachments alone, with no message member; neither is a 400 at /message', async () => {
+  const c = client();
+  const conversation = await c.agents(AGENT).live.conversations.create();
+  const id = conversation.id;
+  await collect(conversation.send(undefined, { attachments: [UploadFile.fromBytes(enc('%PDF leave form'), { name: 'leave-form.pdf' })] }));
+  const sent = (await api()).filter((r) => r.method === 'POST' && r.path === `/v3/conversations/${id}/messages`);
+  assert.equal(sent.length, 1);
+  const body = JSON.parse(sent[0].body);
+  assert.ok(!('message' in body), 'no message member');
+  assert.equal(body.attachments.length, 1);
+  // Neither text nor attachments: the server refuses it at /message.
+  const err = await expectError(collect(conversation.send()));
+  assert.equal(err.name, 'ValidationError');
+  assert.equal(err.status, 400);
+  assert.equal(err.code, 'VALIDATION_FAILED');
+  assert.deepEqual(err.errors?.map((e: any) => e.pointer), ['/message']);
 });
 
 test('[send.break-then-final] a break out of a send() stream leaves it open for finalMessage(), which drains and closes it; a stream left after a break closes on close(), its signal or the end of an await using block', async () => {
@@ -4113,7 +4147,10 @@ function layout(operation: string, fills: string[]) {
   }
   const required = rest.filter((n) => members[n].traits?.['smithy.api#required'] !== undefined);
   const readers = (n: string) => SHAPES[members[n].target]?.members?.kind !== undefined;
-  const positional = !top && !upload?.includes('.') && required.length === 1 && rest.length <= 4 && !readers(required[0]!) ? required[0] : undefined;
+  // With nothing required, an optional member primary-members.json names keeps the place: send(message?).
+  const primary = required.length === 0 ? PRIMARY_MEMBERS[operation] : undefined;
+  const lone = !top && !upload?.includes('.') && rest.length <= 4;
+  const positional = lone && required.length === 1 && !readers(required[0]!) ? required[0] : lone && primary && rest.includes(primary) ? primary : undefined;
   return { top, positional, rest: rest.filter((n) => n !== positional), options };
 }
 

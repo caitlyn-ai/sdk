@@ -54,7 +54,7 @@ export interface CancelUnattendedRunCommandOutput extends CancelUnattendedRunOut
  * //       roleId: "STRING_VALUE", // required
  * //     },
  * //     startedBy: { // UnattendedRunStarter
- * //       type: "person" || "personal_access_token" || "api_client" || "trigger", // required
+ * //       type: "person" || "personal_access_token" || "api_client" || "trigger" || "agent", // required
  * //       id: "STRING_VALUE",
  * //       displayName: "STRING_VALUE",
  * //     },
@@ -63,6 +63,18 @@ export interface CancelUnattendedRunCommandOutput extends CancelUnattendedRunOut
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
+ * //     host: { // UnattendedRunHost
+ * //       conversationId: "STRING_VALUE", // required
+ * //       messageId: "STRING_VALUE",
+ * //     },
+ * //     progress: { // UnattendedRunProgress
+ * //       completed: Number("long"), // required
+ * //       total: Number("long"), // required
+ * //       unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
+ * //       label: "STRING_VALUE",
+ * //     },
+ * //     notice: "STRING_VALUE",
+ * //     sendEmail: true || false, // required
  * //     prompt: "STRING_VALUE", // required
  * //     title: "STRING_VALUE",
  * //     status: "pending" || "running" || "succeeded" || "failed" || "cancelled" || "interrupted" || "untracked", // required
@@ -83,6 +95,10 @@ export interface CancelUnattendedRunCommandOutput extends CancelUnattendedRunOut
  * //           knowledgeBaseId: "STRING_VALUE",
  * //           documentName: "STRING_VALUE",
  * //           pageNumber: Number("int"),
+ * //           message: { // CitedMessage
+ * //             conversationId: "STRING_VALUE", // required
+ * //             messageId: "STRING_VALUE", // required
+ * //           },
  * //         },
  * //       ],
  * //       attachments: [ // MessageAttachmentList
@@ -187,8 +203,9 @@ export interface CancelUnattendedRunCommandOutput extends CancelUnattendedRunOut
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
@@ -213,6 +230,7 @@ export interface CancelUnattendedRunCommandOutput extends CancelUnattendedRunOut
  *     heartbeatAt: "2026-11-18T01:03:00.000Z",
  *     id: "0193a6f2-9b1c-7d2e-8f30-415263748596",
  *     prompt: "Review the attached supplier contract against our procurement policy.",
+ *     sendEmail: true,
  *     startedAt: "2026-11-18T01:02:03.000Z",
  *     startedBy: {
  *       type: "person"

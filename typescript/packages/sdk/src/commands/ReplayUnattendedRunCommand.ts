@@ -40,6 +40,7 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  *   unattendedRunId: "STRING_VALUE", // required
  *   idempotencyKey: "STRING_VALUE",
  *   version: "STRING_VALUE",
+ *   sendEmail: true || false,
  * };
  * const command = new ReplayUnattendedRunCommand(input);
  * const response = await client.send(command);
@@ -58,7 +59,7 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * //       roleId: "STRING_VALUE", // required
  * //     },
  * //     startedBy: { // UnattendedRunStarter
- * //       type: "person" || "personal_access_token" || "api_client" || "trigger", // required
+ * //       type: "person" || "personal_access_token" || "api_client" || "trigger" || "agent", // required
  * //       id: "STRING_VALUE",
  * //       displayName: "STRING_VALUE",
  * //     },
@@ -67,6 +68,18 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
+ * //     host: { // UnattendedRunHost
+ * //       conversationId: "STRING_VALUE", // required
+ * //       messageId: "STRING_VALUE",
+ * //     },
+ * //     progress: { // UnattendedRunProgress
+ * //       completed: Number("long"), // required
+ * //       total: Number("long"), // required
+ * //       unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
+ * //       label: "STRING_VALUE",
+ * //     },
+ * //     notice: "STRING_VALUE",
+ * //     sendEmail: true || false, // required
  * //     prompt: "STRING_VALUE", // required
  * //     title: "STRING_VALUE",
  * //     status: "pending" || "running" || "succeeded" || "failed" || "cancelled" || "interrupted" || "untracked", // required
@@ -87,6 +100,10 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * //           knowledgeBaseId: "STRING_VALUE",
  * //           documentName: "STRING_VALUE",
  * //           pageNumber: Number("int"),
+ * //           message: { // CitedMessage
+ * //             conversationId: "STRING_VALUE", // required
+ * //             messageId: "STRING_VALUE", // required
+ * //           },
  * //         },
  * //       ],
  * //       attachments: [ // MessageAttachmentList
@@ -164,8 +181,13 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  *
  * @throws {@link ConflictError} (client fault)
  *  The resource's state does not allow the request, a unique name is taken, or a request with the
- * same idempotency key is still in progress. An agent version that live points at
- * (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+ * same idempotency key is still in progress. An agent version that live points at, or that a share
+ * link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+ * unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+ * live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+ * be deleted or edited; an archived version cannot be published until it is restored
+ * (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+ * (`VERSION_NOT_PUBLISHED`). A
  * document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
  * ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
  * `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -196,9 +218,10 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
  * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
  * body, or a trigger being resumed, does not give a start field a value it accepts
- * (`FIELD_VALUE_INVALID`); or a
- * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
- * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
+ * (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+ * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+ * for what the caller lacks; or an agent version would need more stored records than one database
+ * transaction can write (`VERSION_TOO_LARGE`).
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -223,8 +246,9 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
@@ -252,6 +276,7 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  *     id: "0193a6f3-0c1d-7e2f-8a3b-4c5d6e7f8091",
  *     prompt: "Review the attached supplier contract against our procurement policy.",
  *     replayedFrom: "0193a6f2-9b1c-7d2e-8f30-415263748596",
+ *     sendEmail: true,
  *     startedAt: "2026-11-18T02:10:00.000Z",
  *     startedBy: {
  *       id: "a1b2c3d4-0000-4000-8000-000000000001",

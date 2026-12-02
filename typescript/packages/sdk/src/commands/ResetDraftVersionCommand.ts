@@ -67,6 +67,13 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
+ * //     status: "draft" || "published" || "archived",
+ * //     archivedAt: new Date("TIMESTAMP"),
+ * //     archivedBy: {
+ * //       userId: "STRING_VALUE",
+ * //       apiClientId: "STRING_VALUE",
+ * //       displayName: "STRING_VALUE", // required
+ * //     },
  * //     note: "STRING_VALUE",
  * //     changedMembers: [ // ConfigurationPathList
  * //       "STRING_VALUE",
@@ -435,6 +442,75 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //       runAs: { // RunAs
  * //         roleId: "STRING_VALUE", // required
  * //       },
+ * //       unattended: { // UnattendedSettings
+ * //         notice: "STRING_VALUE",
+ * //         progress: "phases" || "policy_sections",
+ * //         emails: { // UnattendedRunEmails
+ * //           succeeded: { // UnattendedRunEmail
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // EmailBlockList // required
+ * //               { // EmailBlock
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [ // EmailTextList
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           needsPerson: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           failed: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           interrupted: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //         },
+ * //         recipients: { // UnattendedRunRecipients
+ * //           invoker: true || false,
+ * //           addresses: [ // EmailAddressList
+ * //             "STRING_VALUE",
+ * //           ],
+ * //           addressesWhen: "always" || "no_invoker",
+ * //         },
+ * //       },
  * //     },
  * //     etag: "STRING_VALUE", // required
  * //   },
@@ -469,9 +545,10 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
  * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
  * body, or a trigger being resumed, does not give a start field a value it accepts
- * (`FIELD_VALUE_INVALID`); or a
- * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
- * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
+ * (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+ * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+ * for what the caller lacks; or an agent version would need more stored records than one database
+ * transaction can write (`VERSION_TOO_LARGE`).
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -496,8 +573,9 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

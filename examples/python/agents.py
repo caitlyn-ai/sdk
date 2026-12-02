@@ -12,6 +12,7 @@ from caitlyn import (
     AgentScope,
     AgentVersion,
     CompareAgentVersionsResult,
+    ConflictError,
     HistoryEntry,
     PublishAgentVersionResult,
     UploadFile,
@@ -100,8 +101,16 @@ def reset_draft(agent: AgentScope, version: str) -> AgentVersion:
 
 def delete_version(agent: AgentScope, name: str) -> None:
     # #region delete-version
-    # Deleting a version that was published does not change what live runs.
-    agent.versions(name).delete()
+    # Only a version never published can be deleted. One that unattended run triggers use is refused with 409
+    # VERSION_IN_USE, which lists them; delete_triggers deletes them with the version.
+    try:
+        agent.versions(name).delete()
+    except ConflictError as err:
+        if not err.unattended_run_triggers:
+            raise
+        for t in err.unattended_run_triggers:
+            print("used by", t.id, t.title)
+        agent.versions(name).delete(delete_triggers=True)
     # #endregion
 
 

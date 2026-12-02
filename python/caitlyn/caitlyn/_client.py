@@ -203,16 +203,20 @@ from caitlyn.models import (
     UnattendedRunArtefactDownload,
     UnattendedRunAttachmentDownload,
     UnattendedRunFailure,
+    UnattendedRunHost,
+    UnattendedRunProgress,
     UnattendedRunStarter,
     UnattendedRunStatus,
     UnattendedRunTrigger,
     UnattendedRunTriggerKind,
     UnattendedRunTriggerPausedReason,
     UnattendedRunUsage,
+    UnattendedSettings,
     UpdateDocumentResult,
     UpdateFolderResult,
     Upload,
     UploadPurpose,
+    VersionStatus,
     VoiceSettings,
     VoiceSummary,
 )
@@ -766,6 +770,7 @@ class DraftScope:
         live_avatar: LiveAvatarSettings | Mapping[str, object] | None = None,
         journey: JourneySettings | Mapping[str, object] | None = None,
         run_as: RunAs | Mapping[str, object] | None = None,
+        unattended: UnattendedSettings | Mapping[str, object] | None = None,
         if_match: str | None = None,
     ) -> AgentVersion:
         """Replaces the draft with a whole configuration; `If-Match` is optional.
@@ -801,6 +806,13 @@ class DraftScope:
                 onboarding. Absent means the agent has no such page.
             run_as: Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
                 means the agent cannot run unattended.
+            unattended: What the agent's unattended runs tell people: the notice a host conversation shows while a run
+                works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+                count their progress. It applies to every run of this version, however it was started (by
+                another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+                Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+                Added in Caitlyn 5.166.0.
             if_match: The draft's current ETag. When given, a draft that changed since is refused with 412;
                 without it, the draft is replaced as it is.
 
@@ -821,7 +833,7 @@ class DraftScope:
         """
         return self._core.request(
             _operations.REPLACE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "if_match": if_match},
+            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "unattended": unattended, "if_match": if_match},
             AgentVersion,
         )
 
@@ -864,7 +876,7 @@ class DraftScope:
 
     def save(
         self,
-        name: str,
+        name: str | None = None,
         *,
         idempotency_key: str | None = None,
         if_match: str | None = None,
@@ -872,18 +884,22 @@ class DraftScope:
     ) -> AgentVersion:
         """Saves the draft as a new named version, without changing live.
 
-        Live does not change, and the draft carries on as before. Versions never change once made. Send
-        the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
-        it is now. Returns the new version, and `Location` names it.
+        Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+        until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+        once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+        tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+        `v<n>`. A draft too large to copy in one database transaction is refused with 422
+        `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 
         Added in Caitlyn 5.149.0. Stability: preview. `POST /v3/agents/{agentId}/versions/draft/save` (SaveDraftVersion).
 
         Args:
-            name: The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
-                name already used is refused with 409 `ALREADY_EXISTS`.
             idempotency_key: Makes the request safe to retry. The SDKs generate one per call when the caller does not
                 supply one.
             if_match: The draft's ETag. When given, a draft that has changed since is refused with 412.
+            name: The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
+                name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
+                version `v<n>`, one more than the highest `v` number the agent has used.
             note: Why it was saved, at most 2,000 characters.
 
         Raises:
@@ -905,7 +921,7 @@ class DraftScope:
         """
         return self._core.request(
             _operations.SAVE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "name": name, "idempotency_key": idempotency_key, "if_match": if_match, "note": note},
+            {"agent_id": self._ids["agentId"], "idempotency_key": idempotency_key, "if_match": if_match, "name": name, "note": note},
             AgentVersion,
         )
 
@@ -928,8 +944,9 @@ class DraftScope:
         live_avatar: LiveAvatarSettings | Mapping[str, object] | None = None,
         journey: JourneySettings | Mapping[str, object] | None = None,
         run_as: RunAs | Mapping[str, object] | None = None,
+        unattended: UnattendedSettings | Mapping[str, object] | None = None,
         if_match: str | None = None,
-        clear: Sequence[Literal["guidance.identity", "guidance.instructions", "guidance.relevance", "guidance.definitions", "guidance.searchTopics", "guidance.resultEvaluation", "guidance.limitedEvidence", "models.answer", "models.planning", "models.summary", "models.classification", "models.searchTopics", "models.title", "conversation.inputPlaceholder", "workflow.capabilities", "memory", "voice", "liveAvatar", "journey", "runAs"] | ClearableDraftField] | None = None,
+        clear: Sequence[Literal["guidance.identity", "guidance.instructions", "guidance.relevance", "guidance.definitions", "guidance.searchTopics", "guidance.resultEvaluation", "guidance.limitedEvidence", "models.answer", "models.planning", "models.summary", "models.classification", "models.searchTopics", "models.title", "conversation.inputPlaceholder", "workflow.capabilities", "memory", "voice", "liveAvatar", "journey", "runAs", "unattended", "unattended.notice", "unattended.progress", "unattended.emails", "unattended.recipients"] | ClearableDraftField] | None = None,
     ) -> AgentVersion:
         """Edits the draft with a partial update of its configuration.
 
@@ -965,6 +982,13 @@ class DraftScope:
                 onboarding. Absent means the agent has no such page.
             run_as: Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
                 means the agent cannot run unattended.
+            unattended: What the agent's unattended runs tell people: the notice a host conversation shows while a run
+                works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+                count their progress. It applies to every run of this version, however it was started (by
+                another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+                Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+                Added in Caitlyn 5.166.0.
             if_match: The draft's current ETag, from a Get or an earlier update. When given, a draft that changed
                 since is refused with 412; without it, the change applies to the draft as it is.
             clear: Draft members to return to their default, as paths.
@@ -986,7 +1010,7 @@ class DraftScope:
         """
         return self._core.request(
             _operations.UPDATE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "if_match": if_match, "clear": clear},
+            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "unattended": unattended, "if_match": if_match, "clear": clear},
             AgentVersion,
         )
 
@@ -994,10 +1018,12 @@ class DraftScope:
         """Gets one version of an agent, with its full configuration and its ETag.
 
         `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-        agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-        The draft and named versions are readable only by the people and groups on the agent's version
-        access grant, and anyone else gets 404. An agent with no live version, because none has been
-        published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+        agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+        needs: its configuration is the agent's details. Any other version also needs the agent's grant
+        for it: `history` for a published or archived version, and the draft grant (the one that edits
+        the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+        and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+        chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions/{version}` (GetAgentVersion).
 
@@ -1057,12 +1083,21 @@ class DraftScope:
     ) -> PublishAgentVersionResult:
         """Publishes a version: live then points at it.
 
-        Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-        so live always names a version. The publish permission alone is enough for both: publishing the
-        draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-        without making it live. Called on a named version, it points live at that version, which
-        rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-        `rollback`. Versions never change once made, so live answers exactly as the version it names.
+        Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+        `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+        on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+        history for a named version. Called on a named version, it
+        points live at that version, which rolls back when live pointed at it before: nothing is copied,
+        and the history entry's `kind` is `rollback`.
+
+        A version's first publish records who published it and when on the version itself, and a
+        version in `draft` status becomes `published`: it never changes again. An archived version is
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+
+        An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+        are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+        That never fails the publish.
 
         Two publishes cannot silently overwrite each other when the caller says what it expects live to
         be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -1079,9 +1114,10 @@ class DraftScope:
                 with 412; guard a first publish with `expectedLive: none` instead.
             expected_live: The version the caller expects live to point at now, or `none` before the agent's first
                 publish. When live points elsewhere, the publish is refused with 412.
-            name: When publishing `draft`: the name of the new version the draft is kept as. Required then,
-                and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-                this agent is refused with 409 `ALREADY_EXISTS`.
+            name: When publishing `draft`: the name of the new version the draft is kept as. Without one,
+                the server names it `v<n>`, one more than the highest `v` number the agent has used.
+                Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+                agent is refused with 409 `ALREADY_EXISTS`.
             note: Why it was published, recorded in the live history entry, at most 2,000 characters.
 
         Raises:
@@ -1168,6 +1204,7 @@ class DraftUnattendedRunsNamespace:
         message: str,
         *,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         title: str | None = None,
@@ -1199,6 +1236,10 @@ class DraftUnattendedRunsNamespace:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
                 generate one per call when the caller does not supply one; pass your own business key so
                 that a retried webhook or a repeated schedule never starts a second run.
+            send_email: Whether the run sends its version's email when it ends and nobody is watching. Set it to
+                false when your own system reports the result. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
                 reads without asking anyone.
             attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
@@ -1230,7 +1271,7 @@ class DraftUnattendedRunsNamespace:
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
             _operations.CREATE_UNATTENDED_RUN,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
             UnattendedRun,
         )
         return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -1250,6 +1291,7 @@ class DraftUnattendedRunTriggersNamespace:
         title: str,
         message: str,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -1280,7 +1322,10 @@ class DraftUnattendedRunTriggersNamespace:
         The version must be able to run unattended now: one that names no role to run as is refused with
         403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
         `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-        version live points at when it fires; live can be moved but never cleared, so it always has one.
+        version live points at when it fires; live can be moved but never cleared, so it always has one. A
+        trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+        version and no other, for as long as the trigger exists: the version cannot be deleted while the
+        trigger uses it, and a later version given the same name is never run in its place.
 
         Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
 
@@ -1288,6 +1333,10 @@ class DraftUnattendedRunTriggersNamespace:
             title: A name for the trigger, as people see it.
             message: What each run is asked to do.
             idempotency_key: Makes the request safe to retry.
+            send_email: Whether each run the trigger starts sends its version's email when it ends and nobody is
+                watching. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context each run starts with. A webhook delivery's body is added to it.
             attachments: Documents each run starts with, each an upload reserved for this agent version
                 (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
@@ -1319,7 +1368,7 @@ class DraftUnattendedRunTriggersNamespace:
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
             _operations.CREATE_UNATTENDED_RUN_TRIGGER,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
             UnattendedRunTrigger,
         )
         return CreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
@@ -1347,7 +1396,8 @@ class HistoryCollection:
 
         Each entry names the version live pointed at after the change and before it, what kind of change
         it was, who made it and when, and which members differ between the two versions. Read the
-        configuration live had with GetHistoryEntry. Entries are never edited or deleted.
+        configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+        agent's `history` grant.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/history` (ListHistoryEntries).
 
@@ -1406,9 +1456,9 @@ class HistoryEntryScope:
         """Gets one live history entry, with the configuration live had after the change.
 
         The configuration is that of the entry's `version`, which never changes. Reading the entry (who
-        changed live, when, and to which version) needs agent read; its `configuration` needs what
-        reading that version needs, so a caller without the permission to read versions, or without the
-        agent's version access grant, gets the entry without it. It is also absent when that version was
+        changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+        needs what reading that version needs, so a caller who may not read that version gets the entry
+        without it. It is also absent when that version was
         deleted through an older API that does not protect versions named in live history.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/history/{historyEntryId}` (GetHistoryEntry).
@@ -1447,19 +1497,30 @@ class AgentVersionsCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
+        status: Sequence[Literal["draft", "published", "archived"] | VersionStatus] | None = None,
     ) -> Paginator[ListAgentVersionsPage, AgentVersion]:
-        """Lists an agent's named versions in the order they were made, oldest first.
+        """Lists an agent's named versions, newest first.
 
-        Each entry says how the version was made, who made it, whether live points at it, and which
-        members differ from the version it was made from. The draft and live are not entries: read them
-        with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
-        included, does.
+        Each entry says how the version was made, who made it, its status, whether live points at it, and
+        which members differ from the version it was made from. Versions in `draft` and `published`
+        status are listed unless `status` says otherwise; archived versions only when `status` names
+        `archived`. The draft and live are not entries: read them with `draft` and `live`.
+
+        Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+        in `draft` status needs the agent's draft grant, a published or archived one its `history`
+        grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+        gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+        theirs to see.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions` (ListAgentVersions).
 
         Args:
             limit: The most versions to return, from 1 to 100. Defaults to 20.
             cursor: The `nextCursor` from the previous page. Absent for the first page.
+            status: The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
+                list only, archived versions. A cursor is valid only with the statuses it was made with.
+
+                Added in Caitlyn 5.165.0.
 
         Raises:
             NotFoundError: HTTP 404.
@@ -1474,7 +1535,7 @@ class AgentVersionsCollection:
         Returns:
             A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
         """
-        params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit}
+        params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit, "status": status}
 
         def fetch(token: str | None) -> ListAgentVersionsPage:
             return self._core.request(_operations.LIST_AGENT_VERSIONS, {**params, "cursor": token}, ListAgentVersionsPage)
@@ -1518,10 +1579,12 @@ class AgentVersionScope:
         """Gets one version of an agent, with its full configuration and its ETag.
 
         `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-        agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-        The draft and named versions are readable only by the people and groups on the agent's version
-        access grant, and anyone else gets 404. An agent with no live version, because none has been
-        published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+        agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+        needs: its configuration is the agent's details. Any other version also needs the agent's grant
+        for it: `history` for a published or archived version, and the draft grant (the one that edits
+        the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+        and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+        chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions/{version}` (GetAgentVersion).
 
@@ -1541,16 +1604,129 @@ class AgentVersionScope:
             AgentVersion,
         )
 
-    def delete(self) -> DeleteAgentVersionResult:
-        """Deletes a named version that live does not point at and live history does not name.
+    def update(
+        self,
+        *,
+        if_match: str,
+        guidance: AgentGuidance | Mapping[str, object] | None = None,
+        models: AgentModels | Mapping[str, object] | None = None,
+        knowledge_bases: Sequence[KnowledgeBaseBinding] | None = None,
+        policies: Sequence[PolicyBinding] | None = None,
+        connectors: Sequence[ConnectorBinding] | None = None,
+        workflow: AgentWorkflow | Mapping[str, object] | None = None,
+        answers: AnswerSettings | Mapping[str, object] | None = None,
+        conversation: ConversationSettings | Mapping[str, object] | None = None,
+        attachments: AttachmentSettings | Mapping[str, object] | None = None,
+        content_safety: ContentSafety | Mapping[str, object] | None = None,
+        denied_documents: bool | None = None,
+        memory: MemorySettings | Mapping[str, object] | None = None,
+        voice: VoiceSettings | Mapping[str, object] | None = None,
+        live_avatar: LiveAvatarSettings | Mapping[str, object] | None = None,
+        journey: JourneySettings | Mapping[str, object] | None = None,
+        run_as: RunAs | Mapping[str, object] | None = None,
+        unattended: UnattendedSettings | Mapping[str, object] | None = None,
+        clear: Sequence[Literal["guidance.identity", "guidance.instructions", "guidance.relevance", "guidance.definitions", "guidance.searchTopics", "guidance.resultEvaluation", "guidance.limitedEvidence", "models.answer", "models.planning", "models.summary", "models.classification", "models.searchTopics", "models.title", "conversation.inputPlaceholder", "workflow.capabilities", "memory", "voice", "liveAvatar", "journey", "runAs", "unattended", "unattended.notice", "unattended.progress", "unattended.emails", "unattended.recipients"] | ClearableDraftField] | None = None,
+    ) -> AgentVersion:
+        """Edits a version in `draft` status: one saved and not yet published. `If-Match` is required.
 
-        Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
-        every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
-        `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
-        with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
-        change, it is audited.
+        The same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by
+        member, lists are replaced whole, and `clear` returns members to their defaults. Every reference
+        is checked as it is on the draft. Once a version is published it never changes, so a published or
+        archived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish
+        it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
+        its new ETag.
+
+        Added in Caitlyn 5.165.0. Stability: preview. `PATCH /v3/agents/{agentId}/versions/{version}` (UpdateAgentVersion).
+
+        Args:
+            if_match: The version's current ETag, from a Get or an earlier edit. A stale value is refused with
+                412. The SDKs will not send a call without it; a raw HTTP request that leaves it out is
+                refused with 428.
+            guidance: Who the agent is and how it behaves, and the text it follows at particular points in an
+                answer. Always present when read.
+            models: The model for each job in an answer. A job left unset uses its default.
+            knowledge_bases: The knowledge bases the agent searches, and how hard, at most 50, each at most once.
+            policies: The policies the agent's policy reviews and checked phases use, at most 20. Exported as a
+                template variable.
+            connectors: The workspace's connectors the agent may use, at most 20. Exported as a template variable.
+            workflow: The phases a conversation moves through, and how they are grouped. Absent means one
+                conversational phase, `answer`.
+            answers: How answers are shaped: follow-up questions, citations and media embeds.
+            conversation: How the chat looks and behaves: the input placeholder and the time zone.
+            attachments: Whether people may attach documents in chat, how many and which kinds.
+            content_safety: The guardrail that screens documents attached in chat. Exported as a template variable.
+            denied_documents: When true, the answer stream tells the caller which documents were withheld from them.
+                Defaults to false.
+            memory: Whether the agent remembers people between conversations. Absent means it does not.
+            voice: Whether the agent speaks its answers, and in which voice. Absent means the browser's own
+                voice.
+            live_avatar: A live video avatar that speaks for the agent. Absent means none.
+            journey: The page people see before and while they work through a stepped workflow, such as
+                onboarding. Absent means the agent has no such page.
+            run_as: Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
+                means the agent cannot run unattended.
+            unattended: What the agent's unattended runs tell people: the notice a host conversation shows while a run
+                works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+                count their progress. It applies to every run of this version, however it was started (by
+                another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+                Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+                Added in Caitlyn 5.166.0.
+            clear: Members to return to their default, as paths.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return self._core.request(
+            _operations.UPDATE_AGENT_VERSION,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "if_match": if_match, "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "unattended": unattended, "clear": clear},
+            AgentVersion,
+        )
+
+    def delete(self, *, delete_triggers: bool | None = None) -> DeleteAgentVersionResult:
+        """Deletes a version in `draft` status: one saved and never published.
+
+        Published versions serve as the record of what live was, so they are kept; archive one instead.
+        These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+        the version live points at, or one a share link, a domain, a live avatar or an unattended run
+        trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+        history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+        with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+
+        A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+        `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+        on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+        to delete them with the version. Triggers another workspace made on a shared agent are counted in
+        the detail but not listed, and only that workspace can delete them.
+
+        A deleted version's name can be given to a later version. Nothing that was made on the deleted
+        version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+        and one whose version has been deleted is refused with 404 rather than run on another.
 
         Added in Caitlyn 5.149.0. Stability: preview. `DELETE /v3/agents/{agentId}/versions/{version}` (DeleteAgentVersion).
+
+        Args:
+            delete_triggers: `true` deletes the unattended run triggers in this workspace that run the version, then
+                the version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,
+                listing the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and
+                `settings.unattended-runs.view`. It covers triggers only: anything else that uses the
+                version still refuses it, and so does a trigger another workspace made on a shared agent.
+                The triggers go first, so a delete that fails part way leaves the version in place, never a
+                trigger on a version that is gone.
+
+                Added in Caitlyn 5.165.0.
 
         Raises:
             ConflictError: HTTP 409.
@@ -1565,8 +1741,38 @@ class AgentVersionScope:
         """
         return self._core.request(
             _operations.DELETE_AGENT_VERSION,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"]},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "delete_triggers": delete_triggers},
             DeleteAgentVersionResult,
+        )
+
+    def archive_agent(self) -> AgentVersion:
+        """Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
+        published until it is restored.
+
+        The version is kept, with its configuration, and live history still names it. These are refused:
+        `draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409
+        `VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,
+        a domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,
+        whose detail names what uses it. Archiving an archived version changes nothing and answers with
+        it. Returns the version.
+
+        Added in Caitlyn 5.165.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/archive` (ArchiveAgentVersion).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.ARCHIVE_AGENT_VERSION,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"]},
+            AgentVersion,
         )
 
     def compare(self, with_version: str) -> CompareAgentVersionsResult:
@@ -1609,12 +1815,21 @@ class AgentVersionScope:
     ) -> PublishAgentVersionResult:
         """Publishes a version: live then points at it.
 
-        Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-        so live always names a version. The publish permission alone is enough for both: publishing the
-        draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-        without making it live. Called on a named version, it points live at that version, which
-        rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-        `rollback`. Versions never change once made, so live answers exactly as the version it names.
+        Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+        `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+        on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+        history for a named version. Called on a named version, it
+        points live at that version, which rolls back when live pointed at it before: nothing is copied,
+        and the history entry's `kind` is `rollback`.
+
+        A version's first publish records who published it and when on the version itself, and a
+        version in `draft` status becomes `published`: it never changes again. An archived version is
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+
+        An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+        are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+        That never fails the publish.
 
         Two publishes cannot silently overwrite each other when the caller says what it expects live to
         be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -1631,9 +1846,10 @@ class AgentVersionScope:
                 with 412; guard a first publish with `expectedLive: none` instead.
             expected_live: The version the caller expects live to point at now, or `none` before the agent's first
                 publish. When live points elsewhere, the publish is refused with 412.
-            name: When publishing `draft`: the name of the new version the draft is kept as. Required then,
-                and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-                this agent is refused with 409 `ALREADY_EXISTS`.
+            name: When publishing `draft`: the name of the new version the draft is kept as. Without one,
+                the server names it `v<n>`, one more than the highest `v` number the agent has used.
+                Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+                agent is refused with 409 `ALREADY_EXISTS`.
             note: Why it was published, recorded in the live history entry, at most 2,000 characters.
 
         Raises:
@@ -1657,6 +1873,31 @@ class AgentVersionScope:
             _operations.PUBLISH_AGENT_VERSION,
             {"agent_id": self._ids["agentId"], "version": self._ids["version"], "idempotency_key": idempotency_key, "if_match": if_match, "expected_live": expected_live, "name": name, "note": note},
             PublishAgentVersionResult,
+        )
+
+    def restore_agent(self) -> AgentVersion:
+        """Restores an archived version: it is `published` again, listed by default, and can be published.
+
+        `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
+        archived changes nothing and answers with it. Returns the version.
+
+        Added in Caitlyn 5.165.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/restore` (RestoreAgentVersion).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.RESTORE_AGENT_VERSION,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"]},
+            AgentVersion,
         )
 
 
@@ -1720,6 +1961,7 @@ class VersionUnattendedRunsNamespace:
         message: str,
         *,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         title: str | None = None,
@@ -1751,6 +1993,10 @@ class VersionUnattendedRunsNamespace:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
                 generate one per call when the caller does not supply one; pass your own business key so
                 that a retried webhook or a repeated schedule never starts a second run.
+            send_email: Whether the run sends its version's email when it ends and nobody is watching. Set it to
+                false when your own system reports the result. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
                 reads without asking anyone.
             attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
@@ -1782,7 +2028,7 @@ class VersionUnattendedRunsNamespace:
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
             _operations.CREATE_UNATTENDED_RUN,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
             UnattendedRun,
         )
         return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -1802,6 +2048,7 @@ class VersionUnattendedRunTriggersNamespace:
         title: str,
         message: str,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -1832,7 +2079,10 @@ class VersionUnattendedRunTriggersNamespace:
         The version must be able to run unattended now: one that names no role to run as is refused with
         403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
         `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-        version live points at when it fires; live can be moved but never cleared, so it always has one.
+        version live points at when it fires; live can be moved but never cleared, so it always has one. A
+        trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+        version and no other, for as long as the trigger exists: the version cannot be deleted while the
+        trigger uses it, and a later version given the same name is never run in its place.
 
         Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
 
@@ -1840,6 +2090,10 @@ class VersionUnattendedRunTriggersNamespace:
             title: A name for the trigger, as people see it.
             message: What each run is asked to do.
             idempotency_key: Makes the request safe to retry.
+            send_email: Whether each run the trigger starts sends its version's email when it ends and nobody is
+                watching. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context each run starts with. A webhook delivery's body is added to it.
             attachments: Documents each run starts with, each an upload reserved for this agent version
                 (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
@@ -1871,7 +2125,7 @@ class VersionUnattendedRunTriggersNamespace:
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
             _operations.CREATE_UNATTENDED_RUN_TRIGGER,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
             UnattendedRunTrigger,
         )
         return CreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
@@ -1913,10 +2167,12 @@ class LiveScope:
         """Gets one version of an agent, with its full configuration and its ETag.
 
         `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-        agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-        The draft and named versions are readable only by the people and groups on the agent's version
-        access grant, and anyone else gets 404. An agent with no live version, because none has been
-        published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+        agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+        needs: its configuration is the agent's details. Any other version also needs the agent's grant
+        for it: `history` for a published or archived version, and the draft grant (the one that edits
+        the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+        and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+        chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions/{version}` (GetAgentVersion).
 
@@ -2026,6 +2282,7 @@ class LiveUnattendedRunsNamespace:
         message: str,
         *,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         title: str | None = None,
@@ -2057,6 +2314,10 @@ class LiveUnattendedRunsNamespace:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
                 generate one per call when the caller does not supply one; pass your own business key so
                 that a retried webhook or a repeated schedule never starts a second run.
+            send_email: Whether the run sends its version's email when it ends and nobody is watching. Set it to
+                false when your own system reports the result. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
                 reads without asking anyone.
             attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
@@ -2088,7 +2349,7 @@ class LiveUnattendedRunsNamespace:
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
             _operations.CREATE_UNATTENDED_RUN,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
             UnattendedRun,
         )
         return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -2108,6 +2369,7 @@ class LiveUnattendedRunTriggersNamespace:
         title: str,
         message: str,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -2138,7 +2400,10 @@ class LiveUnattendedRunTriggersNamespace:
         The version must be able to run unattended now: one that names no role to run as is refused with
         403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
         `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-        version live points at when it fires; live can be moved but never cleared, so it always has one.
+        version live points at when it fires; live can be moved but never cleared, so it always has one. A
+        trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+        version and no other, for as long as the trigger exists: the version cannot be deleted while the
+        trigger uses it, and a later version given the same name is never run in its place.
 
         Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
 
@@ -2146,6 +2411,10 @@ class LiveUnattendedRunTriggersNamespace:
             title: A name for the trigger, as people see it.
             message: What each run is asked to do.
             idempotency_key: Makes the request safe to retry.
+            send_email: Whether each run the trigger starts sends its version's email when it ends and nobody is
+                watching. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context each run starts with. A webhook delivery's body is added to it.
             attachments: Documents each run starts with, each an upload reserved for this agent version
                 (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
@@ -2177,7 +2446,7 @@ class LiveUnattendedRunTriggersNamespace:
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
             _operations.CREATE_UNATTENDED_RUN_TRIGGER,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
             UnattendedRunTrigger,
         )
         return CreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
@@ -2245,7 +2514,7 @@ class ConversationScope:
 
     def send(
         self,
-        message: str,
+        message: str | None = None,
         *,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
@@ -2263,14 +2532,16 @@ class ConversationScope:
 
         Only a participant may send: whoever started the conversation, or someone it is shared with for
         writing (the update grant), who may still see the conversation's agent and holds that agent's
-        version access grant (the conversation's version may be `live`). A caller without any of
+        grant for the conversation's version (`live` when it was started on live). A caller without any of
         these gets 404, so revoking someone's access to the agent stops them chatting in conversations
         they already started.
 
         Added in Caitlyn 5.149.0. Stability: preview. `POST /v3/conversations/{conversationId}/messages` (SendMessage).
 
         Args:
-            message: The message, at most 32,000 characters.
+            message: The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
+                is then asked to use them, and the conversation shows the message as its documents alone. A
+                call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
             context: Structured context for this message only, at most 20 items and 16 KB in total. Not
                 stored on the conversation.
             attachments: Documents the message carries. The answering agent version's `attachments.maxFiles`
@@ -2511,7 +2782,8 @@ class EventsScope:
         what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
         none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
         `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
-        carries what the run cost.
+        carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+        `GetUnattendedRun` needs, because it carries only the count.
 
         Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
         carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -6300,6 +6572,8 @@ class UnattendedRunsCollection:
         trigger_id: str | None = None,
         agent_version: str | None = None,
         started_by_trigger: bool | None = None,
+        host_conversation_id: str | None = None,
+        replayed_from: str | None = None,
         earliest_started_at: datetime | None = None,
         latest_started_at: datetime | None = None,
         limit: int | None = None,
@@ -6322,6 +6596,15 @@ class UnattendedRunsCollection:
                 no live version is 404 `NO_LIVE_VERSION`.
             started_by_trigger: Only the runs a trigger started (`true`), or only those a person or an API client started
                 (`false`). To narrow it to one trigger, give `triggerId` instead.
+            host_conversation_id: Only the runs started from this conversation's agent, and their replays: what an app shows
+                beside the conversation. Reading these needs read access to the conversation, not to the
+                runs screen.
+
+                Added in Caitlyn 5.166.0.
+            replayed_from: Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to
+                find the run that replaced an interrupted one.
+
+                Added in Caitlyn 5.166.0.
             earliest_started_at: Only runs started at or after this time.
             latest_started_at: Only runs started before this time.
             limit: The most runs to return, from 1 to 100. Defaults to 50.
@@ -6340,7 +6623,7 @@ class UnattendedRunsCollection:
         Returns:
             A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
         """
-        params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
+        params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "host_conversation_id": host_conversation_id, "replayed_from": replayed_from, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
 
         def fetch(token: str | None) -> ListUnattendedRunsPage:
             return self._core.request(_operations.LIST_UNATTENDED_RUNS, {**params, "cursor": token}, ListUnattendedRunsPage)
@@ -6488,6 +6771,7 @@ class UnattendedRunScope:
         *,
         idempotency_key: str | None = None,
         version: str | None = None,
+        send_email: bool | None = None,
     ) -> CreatedUnattendedRunScope:
         """Starts a new run with the same message and documents as an earlier one.
 
@@ -6500,7 +6784,12 @@ class UnattendedRunScope:
         Args:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started.
             version: The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-                run used.
+                run used. Ignored for a run another agent started (one with a `host`): it is started again as
+                that agent started it, for the same conversation.
+            send_email: Whether the new run sends its version's email when it ends and nobody is watching. Absent:
+                the earlier run's choice.
+
+                Added in Caitlyn 5.166.0.
 
         Raises:
             ConflictError: HTTP 409.
@@ -6518,7 +6807,7 @@ class UnattendedRunScope:
         """
         out = self._core.request(
             _operations.REPLAY_UNATTENDED_RUN,
-            {"unattended_run_id": self._ids["unattendedRunId"], "idempotency_key": idempotency_key, "version": version},
+            {"unattended_run_id": self._ids["unattendedRunId"], "idempotency_key": idempotency_key, "version": version, "send_email": send_email},
             UnattendedRun,
         )
         return CreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -6535,6 +6824,21 @@ class UnattendedRunScope:
         whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
         ends; a run that had already ended gets it straight after the snapshot.
 
+        Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+        `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+        the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+        event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+        "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+        that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+        a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+        same as none. Run events are never replayed: each connection's snapshot carries the run as it
+        stands, its progress included.
+
+        A watch counts as its caller being there, so the run's email is not sent to them, only when the
+        caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+        run from it), signed in and watching through that conversation. Each counts only for themselves.
+        Anyone else the conversation is shared with may watch, but does not count.
+
         A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
         stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
         is built on this watch, and returns the run whatever its status.
@@ -6542,7 +6846,8 @@ class UnattendedRunScope:
         Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/stream` (WatchUnattendedRun).
 
         Args:
-            last_event_id: The `id` of the last event received. Absent means from the run as it stands.
+            last_event_id: The `id` of the last event received. Absent means from the run as it stands. A run event's ID
+                (`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.
 
         Raises:
             NotFoundError: HTTP 404.
@@ -6603,7 +6908,10 @@ class CreatedUnattendedRunScope(UnattendedRunScope):
 
     @property
     def run_as(self) -> RunAs | None:
-        """The role the run acts as: its permissions and document access."""
+        """The role the run acts as: its permissions and document access. Absent on a run another agent
+        started for a person whose version names no role: that run acts with the person's own access,
+        narrowed to advancing its workflow.
+        """
         return self.result.run_as
 
     @property
@@ -6621,6 +6929,48 @@ class CreatedUnattendedRunScope(UnattendedRunScope):
         before v3 recorded it.
         """
         return self.result.authorised_by
+
+    @property
+    def host(self) -> UnattendedRunHost | None:
+        """The conversation whose agent started this run for a person, and which the run reports back to
+        when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
+        replays. Whoever may read that conversation may follow the run.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.host
+
+    @property
+    def progress(self) -> UnattendedRunProgress | None:
+        """How far the run has got, when its version counts progress (`unattended.progress` in its
+        configuration). Absent until the run reports any, and on a version that does not count it,
+        when the run shows as working with no count.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.progress
+
+    @property
+    def notice(self) -> str | None:
+        """The notice to show people while the run works: the version's `unattended.notice`, or the
+        platform's. Present only while the run has not ended and someone will be emailed if nobody
+        is watching when it ends.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.notice
+
+    @property
+    def send_email(self) -> bool:
+        """Whether the run sends its version's email when it ends and nobody is watching. A run another
+        agent started always does. It is for the host conversation's owner, and when someone the
+        conversation is shared with replays it, for that person too. Each of them is emailed unless they
+        themselves were watching the run through that conversation, signed in, when it ended. Anyone
+        else the conversation is shared with may watch the run, but does not count.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.send_email
 
     @property
     def prompt(self) -> str:
@@ -7108,6 +7458,7 @@ class UnattendedRunTriggerScope:
         if_match: str,
         title: str | None = None,
         message: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         enabled: bool | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -7135,6 +7486,10 @@ class UnattendedRunTriggerScope:
             if_match: The trigger's current ETag. A stale value is refused with 412; a missing one with 428.
             title: The trigger's new name.
             message: What each run is asked to do from now on.
+            send_email: Whether each run the trigger starts from now on sends its version's email when it ends and
+                nobody is watching.
+
+                Added in Caitlyn 5.166.0.
             context: The structured context each run starts with from now on.
             enabled: Whether the trigger fires.
             schedule: The new schedule, for a `schedule` trigger.
@@ -7160,7 +7515,7 @@ class UnattendedRunTriggerScope:
         """
         return self._core.request(
             _operations.UPDATE_UNATTENDED_RUN_TRIGGER,
-            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"], "if_match": if_match, "title": title, "message": message, "context": context, "enabled": enabled, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner},
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"], "if_match": if_match, "title": title, "message": message, "send_email": send_email, "context": context, "enabled": enabled, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner},
             UnattendedRunTrigger,
         )
 
@@ -7244,6 +7599,15 @@ class CreatedUnattendedRunTriggerScope(UnattendedRunTriggerScope):
     def message(self) -> str:
         """What each run is asked to do."""
         return self.result.message
+
+    @property
+    def send_email(self) -> bool:
+        """Whether each run the trigger starts sends its version's email when it ends and nobody is
+        watching.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.send_email
 
     @property
     def context(self) -> list[ContextItem] | None:
@@ -7882,6 +8246,7 @@ class AsyncDraftScope:
         live_avatar: LiveAvatarSettings | Mapping[str, object] | None = None,
         journey: JourneySettings | Mapping[str, object] | None = None,
         run_as: RunAs | Mapping[str, object] | None = None,
+        unattended: UnattendedSettings | Mapping[str, object] | None = None,
         if_match: str | None = None,
     ) -> AgentVersion:
         """Replaces the draft with a whole configuration; `If-Match` is optional.
@@ -7917,6 +8282,13 @@ class AsyncDraftScope:
                 onboarding. Absent means the agent has no such page.
             run_as: Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
                 means the agent cannot run unattended.
+            unattended: What the agent's unattended runs tell people: the notice a host conversation shows while a run
+                works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+                count their progress. It applies to every run of this version, however it was started (by
+                another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+                Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+                Added in Caitlyn 5.166.0.
             if_match: The draft's current ETag. When given, a draft that changed since is refused with 412;
                 without it, the draft is replaced as it is.
 
@@ -7937,7 +8309,7 @@ class AsyncDraftScope:
         """
         return await self._core.request(
             _operations.REPLACE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "if_match": if_match},
+            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "unattended": unattended, "if_match": if_match},
             AgentVersion,
         )
 
@@ -7980,7 +8352,7 @@ class AsyncDraftScope:
 
     async def save(
         self,
-        name: str,
+        name: str | None = None,
         *,
         idempotency_key: str | None = None,
         if_match: str | None = None,
@@ -7988,18 +8360,22 @@ class AsyncDraftScope:
     ) -> AgentVersion:
         """Saves the draft as a new named version, without changing live.
 
-        Live does not change, and the draft carries on as before. Versions never change once made. Send
-        the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
-        it is now. Returns the new version, and `Location` names it.
+        Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+        until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+        once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+        tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+        `v<n>`. A draft too large to copy in one database transaction is refused with 422
+        `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 
         Added in Caitlyn 5.149.0. Stability: preview. `POST /v3/agents/{agentId}/versions/draft/save` (SaveDraftVersion).
 
         Args:
-            name: The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
-                name already used is refused with 409 `ALREADY_EXISTS`.
             idempotency_key: Makes the request safe to retry. The SDKs generate one per call when the caller does not
                 supply one.
             if_match: The draft's ETag. When given, a draft that has changed since is refused with 412.
+            name: The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
+                name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
+                version `v<n>`, one more than the highest `v` number the agent has used.
             note: Why it was saved, at most 2,000 characters.
 
         Raises:
@@ -8021,7 +8397,7 @@ class AsyncDraftScope:
         """
         return await self._core.request(
             _operations.SAVE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "name": name, "idempotency_key": idempotency_key, "if_match": if_match, "note": note},
+            {"agent_id": self._ids["agentId"], "idempotency_key": idempotency_key, "if_match": if_match, "name": name, "note": note},
             AgentVersion,
         )
 
@@ -8044,8 +8420,9 @@ class AsyncDraftScope:
         live_avatar: LiveAvatarSettings | Mapping[str, object] | None = None,
         journey: JourneySettings | Mapping[str, object] | None = None,
         run_as: RunAs | Mapping[str, object] | None = None,
+        unattended: UnattendedSettings | Mapping[str, object] | None = None,
         if_match: str | None = None,
-        clear: Sequence[Literal["guidance.identity", "guidance.instructions", "guidance.relevance", "guidance.definitions", "guidance.searchTopics", "guidance.resultEvaluation", "guidance.limitedEvidence", "models.answer", "models.planning", "models.summary", "models.classification", "models.searchTopics", "models.title", "conversation.inputPlaceholder", "workflow.capabilities", "memory", "voice", "liveAvatar", "journey", "runAs"] | ClearableDraftField] | None = None,
+        clear: Sequence[Literal["guidance.identity", "guidance.instructions", "guidance.relevance", "guidance.definitions", "guidance.searchTopics", "guidance.resultEvaluation", "guidance.limitedEvidence", "models.answer", "models.planning", "models.summary", "models.classification", "models.searchTopics", "models.title", "conversation.inputPlaceholder", "workflow.capabilities", "memory", "voice", "liveAvatar", "journey", "runAs", "unattended", "unattended.notice", "unattended.progress", "unattended.emails", "unattended.recipients"] | ClearableDraftField] | None = None,
     ) -> AgentVersion:
         """Edits the draft with a partial update of its configuration.
 
@@ -8081,6 +8458,13 @@ class AsyncDraftScope:
                 onboarding. Absent means the agent has no such page.
             run_as: Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
                 means the agent cannot run unattended.
+            unattended: What the agent's unattended runs tell people: the notice a host conversation shows while a run
+                works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+                count their progress. It applies to every run of this version, however it was started (by
+                another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+                Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+                Added in Caitlyn 5.166.0.
             if_match: The draft's current ETag, from a Get or an earlier update. When given, a draft that changed
                 since is refused with 412; without it, the change applies to the draft as it is.
             clear: Draft members to return to their default, as paths.
@@ -8102,7 +8486,7 @@ class AsyncDraftScope:
         """
         return await self._core.request(
             _operations.UPDATE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "if_match": if_match, "clear": clear},
+            {"agent_id": self._ids["agentId"], "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "unattended": unattended, "if_match": if_match, "clear": clear},
             AgentVersion,
         )
 
@@ -8110,10 +8494,12 @@ class AsyncDraftScope:
         """Gets one version of an agent, with its full configuration and its ETag.
 
         `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-        agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-        The draft and named versions are readable only by the people and groups on the agent's version
-        access grant, and anyone else gets 404. An agent with no live version, because none has been
-        published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+        agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+        needs: its configuration is the agent's details. Any other version also needs the agent's grant
+        for it: `history` for a published or archived version, and the draft grant (the one that edits
+        the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+        and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+        chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions/{version}` (GetAgentVersion).
 
@@ -8173,12 +8559,21 @@ class AsyncDraftScope:
     ) -> PublishAgentVersionResult:
         """Publishes a version: live then points at it.
 
-        Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-        so live always names a version. The publish permission alone is enough for both: publishing the
-        draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-        without making it live. Called on a named version, it points live at that version, which
-        rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-        `rollback`. Versions never change once made, so live answers exactly as the version it names.
+        Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+        `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+        on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+        history for a named version. Called on a named version, it
+        points live at that version, which rolls back when live pointed at it before: nothing is copied,
+        and the history entry's `kind` is `rollback`.
+
+        A version's first publish records who published it and when on the version itself, and a
+        version in `draft` status becomes `published`: it never changes again. An archived version is
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+
+        An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+        are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+        That never fails the publish.
 
         Two publishes cannot silently overwrite each other when the caller says what it expects live to
         be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -8195,9 +8590,10 @@ class AsyncDraftScope:
                 with 412; guard a first publish with `expectedLive: none` instead.
             expected_live: The version the caller expects live to point at now, or `none` before the agent's first
                 publish. When live points elsewhere, the publish is refused with 412.
-            name: When publishing `draft`: the name of the new version the draft is kept as. Required then,
-                and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-                this agent is refused with 409 `ALREADY_EXISTS`.
+            name: When publishing `draft`: the name of the new version the draft is kept as. Without one,
+                the server names it `v<n>`, one more than the highest `v` number the agent has used.
+                Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+                agent is refused with 409 `ALREADY_EXISTS`.
             note: Why it was published, recorded in the live history entry, at most 2,000 characters.
 
         Raises:
@@ -8289,6 +8685,7 @@ class AsyncDraftUnattendedRunsNamespace:
         message: str,
         *,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         title: str | None = None,
@@ -8320,6 +8717,10 @@ class AsyncDraftUnattendedRunsNamespace:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
                 generate one per call when the caller does not supply one; pass your own business key so
                 that a retried webhook or a repeated schedule never starts a second run.
+            send_email: Whether the run sends its version's email when it ends and nobody is watching. Set it to
+                false when your own system reports the result. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
                 reads without asking anyone.
             attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
@@ -8351,7 +8752,7 @@ class AsyncDraftUnattendedRunsNamespace:
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
             _operations.CREATE_UNATTENDED_RUN,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
             UnattendedRun,
         )
         return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -8371,6 +8772,7 @@ class AsyncDraftUnattendedRunTriggersNamespace:
         title: str,
         message: str,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -8401,7 +8803,10 @@ class AsyncDraftUnattendedRunTriggersNamespace:
         The version must be able to run unattended now: one that names no role to run as is refused with
         403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
         `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-        version live points at when it fires; live can be moved but never cleared, so it always has one.
+        version live points at when it fires; live can be moved but never cleared, so it always has one. A
+        trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+        version and no other, for as long as the trigger exists: the version cannot be deleted while the
+        trigger uses it, and a later version given the same name is never run in its place.
 
         Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
 
@@ -8409,6 +8814,10 @@ class AsyncDraftUnattendedRunTriggersNamespace:
             title: A name for the trigger, as people see it.
             message: What each run is asked to do.
             idempotency_key: Makes the request safe to retry.
+            send_email: Whether each run the trigger starts sends its version's email when it ends and nobody is
+                watching. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context each run starts with. A webhook delivery's body is added to it.
             attachments: Documents each run starts with, each an upload reserved for this agent version
                 (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
@@ -8440,7 +8849,7 @@ class AsyncDraftUnattendedRunTriggersNamespace:
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
             _operations.CREATE_UNATTENDED_RUN_TRIGGER,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
             UnattendedRunTrigger,
         )
         return AsyncCreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
@@ -8468,7 +8877,8 @@ class AsyncHistoryCollection:
 
         Each entry names the version live pointed at after the change and before it, what kind of change
         it was, who made it and when, and which members differ between the two versions. Read the
-        configuration live had with GetHistoryEntry. Entries are never edited or deleted.
+        configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+        agent's `history` grant.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/history` (ListHistoryEntries).
 
@@ -8527,9 +8937,9 @@ class AsyncHistoryEntryScope:
         """Gets one live history entry, with the configuration live had after the change.
 
         The configuration is that of the entry's `version`, which never changes. Reading the entry (who
-        changed live, when, and to which version) needs agent read; its `configuration` needs what
-        reading that version needs, so a caller without the permission to read versions, or without the
-        agent's version access grant, gets the entry without it. It is also absent when that version was
+        changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+        needs what reading that version needs, so a caller who may not read that version gets the entry
+        without it. It is also absent when that version was
         deleted through an older API that does not protect versions named in live history.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/history/{historyEntryId}` (GetHistoryEntry).
@@ -8568,19 +8978,30 @@ class AsyncAgentVersionsCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
+        status: Sequence[Literal["draft", "published", "archived"] | VersionStatus] | None = None,
     ) -> AsyncPaginator[ListAgentVersionsPage, AgentVersion]:
-        """Lists an agent's named versions in the order they were made, oldest first.
+        """Lists an agent's named versions, newest first.
 
-        Each entry says how the version was made, who made it, whether live points at it, and which
-        members differ from the version it was made from. The draft and live are not entries: read them
-        with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
-        included, does.
+        Each entry says how the version was made, who made it, its status, whether live points at it, and
+        which members differ from the version it was made from. Versions in `draft` and `published`
+        status are listed unless `status` says otherwise; archived versions only when `status` names
+        `archived`. The draft and live are not entries: read them with `draft` and `live`.
+
+        Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+        in `draft` status needs the agent's draft grant, a published or archived one its `history`
+        grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+        gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+        theirs to see.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions` (ListAgentVersions).
 
         Args:
             limit: The most versions to return, from 1 to 100. Defaults to 20.
             cursor: The `nextCursor` from the previous page. Absent for the first page.
+            status: The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
+                list only, archived versions. A cursor is valid only with the statuses it was made with.
+
+                Added in Caitlyn 5.165.0.
 
         Raises:
             NotFoundError: HTTP 404.
@@ -8595,7 +9016,7 @@ class AsyncAgentVersionsCollection:
         Returns:
             A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
         """
-        params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit}
+        params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit, "status": status}
 
         async def fetch(token: str | None) -> ListAgentVersionsPage:
             return await self._core.request(_operations.LIST_AGENT_VERSIONS, {**params, "cursor": token}, ListAgentVersionsPage)
@@ -8639,10 +9060,12 @@ class AsyncAgentVersionScope:
         """Gets one version of an agent, with its full configuration and its ETag.
 
         `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-        agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-        The draft and named versions are readable only by the people and groups on the agent's version
-        access grant, and anyone else gets 404. An agent with no live version, because none has been
-        published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+        agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+        needs: its configuration is the agent's details. Any other version also needs the agent's grant
+        for it: `history` for a published or archived version, and the draft grant (the one that edits
+        the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+        and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+        chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions/{version}` (GetAgentVersion).
 
@@ -8662,16 +9085,129 @@ class AsyncAgentVersionScope:
             AgentVersion,
         )
 
-    async def delete(self) -> DeleteAgentVersionResult:
-        """Deletes a named version that live does not point at and live history does not name.
+    async def update(
+        self,
+        *,
+        if_match: str,
+        guidance: AgentGuidance | Mapping[str, object] | None = None,
+        models: AgentModels | Mapping[str, object] | None = None,
+        knowledge_bases: Sequence[KnowledgeBaseBinding] | None = None,
+        policies: Sequence[PolicyBinding] | None = None,
+        connectors: Sequence[ConnectorBinding] | None = None,
+        workflow: AgentWorkflow | Mapping[str, object] | None = None,
+        answers: AnswerSettings | Mapping[str, object] | None = None,
+        conversation: ConversationSettings | Mapping[str, object] | None = None,
+        attachments: AttachmentSettings | Mapping[str, object] | None = None,
+        content_safety: ContentSafety | Mapping[str, object] | None = None,
+        denied_documents: bool | None = None,
+        memory: MemorySettings | Mapping[str, object] | None = None,
+        voice: VoiceSettings | Mapping[str, object] | None = None,
+        live_avatar: LiveAvatarSettings | Mapping[str, object] | None = None,
+        journey: JourneySettings | Mapping[str, object] | None = None,
+        run_as: RunAs | Mapping[str, object] | None = None,
+        unattended: UnattendedSettings | Mapping[str, object] | None = None,
+        clear: Sequence[Literal["guidance.identity", "guidance.instructions", "guidance.relevance", "guidance.definitions", "guidance.searchTopics", "guidance.resultEvaluation", "guidance.limitedEvidence", "models.answer", "models.planning", "models.summary", "models.classification", "models.searchTopics", "models.title", "conversation.inputPlaceholder", "workflow.capabilities", "memory", "voice", "liveAvatar", "journey", "runAs", "unattended", "unattended.notice", "unattended.progress", "unattended.emails", "unattended.recipients"] | ClearableDraftField] | None = None,
+    ) -> AgentVersion:
+        """Edits a version in `draft` status: one saved and not yet published. `If-Match` is required.
 
-        Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
-        every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
-        `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
-        with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
-        change, it is audited.
+        The same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by
+        member, lists are replaced whole, and `clear` returns members to their defaults. Every reference
+        is checked as it is on the draft. Once a version is published it never changes, so a published or
+        archived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish
+        it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
+        its new ETag.
+
+        Added in Caitlyn 5.165.0. Stability: preview. `PATCH /v3/agents/{agentId}/versions/{version}` (UpdateAgentVersion).
+
+        Args:
+            if_match: The version's current ETag, from a Get or an earlier edit. A stale value is refused with
+                412. The SDKs will not send a call without it; a raw HTTP request that leaves it out is
+                refused with 428.
+            guidance: Who the agent is and how it behaves, and the text it follows at particular points in an
+                answer. Always present when read.
+            models: The model for each job in an answer. A job left unset uses its default.
+            knowledge_bases: The knowledge bases the agent searches, and how hard, at most 50, each at most once.
+            policies: The policies the agent's policy reviews and checked phases use, at most 20. Exported as a
+                template variable.
+            connectors: The workspace's connectors the agent may use, at most 20. Exported as a template variable.
+            workflow: The phases a conversation moves through, and how they are grouped. Absent means one
+                conversational phase, `answer`.
+            answers: How answers are shaped: follow-up questions, citations and media embeds.
+            conversation: How the chat looks and behaves: the input placeholder and the time zone.
+            attachments: Whether people may attach documents in chat, how many and which kinds.
+            content_safety: The guardrail that screens documents attached in chat. Exported as a template variable.
+            denied_documents: When true, the answer stream tells the caller which documents were withheld from them.
+                Defaults to false.
+            memory: Whether the agent remembers people between conversations. Absent means it does not.
+            voice: Whether the agent speaks its answers, and in which voice. Absent means the browser's own
+                voice.
+            live_avatar: A live video avatar that speaks for the agent. Absent means none.
+            journey: The page people see before and while they work through a stepped workflow, such as
+                onboarding. Absent means the agent has no such page.
+            run_as: Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
+                means the agent cannot run unattended.
+            unattended: What the agent's unattended runs tell people: the notice a host conversation shows while a run
+                works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+                count their progress. It applies to every run of this version, however it was started (by
+                another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+                Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+                Added in Caitlyn 5.166.0.
+            clear: Members to return to their default, as paths.
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return await self._core.request(
+            _operations.UPDATE_AGENT_VERSION,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "if_match": if_match, "guidance": guidance, "models": models, "knowledge_bases": knowledge_bases, "policies": policies, "connectors": connectors, "workflow": workflow, "answers": answers, "conversation": conversation, "attachments": attachments, "content_safety": content_safety, "denied_documents": denied_documents, "memory": memory, "voice": voice, "live_avatar": live_avatar, "journey": journey, "run_as": run_as, "unattended": unattended, "clear": clear},
+            AgentVersion,
+        )
+
+    async def delete(self, *, delete_triggers: bool | None = None) -> DeleteAgentVersionResult:
+        """Deletes a version in `draft` status: one saved and never published.
+
+        Published versions serve as the record of what live was, so they are kept; archive one instead.
+        These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+        the version live points at, or one a share link, a domain, a live avatar or an unattended run
+        trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+        history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+        with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+
+        A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+        `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+        on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+        to delete them with the version. Triggers another workspace made on a shared agent are counted in
+        the detail but not listed, and only that workspace can delete them.
+
+        A deleted version's name can be given to a later version. Nothing that was made on the deleted
+        version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+        and one whose version has been deleted is refused with 404 rather than run on another.
 
         Added in Caitlyn 5.149.0. Stability: preview. `DELETE /v3/agents/{agentId}/versions/{version}` (DeleteAgentVersion).
+
+        Args:
+            delete_triggers: `true` deletes the unattended run triggers in this workspace that run the version, then
+                the version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,
+                listing the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and
+                `settings.unattended-runs.view`. It covers triggers only: anything else that uses the
+                version still refuses it, and so does a trigger another workspace made on a shared agent.
+                The triggers go first, so a delete that fails part way leaves the version in place, never a
+                trigger on a version that is gone.
+
+                Added in Caitlyn 5.165.0.
 
         Raises:
             ConflictError: HTTP 409.
@@ -8686,8 +9222,38 @@ class AsyncAgentVersionScope:
         """
         return await self._core.request(
             _operations.DELETE_AGENT_VERSION,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"]},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "delete_triggers": delete_triggers},
             DeleteAgentVersionResult,
+        )
+
+    async def archive_agent(self) -> AgentVersion:
+        """Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
+        published until it is restored.
+
+        The version is kept, with its configuration, and live history still names it. These are refused:
+        `draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409
+        `VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,
+        a domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,
+        whose detail names what uses it. Archiving an archived version changes nothing and answers with
+        it. Returns the version.
+
+        Added in Caitlyn 5.165.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/archive` (ArchiveAgentVersion).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.ARCHIVE_AGENT_VERSION,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"]},
+            AgentVersion,
         )
 
     async def compare(self, with_version: str) -> CompareAgentVersionsResult:
@@ -8730,12 +9296,21 @@ class AsyncAgentVersionScope:
     ) -> PublishAgentVersionResult:
         """Publishes a version: live then points at it.
 
-        Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-        so live always names a version. The publish permission alone is enough for both: publishing the
-        draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-        without making it live. Called on a named version, it points live at that version, which
-        rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-        `rollback`. Versions never change once made, so live answers exactly as the version it names.
+        Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+        `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+        on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+        history for a named version. Called on a named version, it
+        points live at that version, which rolls back when live pointed at it before: nothing is copied,
+        and the history entry's `kind` is `rollback`.
+
+        A version's first publish records who published it and when on the version itself, and a
+        version in `draft` status becomes `published`: it never changes again. An archived version is
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+
+        An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+        are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+        That never fails the publish.
 
         Two publishes cannot silently overwrite each other when the caller says what it expects live to
         be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -8752,9 +9327,10 @@ class AsyncAgentVersionScope:
                 with 412; guard a first publish with `expectedLive: none` instead.
             expected_live: The version the caller expects live to point at now, or `none` before the agent's first
                 publish. When live points elsewhere, the publish is refused with 412.
-            name: When publishing `draft`: the name of the new version the draft is kept as. Required then,
-                and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-                this agent is refused with 409 `ALREADY_EXISTS`.
+            name: When publishing `draft`: the name of the new version the draft is kept as. Without one,
+                the server names it `v<n>`, one more than the highest `v` number the agent has used.
+                Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+                agent is refused with 409 `ALREADY_EXISTS`.
             note: Why it was published, recorded in the live history entry, at most 2,000 characters.
 
         Raises:
@@ -8778,6 +9354,31 @@ class AsyncAgentVersionScope:
             _operations.PUBLISH_AGENT_VERSION,
             {"agent_id": self._ids["agentId"], "version": self._ids["version"], "idempotency_key": idempotency_key, "if_match": if_match, "expected_live": expected_live, "name": name, "note": note},
             PublishAgentVersionResult,
+        )
+
+    async def restore_agent(self) -> AgentVersion:
+        """Restores an archived version: it is `published` again, listed by default, and can be published.
+
+        `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
+        archived changes nothing and answers with it. Returns the version.
+
+        Added in Caitlyn 5.165.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/restore` (RestoreAgentVersion).
+
+        Raises:
+            ConflictError: HTTP 409.
+            NotFoundError: HTTP 404.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.RESTORE_AGENT_VERSION,
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"]},
+            AgentVersion,
         )
 
 
@@ -8846,6 +9447,7 @@ class AsyncVersionUnattendedRunsNamespace:
         message: str,
         *,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         title: str | None = None,
@@ -8877,6 +9479,10 @@ class AsyncVersionUnattendedRunsNamespace:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
                 generate one per call when the caller does not supply one; pass your own business key so
                 that a retried webhook or a repeated schedule never starts a second run.
+            send_email: Whether the run sends its version's email when it ends and nobody is watching. Set it to
+                false when your own system reports the result. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
                 reads without asking anyone.
             attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
@@ -8908,7 +9514,7 @@ class AsyncVersionUnattendedRunsNamespace:
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
             _operations.CREATE_UNATTENDED_RUN,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
             UnattendedRun,
         )
         return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -8928,6 +9534,7 @@ class AsyncVersionUnattendedRunTriggersNamespace:
         title: str,
         message: str,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -8958,7 +9565,10 @@ class AsyncVersionUnattendedRunTriggersNamespace:
         The version must be able to run unattended now: one that names no role to run as is refused with
         403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
         `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-        version live points at when it fires; live can be moved but never cleared, so it always has one.
+        version live points at when it fires; live can be moved but never cleared, so it always has one. A
+        trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+        version and no other, for as long as the trigger exists: the version cannot be deleted while the
+        trigger uses it, and a later version given the same name is never run in its place.
 
         Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
 
@@ -8966,6 +9576,10 @@ class AsyncVersionUnattendedRunTriggersNamespace:
             title: A name for the trigger, as people see it.
             message: What each run is asked to do.
             idempotency_key: Makes the request safe to retry.
+            send_email: Whether each run the trigger starts sends its version's email when it ends and nobody is
+                watching. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context each run starts with. A webhook delivery's body is added to it.
             attachments: Documents each run starts with, each an upload reserved for this agent version
                 (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
@@ -8997,7 +9611,7 @@ class AsyncVersionUnattendedRunTriggersNamespace:
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
             _operations.CREATE_UNATTENDED_RUN_TRIGGER,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
             UnattendedRunTrigger,
         )
         return AsyncCreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
@@ -9039,10 +9653,12 @@ class AsyncLiveScope:
         """Gets one version of an agent, with its full configuration and its ETag.
 
         `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-        agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-        The draft and named versions are readable only by the people and groups on the agent's version
-        access grant, and anyone else gets 404. An agent with no live version, because none has been
-        published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+        agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+        needs: its configuration is the agent's details. Any other version also needs the agent's grant
+        for it: `history` for a published or archived version, and the draft grant (the one that edits
+        the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+        and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+        chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions/{version}` (GetAgentVersion).
 
@@ -9157,6 +9773,7 @@ class AsyncLiveUnattendedRunsNamespace:
         message: str,
         *,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         title: str | None = None,
@@ -9188,6 +9805,10 @@ class AsyncLiveUnattendedRunsNamespace:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started. The SDKs
                 generate one per call when the caller does not supply one; pass your own business key so
                 that a retried webhook or a repeated schedule never starts a second run.
+            send_email: Whether the run sends its version's email when it ends and nobody is watching. Set it to
+                false when your own system reports the result. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context for the run, at most 20 items and 16 KB in total, which the workflow
                 reads without asking anyone.
             attachments: Documents the run starts with. The version's `attachments` settings limit them. Each upload
@@ -9219,7 +9840,7 @@ class AsyncLiveUnattendedRunsNamespace:
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
             _operations.CREATE_UNATTENDED_RUN,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "title": title, "fields": fields},
             UnattendedRun,
         )
         return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -9239,6 +9860,7 @@ class AsyncLiveUnattendedRunTriggersNamespace:
         title: str,
         message: str,
         idempotency_key: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -9269,7 +9891,10 @@ class AsyncLiveUnattendedRunTriggersNamespace:
         The version must be able to run unattended now: one that names no role to run as is refused with
         403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
         `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-        version live points at when it fires; live can be moved but never cleared, so it always has one.
+        version live points at when it fires; live can be moved but never cleared, so it always has one. A
+        trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+        version and no other, for as long as the trigger exists: the version cannot be deleted while the
+        trigger uses it, and a later version given the same name is never run in its place.
 
         Added in Caitlyn 5.163.0. Stability: preview. `POST /v3/agents/{agentId}/versions/{version}/unattended-run-triggers` (CreateUnattendedRunTrigger).
 
@@ -9277,6 +9902,10 @@ class AsyncLiveUnattendedRunTriggersNamespace:
             title: A name for the trigger, as people see it.
             message: What each run is asked to do.
             idempotency_key: Makes the request safe to retry.
+            send_email: Whether each run the trigger starts sends its version's email when it ends and nobody is
+                watching. Absent: true.
+
+                Added in Caitlyn 5.166.0.
             context: Structured context each run starts with. A webhook delivery's body is added to it.
             attachments: Documents each run starts with, each an upload reserved for this agent version
                 (CreateUpload with `purpose.unattendedRun`). The trigger keeps its own copy; each firing
@@ -9308,7 +9937,7 @@ class AsyncLiveUnattendedRunTriggersNamespace:
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
             _operations.CREATE_UNATTENDED_RUN_TRIGGER,
-            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
+            {"agent_id": self._ids["agentId"], "version": self._ids["version"], "title": title, "message": message, "idempotency_key": idempotency_key, "send_email": send_email, "context": context, "attachments": attachments_refs, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner, "enabled": enabled},
             UnattendedRunTrigger,
         )
         return AsyncCreatedUnattendedRunTriggerScope(self._core, {**self._ids, "unattendedRunTriggerId": out.id}, out)
@@ -9376,7 +10005,7 @@ class AsyncConversationScope:
 
     async def send(
         self,
-        message: str,
+        message: str | None = None,
         *,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
@@ -9394,14 +10023,16 @@ class AsyncConversationScope:
 
         Only a participant may send: whoever started the conversation, or someone it is shared with for
         writing (the update grant), who may still see the conversation's agent and holds that agent's
-        version access grant (the conversation's version may be `live`). A caller without any of
+        grant for the conversation's version (`live` when it was started on live). A caller without any of
         these gets 404, so revoking someone's access to the agent stops them chatting in conversations
         they already started.
 
         Added in Caitlyn 5.149.0. Stability: preview. `POST /v3/conversations/{conversationId}/messages` (SendMessage).
 
         Args:
-            message: The message, at most 32,000 characters.
+            message: The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
+                is then asked to use them, and the conversation shows the message as its documents alone. A
+                call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
             context: Structured context for this message only, at most 20 items and 16 KB in total. Not
                 stored on the conversation.
             attachments: Documents the message carries. The answering agent version's `attachments.maxFiles`
@@ -9647,7 +10278,8 @@ class AsyncEventsScope:
         what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
         none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
         `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
-        carries what the run cost.
+        carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+        `GetUnattendedRun` needs, because it carries only the count.
 
         Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
         carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -13456,6 +14088,8 @@ class AsyncUnattendedRunsCollection:
         trigger_id: str | None = None,
         agent_version: str | None = None,
         started_by_trigger: bool | None = None,
+        host_conversation_id: str | None = None,
+        replayed_from: str | None = None,
         earliest_started_at: datetime | None = None,
         latest_started_at: datetime | None = None,
         limit: int | None = None,
@@ -13478,6 +14112,15 @@ class AsyncUnattendedRunsCollection:
                 no live version is 404 `NO_LIVE_VERSION`.
             started_by_trigger: Only the runs a trigger started (`true`), or only those a person or an API client started
                 (`false`). To narrow it to one trigger, give `triggerId` instead.
+            host_conversation_id: Only the runs started from this conversation's agent, and their replays: what an app shows
+                beside the conversation. Reading these needs read access to the conversation, not to the
+                runs screen.
+
+                Added in Caitlyn 5.166.0.
+            replayed_from: Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to
+                find the run that replaced an interrupted one.
+
+                Added in Caitlyn 5.166.0.
             earliest_started_at: Only runs started at or after this time.
             latest_started_at: Only runs started before this time.
             limit: The most runs to return, from 1 to 100. Defaults to 50.
@@ -13496,7 +14139,7 @@ class AsyncUnattendedRunsCollection:
         Returns:
             A paginator over every item on every page, from `cursor` (`.pages()` for the pages, `.page()` for one page). Nothing is requested until it is used.
         """
-        params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
+        params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "host_conversation_id": host_conversation_id, "replayed_from": replayed_from, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
 
         async def fetch(token: str | None) -> ListUnattendedRunsPage:
             return await self._core.request(_operations.LIST_UNATTENDED_RUNS, {**params, "cursor": token}, ListUnattendedRunsPage)
@@ -13644,6 +14287,7 @@ class AsyncUnattendedRunScope:
         *,
         idempotency_key: str | None = None,
         version: str | None = None,
+        send_email: bool | None = None,
     ) -> AsyncCreatedUnattendedRunScope:
         """Starts a new run with the same message and documents as an earlier one.
 
@@ -13656,7 +14300,12 @@ class AsyncUnattendedRunScope:
         Args:
             idempotency_key: Makes the request safe to retry: the same key returns the run it started.
             version: The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-                run used.
+                run used. Ignored for a run another agent started (one with a `host`): it is started again as
+                that agent started it, for the same conversation.
+            send_email: Whether the new run sends its version's email when it ends and nobody is watching. Absent:
+                the earlier run's choice.
+
+                Added in Caitlyn 5.166.0.
 
         Raises:
             ConflictError: HTTP 409.
@@ -13674,7 +14323,7 @@ class AsyncUnattendedRunScope:
         """
         out = await self._core.request(
             _operations.REPLAY_UNATTENDED_RUN,
-            {"unattended_run_id": self._ids["unattendedRunId"], "idempotency_key": idempotency_key, "version": version},
+            {"unattended_run_id": self._ids["unattendedRunId"], "idempotency_key": idempotency_key, "version": version, "send_email": send_email},
             UnattendedRun,
         )
         return AsyncCreatedUnattendedRunScope(self._core, {**self._ids, "unattendedRunId": out.id}, out)
@@ -13691,6 +14340,21 @@ class AsyncUnattendedRunScope:
         whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
         ends; a run that had already ended gets it straight after the snapshot.
 
+        Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+        `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+        the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+        event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+        "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+        that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+        a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+        same as none. Run events are never replayed: each connection's snapshot carries the run as it
+        stands, its progress included.
+
+        A watch counts as its caller being there, so the run's email is not sent to them, only when the
+        caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+        run from it), signed in and watching through that conversation. Each counts only for themselves.
+        Anyone else the conversation is shared with may watch, but does not count.
+
         A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
         stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
         is built on this watch, and returns the run whatever its status.
@@ -13698,7 +14362,8 @@ class AsyncUnattendedRunScope:
         Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/stream` (WatchUnattendedRun).
 
         Args:
-            last_event_id: The `id` of the last event received. Absent means from the run as it stands.
+            last_event_id: The `id` of the last event received. Absent means from the run as it stands. A run event's ID
+                (`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.
 
         Raises:
             NotFoundError: HTTP 404.
@@ -13759,7 +14424,10 @@ class AsyncCreatedUnattendedRunScope(AsyncUnattendedRunScope):
 
     @property
     def run_as(self) -> RunAs | None:
-        """The role the run acts as: its permissions and document access."""
+        """The role the run acts as: its permissions and document access. Absent on a run another agent
+        started for a person whose version names no role: that run acts with the person's own access,
+        narrowed to advancing its workflow.
+        """
         return self.result.run_as
 
     @property
@@ -13777,6 +14445,48 @@ class AsyncCreatedUnattendedRunScope(AsyncUnattendedRunScope):
         before v3 recorded it.
         """
         return self.result.authorised_by
+
+    @property
+    def host(self) -> UnattendedRunHost | None:
+        """The conversation whose agent started this run for a person, and which the run reports back to
+        when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
+        replays. Whoever may read that conversation may follow the run.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.host
+
+    @property
+    def progress(self) -> UnattendedRunProgress | None:
+        """How far the run has got, when its version counts progress (`unattended.progress` in its
+        configuration). Absent until the run reports any, and on a version that does not count it,
+        when the run shows as working with no count.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.progress
+
+    @property
+    def notice(self) -> str | None:
+        """The notice to show people while the run works: the version's `unattended.notice`, or the
+        platform's. Present only while the run has not ended and someone will be emailed if nobody
+        is watching when it ends.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.notice
+
+    @property
+    def send_email(self) -> bool:
+        """Whether the run sends its version's email when it ends and nobody is watching. A run another
+        agent started always does. It is for the host conversation's owner, and when someone the
+        conversation is shared with replays it, for that person too. Each of them is emailed unless they
+        themselves were watching the run through that conversation, signed in, when it ended. Anyone
+        else the conversation is shared with may watch the run, but does not count.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.send_email
 
     @property
     def prompt(self) -> str:
@@ -14264,6 +14974,7 @@ class AsyncUnattendedRunTriggerScope:
         if_match: str,
         title: str | None = None,
         message: str | None = None,
+        send_email: bool | None = None,
         context: Sequence[ContextItem] | None = None,
         enabled: bool | None = None,
         schedule: TriggerSchedule | Mapping[str, object] | None = None,
@@ -14291,6 +15002,10 @@ class AsyncUnattendedRunTriggerScope:
             if_match: The trigger's current ETag. A stale value is refused with 412; a missing one with 428.
             title: The trigger's new name.
             message: What each run is asked to do from now on.
+            send_email: Whether each run the trigger starts from now on sends its version's email when it ends and
+                nobody is watching.
+
+                Added in Caitlyn 5.166.0.
             context: The structured context each run starts with from now on.
             enabled: Whether the trigger fires.
             schedule: The new schedule, for a `schedule` trigger.
@@ -14316,7 +15031,7 @@ class AsyncUnattendedRunTriggerScope:
         """
         return await self._core.request(
             _operations.UPDATE_UNATTENDED_RUN_TRIGGER,
-            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"], "if_match": if_match, "title": title, "message": message, "context": context, "enabled": enabled, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner},
+            {"unattended_run_trigger_id": self._ids["unattendedRunTriggerId"], "if_match": if_match, "title": title, "message": message, "send_email": send_email, "context": context, "enabled": enabled, "schedule": schedule, "webhook": webhook, "fields": fields, "owner": owner},
             UnattendedRunTrigger,
         )
 
@@ -14400,6 +15115,15 @@ class AsyncCreatedUnattendedRunTriggerScope(AsyncUnattendedRunTriggerScope):
     def message(self) -> str:
         """What each run is asked to do."""
         return self.result.message
+
+    @property
+    def send_email(self) -> bool:
+        """Whether each run the trigger starts sends its version's email when it ends and nobody is
+        watching.
+
+        Added in Caitlyn 5.166.0.
+        """
+        return self.result.send_email
 
     @property
     def context(self) -> list[ContextItem] | None:

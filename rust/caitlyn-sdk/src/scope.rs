@@ -615,9 +615,12 @@ impl AgentDraftScope {
 
     /// Saves the draft as a new named version, without changing live.
     ///
-    /// Live does not change, and the draft carries on as before. Versions never change once made. Send
-    /// the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
-    /// it is now. Returns the new version, and `Location` names it.
+    /// Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+    /// until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+    /// once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+    /// tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+    /// `v<n>`. A draft too large to copy in one database transaction is refused with 422
+    /// `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -626,10 +629,10 @@ impl AgentDraftScope {
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
-    pub fn save(&self, name: impl Into<String>) -> SaveDraftVersionRequest {
+    pub fn save(&self, name: impl rt::OptionalText) -> SaveDraftVersionRequest {
         let mut input = SaveDraftVersionInput::default();
         input.agent_id = self.agent_id.clone();
-        input.name = name.into();
+        input.name = rt::OptionalText::into_text(name);
         SaveDraftVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 
@@ -656,10 +659,13 @@ impl AgentDraftScope {
     /// Gets one version of an agent, with its full configuration and its ETag.
     ///
     /// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-    /// agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-    /// The draft and named versions are readable only by the people and groups on the agent's version
-    /// access grant, and anyone else gets 404. An agent with no live version, because none has been
-    /// published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+    /// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+    /// needs: its configuration is the agent's details. Any other version also needs the agent's grant
+    /// for it: `history` for a published or archived version, and the draft grant (the one that edits
+    /// the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+    /// and does not read its configuration. Anyone without them gets 404. An agent with no live version,
+    /// because none has been published or
+    /// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -697,12 +703,21 @@ impl AgentDraftScope {
 
     /// Publishes a version: live then points at it.
     ///
-    /// Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-    /// so live always names a version. The publish permission alone is enough for both: publishing the
-    /// draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-    /// without making it live. Called on a named version, it points live at that version, which
-    /// rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-    /// `rollback`. Versions never change once made, so live answers exactly as the version it names.
+    /// Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+    /// `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+    /// on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+    /// history for a named version. Called on a named version, it
+    /// points live at that version, which rolls back when live pointed at it before: nothing is copied,
+    /// and the history entry's `kind` is `rollback`.
+    ///
+    /// A version's first publish records who published it and when on the version itself, and a
+    /// version in `draft` status becomes `published`: it never changes again. An archived version is
+    /// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+    /// database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+    ///
+    /// An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+    /// are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+    /// That never fails the publish.
     ///
     /// Two publishes cannot silently overwrite each other when the caller says what it expects live to
     /// be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -868,7 +883,10 @@ impl AgentDraftUnattendedRunTriggers {
     /// The version must be able to run unattended now: one that names no role to run as is refused with
     /// 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
     /// `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-    /// version live points at when it fires; live can be moved but never cleared, so it always has one.
+    /// version live points at when it fires; live can be moved but never cleared, so it always has one. A
+    /// trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+    /// version and no other, for as long as the trigger exists: the version cannot be deleted while the
+    /// trigger uses it, and a later version given the same name is never run in its place.
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
@@ -910,7 +928,8 @@ impl AgentHistory {
     ///
     /// Each entry names the version live pointed at after the change and before it, what kind of change
     /// it was, who made it and when, and which members differ between the two versions. Read the
-    /// configuration live had with GetHistoryEntry. Entries are never edited or deleted.
+    /// configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+    /// agent's `history` grant.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -963,9 +982,9 @@ impl HistoryEntryScope {
     /// Gets one live history entry, with the configuration live had after the change.
     ///
     /// The configuration is that of the entry's `version`, which never changes. Reading the entry (who
-    /// changed live, when, and to which version) needs agent read; its `configuration` needs what
-    /// reading that version needs, so a caller without the permission to read versions, or without the
-    /// agent's version access grant, gets the entry without it. It is also absent when that version was
+    /// changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+    /// needs what reading that version needs, so a caller who may not read that version gets the entry
+    /// without it. It is also absent when that version was
     /// deleted through an older API that does not protect versions named in live history.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
@@ -999,12 +1018,18 @@ impl AgentVersions {
         }
     }
 
-    /// Lists an agent's named versions in the order they were made, oldest first.
+    /// Lists an agent's named versions, newest first.
     ///
-    /// Each entry says how the version was made, who made it, whether live points at it, and which
-    /// members differ from the version it was made from. The draft and live are not entries: read them
-    /// with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
-    /// included, does.
+    /// Each entry says how the version was made, who made it, its status, whether live points at it, and
+    /// which members differ from the version it was made from. Versions in `draft` and `published`
+    /// status are listed unless `status` says otherwise; archived versions only when `status` names
+    /// `archived`. The draft and live are not entries: read them with `draft` and `live`.
+    ///
+    /// Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+    /// in `draft` status needs the agent's draft grant, a published or archived one its `history`
+    /// grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+    /// gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+    /// theirs to see.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -1072,10 +1097,13 @@ impl AgentVersionScope {
     /// Gets one version of an agent, with its full configuration and its ETag.
     ///
     /// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-    /// agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-    /// The draft and named versions are readable only by the people and groups on the agent's version
-    /// access grant, and anyone else gets 404. An agent with no live version, because none has been
-    /// published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+    /// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+    /// needs: its configuration is the agent's details. Any other version also needs the agent's grant
+    /// for it: `history` for a published or archived version, and the draft grant (the one that edits
+    /// the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+    /// and does not read its configuration. Anyone without them gets 404. An agent with no live version,
+    /// because none has been published or
+    /// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -1090,13 +1118,47 @@ impl AgentVersionScope {
         GetAgentVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 
-    /// Deletes a named version that live does not point at and live history does not name.
+    /// Edits a version in `draft` status: one saved and not yet published. `If-Match` is required.
     ///
-    /// Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
-    /// every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
-    /// `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
-    /// with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
-    /// change, it is audited.
+    /// The same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by
+    /// member, lists are replaced whole, and `clear` returns members to their defaults. Every reference
+    /// is checked as it is on the draft. Once a version is published it never changes, so a published or
+    /// archived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish
+    /// it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
+    /// its new ETag.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.165.0; preview.
+    pub fn update(&self) -> UpdateAgentVersionRequest {
+        let mut input = UpdateAgentVersionInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        UpdateAgentVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// Deletes a version in `draft` status: one saved and never published.
+    ///
+    /// Published versions serve as the record of what live was, so they are kept; archive one instead.
+    /// These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+    /// the version live points at, or one a share link, a domain, a live avatar or an unattended run
+    /// trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+    /// history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+    /// with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+    ///
+    /// A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+    /// `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+    /// on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+    /// to delete them with the version. Triggers another workspace made on a shared agent are counted in
+    /// the detail but not listed, and only that workspace can delete them.
+    ///
+    /// A deleted version's name can be given to a later version. Nothing that was made on the deleted
+    /// version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+    /// and one whose version has been deleted is refused with 404 rather than run on another.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -1109,6 +1171,29 @@ impl AgentVersionScope {
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();
         DeleteAgentVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
+    /// published until it is restored.
+    ///
+    /// The version is kept, with its configuration, and live history still names it. These are refused:
+    /// `draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409
+    /// `VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,
+    /// a domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,
+    /// whose detail names what uses it. Archiving an archived version changes nothing and answers with
+    /// it. Returns the version.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.165.0; preview.
+    pub fn archive_agent(&self) -> ArchiveAgentVersionRequest {
+        let mut input = ArchiveAgentVersionInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        ArchiveAgentVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 
     /// Compares two versions of an agent, member by member.
@@ -1134,12 +1219,21 @@ impl AgentVersionScope {
 
     /// Publishes a version: live then points at it.
     ///
-    /// Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-    /// so live always names a version. The publish permission alone is enough for both: publishing the
-    /// draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-    /// without making it live. Called on a named version, it points live at that version, which
-    /// rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-    /// `rollback`. Versions never change once made, so live answers exactly as the version it names.
+    /// Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+    /// `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+    /// on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+    /// history for a named version. Called on a named version, it
+    /// points live at that version, which rolls back when live pointed at it before: nothing is copied,
+    /// and the history entry's `kind` is `rollback`.
+    ///
+    /// A version's first publish records who published it and when on the version itself, and a
+    /// version in `draft` status becomes `published`: it never changes again. An archived version is
+    /// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+    /// database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+    ///
+    /// An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+    /// are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+    /// That never fails the publish.
     ///
     /// Two publishes cannot silently overwrite each other when the caller says what it expects live to
     /// be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -1158,6 +1252,24 @@ impl AgentVersionScope {
         input.agent_id = self.agent_id.clone();
         input.version = self.version.clone();
         PublishAgentVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+
+    /// Restores an archived version: it is `published` again, listed by default, and can be published.
+    ///
+    /// `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
+    /// archived changes nothing and answers with it. Returns the version.
+    ///
+    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
+    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
+    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.165.0; preview.
+    pub fn restore_agent(&self) -> RestoreAgentVersionRequest {
+        let mut input = RestoreAgentVersionInput::default();
+        input.agent_id = self.agent_id.clone();
+        input.version = self.version.clone();
+        RestoreAgentVersionRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
     }
 }
 
@@ -1305,7 +1417,10 @@ impl AgentVersionUnattendedRunTriggers {
     /// The version must be able to run unattended now: one that names no role to run as is refused with
     /// 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
     /// `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-    /// version live points at when it fires; live can be moved but never cleared, so it always has one.
+    /// version live points at when it fires; live can be moved but never cleared, so it always has one. A
+    /// trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+    /// version and no other, for as long as the trigger exists: the version cannot be deleted while the
+    /// trigger uses it, and a later version given the same name is never run in its place.
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
@@ -1373,10 +1488,13 @@ impl AgentLiveScope {
     /// Gets one version of an agent, with its full configuration and its ETag.
     ///
     /// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-    /// agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-    /// The draft and named versions are readable only by the people and groups on the agent's version
-    /// access grant, and anyone else gets 404. An agent with no live version, because none has been
-    /// published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+    /// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+    /// needs: its configuration is the agent's details. Any other version also needs the agent's grant
+    /// for it: `history` for a published or archived version, and the draft grant (the one that edits
+    /// the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+    /// and does not read its configuration. Anyone without them gets 404. An agent with no live version,
+    /// because none has been published or
+    /// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
     ///
     /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
     /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
@@ -1557,7 +1675,10 @@ impl AgentLiveUnattendedRunTriggers {
     /// The version must be able to run unattended now: one that names no role to run as is refused with
     /// 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
     /// `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-    /// version live points at when it fires; live can be moved but never cleared, so it always has one.
+    /// version live points at when it fires; live can be moved but never cleared, so it always has one. A
+    /// trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+    /// version and no other, for as long as the trigger exists: the version cannot be deleted while the
+    /// trigger uses it, and a later version given the same name is never run in its place.
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
@@ -1647,7 +1768,7 @@ impl ConversationScope {
     ///
     /// Only a participant may send: whoever started the conversation, or someone it is shared with for
     /// writing (the update grant), who may still see the conversation's agent and holds that agent's
-    /// version access grant (the conversation's version may be `live`). A caller without any of
+    /// grant for the conversation's version (`live` when it was started on live). A caller without any of
     /// these gets 404, so revoking someone's access to the agent stops them chatting in conversations
     /// they already started.
     ///
@@ -1658,10 +1779,10 @@ impl ConversationScope {
     /// status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
-    pub fn send(&self, message: impl Into<String>) -> SendMessageRequest {
+    pub fn send(&self, message: impl rt::OptionalText) -> SendMessageRequest {
         let mut input = SendMessageInput::default();
         input.conversation_id = self.conversation_id.clone();
-        input.message = message.into();
+        input.message = rt::OptionalText::into_text(message);
         SendMessageRequest::new(self.core.clone(), input, vec![self.conversation_id.clone()])
     }
 
@@ -1791,7 +1912,8 @@ impl EventsScope {
     /// what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
     /// none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
     /// `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
-    /// carries what the run cost.
+    /// carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+    /// `GetUnattendedRun` needs, because it carries only the count.
     ///
     /// Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
     /// carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -4730,6 +4852,21 @@ impl UnattendedRunScope {
     /// ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
     /// whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
     /// ends; a run that had already ended gets it straight after the snapshot.
+    ///
+    /// Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+    /// `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+    /// the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+    /// event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+    /// "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+    /// that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+    /// a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+    /// same as none. Run events are never replayed: each connection's snapshot carries the run as it
+    /// stands, its progress included.
+    ///
+    /// A watch counts as its caller being there, so the run's email is not sent to them, only when the
+    /// caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+    /// run from it), signed in and watching through that conversation. Each counts only for themselves.
+    /// Anyone else the conversation is shared with may watch, but does not count.
     ///
     /// A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
     /// stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs'

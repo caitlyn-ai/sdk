@@ -36,6 +36,21 @@ export interface WatchUnattendedRunCommandOutput extends Omit<WatchUnattendedRun
  * whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
  * ends; a run that had already ended gets it straight after the snapshot.
  *
+ * Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+ * `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+ * the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+ * event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+ * "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+ * that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+ * a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+ * same as none. Run events are never replayed: each connection's snapshot carries the run as it
+ * stands, its progress included.
+ *
+ * A watch counts as its caller being there, so the run's email is not sent to them, only when the
+ * caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+ * run from it), signed in and watching through that conversation. Each counts only for themselves.
+ * Anyone else the conversation is shared with may watch, but does not count.
+ *
  * A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
  * stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
  * is built on this watch, and returns the run whatever its status.
@@ -101,8 +116,9 @@ export interface WatchUnattendedRunCommandOutput extends Omit<WatchUnattendedRun
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

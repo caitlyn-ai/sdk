@@ -33,9 +33,9 @@ func (s *HistoryEntryScope) ID() string { return s.historyEntryID }
 // Get gets one live history entry, with the configuration live had after the change.
 //
 // The configuration is that of the entry's `version`, which never changes. Reading the entry (who
-// changed live, when, and to which version) needs agent read; its `configuration` needs what
-// reading that version needs, so a caller without the permission to read versions, or without the
-// agent's version access grant, gets the entry without it. It is also absent when that version was
+// changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+// needs what reading that version needs, so a caller who may not read that version gets the entry
+// without it. It is also absent when that version was
 // deleted through an older API that does not protect versions named in live history.
 //
 // Since Caitlyn 5.149.0; preview.

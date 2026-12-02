@@ -157,7 +157,20 @@ pub async fn versions_and_history(client: &Client, agent_id: &str) -> Result<(),
     agent.draft().reset("live").if_match(&draft.etag).await?;
     // #endregion
     // #region delete-version
-    agent.version("checked-2026-11").delete().await?;
+    // Only a version never published can be deleted. One that unattended run triggers use is refused with
+    // Error::Conflict (VERSION_IN_USE), which lists them; delete_triggers deletes them with the version.
+    let version = agent.version("checked-2026-11");
+    match version.delete().await {
+        Err(Error::Conflict(e)) if e.unattended_run_triggers.is_some() => {
+            for t in e.unattended_run_triggers.iter().flatten() {
+                println!("used by {} {}", t.id, t.title);
+            }
+            version.delete().delete_triggers(true).await?;
+        }
+        other => {
+            other?;
+        }
+    }
     // #endregion
     Ok(())
 }

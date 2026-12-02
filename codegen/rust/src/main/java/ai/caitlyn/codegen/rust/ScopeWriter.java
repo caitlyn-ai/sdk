@@ -411,8 +411,14 @@ final class ScopeWriter {
         }
         for (OperationInfo.Param p : g.positional(op, m, file || g.topLevelTarget(op).isPresent())) {
             String v = p.field();
-            params.add(v + ": " + g.paramType(p.member()));
-            body.append("        input.").append(p.field()).append(" = ").append(g.convert(p.member(), v)).append(";\n");
+            if (p.member().isRequired()) {
+                params.add(v + ": " + g.paramType(p.member()));
+                body.append("        input.").append(p.field()).append(" = ").append(g.convert(p.member(), v)).append(";\n");
+            } else {
+                // An optional primary member (PrimaryMembers): a string, or None to leave it out.
+                params.add(v + ": impl rt::OptionalText");
+                body.append("        input.").append(p.field()).append(" = rt::OptionalText::into_text(").append(v).append(");\n");
+            }
         }
         String ctx = m.leading.isEmpty() ? selfIds(n) : "vec![" + String.join(", ", m.leading.stream().map(l -> Names.snake(l) + ".clone()").toList()) + "]";
         String req = g.requestType(op) + "::new(self.core.clone(), input, " + ctx + ")" + (job.isPresent() && file ? ".with_file(file.into())" : "");

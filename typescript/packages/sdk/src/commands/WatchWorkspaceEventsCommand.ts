@@ -38,7 +38,8 @@ export interface WatchWorkspaceEventsCommandOutput extends Omit<WatchWorkspaceEv
  * what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
  * none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
  * `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
- * carries what the run cost.
+ * carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+ * `GetUnattendedRun` needs, because it carries only the count.
  *
  * Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
  * carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -113,8 +114,9 @@ export interface WatchWorkspaceEventsCommandOutput extends Omit<WatchWorkspaceEv
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

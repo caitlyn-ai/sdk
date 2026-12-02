@@ -26,9 +26,9 @@ export interface GetHistoryEntryCommandOutput extends GetHistoryEntryOutput, __M
  * Gets one live history entry, with the configuration live had after the change.
  *
  * The configuration is that of the entry's `version`, which never changes. Reading the entry (who
- * changed live, when, and to which version) needs agent read; its `configuration` needs what
- * reading that version needs, so a caller without the permission to read versions, or without the
- * agent's version access grant, gets the entry without it. It is also absent when that version was
+ * changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+ * needs what reading that version needs, so a caller who may not read that version gets the entry
+ * without it. It is also absent when that version was
  * deleted through an older API that does not protect versions named in live history.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
@@ -427,6 +427,75 @@ export interface GetHistoryEntryCommandOutput extends GetHistoryEntryOutput, __M
  * //       runAs: { // RunAs
  * //         roleId: "STRING_VALUE", // required
  * //       },
+ * //       unattended: { // UnattendedSettings
+ * //         notice: "STRING_VALUE",
+ * //         progress: "phases" || "policy_sections",
+ * //         emails: { // UnattendedRunEmails
+ * //           succeeded: { // UnattendedRunEmail
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // EmailBlockList // required
+ * //               { // EmailBlock
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [ // EmailTextList
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           needsPerson: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           failed: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           interrupted: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //         },
+ * //         recipients: { // UnattendedRunRecipients
+ * //           invoker: true || false,
+ * //           addresses: [ // EmailAddressList
+ * //             "STRING_VALUE",
+ * //           ],
+ * //           addressesWhen: "always" || "no_invoker",
+ * //         },
+ * //       },
  * //     },
  * //   },
  * // };
@@ -468,8 +537,9 @@ export interface GetHistoryEntryCommandOutput extends GetHistoryEntryOutput, __M
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

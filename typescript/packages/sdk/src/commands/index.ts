@@ -1,4 +1,5 @@
 // smithy-typescript generated code
+export * from "./ArchiveAgentVersionCommand";
 export * from "./BatchCreateIngestionBatchItemsCommand";
 export * from "./BatchDeleteDocumentsCommand";
 export * from "./CancelDocumentProcessingCommand";
@@ -86,6 +87,7 @@ export * from "./ReplaceDraftVersionCommand";
 export * from "./ReplayUnattendedRunCommand";
 export * from "./ReprocessDocumentsCommand";
 export * from "./ResetDraftVersionCommand";
+export * from "./RestoreAgentVersionCommand";
 export * from "./RetryDocumentCommand";
 export * from "./RotateUnattendedRunTriggerCommand";
 export * from "./SaveDraftVersionCommand";
@@ -93,6 +95,7 @@ export * from "./SendMessageCommand";
 export * from "./SendUnattendedRunTriggerDeliveryCommand";
 export * from "./StartIngestionBatchCommand";
 export * from "./UpdateAgentCommand";
+export * from "./UpdateAgentVersionCommand";
 export * from "./UpdateDocumentCommand";
 export * from "./UpdateDraftVersionCommand";
 export * from "./UpdateFieldCommand";

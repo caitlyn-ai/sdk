@@ -401,6 +401,75 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *   runAs: { // RunAs
  *     roleId: "STRING_VALUE", // required
  *   },
+ *   unattended: { // UnattendedSettings
+ *     notice: "STRING_VALUE",
+ *     progress: "phases" || "policy_sections",
+ *     emails: { // UnattendedRunEmails
+ *       succeeded: { // UnattendedRunEmail
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // EmailBlockList // required
+ *           { // EmailBlock
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [ // EmailTextList
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *       needsPerson: {
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // required
+ *           {
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *       failed: {
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // required
+ *           {
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *       interrupted: {
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // required
+ *           {
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *     },
+ *     recipients: { // UnattendedRunRecipients
+ *       invoker: true || false,
+ *       addresses: [ // EmailAddressList
+ *         "STRING_VALUE",
+ *       ],
+ *       addressesWhen: "always" || "no_invoker",
+ *     },
+ *   },
  *   agentId: "STRING_VALUE", // required
  *   ifMatch: "STRING_VALUE",
  * };
@@ -425,6 +494,13 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //     },
  * //     publishedAt: new Date("TIMESTAMP"),
  * //     publishedBy: {
+ * //       userId: "STRING_VALUE",
+ * //       apiClientId: "STRING_VALUE",
+ * //       displayName: "STRING_VALUE", // required
+ * //     },
+ * //     status: "draft" || "published" || "archived",
+ * //     archivedAt: new Date("TIMESTAMP"),
+ * //     archivedBy: {
  * //       userId: "STRING_VALUE",
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
@@ -797,6 +873,75 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //       runAs: { // RunAs
  * //         roleId: "STRING_VALUE", // required
  * //       },
+ * //       unattended: { // UnattendedSettings
+ * //         notice: "STRING_VALUE",
+ * //         progress: "phases" || "policy_sections",
+ * //         emails: { // UnattendedRunEmails
+ * //           succeeded: { // UnattendedRunEmail
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // EmailBlockList // required
+ * //               { // EmailBlock
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [ // EmailTextList
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           needsPerson: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           failed: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           interrupted: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //         },
+ * //         recipients: { // UnattendedRunRecipients
+ * //           invoker: true || false,
+ * //           addresses: [ // EmailAddressList
+ * //             "STRING_VALUE",
+ * //           ],
+ * //           addressesWhen: "always" || "no_invoker",
+ * //         },
+ * //       },
  * //     },
  * //     etag: "STRING_VALUE", // required
  * //   },
@@ -842,8 +987,9 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

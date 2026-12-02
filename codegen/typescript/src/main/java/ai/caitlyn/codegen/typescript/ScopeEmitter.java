@@ -280,8 +280,14 @@ final class ScopeEmitter {
             // A lone required member goes first when at most three optional ones sit beside it: `send(message)`. With
             // more, it stays in the object, as `unattendedRuns.create({message, ...})` does. scripts/docs-snippets.mjs,
             // scripts/docs-reference.mjs and the TypeScript conformance harness apply the same rule.
-            if (uploadMember == null && !nestedUpload && required.size() == 1 && rest.size() <= 4 && !required.get(0).getMemberName().equals(readersMember)) {
+            // An optional member PrimaryMembers names keeps that place when nothing is required: `send(message?)`.
+            java.util.Optional<MemberShape> primary = required.isEmpty()
+                    ? ai.caitlyn.codegen.model.PrimaryMembers.optional(model, op).filter(rest::contains) : java.util.Optional.empty();
+            if (uploadMember == null && !nestedUpload && rest.size() <= 4 && required.size() == 1 && !required.get(0).getMemberName().equals(readersMember)) {
                 positional = required.get(0);
+                rest.remove(positional);
+            } else if (uploadMember == null && !nestedUpload && rest.size() <= 4 && primary.isPresent()) {
+                positional = primary.get();
                 rest.remove(positional);
             }
         }
@@ -317,7 +323,7 @@ final class ScopeEmitter {
             List<String> p = new ArrayList<>();
             for (String l : m.leading) p.add(l + ": string");
             if (uploadMember != null) p.add(estimate ? "file: FileInput | UploadDescription" : "file: FileInput | { " + uploadMember + ": string }");
-            if (positional != null) p.add(positional.getMemberName() + ": " + inName + "[" + str(positional.getMemberName()) + "]");
+            if (positional != null) p.add(positional.getMemberName() + (positional.hasTrait(RequiredTrait.class) ? ": " : "?: ") + inName + "[" + str(positional.getMemberName()) + "]");
             boolean optRequired = optionsRequired && !estimate;
             // An estimate takes the job's arguments, but needs only what describes the work: the rest may be left out.
             if (!rest.isEmpty()) p.add("input" + ((restRequired() || optRequired) && !estimate ? "" : "?") + ": " + (estimate ? "Partial<" + restType() + ">" : restType()));

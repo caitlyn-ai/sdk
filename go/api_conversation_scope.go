@@ -60,7 +60,7 @@ func (s *ConversationScope) Get(ctx context.Context, opts ...CallOption) (*Conve
 //
 // Only a participant may send: whoever started the conversation, or someone it is shared with for
 // writing (the update grant), who may still see the conversation's agent and holds that agent's
-// version access grant (the conversation's version may be `live`). A caller without any of
+// grant for the conversation's version (`live` when it was started on live). A caller without any of
 // these gets 404, so revoking someone's access to the agent stops them chatting in conversations
 // they already started.
 //
@@ -157,8 +157,10 @@ func (c *Client) callGetConversation(ctx context.Context, p *getConversationPara
 // SendMessageInput is what the caller gives SendMessage; the scope it is called on fills the
 // identifiers.
 type SendMessageInput struct {
-	// The message, at most 32,000 characters.
-	Message string `json:"message"`
+	// The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
+	// is then asked to use them, and the conversation shows the message as its documents alone. A
+	// call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+	Message *string `json:"message,omitempty"`
 	// Structured context for this message only, at most 20 items and 16 KB in total. Not
 	// stored on the conversation.
 	Context []ContextItem `json:"context,omitzero"`
@@ -176,7 +178,7 @@ type SendMessageInput struct {
 // sendMessageParams is every member of SendMessage's input: the caller's, and those the scope fills.
 type sendMessageParams struct {
 	ConversationID string                `json:"-"`
-	Message        string                `json:"message"`
+	Message        *string               `json:"message,omitempty"`
 	Context        []ContextItem         `json:"context,omitzero"`
 	Attachments    []AttachmentReference `json:"attachments,omitzero"`
 }

@@ -1,6 +1,9 @@
 const _A = "Access";
 const _AA = "AgentAvatar";
 const _AAI = "AgentAvatarInput";
+const _AAV = "ArchiveAgentVersion";
+const _AAVI = "ArchiveAgentVersionInput";
+const _AAVO = "ArchiveAgentVersionOutput";
 const _AC = "AgentConfiguration";
 const _ACt = "AttributionChecks";
 const _AG = "AgentGuidance";
@@ -84,6 +87,7 @@ const _CKBO = "CreateKnowledgeBaseOutput";
 const _CL = "CapabilityList";
 const _CLi = "CitationList";
 const _CLo = "ConversationList";
+const _CM = "CitedMessage";
 const _CO = "CancelOperation";
 const _COI = "CancelOperationInput";
 const _COO = "CancelOperationOutput";
@@ -146,6 +150,8 @@ const _DURTO = "DeleteUnattendedRunTriggerOutput";
 const _DV = "DocumentVersion";
 const _DVL = "DocumentVersionList";
 const _E = "Eta";
+const _EB = "EmailBlock";
+const _EBL = "EmailBlockList";
 const _EDV = "EstimateDocumentVersion";
 const _EDVI = "EstimateDocumentVersionInput";
 const _EDVO = "EstimateDocumentVersionOutput";
@@ -408,6 +414,9 @@ const _PTh = "PhaseTransition";
 const _R = "Readers";
 const _RA = "Retry-After";
 const _RAL = "RoleAccessList";
+const _RAV = "RestoreAgentVersion";
+const _RAVI = "RestoreAgentVersionInput";
+const _RAVO = "RestoreAgentVersionOutput";
 const _RAo = "RoleAccess";
 const _RAu = "RunAs";
 const _RAun = "RunAttachment";
@@ -463,6 +472,9 @@ const _U = "Upload";
 const _UA = "UpdateAgent";
 const _UAI = "UpdateAgentInput";
 const _UAO = "UpdateAgentOutput";
+const _UAV = "UpdateAgentVersion";
+const _UAVI = "UpdateAgentVersionInput";
+const _UAVO = "UpdateAgentVersionOutput";
 const _UCE = "UnprocessableContentError";
 const _UCR = "UploadCompletionResult";
 const _UCRL = "UploadCompletionResultList";
@@ -496,13 +508,19 @@ const _UR = "UnattendedRun";
 const _URA = "UnattendedRunAgent";
 const _URAL = "UnattendedRunArtefactList";
 const _URALn = "UnattendedRunAttachmentList";
+const _URE = "UnattendedRunEmail";
+const _UREn = "UnattendedRunEmails";
 const _URF = "UnattendedRunFailure";
+const _URH = "UnattendedRunHost";
 const _URL = "UnattendedRunList";
+const _URP = "UnattendedRunProgress";
+const _URR = "UnattendedRunRecipients";
 const _URS = "UnattendedRunStarter";
 const _URT = "UnattendedRunTrigger";
 const _URTL = "UnattendedRunTriggerList";
 const _URU = "UnattendedRunUsage";
 const _URUP = "UnattendedRunUploadPurpose";
+const _US = "UnattendedSettings";
 const _UUR = "UpdateUnattendedRun";
 const _UURI = "UpdateUnattendedRunInput";
 const _UURO = "UpdateUnattendedRunOutput";
@@ -513,6 +531,8 @@ const _VE = "ValidationError";
 const _VS = "VoiceSettings";
 const _VSL = "VoiceSummaryList";
 const _VSo = "VoiceSummary";
+const _VT = "VersionTrigger";
+const _VTL = "VersionTriggerList";
 const _WC = "WatchConversation";
 const _WCI = "WatchConversationInput";
 const _WCO = "WatchConversationOutput";
@@ -530,10 +550,12 @@ const _WWE = "WatchWorkspaceEvents";
 const _WWEI = "WatchWorkspaceEventsInput";
 const _WWEO = "WatchWorkspaceEventsOutput";
 const _a = "avatar";
-const _aA = "auditAllowed";
+const _aA = "archivedAt";
 const _aAU = "auditAllowedUnchecked";
 const _aAg = "agentAvatar";
-const _aB = "attributionBlocks";
+const _aAu = "auditAllowed";
+const _aB = "archivedBy";
+const _aBt = "attributionBlocks";
 const _aBu = "auditBlocks";
 const _aBut = "authorisedBy";
 const _aC = "ambiguousContent";
@@ -545,6 +567,7 @@ const _aIg = "agentIds";
 const _aIr = "artefactId";
 const _aIt = "attachmentId";
 const _aIv = "avatarId";
+const _aL = "actionLabel";
 const _aMI = "awaitMoreItems";
 const _aPC = "automaticPhaseChanges";
 const _aR = "attributionRetries";
@@ -556,9 +579,11 @@ const _aTc = "acceptsTemperature";
 const _aV = "apiVersion";
 const _aVg = "agentVersion";
 const _aVn = "answerVersion";
+const _aW = "addressesWhen";
 const _ac = "activity";
 const _acc = "access";
 const _act = "action";
+const _ad = "addresses";
 const _af = "after";
 const _ag = "agent";
 const _an = "answers";
@@ -571,6 +596,7 @@ const _bOy = "byOutcome";
 const _bS = "byteSize";
 const _bSy = "byStatus";
 const _ba = "batch";
+const _bl = "blocks";
 const _bo = "body";
 const _c = "client";
 const _cA = "createdAt";
@@ -578,8 +604,8 @@ const _cAh = "changedAt";
 const _cB = "createdBy";
 const _cBh = "changedBy";
 const _cC = "connectorCalls";
-const _cI = "connectorId";
-const _cIo = "conversationId";
+const _cI = "conversationId";
+const _cIo = "connectorId";
 const _cIon = "contextId";
 const _cIonv = "conversationIds";
 const _cL = "citationLabel";
@@ -634,6 +660,7 @@ const _dNo = "documentName";
 const _dOUL = "documentsOfUnknownLength";
 const _dP = "duplicatePath";
 const _dS = "durationSeconds";
+const _dT = "deleteTriggers";
 const _dW = "doneWhen";
 const _da = "data";
 const _de = "description";
@@ -660,6 +687,7 @@ const _eSA = "earliestStartedAt";
 const _eT = "excludedTools";
 const _ef = "effort";
 const _em = "embed";
+const _ema = "emails";
 const _en = "enabled";
 const _eng = "engine";
 const _eq = "equals";
@@ -716,6 +744,7 @@ const _gr = "groups";
 const _gu = "guardrail";
 const _h = "high";
 const _hA = "heartbeatAt";
+const _hCI = "hostConversationId";
 const _hE = "httpError";
 const _hEI = "historyEntryId";
 const _hEi = "historyEntry";
@@ -725,6 +754,7 @@ const _hQ = "httpQuery";
 const _hTF = "howToFill";
 const _ha = "handover";
 const _hi = "hints";
+const _ho = "host";
 const _ht = "http";
 const _i = "id";
 const _iBI = "ingestionBatchId";
@@ -744,6 +774,8 @@ const _id = "identity";
 const _in = "instructions";
 const _ind = "index";
 const _inp = "input";
+const _int = "interrupted";
+const _inv = "invoker";
 const _it = "items";
 const _ite = "item";
 const _j = "journey";
@@ -784,6 +816,7 @@ const _mCe = "metadataChanged";
 const _mDPM = "maxDeliveriesPerMinute";
 const _mE = "mediaEmbeds";
 const _mF = "maxFiles";
+const _mI = "messageId";
 const _mL = "matchesLive";
 const _mM = "minimumMatch";
 const _mOT = "maxOutputTokens";
@@ -814,10 +847,12 @@ const _nFA = "nextFiringAt";
 const _nOR = "numberOfResults";
 const _nP = "nearbyPassages";
 const _nPa = "namePrefix";
+const _nPe = "needsPerson";
 const _nSI = "notStartedIn";
 const _nW = "needsWork";
 const _ne = "next";
 const _no = "note";
+const _not = "notice";
 const _nu = "number";
 const _o = "operation";
 const _oC = "onConflict";
@@ -905,6 +940,7 @@ const _re = "readers";
 const _rea = "reasoning";
 const _read = "reads";
 const _reas = "reason";
+const _rec = "recipients";
 const _ref = "refined";
 const _reg = "region";
 const _rel = "relevance";
@@ -924,6 +960,7 @@ const _sA = "startedAt";
 const _sB = "startedBy";
 const _sBT = "startedByTrigger";
 const _sC = "skipChance";
+const _sE = "sendEmail";
 const _sI = "secretId";
 const _sIt = "startedIn";
 const _sL = "skipLabel";
@@ -934,6 +971,7 @@ const _sT = "searchTopics";
 const _sTT = "speechToText";
 const _sTe = "searchType";
 const _sU = "sourceUrl";
+const _sW = "shownWhen";
 const _sc = "scope";
 const _sch = "schedule";
 const _sco = "scopes";
@@ -956,6 +994,8 @@ const _step = "step";
 const _str = "streaming";
 const _sty = "style";
 const _su = "summary";
+const _sub = "subject";
+const _suc = "succeeded";
 const _sum = "summaries";
 const _sup = "superseded";
 const _t = "type";
@@ -984,7 +1024,7 @@ const _tr = "transcripts";
 const _tra = "transitions";
 const _ts = "text/event-stream";
 const _ty = "types";
-const _u = "uri";
+const _u = "unattended";
 const _uA = "updatedAt";
 const _uEA = "uploadsExpireAt";
 const _uI = "userId";
@@ -994,14 +1034,15 @@ const _uMp = "uploadMethod";
 const _uP = "uploadPolicy";
 const _uR = "unattendedRun";
 const _uRI = "unattendedRunId";
-const _uRT = "unattendedRunTrigger";
+const _uRT = "unattendedRunTriggers";
 const _uRTI = "unattendedRunTriggerId";
+const _uRTn = "unattendedRunTrigger";
 const _uU = "uploadUrl";
 const _uWS = "uploadWindowSeconds";
 const _un = "unit";
-const _una = "unattended";
 const _up = "upload";
-const _ur = "url";
+const _ur = "uri";
+const _url = "url";
 const _us = "use";
 const _usa = "usage";
 const _v = "voice";
@@ -1063,8 +1104,8 @@ _s_registry.registerError(CaitlynServiceException$, CaitlynServiceException);
 const n0_registry = new TypeRegistry(n0);
 export var ConflictError$: StaticErrorSchema = [-3, n0, _CE,
   { [_e]: _c, [_hE]: 409 },
-  [_t, _ti, _st, _co, _rI, _d, _er, _rAS],
-  [0, 0, 1, 0, 0, 0, () => FieldErrorList, [1, { [_hH]: _RA }]], 5
+  [_t, _ti, _st, _co, _rI, _d, _er, _rAS, _uRT],
+  [0, 0, 1, 0, 0, 0, () => FieldErrorList, [1, { [_hH]: _RA }], () => VersionTriggerList], 5
 ];
 n0_registry.registerError(ConflictError$, ConflictError);
 export var InternalError$: StaticErrorSchema = [-3, n0, _IE,
@@ -1171,8 +1212,8 @@ export var AgentAvatarInput$: StaticStructureSchema = [3, n0, _AAI,
 ];
 export var AgentConfiguration$: StaticStructureSchema = [3, n0, _AC,
   0,
-  [_g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA],
-  [() => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$]
+  [_g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA, _u],
+  [() => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$, () => UnattendedSettings$]
 ];
 export var AgentGuidance$: StaticStructureSchema = [3, n0, _AG,
   0,
@@ -1196,8 +1237,8 @@ export var AgentModels$: StaticStructureSchema = [3, n0, _AMg,
 ];
 export var AgentVersion$: StaticStructureSchema = [3, n0, _AV,
   0,
-  [_aI, _n, _cA, _et, _lV, _so, _bO, _mL, _cB, _pA, _pB, _no, _cM, _conf],
-  [0, 0, 5, 0, 0, 0, 0, 2, () => Actor$, 5, () => Actor$, 0, 64 | 0, () => AgentConfiguration$], 4
+  [_aI, _n, _cA, _et, _lV, _so, _bO, _mL, _cB, _pA, _pB, _st, _aA, _aB, _no, _cM, _conf],
+  [0, 0, 5, 0, 0, 0, 0, 2, () => Actor$, 5, () => Actor$, 0, 5, () => Actor$, 0, 64 | 0, () => AgentConfiguration$], 4
 ];
 export var AgentVersionChange$: StaticStructureSchema = [3, n0, _AVC,
   0,
@@ -1211,7 +1252,7 @@ export var AgentWork$: StaticStructureSchema = [3, n0, _AW,
 ];
 export var AgentWorkActivity$: StaticStructureSchema = [3, n0, _AWA,
   0,
-  [_ste, _tC, _fTC, _cont, _pC, _aPC, _eGR, _eGGU, _pR, _cR, _aR, _aB, _oOPTC, _sta, _pRe, _cC, _tCBN],
+  [_ste, _tC, _fTC, _cont, _pC, _aPC, _eGR, _eGGU, _pR, _cR, _aR, _aBt, _oOPTC, _sta, _pRe, _cC, _tCBN],
   [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 128 | 1]
 ];
 export var AgentWorkflow$: StaticStructureSchema = [3, n0, _AWg,
@@ -1221,7 +1262,7 @@ export var AgentWorkflow$: StaticStructureSchema = [3, n0, _AWg,
 ];
 export var AgentWorkGovernance$: StaticStructureSchema = [3, n0, _AWG,
   0,
-  [_dD, _dKB, _ci, _at, _aA, _aAU, _aRu, _aBu],
+  [_dD, _dKB, _ci, _at, _aAu, _aAU, _aRu, _aBu],
   [1, 1, 1, 1, 1, 1, 1, 1]
 ];
 export var AgentWorkLatency$: StaticStructureSchema = [3, n0, _AWL,
@@ -1238,6 +1279,16 @@ export var AnswerSettings$: StaticStructureSchema = [3, n0, _AS,
   0,
   [_fUQ, _ci, _mE],
   [2, () => CitationSettings$, () => MediaEmbedSettings$]
+];
+export var ArchiveAgentVersionInput$: StaticStructureSchema = [3, n0, _AAVI,
+  0,
+  [_aI, _ve],
+  [[0, 1], [0, 1]], 2
+];
+export var ArchiveAgentVersionOutput$: StaticStructureSchema = [3, n0, _AAVO,
+  0,
+  [_et, _ve, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => AgentVersion$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var Artefact$: StaticStructureSchema = [3, n0, _Ar,
   0,
@@ -1341,13 +1392,18 @@ export var Capability$: StaticStructureSchema = [3, n0, _C,
 ];
 export var Citation$: StaticStructureSchema = [3, n0, _Ci,
   0,
-  [_nu, _dIo, _kBI, _dNo, _pN],
-  [1, 0, 0, 0, 1], 1
+  [_nu, _dIo, _kBI, _dNo, _pN, _mes],
+  [1, 0, 0, 0, 1, () => CitedMessage$], 1
 ];
 export var CitationSettings$: StaticStructureSchema = [3, n0, _CS,
   0,
   [_uM],
   [2]
+];
+export var CitedMessage$: StaticStructureSchema = [3, n0, _CM,
+  0,
+  [_cI, _mI],
+  [0, 0], 2
 ];
 export var CompareAgentVersionsInput$: StaticStructureSchema = [3, n0, _CAVI,
   0,
@@ -1376,7 +1432,7 @@ export var ConflictRules$: StaticStructureSchema = [3, n0, _CR,
 ];
 export var ConnectorBinding$: StaticStructureSchema = [3, n0, _CB,
   0,
-  [_cI],
+  [_cIo],
   [0], 1
 ];
 export var ContentSafety$: StaticStructureSchema = [3, n0, _CSo,
@@ -1386,7 +1442,7 @@ export var ContentSafety$: StaticStructureSchema = [3, n0, _CSo,
 ];
 export var ContextItem$: StaticStructureSchema = [3, n0, _CI,
   0,
-  [_t, _lab, _u, _da],
+  [_t, _lab, _ur, _da],
   [0, 0, 0, 15], 2
 ];
 export var Conversation$: StaticStructureSchema = [3, n0, _Co,
@@ -1496,8 +1552,8 @@ export var CreateKnowledgeBaseOutput$: StaticStructureSchema = [3, n0, _CKBO,
 ];
 export var CreateUnattendedRunInput$: StaticStructureSchema = [3, n0, _CURIr,
   0,
-  [_aI, _ve, _mes, _iK, _conte, _at, _ti, _fiel],
-  [[0, 1], [0, 1], 0, [0, { [_hH]: _IK, [_iT]: 1 }], () => ContextItemList, () => AttachmentList, 0, 128 | 0], 3
+  [_aI, _ve, _mes, _iK, _sE, _conte, _at, _ti, _fiel],
+  [[0, 1], [0, 1], 0, [0, { [_hH]: _IK, [_iT]: 1 }], 2, () => ContextItemList, () => AttachmentList, 0, 128 | 0], 3
 ];
 export var CreateUnattendedRunOutput$: StaticStructureSchema = [3, n0, _CUROr,
   0,
@@ -1506,12 +1562,12 @@ export var CreateUnattendedRunOutput$: StaticStructureSchema = [3, n0, _CUROr,
 ];
 export var CreateUnattendedRunTriggerInput$: StaticStructureSchema = [3, n0, _CURTI,
   0,
-  [_aI, _ve, _ti, _mes, _iK, _conte, _at, _sch, _we, _fiel, _ow, _en],
-  [[0, 1], [0, 1], 0, 0, [0, { [_hH]: _IK, [_iT]: 1 }], () => ContextItemList, () => AttachmentList, () => TriggerSchedule$, () => TriggerWebhook$, () => TriggerFieldValues, () => TriggerOwner$, 2], 4
+  [_aI, _ve, _ti, _mes, _iK, _sE, _conte, _at, _sch, _we, _fiel, _ow, _en],
+  [[0, 1], [0, 1], 0, 0, [0, { [_hH]: _IK, [_iT]: 1 }], 2, () => ContextItemList, () => AttachmentList, () => TriggerSchedule$, () => TriggerWebhook$, () => TriggerFieldValues, () => TriggerOwner$, 2], 4
 ];
 export var CreateUnattendedRunTriggerOutput$: StaticStructureSchema = [3, n0, _CURTO,
   0,
-  [_uRT, _rI, _aV, _loc],
+  [_uRTn, _rI, _aV, _loc],
   [[() => UnattendedRunTrigger$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], [0, { [_hH]: _L }]], 1
 ];
 export var CreateUploadInput$: StaticStructureSchema = [3, n0, _CUI,
@@ -1536,8 +1592,8 @@ export var DeleteAgentOutput$: StaticStructureSchema = [3, n0, _DAO,
 ];
 export var DeleteAgentVersionInput$: StaticStructureSchema = [3, n0, _DAVI,
   0,
-  [_aI, _ve],
-  [[0, 1], [0, 1]], 2
+  [_aI, _ve, _dT],
+  [[0, 1], [0, 1], [2, { [_hQ]: _dT }]], 2
 ];
 export var DeleteAgentVersionOutput$: StaticStructureSchema = [3, n0, _DAVO,
   0,
@@ -1648,6 +1704,11 @@ export var DocumentVersion$: StaticStructureSchema = [3, n0, _DV,
   0,
   [_nu, _dIo, _st, _cu, _lat, _cA, _stag, _cT, _bS, _sh, _no, _fa],
   [1, 0, 0, 2, 2, 5, 0, 0, 1, 0, 0, () => DocumentFailure$], 6
+];
+export var EmailBlock$: StaticStructureSchema = [3, n0, _EB,
+  0,
+  [_ki, _tex, _it, _sW],
+  [0, 0, 64 | 0, 0], 1
 ];
 export var EnableLayoutAwareSearchInput$: StaticStructureSchema = [3, n0, _ELASI,
   0,
@@ -1796,7 +1857,7 @@ export var GetCallerOutput$: StaticStructureSchema = [3, n0, _GCO,
 ];
 export var GetConversationInput$: StaticStructureSchema = [3, n0, _GCIe,
   0,
-  [_cIo],
+  [_cI],
   [[0, 1]], 1
 ];
 export var GetConversationOutput$: StaticStructureSchema = [3, n0, _GCOe,
@@ -1811,7 +1872,7 @@ export var GetDocumentContentInput$: StaticStructureSchema = [3, n0, _GDCI,
 ];
 export var GetDocumentContentOutput$: StaticStructureSchema = [3, n0, _GDCO,
   0,
-  [_loc, _ur, _eA, _rI, _aV],
+  [_loc, _url, _eA, _rI, _aV],
   [[0, { [_hH]: _L }], 0, 5, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 3
 ];
 export var GetDocumentDownloadInput$: StaticStructureSchema = [3, n0, _GDDI,
@@ -1821,7 +1882,7 @@ export var GetDocumentDownloadInput$: StaticStructureSchema = [3, n0, _GDDI,
 ];
 export var GetDocumentDownloadOutput$: StaticStructureSchema = [3, n0, _GDDO,
   0,
-  [_ur, _eA, _rI, _aV],
+  [_url, _eA, _rI, _aV],
   [0, 5, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var GetDocumentInput$: StaticStructureSchema = [3, n0, _GDI,
@@ -1911,7 +1972,7 @@ export var GetUnattendedRunArtefactDownloadInput$: StaticStructureSchema = [3, n
 ];
 export var GetUnattendedRunArtefactDownloadOutput$: StaticStructureSchema = [3, n0, _GURADO,
   0,
-  [_ur, _eA, _rI, _aV],
+  [_url, _eA, _rI, _aV],
   [0, 5, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var GetUnattendedRunAttachmentDownloadInput$: StaticStructureSchema = [3, n0, _GURADIe,
@@ -1921,7 +1982,7 @@ export var GetUnattendedRunAttachmentDownloadInput$: StaticStructureSchema = [3,
 ];
 export var GetUnattendedRunAttachmentDownloadOutput$: StaticStructureSchema = [3, n0, _GURADOe,
   0,
-  [_ur, _eA, _rI, _aV],
+  [_url, _eA, _rI, _aV],
   [0, 5, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var GetUnattendedRunInput$: StaticStructureSchema = [3, n0, _GURI,
@@ -1941,7 +2002,7 @@ export var GetUnattendedRunTriggerInput$: StaticStructureSchema = [3, n0, _GURTI
 ];
 export var GetUnattendedRunTriggerOutput$: StaticStructureSchema = [3, n0, _GURTO,
   0,
-  [_et, _uRT, _rI, _aV],
+  [_et, _uRTn, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => UnattendedRunTrigger$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var GetUploadInput$: StaticStructureSchema = [3, n0, _GUI,
@@ -2076,8 +2137,8 @@ export var ListAgentsOutput$: StaticStructureSchema = [3, n0, _LAO,
 ];
 export var ListAgentVersionsInput$: StaticStructureSchema = [3, n0, _LAVI,
   0,
-  [_aI, _li, _cur],
-  [[0, 1], [1, { [_hQ]: _li }], [0, { [_hQ]: _cur }]], 1
+  [_aI, _li, _cur, _st],
+  [[0, 1], [1, { [_hQ]: _li }], [0, { [_hQ]: _cur }], [64 | 0, { [_hQ]: _st }]], 1
 ];
 export var ListAgentVersionsOutput$: StaticStructureSchema = [3, n0, _LAVO,
   0,
@@ -2196,7 +2257,7 @@ export var ListMemoryStoresOutput$: StaticStructureSchema = [3, n0, _LMSO,
 ];
 export var ListMessagesInput$: StaticStructureSchema = [3, n0, _LMI,
   0,
-  [_cIo, _li, _cur],
+  [_cI, _li, _cur],
   [[0, 1], [1, { [_hQ]: _li }], [0, { [_hQ]: _cur }]], 1
 ];
 export var ListMessagesOutput$: StaticStructureSchema = [3, n0, _LMO,
@@ -2276,8 +2337,8 @@ export var ListUnattendedRunPolicyReviewsOutput$: StaticStructureSchema = [3, n0
 ];
 export var ListUnattendedRunsInput$: StaticStructureSchema = [3, n0, _LURI,
   0,
-  [_aI, _st, _tIr, _aVg, _sBT, _eSA, _lSA, _li, _cur],
-  [[0, { [_hQ]: _aI }], [0, { [_hQ]: _st }], [0, { [_hQ]: _tIr }], [0, { [_hQ]: _aVg }], [2, { [_hQ]: _sBT }], [5, { [_hQ]: _eSA }], [5, { [_hQ]: _lSA }], [1, { [_hQ]: _li }], [0, { [_hQ]: _cur }]]
+  [_aI, _st, _tIr, _aVg, _sBT, _hCI, _rF, _eSA, _lSA, _li, _cur],
+  [[0, { [_hQ]: _aI }], [0, { [_hQ]: _st }], [0, { [_hQ]: _tIr }], [0, { [_hQ]: _aVg }], [2, { [_hQ]: _sBT }], [0, { [_hQ]: _hCI }], [0, { [_hQ]: _rF }], [5, { [_hQ]: _eSA }], [5, { [_hQ]: _lSA }], [1, { [_hQ]: _li }], [0, { [_hQ]: _cur }]]
 ];
 export var ListUnattendedRunsOutput$: StaticStructureSchema = [3, n0, _LURO,
   0,
@@ -2401,7 +2462,7 @@ export var PauseAndResume$: StaticStructureSchema = [3, n0, _PAR,
 ];
 export var Phase$: StaticStructureSchema = [3, n0, _P,
   0,
-  [_i, _ki, _in, _too, _tra, _mSa, _rea, _ope, _step, _oE, _una, _rOE, _tCC, _aCt, _fiel, _ne, _ha, _oD, _resp, _act, _pRo, _rev],
+  [_i, _ki, _in, _too, _tra, _mSa, _rea, _ope, _step, _oE, _u, _rOE, _tCC, _aCt, _fiel, _ne, _ha, _oD, _resp, _act, _pRo, _rev],
   [0, 0, 0, () => PhaseToolList, () => PhaseTransitionList, 1, () => ReasoningSettings$, () => PhaseOpening$, () => JourneyStep$, () => PhaseEnd$, 2, 2, () => ToolCallChecks$, () => AttributionChecks$, () => PhaseFieldList, 0, 0, 0, () => PhaseResponseList, () => PhaseAction$, 64 | 0, () => PolicyReviewSettings$], 2
 ];
 export var PhaseAction$: StaticStructureSchema = [3, n0, _PA,
@@ -2496,8 +2557,8 @@ export var ReasoningSettings$: StaticStructureSchema = [3, n0, _RS,
 ];
 export var ReplaceDraftVersionInput$: StaticStructureSchema = [3, n0, _RDVI,
   0,
-  [_aI, _g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA, _iM],
-  [[0, 1], () => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$, [0, { [_hH]: _IM }]], 1
+  [_aI, _g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA, _u, _iM],
+  [[0, 1], () => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$, () => UnattendedSettings$, [0, { [_hH]: _IM }]], 1
 ];
 export var ReplaceDraftVersionOutput$: StaticStructureSchema = [3, n0, _RDVO,
   0,
@@ -2506,8 +2567,8 @@ export var ReplaceDraftVersionOutput$: StaticStructureSchema = [3, n0, _RDVO,
 ];
 export var ReplayUnattendedRunInput$: StaticStructureSchema = [3, n0, _RURI,
   0,
-  [_uRI, _iK, _ve],
-  [[0, 1], [0, { [_hH]: _IK, [_iT]: 1 }], 0], 1
+  [_uRI, _iK, _ve, _sE],
+  [[0, 1], [0, { [_hH]: _IK, [_iT]: 1 }], 0, 2], 1
 ];
 export var ReplayUnattendedRunOutput$: StaticStructureSchema = [3, n0, _RURO,
   0,
@@ -2530,6 +2591,16 @@ export var ResetDraftVersionInput$: StaticStructureSchema = [3, n0, _RDVIe,
   [[0, 1], [0, { [_hH]: _IM }], 0, [0, { [_hH]: _IK, [_iT]: 1 }]], 3
 ];
 export var ResetDraftVersionOutput$: StaticStructureSchema = [3, n0, _RDVOe,
+  0,
+  [_et, _ve, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => AgentVersion$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
+];
+export var RestoreAgentVersionInput$: StaticStructureSchema = [3, n0, _RAVI,
+  0,
+  [_aI, _ve],
+  [[0, 1], [0, 1]], 2
+];
+export var RestoreAgentVersionOutput$: StaticStructureSchema = [3, n0, _RAVO,
   0,
   [_et, _ve, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => AgentVersion$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
@@ -2566,7 +2637,7 @@ export var RotateUnattendedRunTriggerInput$: StaticStructureSchema = [3, n0, _RU
 ];
 export var RotateUnattendedRunTriggerOutput$: StaticStructureSchema = [3, n0, _RURTO,
   0,
-  [_et, _uRT, _rI, _aV],
+  [_et, _uRTn, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => UnattendedRunTrigger$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var RunAs$: StaticStructureSchema = [3, n0, _RAu,
@@ -2581,8 +2652,8 @@ export var RunAttachment$: StaticStructureSchema = [3, n0, _RAun,
 ];
 export var SaveDraftVersionInput$: StaticStructureSchema = [3, n0, _SDVI,
   0,
-  [_aI, _n, _iK, _iM, _no],
-  [[0, 1], 0, [0, { [_hH]: _IK, [_iT]: 1 }], [0, { [_hH]: _IM }], 0], 2
+  [_aI, _iK, _iM, _n, _no],
+  [[0, 1], [0, { [_hH]: _IK, [_iT]: 1 }], [0, { [_hH]: _IM }], 0, 0], 1
 ];
 export var SaveDraftVersionOutput$: StaticStructureSchema = [3, n0, _SDVO,
   0,
@@ -2591,8 +2662,8 @@ export var SaveDraftVersionOutput$: StaticStructureSchema = [3, n0, _SDVO,
 ];
 export var SendMessageInput$: StaticStructureSchema = [3, n0, _SMI,
   0,
-  [_cIo, _mes, _conte, _at],
-  [[0, 1], 0, () => ContextItemList, () => AttachmentList], 2
+  [_cI, _mes, _conte, _at],
+  [[0, 1], 0, () => ContextItemList, () => AttachmentList], 1
 ];
 export var SendMessageOutput$: StaticStructureSchema = [3, n0, _SMO,
   0,
@@ -2671,23 +2742,48 @@ export var TriggerWebhook$: StaticStructureSchema = [3, n0, _TW,
 ];
 export var TriggerWebhookDetails$: StaticStructureSchema = [3, n0, _TWD,
   0,
-  [_ur, _mDPM, _secr, _rOEA],
+  [_url, _mDPM, _secr, _rOEA],
   [0, 1, [() => WebhookSecret, 0], 5], 2
 ];
 export var UnattendedRun$: StaticStructureSchema = [3, n0, _UR,
   0,
-  [_i, _ag, _prom, _st, _sA, _et, _aVg, _rA, _sB, _aBut, _ti, _fa, _resu, _usa, _cU, _wo, _rF, _fiel, _hA, _eAn],
-  [0, () => UnattendedRunAgent$, 0, 0, 5, 0, 0, () => RunAs$, () => UnattendedRunStarter$, () => Actor$, 0, () => UnattendedRunFailure$, () => Message$, () => UnattendedRunUsage$, 1, () => AgentWork$, 0, 128 | 0, 5, 5], 6
+  [_i, _ag, _sE, _prom, _st, _sA, _et, _aVg, _rA, _sB, _aBut, _ho, _pro, _not, _ti, _fa, _resu, _usa, _cU, _wo, _rF, _fiel, _hA, _eAn],
+  [0, () => UnattendedRunAgent$, 2, 0, 0, 5, 0, 0, () => RunAs$, () => UnattendedRunStarter$, () => Actor$, () => UnattendedRunHost$, () => UnattendedRunProgress$, 0, 0, () => UnattendedRunFailure$, () => Message$, () => UnattendedRunUsage$, 1, () => AgentWork$, 0, 128 | 0, 5, 5], 7
 ];
 export var UnattendedRunAgent$: StaticStructureSchema = [3, n0, _URA,
   0,
   [_i, _ve],
   [0, 0], 2
 ];
+export var UnattendedRunEmail$: StaticStructureSchema = [3, n0, _URE,
+  0,
+  [_sub, _bl, _aL],
+  [0, () => EmailBlockList, 0], 2
+];
+export var UnattendedRunEmails$: StaticStructureSchema = [3, n0, _UREn,
+  0,
+  [_suc, _nPe, _fai, _int],
+  [() => UnattendedRunEmail$, () => UnattendedRunEmail$, () => UnattendedRunEmail$, () => UnattendedRunEmail$]
+];
 export var UnattendedRunFailure$: StaticStructureSchema = [3, n0, _URF,
   0,
   [_co, _d, _pha],
   [0, 0, 0], 1
+];
+export var UnattendedRunHost$: StaticStructureSchema = [3, n0, _URH,
+  0,
+  [_cI, _mI],
+  [0, 0], 1
+];
+export var UnattendedRunProgress$: StaticStructureSchema = [3, n0, _URP,
+  0,
+  [_com, _to, _un, _lab],
+  [1, 1, 0, 0], 3
+];
+export var UnattendedRunRecipients$: StaticStructureSchema = [3, n0, _URR,
+  0,
+  [_inv, _ad, _aW],
+  [2, 64 | 0, 0]
 ];
 export var UnattendedRunStarter$: StaticStructureSchema = [3, n0, _URS,
   0,
@@ -2696,8 +2792,8 @@ export var UnattendedRunStarter$: StaticStructureSchema = [3, n0, _URS,
 ];
 export var UnattendedRunTrigger$: StaticStructureSchema = [3, n0, _URT,
   0,
-  [_i, _ag, _ti, _mes, _ki, _en, _cA, _et, _conte, _at, _sch, _we, _pRa, _fiel, _cB, _ow, _lEB, _lEA, _nFA, _lFA, _uA],
-  [0, () => UnattendedRunAgent$, 0, 0, 0, 2, 5, 0, () => ContextItemList, () => UnattendedRunAttachmentList, () => TriggerSchedule$, [() => TriggerWebhookDetails$, 0], 0, () => TriggerFieldValues, () => Actor$, () => Actor$, () => Actor$, 5, 5, 5, 5], 8
+  [_i, _ag, _ti, _mes, _sE, _ki, _en, _cA, _et, _conte, _at, _sch, _we, _pRa, _fiel, _cB, _ow, _lEB, _lEA, _nFA, _lFA, _uA],
+  [0, () => UnattendedRunAgent$, 0, 0, 2, 0, 2, 5, 0, () => ContextItemList, () => UnattendedRunAttachmentList, () => TriggerSchedule$, [() => TriggerWebhookDetails$, 0], 0, () => TriggerFieldValues, () => Actor$, () => Actor$, () => Actor$, 5, 5, 5, 5], 9
 ];
 export var UnattendedRunUploadPurpose$: StaticStructureSchema = [3, n0, _URUP,
   0,
@@ -2709,6 +2805,11 @@ export var UnattendedRunUsage$: StaticStructureSchema = [3, n0, _URU,
   [_iTn, _oT, _cRT, _cWT, _mod],
   [1, 1, 1, 1, 0], 2
 ];
+export var UnattendedSettings$: StaticStructureSchema = [3, n0, _US,
+  0,
+  [_not, _pro, _ema, _rec],
+  [0, 0, () => UnattendedRunEmails$, () => UnattendedRunRecipients$]
+];
 export var UpdateAgentInput$: StaticStructureSchema = [3, n0, _UAI,
   0,
   [_aI, _iM, _n, _de, _a, _cle],
@@ -2718,6 +2819,16 @@ export var UpdateAgentOutput$: StaticStructureSchema = [3, n0, _UAO,
   0,
   [_et, _ag, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => Agent$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
+];
+export var UpdateAgentVersionInput$: StaticStructureSchema = [3, n0, _UAVI,
+  0,
+  [_aI, _ve, _iM, _g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA, _u, _cle],
+  [[0, 1], [0, 1], [0, { [_hH]: _IM }], () => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$, () => UnattendedSettings$, 64 | 0], 3
+];
+export var UpdateAgentVersionOutput$: StaticStructureSchema = [3, n0, _UAVO,
+  0,
+  [_et, _ve, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => AgentVersion$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var UpdateDocumentInput$: StaticStructureSchema = [3, n0, _UDI,
   0,
@@ -2731,8 +2842,8 @@ export var UpdateDocumentOutput$: StaticStructureSchema = [3, n0, _UDO,
 ];
 export var UpdateDraftVersionInput$: StaticStructureSchema = [3, n0, _UDVI,
   0,
-  [_aI, _g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA, _iM, _cle],
-  [[0, 1], () => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$, [0, { [_hH]: _IM }], 64 | 0], 1
+  [_aI, _g, _mo, _kB, _p, _con, _w, _an, _conv, _at, _cS, _dD, _me, _v, _lA, _j, _rA, _u, _iM, _cle],
+  [[0, 1], () => AgentGuidance$, () => AgentModels$, () => KnowledgeBaseBindingList, () => PolicyBindingList, () => ConnectorBindingList, () => AgentWorkflow$, () => AnswerSettings$, () => ConversationSettings$, () => AttachmentSettings$, () => ContentSafety$, 2, () => MemorySettings$, () => VoiceSettings$, () => LiveAvatarSettings$, () => JourneySettings$, () => RunAs$, () => UnattendedSettings$, [0, { [_hH]: _IM }], 64 | 0], 1
 ];
 export var UpdateDraftVersionOutput$: StaticStructureSchema = [3, n0, _UDVO,
   0,
@@ -2801,12 +2912,12 @@ export var UpdateUnattendedRunOutput$: StaticStructureSchema = [3, n0, _UURO,
 ];
 export var UpdateUnattendedRunTriggerInput$: StaticStructureSchema = [3, n0, _UURTI,
   0,
-  [_uRTI, _iM, _ti, _mes, _conte, _en, _sch, _we, _fiel, _ow],
-  [[0, 1], [0, { [_hH]: _IM }], 0, 0, () => ContextItemList, 2, () => TriggerSchedule$, () => TriggerWebhook$, () => TriggerFieldValues, () => TriggerOwner$], 2
+  [_uRTI, _iM, _ti, _mes, _sE, _conte, _en, _sch, _we, _fiel, _ow],
+  [[0, 1], [0, { [_hH]: _IM }], 0, 0, 2, () => ContextItemList, 2, () => TriggerSchedule$, () => TriggerWebhook$, () => TriggerFieldValues, () => TriggerOwner$], 2
 ];
 export var UpdateUnattendedRunTriggerOutput$: StaticStructureSchema = [3, n0, _UURTO,
   0,
-  [_et, _uRT, _rI, _aV],
+  [_et, _uRTn, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => UnattendedRunTrigger$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
 export var Upload$: StaticStructureSchema = [3, n0, _U,
@@ -2831,8 +2942,13 @@ export var UploadPolicy$: StaticStructureSchema = [3, n0, _UP,
 ];
 export var UploadPurpose$: StaticStructureSchema = [3, n0, _UPp,
   0,
-  [_aAg, _cIo, _uR],
+  [_aAg, _cI, _uR],
   [2, 0, () => UnattendedRunUploadPurpose$]
+];
+export var VersionTrigger$: StaticStructureSchema = [3, n0, _VT,
+  0,
+  [_i, _ti],
+  [0, 0], 2
 ];
 export var VoiceSettings$: StaticStructureSchema = [3, n0, _VS,
   0,
@@ -2846,7 +2962,7 @@ export var VoiceSummary$: StaticStructureSchema = [3, n0, _VSo,
 ];
 export var WatchConversationInput$: StaticStructureSchema = [3, n0, _WCI,
   0,
-  [_cIo, _lEI],
+  [_cI, _lEI],
   [[0, 1], [0, { [_hH]: _LEI }]], 1
 ];
 export var WatchConversationOutput$: StaticStructureSchema = [3, n0, _WCO,
@@ -2887,7 +3003,7 @@ export var WatchUnattendedRunOutput$: StaticStructureSchema = [3, n0, _WURO,
 export var WatchWorkspaceEventsInput$: StaticStructureSchema = [3, n0, _WWEI,
   0,
   [_ty, _cIonv, _aIg, _af, _lEI],
-  [[64 | 0, { [_hQ]: _t }], [64 | 0, { [_hQ]: _cIo }], [64 | 0, { [_hQ]: _aI }], [0, { [_hQ]: _af }], [0, { [_hH]: _LEI }]]
+  [[64 | 0, { [_hQ]: _t }], [64 | 0, { [_hQ]: _cI }], [64 | 0, { [_hQ]: _aI }], [0, { [_hQ]: _af }], [0, { [_hH]: _LEI }]]
 ];
 export var WatchWorkspaceEventsOutput$: StaticStructureSchema = [3, n0, _WWEO,
   0,
@@ -2944,6 +3060,11 @@ var DocumentMatchList: StaticListSchema = [1, n0, _DML,
 var DocumentVersionList: StaticListSchema = [1, n0, _DVL,
   0, () => DocumentVersion$
 ];
+var EmailAddressList = 64 | 0;
+var EmailBlockList: StaticListSchema = [1, n0, _EBL,
+  0, () => EmailBlock$
+];
+var EmailTextList = 64 | 0;
 var FieldErrorList: StaticListSchema = [1, n0, _FEL,
   0, () => FieldError$
 ];
@@ -3066,6 +3187,10 @@ var UploadDescriptionList: StaticListSchema = [1, n0, _UDL,
   0, () => UploadDescription$
 ];
 var UserIdList = 64 | 0;
+var VersionStatusList = 64 | 0;
+var VersionTriggerList: StaticListSchema = [1, n0, _VTL,
+  0, () => VersionTrigger$
+];
 var VoiceQualityList = 64 | 0;
 var VoiceSummaryList: StaticListSchema = [1, n0, _VSL,
   0, () => VoiceSummary$
@@ -3081,6 +3206,9 @@ var StartFieldValues = 128 | 0;
 var ToolCallCounts = 128 | 1;
 var TriggerFieldValues: StaticMapSchema = [2, n0, _TFVr,
   0, 0, () => TriggerFieldValue$
+];
+export var ArchiveAgentVersion$: StaticOperationSchema = [9, n0, _AAV,
+  { [_ht]: ["POST", "/v3/agents/{agentId}/versions/{version}/archive", 200] }, () => ArchiveAgentVersionInput$, () => ArchiveAgentVersionOutput$
 ];
 export var BatchCreateIngestionBatchItems$: StaticOperationSchema = [9, n0, _BCIBI,
   { [_ht]: ["POST", "/v3/knowledge-bases/{knowledgeBaseId}/ingestion-batches/{ingestionBatchId}/items:batch-create", 200] }, () => BatchCreateIngestionBatchItemsInput$, () => BatchCreateIngestionBatchItemsOutput$
@@ -3343,6 +3471,9 @@ export var ReprocessDocuments$: StaticOperationSchema = [9, n0, _RDe,
 export var ResetDraftVersion$: StaticOperationSchema = [9, n0, _RDVe,
   { [_ht]: ["POST", "/v3/agents/{agentId}/versions/draft/reset", 200] }, () => ResetDraftVersionInput$, () => ResetDraftVersionOutput$
 ];
+export var RestoreAgentVersion$: StaticOperationSchema = [9, n0, _RAV,
+  { [_ht]: ["POST", "/v3/agents/{agentId}/versions/{version}/restore", 200] }, () => RestoreAgentVersionInput$, () => RestoreAgentVersionOutput$
+];
 export var RetryDocument$: StaticOperationSchema = [9, n0, _RDet,
   { [_ht]: ["POST", "/v3/knowledge-bases/{knowledgeBaseId}/documents/{documentId}/retry", 202] }, () => RetryDocumentInput$, () => RetryDocumentOutput$
 ];
@@ -3363,6 +3494,9 @@ export var StartIngestionBatch$: StaticOperationSchema = [9, n0, _SIB,
 ];
 export var UpdateAgent$: StaticOperationSchema = [9, n0, _UA,
   { [_ht]: ["PATCH", "/v3/agents/{agentId}", 200] }, () => UpdateAgentInput$, () => UpdateAgentOutput$
+];
+export var UpdateAgentVersion$: StaticOperationSchema = [9, n0, _UAV,
+  { [_ht]: ["PATCH", "/v3/agents/{agentId}/versions/{version}", 200] }, () => UpdateAgentVersionInput$, () => UpdateAgentVersionOutput$
 ];
 export var UpdateDocument$: StaticOperationSchema = [9, n0, _UDp,
   { [_ht]: ["PATCH", "/v3/knowledge-bases/{knowledgeBaseId}/documents/{documentId}", 200] }, () => UpdateDocumentInput$, () => UpdateDocumentOutput$

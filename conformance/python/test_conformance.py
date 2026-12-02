@@ -799,6 +799,21 @@ async def test_409(mock: Mock, case_id: str) -> None:
     assert err.code == caitlyn.ErrorCode.CONFLICT and caitlyn.ErrorCode(err.code).is_known
 
 
+@case("errors.conflict-members")
+async def test_conflict_members(mock: Mock, case_id: str) -> None:
+    triggers = [{"id": "trg-1", "title": "Nightly contract review"}, {"id": "trg-2", "title": "Webhook intake"}]
+    mock.faults(versionTriggers={"v12": triggers})
+    version = client(mock).agents(AGENT).versions("v12")
+    err = await expect_error(version.delete())
+    assert isinstance(err, ConflictError)
+    assert (err.status, err.code) == (409, caitlyn.ErrorCode.VERSION_IN_USE)
+    assert err.unattended_run_triggers is not None
+    assert all(isinstance(t, caitlyn.VersionTrigger) for t in err.unattended_run_triggers), "models, not dicts"
+    assert [(t.id, t.title) for t in err.unattended_run_triggers] == [(t["id"], t["title"]) for t in triggers]
+    # delete_triggers deletes them with the version.
+    await version.delete(delete_triggers=True)
+
+
 @case("errors.versions-not-numbered")
 async def test_versions_not_numbered(mock: Mock, case_id: str) -> None:
     mock.faults(versionsNotNumbered={"doc-0001": True})
@@ -3063,6 +3078,19 @@ async def test_send_attachments(mock: Mock, tmp_path: Path, case_id: str) -> Non
     with sync.conversations("c-3").send("Read this", attachments=[str(leave)]) as s:
         s.final_message()
     assert len(uploads_for(mock, "c-3")) == 1 and len(sends(mock, "c-3")[0]["attachments"]) == 1
+
+
+@case("send.attachments-only")
+async def test_send_attachments_only(mock: Mock, case_id: str) -> None:
+    c = client(mock)
+    # No text: the attachments alone, and the body has no message member.
+    await (await c.conversations("c-7").send(attachments=[UploadFile.from_bytes(b"%PDF-1.7 leave form", name="leave.pdf")])).aclose()
+    [body] = sends(mock, "c-7")
+    assert "message" not in body and len(body["attachments"]) == 1, body
+    # Neither text nor attachments: the server refuses it at /message.
+    err = await expect_error(c.conversations("c-7").send())
+    assert isinstance(err, ValidationError) and err.status == 400 and err.code == "VALIDATION_FAILED"
+    assert [e.pointer for e in err.errors] == ["/message"]
 
 
 @case("send.eager")

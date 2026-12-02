@@ -144,8 +144,9 @@ export function localExecutor({ cwd, env, timeoutMs = 300_000 }) {
 
 /** The CLI's own description, from the binary under test: what the graders parse commands against. */
 export function cliTree(bin) {
-  const r = spawnSync(bin, ['commands', '--json', '--hidden'], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: os.tmpdir() } });
-  if (r.status !== 0) throw new Error(`${bin} commands failed: ${r.stderr}`);
+  // The tree is over a megabyte, spawnSync's default buffer: past it the run ends with ENOBUFS and no status.
+  const r = spawnSync(bin, ['commands', '--json', '--hidden'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { PATH: process.env.PATH, HOME: os.tmpdir() } });
+  if (r.status !== 0) throw new Error(`${bin} commands failed: ${r.error?.message ?? r.stderr}`);
   return JSON.parse(r.stdout);
 }
 

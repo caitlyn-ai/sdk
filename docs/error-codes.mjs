@@ -120,12 +120,32 @@ export const ERROR_CODES = {
     action: 'Delete a saved version by its name (from `agents.versions.list`). To change what live serves, publish another version; to discard the draft\'s changes, reset the draft from a saved version.',
   },
   VERSION_IN_USE: {
-    meaning: "The agent version is the one live points at, so it cannot be deleted: deleting it would leave live naming nothing.",
-    action: "Publish another version first, so live points at that, then delete this one. See [Change an agent safely](/guides/change-an-agent-safely/).",
+    meaning: "Something still uses the agent version, so it cannot be deleted or archived: live points at it, or a share link, a domain or a live avatar answers with it. An unattended run trigger that runs it also stops it being deleted. The detail names what uses it.",
+    action: "Publish another version first, so live points at that, or move what else uses it, then try again. When triggers use it, the error lists them (`unattendedRunTriggers`, by ID and title): delete them, or delete the version with `deleteTriggers` set to delete them with it. See [Change an agent safely](/guides/change-an-agent-safely/).",
   },
   VERSION_IN_HISTORY: {
     meaning: "The agent version is named by an entry in the agent's live history: it was live once. Versions are the record of what was live, so one the history names is kept.",
     action: "Nothing to fix: the version stays as part of the record. Only a saved version that was never live can be deleted.",
+  },
+  VERSION_PUBLISHED: {
+    meaning: "The agent version has been published, so it cannot be edited or deleted: a published version is the record of what live served, and never changes.",
+    action: "Edit the draft and publish it as a new version. To take a published version out of the list, archive it instead.",
+  },
+  VERSION_ARCHIVED: {
+    meaning: "The agent version is archived, so it cannot be published.",
+    action: "Restore the version first, then publish it.",
+  },
+  VERSION_NOT_PUBLISHED: {
+    meaning: "The agent version has never been published, so it cannot be archived: only a published version is kept as a record.",
+    action: "Delete a version that was never published instead of archiving it.",
+  },
+  VERSION_NOT_ARCHIVABLE: {
+    meaning: "`draft` and `live` cannot be archived or restored: they are not saved versions, and every agent keeps both.",
+    action: "Archive or restore a saved version by its name (from `agents.versions.list`).",
+  },
+  VERSION_TOO_LARGE: {
+    meaning: "The draft is too large to save or publish as a version: copying it would need more stored records than one database transaction can write.",
+    action: "Make the draft smaller (fewer or shorter instructions, examples or other members), then save or publish it again.",
   },
   DOCUMENT_INGESTION_IN_PROGRESS: {
     meaning: "The document is still processing a version, so it takes no new one yet.",

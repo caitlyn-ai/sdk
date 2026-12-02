@@ -251,15 +251,15 @@ final class CaitlynGoCodegen implements DirectedCodegen<GoContext, GoSettings, G
 
     // ------------------------------------------------------------------ errors
 
+    /** Names the embedded *core.APIError gives the typed errors: a member of the same name would hide one. */
+    private static final Set<String> API_ERROR_NAMES = Set.of("APIError", "Status", "Code", "Title", "Detail", "Type", "RequestID",
+            "RetryAfterSeconds", "Errors", "Cause", "RawBody", "RawBodyTruncated", "Raw", "Error", "Unwrap");
+
     @Override
     public void generateError(GenerateErrorDirective<GoContext, GoSettings> directive) {
         StructureShape shape = directive.shape();
         GoContext ctx = directive.context();
-        for (MemberShape m : shape.getAllMembers().values()) {
-            if (!facts.problemFields.contains(m.getMemberName())) {
-                throw new CodegenException(m.getId() + ": error members beyond the problem-details fields are not supported yet");
-            }
-        }
+        List<MemberShape> members = facts.errorMembers(ctx.model(), shape);
         String name = ctx.symbolProvider().toSymbol(shape).getName();
         int status = shape.getTrait(HttpErrorTrait.class).map(HttpErrorTrait::getCode)
                 .orElseThrow(() -> new CodegenException(shape.getId() + " has no @httpError"));
@@ -269,10 +269,39 @@ final class CaitlynGoCodegen implements DirectedCodegen<GoContext, GoSettings, G
             w.l(Names.comment(name + " is returned for HTTP " + status + " (" + shape.getId().getName() + " in the model)."
                     + (text.isEmpty() ? "" : " " + text)
                     + " It embeds *Error, so errors.As works with either type, and its fields (Status, Code, RequestID…) read directly.", ""));
-            w.l("type " + name + " struct{ *core.APIError }\n\n");
+            if (members.isEmpty()) {
+                w.l("type " + name + " struct{ *core.APIError }\n\n");
+            } else {
+                w.l("type " + name + " struct {\n\t*core.APIError\n");
+                for (MemberShape m : members) {
+                    String field = Names.exported(m.getMemberName());
+                    if (API_ERROR_NAMES.contains(field)) {
+                        throw new CodegenException(m.getId() + ": a member named " + field + " clashes with the embedded *Error");
+                    }
+                    w.l("\n");
+                    String memberDoc = m.getMemberTrait(ctx.model(), DocumentationTrait.class).map(DocumentationTrait::getValue).orElse("");
+                    w.l(Names.comment((memberDoc.isEmpty() ? "" : memberDoc + "\n\n")
+                            + "From the problem body's " + ModelFacts.wireName(m) + "; nil when the body has none. Raw() holds it as received.", "\t"));
+                    w.l("\t" + field + " " + errorMemberType(ctx, m, w) + "\n");
+                }
+                w.l("}\n\n");
+                w.l("// new" + name + " reads the members " + name + " adds to the problem details from the body.\n");
+                w.l("func new" + name + "(e *core.APIError) *" + name + " {\n\terr := &" + name + "{APIError: e}\n");
+                for (MemberShape m : members) {
+                    w.l("\tcore.DecodeMember(e, " + Names.str(ModelFacts.wireName(m)) + ", &err." + Names.exported(m.getMemberName()) + ")\n");
+                }
+                w.l("\treturn err\n}\n\n");
+            }
             w.l("// Unwrap returns the embedded *Error.\n");
             w.l("func (e *" + name + ") Unwrap() error { return e.APIError }\n\n");
         });
+    }
+
+    /** An error member's type: always optional (a pointer where the type has no nil), since any body may lack it. */
+    static String errorMemberType(GoContext ctx, MemberShape m, GoWriter w) {
+        Shape target = ctx.model().expectShape(m.getTarget());
+        String base = ctx.types().base(target, w);
+        return GoTypes.pointable(target) ? "*" + base : base;
     }
 
     // ------------------------------------------------------------------ enums

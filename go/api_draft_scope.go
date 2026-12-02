@@ -66,6 +66,7 @@ func (s *DraftScope) Replace(ctx context.Context, in *ReplaceDraftVersionInput, 
 		p.LiveAvatar = in.LiveAvatar
 		p.Journey = in.Journey
 		p.RunAs = in.RunAs
+		p.Unattended = in.Unattended
 	}
 	p.AgentID = s.agentID
 	return s.c.callReplaceDraftVersion(ctx, p, opts)
@@ -93,9 +94,12 @@ func (s *DraftScope) Reset(ctx context.Context, in *ResetDraftVersionInput, opts
 
 // Save saves the draft as a new named version, without changing live.
 //
-// Live does not change, and the draft carries on as before. Versions never change once made. Send
-// the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
-// it is now. Returns the new version, and `Location` names it.
+// Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+// until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+// once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+// tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+// `v<n>`. A draft too large to copy in one database transaction is refused with 422
+// `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
 // it, a stale ETag is refused with 412. WithIfMatch("*") (any version) is sent only when you pass it
@@ -144,6 +148,7 @@ func (s *DraftScope) Update(ctx context.Context, in *UpdateDraftVersionInput, op
 		p.LiveAvatar = in.LiveAvatar
 		p.Journey = in.Journey
 		p.RunAs = in.RunAs
+		p.Unattended = in.Unattended
 		p.Clear = in.Clear
 	}
 	p.AgentID = s.agentID
@@ -153,10 +158,13 @@ func (s *DraftScope) Update(ctx context.Context, in *UpdateDraftVersionInput, op
 // Get gets one version of an agent, with its full configuration and its ETag.
 //
 // `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-// agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-// The draft and named versions are readable only by the people and groups on the agent's version
-// access grant, and anyone else gets 404. An agent with no live version, because none has been
-// published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+// needs: its configuration is the agent's details. Any other version also needs the agent's grant
+// for it: `history` for a published or archived version, and the draft grant (the one that edits
+// the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+// and does not read its configuration. Anyone without them gets 404. An agent with no live version,
+// because none has been published or
+// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *DraftScope) Get(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
@@ -186,12 +194,21 @@ func (s *DraftScope) Compare(ctx context.Context, in *CompareAgentVersionsInput,
 
 // Publish publishes a version: live then points at it.
 //
-// Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-// so live always names a version. The publish permission alone is enough for both: publishing the
-// draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-// without making it live. Called on a named version, it points live at that version, which
-// rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-// `rollback`. Versions never change once made, so live answers exactly as the version it names.
+// Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+// `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+// on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+// history for a named version. Called on a named version, it
+// points live at that version, which rolls back when live pointed at it before: nothing is copied,
+// and the history entry's `kind` is `rollback`.
+//
+// A version's first publish records who published it and when on the version itself, and a
+// version in `draft` status becomes `published`: it never changes again. An archived version is
+// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+// database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+//
+// An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+// are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+// That never fails the publish.
 //
 // Two publishes cannot silently overwrite each other when the caller says what it expects live to
 // be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -331,9 +348,10 @@ type PublishAgentVersionInput struct {
 	// The version the caller expects live to point at now, or `none` before the agent's first
 	// publish. When live points elsewhere, the publish is refused with 412.
 	ExpectedLive *string `json:"expectedLive,omitempty"`
-	// When publishing `draft`: the name of the new version the draft is kept as. Required then,
-	// and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-	// this agent is refused with 409 `ALREADY_EXISTS`.
+	// When publishing `draft`: the name of the new version the draft is kept as. Without one,
+	// the server names it `v<n>`, one more than the highest `v` number the agent has used.
+	// Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+	// agent is refused with 409 `ALREADY_EXISTS`.
 	Name *string `json:"name,omitempty"`
 	// Why it was published, recorded in the live history entry, at most 2,000 characters.
 	Note *string `json:"note,omitempty"`
@@ -438,6 +456,13 @@ type ReplaceDraftVersionInput struct {
 	// Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
 	// means the agent cannot run unattended.
 	RunAs *RunAs `json:"runAs,omitempty"`
+	// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+	// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+	// count their progress. It applies to every run of this version, however it was started (by
+	// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+	// Absent: the platform's notice and emails, the default recipients, and no progress count.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	Unattended *UnattendedSettings `json:"unattended,omitempty"`
 }
 
 // replaceDraftVersionParams is every member of ReplaceDraftVersion's input: the caller's, and those the scope fills.
@@ -458,6 +483,7 @@ type replaceDraftVersionParams struct {
 	LiveAvatar      *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
 	Journey         *JourneySettings       `json:"journey,omitempty"`
 	RunAs           *RunAs                 `json:"runAs,omitempty"`
+	Unattended      *UnattendedSettings    `json:"unattended,omitempty"`
 	AgentID         string                 `json:"-"`
 }
 
@@ -532,6 +558,9 @@ func buildReplaceDraftVersion(in *replaceDraftVersionParams) (*core.Request, err
 		return nil, core.MissingInput("ReplaceDraftVersion", "agentId")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/draft")
+	if in.Unattended != nil {
+		req.Set = append(req.Set, core.Since{Member: "unattended", Version: "5.166.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}
@@ -627,8 +656,9 @@ func (c *Client) callResetDraftVersion(ctx context.Context, p *resetDraftVersion
 // or set with WithIdempotencyKey.
 type SaveDraftVersionInput struct {
 	// The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
-	// name already used is refused with 409 `ALREADY_EXISTS`.
-	Name string `json:"name"`
+	// name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
+	// version `v<n>`, one more than the highest `v` number the agent has used.
+	Name *string `json:"name,omitempty"`
 	// Why it was saved, at most 2,000 characters.
 	Note *string `json:"note,omitempty"`
 }
@@ -636,7 +666,7 @@ type SaveDraftVersionInput struct {
 // saveDraftVersionParams is every member of SaveDraftVersion's input: the caller's, and those the scope fills.
 type saveDraftVersionParams struct {
 	AgentID string  `json:"-"`
-	Name    string  `json:"name"`
+	Name    *string `json:"name,omitempty"`
 	Note    *string `json:"note,omitempty"`
 }
 
@@ -727,6 +757,13 @@ type UpdateDraftVersionInput struct {
 	// Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
 	// means the agent cannot run unattended.
 	RunAs *RunAs `json:"runAs,omitempty"`
+	// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+	// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+	// count their progress. It applies to every run of this version, however it was started (by
+	// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+	// Absent: the platform's notice and emails, the default recipients, and no progress count.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	Unattended *UnattendedSettings `json:"unattended,omitempty"`
 	// Draft members to return to their default, as paths.
 	Clear []ClearableDraftField `json:"clear,omitzero"`
 }
@@ -749,6 +786,7 @@ type updateDraftVersionParams struct {
 	LiveAvatar      *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
 	Journey         *JourneySettings       `json:"journey,omitempty"`
 	RunAs           *RunAs                 `json:"runAs,omitempty"`
+	Unattended      *UnattendedSettings    `json:"unattended,omitempty"`
 	AgentID         string                 `json:"-"`
 	Clear           []ClearableDraftField  `json:"clear,omitzero"`
 }
@@ -824,6 +862,9 @@ func buildUpdateDraftVersion(in *updateDraftVersionParams) (*core.Request, error
 		return nil, core.MissingInput("UpdateDraftVersion", "agentId")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/draft")
+	if in.Unattended != nil {
+		req.Set = append(req.Set, core.Since{Member: "unattended", Version: "5.166.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}

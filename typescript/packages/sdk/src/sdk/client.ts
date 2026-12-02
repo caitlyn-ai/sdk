@@ -17,7 +17,7 @@ import { CompleteIngestionBatchUploadsCommand } from "../commands/CompleteIngest
 import { CancelIngestionBatchCommand } from "../commands/CancelIngestionBatchCommand";
 import { ListDocumentsCommand } from "../commands/ListDocumentsCommand";
 import { EstimateIngestionCommand } from "../commands/EstimateIngestionCommand";
-import type { Access, Agent, AgentVersion, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
+import type { Access, Agent, AgentVersion, ArchiveAgentVersionInput, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
 import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
 import type { KnowledgeBaseEvent, KnowledgeBaseSnapshot, UnattendedRunEvent } from "./events";
 
@@ -175,10 +175,13 @@ export interface AgentDraftScope {
   reset(from: ResetDraftVersionInput["from"], options: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.resetDraftVersion>;
   /** Saves the draft as a new named version, without changing live.
    * 
-   * Live does not change, and the draft carries on as before. Versions never change once made. Send
-   * the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
-   * it is now. Returns the new version, and `Location` names it. */
-  save(name: SaveDraftVersionInput["name"], input?: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.saveDraftVersion>;
+   * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+   * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+   * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+   * tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+   * `v<n>`. A draft too large to copy in one database transaction is refused with 422
+   * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it. */
+  save(name?: SaveDraftVersionInput["name"], input?: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.saveDraftVersion>;
   /** Edits the draft with a partial update of its configuration.
    * 
    * Members that are absent stay unchanged, nested objects are merged and lists are replaced whole,
@@ -190,10 +193,12 @@ export interface AgentDraftScope {
   /** Gets one version of an agent, with its full configuration and its ETag.
    * 
    * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-   * agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-   * The draft and named versions are readable only by the people and groups on the agent's version
-   * access grant, and anyone else gets 404. An agent with no live version, because none has been
-   * published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
+   * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+   * needs: its configuration is the agent's details. Any other version also needs the agent's grant
+   * for it: `history` for a published or archived version, and the draft grant (the one that edits
+   * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+   * and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+   * chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
   get(options?: CallOptions): ReturnType<typeof ops.getAgentVersion>;
   /** Compares two versions of an agent, member by member.
    * 
@@ -204,12 +209,21 @@ export interface AgentDraftScope {
   compare(withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions>;
   /** Publishes a version: live then points at it.
    * 
-   * Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-   * so live always names a version. The publish permission alone is enough for both: publishing the
-   * draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-   * without making it live. Called on a named version, it points live at that version, which
-   * rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-   * `rollback`. Versions never change once made, so live answers exactly as the version it names.
+   * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+   * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+   * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+   * history for a named version. Called on a named version, it
+   * points live at that version, which rolls back when live pointed at it before: nothing is copied,
+   * and the history entry's `kind` is `rollback`.
+   * 
+   * A version's first publish records who published it and when on the version itself, and a
+   * version in `draft` status becomes `published`: it never changes again. An archived version is
+   * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+   * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+   * 
+   * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+   * are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+   * That never fails the publish.
    * 
    * Two publishes cannot silently overwrite each other when the caller says what it expects live to
    * be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -281,7 +295,10 @@ export interface AgentDraftUnattendedRunTriggersNamespace {
    * The version must be able to run unattended now: one that names no role to run as is refused with
    * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
    * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-   * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+   * version live points at when it fires; live can be moved but never cleared, so it always has one. A
+   * trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+   * version and no other, for as long as the trigger exists: the version cannot be deleted while the
+   * trigger uses it, and a later version given the same name is never run in its place. */
   create(input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>>;
 }
 
@@ -292,7 +309,8 @@ export interface AgentHistoryCollection {
    * 
    * Each entry names the version live pointed at after the change and before it, what kind of change
    * it was, who made it and when, and which members differ between the two versions. Read the
-   * configuration live had with GetHistoryEntry. Entries are never edited or deleted. */
+   * configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+   * agent's `history` grant. */
   list(input?: Omit<ListHistoryEntriesInput, "agentId">, options?: CallOptions): ReturnType<typeof ops.listHistoryEntries>;
 }
 
@@ -303,9 +321,9 @@ export interface AgentHistoryEntryScope {
   /** Gets one live history entry, with the configuration live had after the change.
    * 
    * The configuration is that of the entry's `version`, which never changes. Reading the entry (who
-   * changed live, when, and to which version) needs agent read; its `configuration` needs what
-   * reading that version needs, so a caller without the permission to read versions, or without the
-   * agent's version access grant, gets the entry without it. It is also absent when that version was
+   * changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+   * needs what reading that version needs, so a caller who may not read that version gets the entry
+   * without it. It is also absent when that version was
    * deleted through an older API that does not protect versions named in live history. */
   get(options?: CallOptions): ReturnType<typeof ops.getHistoryEntry>;
 }
@@ -313,12 +331,18 @@ export interface AgentHistoryEntryScope {
 /** `caitlyn.agents(agentId).versions`: call it with an identifier for one thing's scope; its methods act on the collection. */
 export interface AgentVersionsCollection {
   (version: string): AgentVersionScope;
-  /** Lists an agent's named versions in the order they were made, oldest first.
+  /** Lists an agent's named versions, newest first.
    * 
-   * Each entry says how the version was made, who made it, whether live points at it, and which
-   * members differ from the version it was made from. The draft and live are not entries: read them
-   * with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
-   * included, does. */
+   * Each entry says how the version was made, who made it, its status, whether live points at it, and
+   * which members differ from the version it was made from. Versions in `draft` and `published`
+   * status are listed unless `status` says otherwise; archived versions only when `status` names
+   * `archived`. The draft and live are not entries: read them with `draft` and `live`.
+   * 
+   * Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+   * in `draft` status needs the agent's draft grant, a published or archived one its `history`
+   * grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+   * gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+   * theirs to see. */
   list(input?: Omit<ListAgentVersionsInput, "agentId">, options?: CallOptions): ReturnType<typeof ops.listAgentVersions>;
 }
 
@@ -329,19 +353,51 @@ export interface AgentVersionScope {
   /** Gets one version of an agent, with its full configuration and its ETag.
    * 
    * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-   * agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-   * The draft and named versions are readable only by the people and groups on the agent's version
-   * access grant, and anyone else gets 404. An agent with no live version, because none has been
-   * published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
+   * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+   * needs: its configuration is the agent's details. Any other version also needs the agent's grant
+   * for it: `history` for a published or archived version, and the draft grant (the one that edits
+   * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+   * and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+   * chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
   get(options?: CallOptions): ReturnType<typeof ops.getAgentVersion>;
-  /** Deletes a named version that live does not point at and live history does not name.
+  /** Edits a version in `draft` status: one saved and not yet published. `If-Match` is required.
    * 
-   * Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
-   * every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
-   * `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
-   * with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
-   * change, it is audited. */
-  delete(options?: CallOptions): ReturnType<typeof ops.deleteAgentVersion>;
+   * The same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by
+   * member, lists are replaced whole, and `clear` returns members to their defaults. Every reference
+   * is checked as it is on the draft. Once a version is published it never changes, so a published or
+   * archived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish
+   * it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
+   * its new ETag. */
+  update(input: Omit<UpdateAgentVersionInput, "agentId" | "version" | "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateAgentVersion>;
+  /** Deletes a version in `draft` status: one saved and never published.
+   * 
+   * Published versions serve as the record of what live was, so they are kept; archive one instead.
+   * These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+   * the version live points at, or one a share link, a domain, a live avatar or an unattended run
+   * trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+   * history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+   * with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+   * 
+   * A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+   * `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+   * on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+   * to delete them with the version. Triggers another workspace made on a shared agent are counted in
+   * the detail but not listed, and only that workspace can delete them.
+   * 
+   * A deleted version's name can be given to a later version. Nothing that was made on the deleted
+   * version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+   * and one whose version has been deleted is refused with 404 rather than run on another. */
+  delete(input?: Omit<DeleteAgentVersionInput, "agentId" | "version">, options?: CallOptions): ReturnType<typeof ops.deleteAgentVersion>;
+  /** Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
+   * published until it is restored.
+   * 
+   * The version is kept, with its configuration, and live history still names it. These are refused:
+   * `draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409
+   * `VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,
+   * a domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,
+   * whose detail names what uses it. Archiving an archived version changes nothing and answers with
+   * it. Returns the version. */
+  archiveAgent(options?: CallOptions): ReturnType<typeof ops.archiveAgentVersion>;
   /** Compares two versions of an agent, member by member.
    * 
    * Returns one change per member that differs, from `version` to `with`, each with its value before
@@ -351,18 +407,32 @@ export interface AgentVersionScope {
   compare(withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions>;
   /** Publishes a version: live then points at it.
    * 
-   * Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-   * so live always names a version. The publish permission alone is enough for both: publishing the
-   * draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-   * without making it live. Called on a named version, it points live at that version, which
-   * rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-   * `rollback`. Versions never change once made, so live answers exactly as the version it names.
+   * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+   * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+   * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+   * history for a named version. Called on a named version, it
+   * points live at that version, which rolls back when live pointed at it before: nothing is copied,
+   * and the history entry's `kind` is `rollback`.
+   * 
+   * A version's first publish records who published it and when on the version itself, and a
+   * version in `draft` status becomes `published`: it never changes again. An archived version is
+   * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+   * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+   * 
+   * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+   * are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+   * That never fails the publish.
    * 
    * Two publishes cannot silently overwrite each other when the caller says what it expects live to
    * be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
    * live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
    * it is. Returns live, the version published, and the history entry the publish wrote. */
   publish(input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion>;
+  /** Restores an archived version: it is `published` again, listed by default, and can be published.
+   * 
+   * `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
+   * archived changes nothing and answers with it. Returns the version. */
+  restoreAgent(options?: CallOptions): ReturnType<typeof ops.restoreAgentVersion>;
   readonly conversations: AgentVersionConversationsNamespace;
   readonly unattendedRuns: AgentVersionUnattendedRunsNamespace;
   readonly unattendedRunTriggers: AgentVersionUnattendedRunTriggersNamespace;
@@ -428,7 +498,10 @@ export interface AgentVersionUnattendedRunTriggersNamespace {
    * The version must be able to run unattended now: one that names no role to run as is refused with
    * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
    * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-   * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+   * version live points at when it fires; live can be moved but never cleared, so it always has one. A
+   * trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+   * version and no other, for as long as the trigger exists: the version cannot be deleted while the
+   * trigger uses it, and a later version given the same name is never run in its place. */
   create(input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>>;
 }
 
@@ -439,10 +512,12 @@ export interface AgentLiveScope {
   /** Gets one version of an agent, with its full configuration and its ETag.
    * 
    * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-   * agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-   * The draft and named versions are readable only by the people and groups on the agent's version
-   * access grant, and anyone else gets 404. An agent with no live version, because none has been
-   * published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
+   * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+   * needs: its configuration is the agent's details. Any other version also needs the agent's grant
+   * for it: `history` for a published or archived version, and the draft grant (the one that edits
+   * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+   * and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+   * chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
   get(options?: CallOptions): ReturnType<typeof ops.getAgentVersion>;
   /** Compares two versions of an agent, member by member.
    * 
@@ -516,7 +591,10 @@ export interface AgentLiveUnattendedRunTriggersNamespace {
    * The version must be able to run unattended now: one that names no role to run as is refused with
    * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
    * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-   * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+   * version live points at when it fires; live can be moved but never cleared, so it always has one. A
+   * trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+   * version and no other, for as long as the trigger exists: the version cannot be deleted while the
+   * trigger uses it, and a later version given the same name is never run in its place. */
   create(input: Omit<Parameters<typeof ops.createUnattendedRunTrigger>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): Promise<Created<UnattendedRunTriggerScope, Out<UnattendedRunTrigger>>>;
 }
 
@@ -546,10 +624,10 @@ export interface ConversationScope {
    * 
    * Only a participant may send: whoever started the conversation, or someone it is shared with for
    * writing (the update grant), who may still see the conversation's agent and holds that agent's
-   * version access grant (the conversation's version may be `live`). A caller without any of
+   * grant for the conversation's version (`live` when it was started on live). A caller without any of
    * these gets 404, so revoking someone's access to the agent stops them chatting in conversations
    * they already started. */
-  send(message: SendMessageInput["message"], input?: Omit<Parameters<typeof ops.sendMessage>[1], "conversationId" | "message">, options?: CallOptions): ReturnType<typeof ops.sendMessage>;
+  send(message?: SendMessageInput["message"], input?: Omit<Parameters<typeof ops.sendMessage>[1], "conversationId" | "message">, options?: CallOptions): ReturnType<typeof ops.sendMessage>;
   /** Watches a conversation: the answer being written, if any, then every answer after it, until the
    * caller closes the stream. An answer whose stream ended moments before the watch opened may still
    * be delivered, from its `message.started` event; match answers on your own message ID.
@@ -599,7 +677,8 @@ export interface EventsScope {
    * what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
    * none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
    * `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
-   * carries what the run cost.
+   * carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+   * `GetUnattendedRun` needs, because it carries only the count.
    * 
    * Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
    * carry on from it without missing or repeating an event; without either, the stream starts now.
@@ -1389,6 +1468,21 @@ export interface UnattendedRunScope {
    * whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
    * ends; a run that had already ended gets it straight after the snapshot.
    * 
+   * Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+   * `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+   * the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+   * event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+   * "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+   * that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+   * a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+   * same as none. Run events are never replayed: each connection's snapshot carries the run as it
+   * stands, its progress included.
+   * 
+   * A watch counts as its caller being there, so the run's email is not sent to them, only when the
+   * caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+   * run from it), signed in and watching through that conversation. Each counts only for themselves.
+   * Anyone else the conversation is shared with may watch, but does not count.
+   * 
    * A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
    * stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
    * is built on this watch, and returns the run whatever its status. */
@@ -1609,7 +1703,7 @@ function makeAgentDraftScope(c: CaitlynClient, ids: Ids): AgentDraftScope {
     version: ids.version as "draft",
     replace: (input?: Omit<ReplaceDraftVersionInput, "agentId" | "ifMatch">, options?: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.replaceDraftVersion> => ops.replaceDraftVersion(c, { ...input, agentId: ids.agentId } as Parameters<typeof ops.replaceDraftVersion>[1], options),
     reset: (from: ResetDraftVersionInput["from"], options: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.resetDraftVersion> => ops.resetDraftVersion(c, { from, agentId: ids.agentId } as Parameters<typeof ops.resetDraftVersion>[1], options),
-    save: (name: SaveDraftVersionInput["name"], input?: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.saveDraftVersion> => ops.saveDraftVersion(c, { ...input, name, agentId: ids.agentId } as Parameters<typeof ops.saveDraftVersion>[1], options),
+    save: (name?: SaveDraftVersionInput["name"], input?: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.saveDraftVersion> => ops.saveDraftVersion(c, { ...input, name, agentId: ids.agentId } as Parameters<typeof ops.saveDraftVersion>[1], options),
     update: (input?: Omit<UpdateDraftVersionInput, "agentId" | "ifMatch">, options?: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.updateDraftVersion> => ops.updateDraftVersion(c, { ...input, agentId: ids.agentId } as Parameters<typeof ops.updateDraftVersion>[1], options),
     get: (options?: CallOptions): ReturnType<typeof ops.getAgentVersion> => ops.getAgentVersion(c, { agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.getAgentVersion>[1], options),
     compare: (withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions> => ops.compareAgentVersions(c, { withVersion, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.compareAgentVersions>[1], options),
@@ -1669,9 +1763,12 @@ function makeAgentVersionScope(c: CaitlynClient, ids: Ids): AgentVersionScope {
     agentId: ids.agentId,
     version: ids.version,
     get: (options?: CallOptions): ReturnType<typeof ops.getAgentVersion> => ops.getAgentVersion(c, { agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.getAgentVersion>[1], options),
-    delete: (options?: CallOptions): ReturnType<typeof ops.deleteAgentVersion> => ops.deleteAgentVersion(c, { agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.deleteAgentVersion>[1], options),
+    update: (input: Omit<UpdateAgentVersionInput, "agentId" | "version" | "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateAgentVersion> => ops.updateAgentVersion(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.updateAgentVersion>[1], options),
+    delete: (input?: Omit<DeleteAgentVersionInput, "agentId" | "version">, options?: CallOptions): ReturnType<typeof ops.deleteAgentVersion> => ops.deleteAgentVersion(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.deleteAgentVersion>[1], options),
+    archiveAgent: (options?: CallOptions): ReturnType<typeof ops.archiveAgentVersion> => ops.archiveAgentVersion(c, { agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.archiveAgentVersion>[1], options),
     compare: (withVersion: CompareAgentVersionsInput["withVersion"], options?: CallOptions): ReturnType<typeof ops.compareAgentVersions> => ops.compareAgentVersions(c, { withVersion, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.compareAgentVersions>[1], options),
     publish: (input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion> => ops.publishAgentVersion(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.publishAgentVersion>[1], options),
+    restoreAgent: (options?: CallOptions): ReturnType<typeof ops.restoreAgentVersion> => ops.restoreAgentVersion(c, { agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.restoreAgentVersion>[1], options),
     conversations: makeAgentVersionConversationsNamespace(c, ids),
     unattendedRuns: makeAgentVersionUnattendedRunsNamespace(c, ids),
     unattendedRunTriggers: makeAgentVersionUnattendedRunTriggersNamespace(c, ids),
@@ -1747,7 +1844,7 @@ function makeConversationScope(c: CaitlynClient, ids: Ids): ConversationScope {
   return {
     conversationId: ids.conversationId,
     get: (options?: CallOptions): ReturnType<typeof ops.getConversation> => ops.getConversation(c, { conversationId: ids.conversationId } as Parameters<typeof ops.getConversation>[1], options),
-    send: (message: SendMessageInput["message"], input?: Omit<Parameters<typeof ops.sendMessage>[1], "conversationId" | "message">, options?: CallOptions): ReturnType<typeof ops.sendMessage> => eager(ops.sendMessage(c, { ...input, message, conversationId: ids.conversationId } as Parameters<typeof ops.sendMessage>[1], options)),
+    send: (message?: SendMessageInput["message"], input?: Omit<Parameters<typeof ops.sendMessage>[1], "conversationId" | "message">, options?: CallOptions): ReturnType<typeof ops.sendMessage> => eager(ops.sendMessage(c, { ...input, message, conversationId: ids.conversationId } as Parameters<typeof ops.sendMessage>[1], options)),
     watch: (input?: Omit<WatchConversationInput, "conversationId">, options?: CallOptions): ReturnType<typeof ops.watchConversation> => ops.watchConversation(c, { ...input, conversationId: ids.conversationId } as Parameters<typeof ops.watchConversation>[1], options),
     messages: makeConversationMessagesCollection(c, ids),
   };

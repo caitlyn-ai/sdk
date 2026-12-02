@@ -4,7 +4,9 @@ Caitlyn-Request-Id, unknown fields kept. Shared by the sync and async clients (n
 from __future__ import annotations
 
 import base64
+import functools
 import json
+import typing
 import uuid
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
@@ -278,8 +280,29 @@ def error_from_problem(
     for attr, where, wire in cls.members:
         value = headers.get(wire) if where == "header" else body.get(wire)
         if value is not None:
-            setattr(err, attr, value)
+            setattr(err, attr, _member_value(cls, attr, value))
     return err
+
+
+@functools.cache
+def _member_adapter(cls: type[CaitlynError], attr: str) -> pydantic.TypeAdapter[Any] | None:
+    """A validator for a modelled error member's annotated type; None when the annotation cannot be resolved."""
+    try:
+        return pydantic.TypeAdapter(typing.get_type_hints(cls)[attr])
+    except (NameError, KeyError, TypeError, pydantic.PydanticSchemaGenerationError):
+        return None
+
+
+def _member_value(cls: type[CaitlynError], attr: str, value: object) -> object:
+    """A member beyond the problem-details fields, as its modelled type (a list of models, not of dicts). A value that
+    is not that type is None, as an absent member is; it is still in the error's `raw`."""
+    adapter = _member_adapter(cls, attr)
+    if adapter is None:
+        return value
+    try:
+        return adapter.validate_python(value)
+    except pydantic.ValidationError:
+        return None
 
 
 def _field_errors(value: object) -> list[FieldError]:

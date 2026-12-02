@@ -148,6 +148,7 @@ func (s *UnattendedRunScope) Replay(ctx context.Context, in *ReplayUnattendedRun
 	p := &replayUnattendedRunParams{}
 	if in != nil {
 		p.Version = in.Version
+		p.SendEmail = in.SendEmail
 	}
 	p.UnattendedRunID = s.unattendedRunID
 	out, err := s.c.callReplayUnattendedRun(ctx, p, opts)
@@ -167,6 +168,21 @@ func (s *UnattendedRunScope) Replay(ctx context.Context, in *ReplayUnattendedRun
 // ListUnattendedRunMessages. Each change of status is `unattended_run.status_changed`, carrying the
 // whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
 // ends; a run that had already ended gets it straight after the snapshot.
+//
+// Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+// `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+// the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+// event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+// "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+// that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+// a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+// same as none. Run events are never replayed: each connection's snapshot carries the run as it
+// stands, its progress included.
+//
+// A watch counts as its caller being there, so the run's email is not sent to them, only when the
+// caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+// run from it), signed in and watching through that conversation. Each counts only for themselves.
+// Anyone else the conversation is shared with may watch, but does not count.
 //
 // A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
 // stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs'
@@ -340,14 +356,20 @@ func (c *Client) callGetUnattendedRun(ctx context.Context, p *getUnattendedRunPa
 // fills the identifiers. The idempotency key is generated, or set with WithIdempotencyKey.
 type ReplayUnattendedRunInput struct {
 	// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-	// run used.
+	// run used. Ignored for a run another agent started (one with a `host`): it is started again as
+	// that agent started it, for the same conversation.
 	Version *string `json:"version,omitempty"`
+	// Whether the new run sends its version's email when it ends and nobody is watching. Absent:
+	// the earlier run's choice.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	SendEmail *bool `json:"sendEmail,omitempty"`
 }
 
 // replayUnattendedRunParams is every member of ReplayUnattendedRun's input: the caller's, and those the scope fills.
 type replayUnattendedRunParams struct {
 	UnattendedRunID string  `json:"-"`
 	Version         *string `json:"version,omitempty"`
+	SendEmail       *bool   `json:"sendEmail,omitempty"`
 }
 
 var opReplayUnattendedRun = &core.Operation{
@@ -365,6 +387,9 @@ func buildReplayUnattendedRun(in *replayUnattendedRunParams) (*core.Request, err
 		return nil, core.MissingInput("ReplayUnattendedRun", "unattendedRunId")
 	}
 	req := core.NewRequest("/v3/unattended-runs/" + core.PathLabel(in.UnattendedRunID) + "/replay")
+	if in.SendEmail != nil {
+		req.Set = append(req.Set, core.Since{Member: "sendEmail", Version: "5.166.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}
@@ -453,7 +478,8 @@ func (c *Client) callUpdateUnattendedRun(ctx context.Context, p *updateUnattende
 // WatchUnattendedRunInput is what the caller gives WatchUnattendedRun; the scope it is called on fills
 // the identifiers.
 type WatchUnattendedRunInput struct {
-	// The `id` of the last event received. Absent means from the run as it stands.
+	// The `id` of the last event received. Absent means from the run as it stands. A run event's ID
+	// (`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.
 	// Sent as the Last-Event-ID header.
 	LastEventID *string `json:"-"`
 }

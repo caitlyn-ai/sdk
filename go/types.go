@@ -1309,6 +1309,261 @@ func (v *RunAs) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *RunAs) RawJSON() json.RawMessage { return v.raw.JSON() }
 
+// EmailBlockKind: What an email block is. Open: new values may be added.
+//
+// EmailBlockKind is open: a value this SDK does not know yet is kept as it is.
+type EmailBlockKind string
+
+// EmailBlockKind values known to this SDK.
+const (
+	EmailBlockKindParagraph EmailBlockKind = "paragraph"
+	EmailBlockKindHeading   EmailBlockKind = "heading"
+	EmailBlockKindList      EmailBlockKind = "list"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v EmailBlockKind) Known() bool {
+	switch v {
+	case EmailBlockKindParagraph, EmailBlockKindHeading, EmailBlockKindList:
+		return true
+	}
+	return false
+}
+
+// UnattendedRunEmailValue: A value an unattended run's email may use, written `{{value}}`. The
+// platform fills each one and
+// escapes it; none is text a model wrote. The server accepts only these. Open: new values may be
+// added.
+//
+// UnattendedRunEmailValue is open: a value this SDK does not know yet is kept as it is.
+type UnattendedRunEmailValue string
+
+// UnattendedRunEmailValue values known to this SDK.
+const (
+	UnattendedRunEmailValueRecipientName UnattendedRunEmailValue = "recipient_name"
+	UnattendedRunEmailValueAgentName     UnattendedRunEmailValue = "agent_name"
+	UnattendedRunEmailValueRunTitle      UnattendedRunEmailValue = "run_title"
+	UnattendedRunEmailValueRunID         UnattendedRunEmailValue = "run_id"
+	UnattendedRunEmailValueStatus        UnattendedRunEmailValue = "status"
+	UnattendedRunEmailValueOutcome       UnattendedRunEmailValue = "outcome"
+	UnattendedRunEmailValueStartedAt     UnattendedRunEmailValue = "started_at"
+	UnattendedRunEmailValueEndedAt       UnattendedRunEmailValue = "ended_at"
+	UnattendedRunEmailValueLink          UnattendedRunEmailValue = "link"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v UnattendedRunEmailValue) Known() bool {
+	switch v {
+	case UnattendedRunEmailValueRecipientName, UnattendedRunEmailValueAgentName, UnattendedRunEmailValueRunTitle, UnattendedRunEmailValueRunID, UnattendedRunEmailValueStatus, UnattendedRunEmailValueOutcome, UnattendedRunEmailValueStartedAt, UnattendedRunEmailValueEndedAt, UnattendedRunEmailValueLink:
+		return true
+	}
+	return false
+}
+
+// EmailBlock is a block of an email's body.
+type EmailBlock struct {
+	// What the block is.
+	Kind EmailBlockKind `json:"kind"`
+	// The text, for a paragraph or a heading.
+	Text *string `json:"text,omitempty"`
+	// The items, for a list.
+	Items []string `json:"items,omitzero"`
+	// Show the block only when this value has one. For example, `outcome` shows a line only when the
+	// platform recorded a phrase about the result.
+	ShownWhen *UnattendedRunEmailValue `json:"shownWhen,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *EmailBlock) UnmarshalJSON(b []byte) error {
+	type plain EmailBlock
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *EmailBlock) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *EmailBlock) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// UnattendedRunEmail: One email. Its text may use `{{value}}` for the values UnattendedRunEmailValue
+// lists, and nothing
+// else: no email ever holds text a model wrote. Text naming another value is refused with 400
+// `VALIDATION_FAILED` at its pointer, for example `/unattended/emails/failed/subject`, and the
+// detail lists the values allowed.
+type UnattendedRunEmail struct {
+	// The subject line.
+	Subject string `json:"subject"`
+	// The button's label. The button opens where the run was started. Absent: "Open the
+	// conversation".
+	ActionLabel *string `json:"actionLabel,omitempty"`
+	// The body, in order, at most 30 blocks.
+	Blocks []EmailBlock `json:"blocks"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunEmail) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunEmail
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunEmail) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunEmail) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// UnattendedRunEmails is the email for each way a run can end. Cancelled runs send no email.
+type UnattendedRunEmails struct {
+	// The run finished (`succeeded`).
+	Succeeded *UnattendedRunEmail `json:"succeeded,omitempty"`
+	// The run stopped for a person (`failed` with `needs_person`): the email asks them to come back.
+	NeedsPerson *UnattendedRunEmail `json:"needsPerson,omitempty"`
+	// The run failed for any other reason.
+	Failed *UnattendedRunEmail `json:"failed,omitempty"`
+	// The server running it went away before it ended (`interrupted`).
+	Interrupted *UnattendedRunEmail `json:"interrupted,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunEmails) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunEmails
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunEmails) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunEmails) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// UnattendedProgressSource: How a run counts its progress. Open: new values may be added.
+//
+// UnattendedProgressSource is open: a value this SDK does not know yet is kept as it is.
+type UnattendedProgressSource string
+
+// UnattendedProgressSource values known to this SDK.
+const (
+	UnattendedProgressSourcePhases         UnattendedProgressSource = "phases"
+	UnattendedProgressSourcePolicySections UnattendedProgressSource = "policy_sections"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v UnattendedProgressSource) Known() bool {
+	switch v {
+	case UnattendedProgressSourcePhases, UnattendedProgressSourcePolicySections:
+		return true
+	}
+	return false
+}
+
+// RecipientAddressesWhen: When an agent's fixed addresses receive a run's email. Open: new values may
+// be added.
+//
+// RecipientAddressesWhen is open: a value this SDK does not know yet is kept as it is.
+type RecipientAddressesWhen string
+
+// RecipientAddressesWhen values known to this SDK.
+const (
+	RecipientAddressesWhenAlways    RecipientAddressesWhen = "always"
+	RecipientAddressesWhenNoInvoker RecipientAddressesWhen = "no_invoker"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v RecipientAddressesWhen) Known() bool {
+	switch v {
+	case RecipientAddressesWhenAlways, RecipientAddressesWhenNoInvoker:
+		return true
+	}
+	return false
+}
+
+// UnattendedRunRecipients: Who receives an unattended run's email: the person who started the run, a
+// fixed list of
+// addresses, or both. An address is never taken from the run's own input.
+type UnattendedRunRecipients struct {
+	// Email the run's invoker, at the address on their user record. The invoker is the person who
+	// started the run: in the Caitlyn app, with a personal access token, through an application
+	// acting for them, or through another agent's conversation (the run's `authorisedBy`). A run a
+	// trigger or a service token started has no invoker. A person with no address on their record is
+	// not emailed. Absent: true.
+	Invoker *bool `json:"invoker,omitempty"`
+	// Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
+	// configuration bundle carries no addresses.
+	Addresses []string `json:"addresses,omitzero"`
+	// When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+	// trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
+	AddressesWhen *RecipientAddressesWhen `json:"addressesWhen,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunRecipients) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunRecipients
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunRecipients) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunRecipients) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// UnattendedSettings: What an agent's unattended runs tell people while they work and when they end.
+type UnattendedSettings struct {
+	// The notice a host conversation shows while a run works. Shown only when an email will
+	// really be sent. Never say how long a run takes. Absent: "You can close this page; we'll email
+	// you when it's ready."
+	Notice *string `json:"notice,omitempty"`
+	// How a run counts its progress. Absent: it counts nothing, and shows as working with no count.
+	Progress *UnattendedProgressSource `json:"progress,omitempty"`
+	// The email for each way a run can end when nobody is watching. An outcome left out uses the
+	// platform's email.
+	Emails *UnattendedRunEmails `json:"emails,omitempty"`
+	// Who receives a run's email. Absent: the invoker, and nobody for a run with no invoker.
+	Recipients *UnattendedRunRecipients `json:"recipients,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedSettings) UnmarshalJSON(b []byte) error {
+	type plain UnattendedSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // VoiceProvider: Where an agent's voice comes from. Open: new values may be added.
 //
 // VoiceProvider is open: a value this SDK does not know yet is kept as it is.
@@ -2258,6 +2513,12 @@ type AgentConfiguration struct {
 	// Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
 	// means the agent cannot run unattended.
 	RunAs *RunAs `json:"runAs,omitempty"`
+	// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+	// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+	// count their progress. It applies to every run of this version, however it was started (by
+	// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+	// Absent: the platform's notice and emails, the default recipients, and no progress count.
+	Unattended *UnattendedSettings `json:"unattended,omitempty"`
 
 	raw core.Raw
 }
@@ -2277,6 +2538,33 @@ func (v *AgentConfiguration) Raw() map[string]any { return v.raw.Map() }
 
 // RawJSON returns that object's bytes as received.
 func (v *AgentConfiguration) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// VersionTrigger is an unattended run trigger that uses an agent version.
+type VersionTrigger struct {
+	// The trigger that uses the version: delete it with DeleteUnattendedRunTrigger, or read it
+	// with GetUnattendedRunTrigger to make it again on another version.
+	ID string `json:"id"`
+	// The title the trigger was given, to show to the person deleting the version.
+	Title string `json:"title"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *VersionTrigger) UnmarshalJSON(b []byte) error {
+	type plain VersionTrigger
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *VersionTrigger) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *VersionTrigger) RawJSON() json.RawMessage { return v.raw.JSON() }
 
 // DeleteAgentResult is generated from the Caitlyn model.
 //
@@ -2338,6 +2626,27 @@ func (v VersionSource) Known() bool {
 	return false
 }
 
+// VersionStatus: Where a named version is in its life. Open: new values may be added.
+//
+// VersionStatus is open: a value this SDK does not know yet is kept as it is.
+type VersionStatus string
+
+// VersionStatus values known to this SDK.
+const (
+	VersionStatusDraft     VersionStatus = "draft"
+	VersionStatusPublished VersionStatus = "published"
+	VersionStatusArchived  VersionStatus = "archived"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v VersionStatus) Known() bool {
+	switch v {
+	case VersionStatusDraft, VersionStatusPublished, VersionStatusArchived:
+		return true
+	}
+	return false
+}
+
 // AgentVersion: A named version of an agent: `draft`, `live` or a saved version. A list leaves
 // `configuration`
 // out; read one version to get it.
@@ -2362,10 +2671,20 @@ type AgentVersion struct {
 	CreatedAt time.Time `json:"createdAt"`
 	// Who made the version. Absent on the draft and on versions carried over from before v3.
 	CreatedBy *Actor `json:"createdBy,omitempty"`
-	// On `live`: when live was pointed at this version.
+	// On `live`: when live was pointed at this version. On a published or archived version: when it
+	// was first published.
 	PublishedAt *time.Time `json:"publishedAt,omitempty"`
-	// On `live`: who pointed live at this version.
+	// On `live`: who pointed live at this version. On a published or archived version: who first
+	// published it.
 	PublishedBy *Actor `json:"publishedBy,omitempty"`
+	// On a named version: `draft` until its first publish, when it can still be edited and deleted;
+	// `published` from then on, when it never changes; `archived` once archived, when it is left out of
+	// lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+	Status *VersionStatus `json:"status,omitempty"`
+	// On an archived version: when it was archived.
+	ArchivedAt *time.Time `json:"archivedAt,omitempty"`
+	// On an archived version: who archived it.
+	ArchivedBy *Actor `json:"archivedBy,omitempty"`
 	// The note written when the version was saved or published.
 	Note *string `json:"note,omitempty"`
 	// The members that differ from the version this one was made from (`basedOn`); for the draft,
@@ -2432,12 +2751,17 @@ const (
 	ClearableDraftFieldLiveAvatar                   ClearableDraftField = "liveAvatar"
 	ClearableDraftFieldJourney                      ClearableDraftField = "journey"
 	ClearableDraftFieldRunAs                        ClearableDraftField = "runAs"
+	ClearableDraftFieldUnattended                   ClearableDraftField = "unattended"
+	ClearableDraftFieldUnattendedNotice             ClearableDraftField = "unattended.notice"
+	ClearableDraftFieldUnattendedProgress           ClearableDraftField = "unattended.progress"
+	ClearableDraftFieldUnattendedEmails             ClearableDraftField = "unattended.emails"
+	ClearableDraftFieldUnattendedRecipients         ClearableDraftField = "unattended.recipients"
 )
 
 // Known reports whether v is one of the values known to this SDK.
 func (v ClearableDraftField) Known() bool {
 	switch v {
-	case ClearableDraftFieldGuidanceIdentity, ClearableDraftFieldGuidanceInstructions, ClearableDraftFieldGuidanceRelevance, ClearableDraftFieldGuidanceDefinitions, ClearableDraftFieldGuidanceSearchTopics, ClearableDraftFieldGuidanceResultEvaluation, ClearableDraftFieldGuidanceLimitedEvidence, ClearableDraftFieldModelsAnswer, ClearableDraftFieldModelsPlanning, ClearableDraftFieldModelsSummary, ClearableDraftFieldModelsClassification, ClearableDraftFieldModelsSearchTopics, ClearableDraftFieldModelsTitle, ClearableDraftFieldConversationInputPlaceholder, ClearableDraftFieldWorkflowCapabilities, ClearableDraftFieldMemory, ClearableDraftFieldVoice, ClearableDraftFieldLiveAvatar, ClearableDraftFieldJourney, ClearableDraftFieldRunAs:
+	case ClearableDraftFieldGuidanceIdentity, ClearableDraftFieldGuidanceInstructions, ClearableDraftFieldGuidanceRelevance, ClearableDraftFieldGuidanceDefinitions, ClearableDraftFieldGuidanceSearchTopics, ClearableDraftFieldGuidanceResultEvaluation, ClearableDraftFieldGuidanceLimitedEvidence, ClearableDraftFieldModelsAnswer, ClearableDraftFieldModelsPlanning, ClearableDraftFieldModelsSummary, ClearableDraftFieldModelsClassification, ClearableDraftFieldModelsSearchTopics, ClearableDraftFieldModelsTitle, ClearableDraftFieldConversationInputPlaceholder, ClearableDraftFieldWorkflowCapabilities, ClearableDraftFieldMemory, ClearableDraftFieldVoice, ClearableDraftFieldLiveAvatar, ClearableDraftFieldJourney, ClearableDraftFieldRunAs, ClearableDraftFieldUnattended, ClearableDraftFieldUnattendedNotice, ClearableDraftFieldUnattendedProgress, ClearableDraftFieldUnattendedEmails, ClearableDraftFieldUnattendedRecipients:
 		return true
 	}
 	return false
@@ -2490,9 +2814,9 @@ type HistoryEntry struct {
 	// written. Lists are compared by their items' keys.
 	ChangedMembers []string `json:"changedMembers,omitzero"`
 	// The configuration of `version`. Present only when the caller may read that version, as
-	// GetAgentVersion checks: the permission to read versions, and the agent grant and the agent's
-	// version access grant. Absent otherwise, in a list, and when that
-	// version no longer exists.
+	// GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
+	// grant for a published or archived one. Absent otherwise, in a list, and when that version no
+	// longer exists.
 	Configuration *AgentConfiguration `json:"configuration,omitempty"`
 
 	metadata core.ResponseMetadata
@@ -3147,6 +3471,88 @@ func (v *UnattendedRunFailure) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *UnattendedRunFailure) RawJSON() json.RawMessage { return v.raw.JSON() }
 
+// UnattendedRunHost is the conversation an agent started a run from.
+type UnattendedRunHost struct {
+	// The conversation; GetConversation reads it.
+	ConversationID string `json:"conversationId"`
+	// The answer in that conversation whose tool call started the run. Absent on a replay started
+	// from outside the conversation.
+	MessageID *string `json:"messageId,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunHost) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunHost
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunHost) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunHost) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ProgressUnit: What a unit of work is, for an Operation or an unattended run. Open: new values may be
+// added.
+//
+// ProgressUnit is open: a value this SDK does not know yet is kept as it is.
+type ProgressUnit string
+
+// ProgressUnit values known to this SDK.
+const (
+	ProgressUnitDocuments      ProgressUnit = "documents"
+	ProgressUnitPassages       ProgressUnit = "passages"
+	ProgressUnitStages         ProgressUnit = "stages"
+	ProgressUnitPhases         ProgressUnit = "phases"
+	ProgressUnitPolicySections ProgressUnit = "policy_sections"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v ProgressUnit) Known() bool {
+	switch v {
+	case ProgressUnitDocuments, ProgressUnitPassages, ProgressUnitStages, ProgressUnitPhases, ProgressUnitPolicySections:
+		return true
+	}
+	return false
+}
+
+// UnattendedRunProgress: How far a run has got. The member names are an Operation's
+// (OperationProgress).
+type UnattendedRunProgress struct {
+	// Units done.
+	Completed int64 `json:"completed"`
+	// Units in all.
+	Total int64 `json:"total"`
+	// What a unit is: a phase, or a policy section.
+	Unit ProgressUnit `json:"unit"`
+	// What the run is doing now, for display, for example "Reviewing section 3: Data retention".
+	Label *string `json:"label,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunProgress) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunProgress
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunProgress) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunProgress) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // MessageAttachment is a document a message carries.
 type MessageAttachment struct {
 	// The document's name, as it was on the sender's machine.
@@ -3175,6 +3581,32 @@ func (v *MessageAttachment) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *MessageAttachment) RawJSON() json.RawMessage { return v.raw.JSON() }
 
+// CitedMessage is a conversation message an answer cites.
+type CitedMessage struct {
+	// The conversation the cited message is in; GetConversation reads it.
+	ConversationID string `json:"conversationId"`
+	// The cited message, which ListMessages returns with the conversation's other messages.
+	MessageID string `json:"messageId"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *CitedMessage) UnmarshalJSON(b []byte) error {
+	type plain CitedMessage
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *CitedMessage) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *CitedMessage) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // Citation is a passage the answer cites.
 type Citation struct {
 	// The citation's number in the answer text, starting at 1.
@@ -3187,6 +3619,10 @@ type Citation struct {
 	DocumentName *string `json:"documentName,omitempty"`
 	// The page the passage is on, starting at 1, for paged documents.
 	PageNumber *int32 `json:"pageNumber,omitempty"`
+	// The message the passage is from, when an answer cites what someone wrote in a conversation
+	// rather than a document. For a run another agent started, it is a message of the host
+	// conversation, which opens it there.
+	Message *CitedMessage `json:"message,omitempty"`
 
 	raw core.Raw
 }
@@ -3274,12 +3710,13 @@ const (
 	UnattendedRunStarterTypePersonalAccessToken UnattendedRunStarterType = "personal_access_token"
 	UnattendedRunStarterTypeAPIClient           UnattendedRunStarterType = "api_client"
 	UnattendedRunStarterTypeTrigger             UnattendedRunStarterType = "trigger"
+	UnattendedRunStarterTypeAgent               UnattendedRunStarterType = "agent"
 )
 
 // Known reports whether v is one of the values known to this SDK.
 func (v UnattendedRunStarterType) Known() bool {
 	switch v {
-	case UnattendedRunStarterTypePerson, UnattendedRunStarterTypePersonalAccessToken, UnattendedRunStarterTypeAPIClient, UnattendedRunStarterTypeTrigger:
+	case UnattendedRunStarterTypePerson, UnattendedRunStarterTypePersonalAccessToken, UnattendedRunStarterTypeAPIClient, UnattendedRunStarterTypeTrigger, UnattendedRunStarterTypeAgent:
 		return true
 	}
 	return false
@@ -3386,7 +3823,9 @@ type UnattendedRun struct {
 	Agent UnattendedRunAgent `json:"agent"`
 	// The version the run used: for `live`, the version that was live when the run started.
 	AgentVersion *string `json:"agentVersion,omitempty"`
-	// The role the run acts as: its permissions and document access.
+	// The role the run acts as: its permissions and document access. Absent on a run another agent
+	// started for a person whose version names no role: that run acts with the person's own access,
+	// narrowed to advancing its workflow.
 	RunAs *RunAs `json:"runAs,omitempty"`
 	// What started the run: a person in the Caitlyn app, a personal access token, an API client or a
 	// trigger. Absent on runs started before v3 recorded it.
@@ -3396,6 +3835,24 @@ type UnattendedRun struct {
 	// client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
 	// before v3 recorded it.
 	AuthorisedBy *Actor `json:"authorisedBy,omitempty"`
+	// The conversation whose agent started this run for a person, and which the run reports back to
+	// when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
+	// replays. Whoever may read that conversation may follow the run.
+	Host *UnattendedRunHost `json:"host,omitempty"`
+	// How far the run has got, when its version counts progress (`unattended.progress` in its
+	// configuration). Absent until the run reports any, and on a version that does not count it,
+	// when the run shows as working with no count.
+	Progress *UnattendedRunProgress `json:"progress,omitempty"`
+	// The notice to show people while the run works: the version's `unattended.notice`, or the
+	// platform's. Present only while the run has not ended and someone will be emailed if nobody
+	// is watching when it ends.
+	Notice *string `json:"notice,omitempty"`
+	// Whether the run sends its version's email when it ends and nobody is watching. A run another
+	// agent started always does. It is for the host conversation's owner, and when someone the
+	// conversation is shared with replays it, for that person too. Each of them is emailed unless they
+	// themselves were watching the run through that conversation, signed in, when it ended. Anyone
+	// else the conversation is shared with may watch the run, but does not count.
+	SendEmail bool `json:"sendEmail"`
 	// What the run was asked to do.
 	Prompt string `json:"prompt"`
 	// The run's title.
@@ -3677,6 +4134,9 @@ type UnattendedRunTrigger struct {
 	Title string `json:"title"`
 	// What each run is asked to do.
 	Message string `json:"message"`
+	// Whether each run the trigger starts sends its version's email when it ends and nobody is
+	// watching.
+	SendEmail bool `json:"sendEmail"`
 	// Structured context each run starts with.
 	Context []ContextItem `json:"context,omitzero"`
 	// The documents each run starts with.
@@ -3788,7 +4248,7 @@ type ListAgentVersionsPage struct {
 	// seen and refuse to call operations or send members newer than it.
 	// From the Caitlyn-Api-Version response header.
 	APIVersion *string `json:"-"`
-	// This page of versions, oldest first.
+	// This page of versions, newest first.
 	Items []AgentVersion `json:"items"`
 	// The cursor for the next page. Absent on the last page.
 	NextCursor *string `json:"nextCursor,omitempty"`
@@ -5054,27 +5514,6 @@ func (v *PartialFailure) Raw() map[string]any { return v.raw.Map() }
 
 // RawJSON returns that object's bytes as received.
 func (v *PartialFailure) RawJSON() json.RawMessage { return v.raw.JSON() }
-
-// ProgressUnit: What a unit of an Operation's work is. Open: new values may be added.
-//
-// ProgressUnit is open: a value this SDK does not know yet is kept as it is.
-type ProgressUnit string
-
-// ProgressUnit values known to this SDK.
-const (
-	ProgressUnitDocuments ProgressUnit = "documents"
-	ProgressUnitPassages  ProgressUnit = "passages"
-	ProgressUnitStages    ProgressUnit = "stages"
-)
-
-// Known reports whether v is one of the values known to this SDK.
-func (v ProgressUnit) Known() bool {
-	switch v {
-	case ProgressUnitDocuments, ProgressUnitPassages, ProgressUnitStages:
-		return true
-	}
-	return false
-}
 
 // OperationProgress: How far an Operation's work has got.
 type OperationProgress struct {
@@ -10834,6 +11273,42 @@ func (*UnattendedRunEnded) EventType() string { return "unattended_run.ended" }
 
 func (*UnattendedRunEnded) isUnattendedRunEvent() {}
 
+// UnattendedRunProgressChanged is the data of `unattended_run.progress_changed`.
+type UnattendedRunProgressChanged struct {
+	// The run whose progress changed, which GetUnattendedRun reads in full.
+	UnattendedRunID string `json:"unattendedRunId"`
+	// How far it has now got.
+	Progress UnattendedRunProgress `json:"progress"`
+
+	eventID string
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunProgressChanged) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunProgressChanged
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunProgressChanged) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunProgressChanged) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// EventID returns the event's SSE id: empty when the value is not an event itself, such as another event's data.
+func (v *UnattendedRunProgressChanged) EventID() string { return v.eventID }
+
+// EventType returns the event's SSE event name, "unattended_run.progress_changed".
+func (*UnattendedRunProgressChanged) EventType() string { return "unattended_run.progress_changed" }
+
+func (*UnattendedRunProgressChanged) isUnattendedRunEvent() {}
+
 // UnattendedRunSnapshot is the data of `snapshot`.
 type UnattendedRunSnapshot struct {
 	// The run, as it stands.
@@ -10909,9 +11384,10 @@ func (*UnattendedRunStatusChanged) isUnattendedRunEvent() {}
 //
 // UnattendedRunEvent is one of*UnattendedRunSnapshot, *MessageStarted, *PhaseChanged,
 // *ProgressUpdated, *TextDelta, *CitationAdded, *ToolStarted, *ToolFinished, *MessageCompleted,
-// *UnattendedRunStatusChanged, *UnattendedRunEnded, *StreamReset. Switch on its type; event names this
-// SDK does not know are skipped. On a stream with a final event, an error event ends the stream with a
-// typed error instead; on a watch it is delivered like any other.
+// *UnattendedRunStatusChanged, *UnattendedRunEnded, *UnattendedRunProgressChanged, *StreamReset.
+// Switch on its type; event names this SDK does not know are skipped. On a stream with a final event,
+// an error event ends the stream with a typed error instead; on a watch it is delivered like any
+// other.
 //
 //	switch e := ev.(type) {
 //	case *UnattendedRunSnapshot:
@@ -10996,6 +11472,12 @@ func decodeUnattendedRunEvent(errorFor core.ErrorFor, raise bool) func(name, id 
 				return nil, false, err
 			}
 			return v, true, nil
+		case "unattended_run.progress_changed":
+			v := &UnattendedRunProgressChanged{eventID: id}
+			if err := json.Unmarshal(data, v); err != nil {
+				return nil, false, err
+			}
+			return v, true, nil
 		case "stream.reset":
 			v := &StreamReset{eventID: id}
 			if err := json.Unmarshal(data, v); err != nil {
@@ -11006,6 +11488,52 @@ func decodeUnattendedRunEvent(errorFor core.ErrorFor, raise bool) func(name, id 
 		return nil, false, nil
 	}
 }
+
+// UnattendedRunProgressChangedEvent: `unattended_run.progress_changed`.
+type UnattendedRunProgressChangedEvent struct {
+	// The event's identifier: a cursor, sent back as `after` or `Last-Event-ID`.
+	ID string `json:"id"`
+	// The event's type, the same as its SSE `event:` name.
+	Type string `json:"type"`
+	// When it happened.
+	OccurredAt time.Time `json:"occurredAt"`
+	// What the event is about.
+	Subject EventSubject `json:"subject"`
+	// Who caused it. Named only to the owner of the subject; everyone else sees only its type.
+	Actor EventActor `json:"actor"`
+	// How far the run has got, as `unattended_run.progress_changed` on the run's own stream.
+	Data UnattendedRunProgressChanged `json:"data"`
+
+	eventID string
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *UnattendedRunProgressChangedEvent) UnmarshalJSON(b []byte) error {
+	type plain UnattendedRunProgressChangedEvent
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *UnattendedRunProgressChangedEvent) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *UnattendedRunProgressChangedEvent) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// EventID returns the event's SSE id: empty when the value is not an event itself, such as another event's data.
+func (v *UnattendedRunProgressChangedEvent) EventID() string { return v.eventID }
+
+// EventType returns the event's SSE event name, "unattended_run.progress_changed".
+func (*UnattendedRunProgressChangedEvent) EventType() string {
+	return "unattended_run.progress_changed"
+}
+
+func (*UnattendedRunProgressChangedEvent) isWorkspaceEvent() {}
 
 // UnattendedRunStatusChangedEvent: `unattended_run.status_changed`.
 type UnattendedRunStatusChangedEvent struct {
@@ -11056,9 +11584,10 @@ func (*UnattendedRunStatusChangedEvent) isWorkspaceEvent() {}
 // event's `type`. Clients skip event names they do not know.
 //
 // WorkspaceEvent is one of*ConversationCreatedEvent, *MessageCompletedEvent, *MessageFailedEvent,
-// *ToolFinishedEvent, *InputRequestedEvent, *UnattendedRunStatusChangedEvent, *StreamReset. Switch on
-// its type; event names this SDK does not know are skipped. On a stream with a final event, an error
-// event ends the stream with a typed error instead; on a watch it is delivered like any other.
+// *ToolFinishedEvent, *InputRequestedEvent, *UnattendedRunStatusChangedEvent,
+// *UnattendedRunProgressChangedEvent, *StreamReset. Switch on its type; event names this SDK does not
+// know are skipped. On a stream with a final event, an error event ends the stream with a typed error
+// instead; on a watch it is delivered like any other.
 //
 //	switch e := ev.(type) {
 //	case *ConversationCreatedEvent:
@@ -11109,6 +11638,12 @@ func decodeWorkspaceEvent(errorFor core.ErrorFor, raise bool) func(name, id stri
 			return v, true, nil
 		case "unattended_run.status_changed":
 			v := &UnattendedRunStatusChangedEvent{eventID: id}
+			if err := json.Unmarshal(data, v); err != nil {
+				return nil, false, err
+			}
+			return v, true, nil
+		case "unattended_run.progress_changed":
+			v := &UnattendedRunProgressChangedEvent{eventID: id}
 			if err := json.Unmarshal(data, v); err != nil {
 				return nil, false, err
 			}

@@ -2,7 +2,7 @@
 import type { MetadataBearer as __MetadataBearer, StreamingBlobPayloadOutputTypes } from "@smithy/types";
 
 import { _ep0, _mw0, command } from "../commandBuilder";
-import type { WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput } from "../models/models_0";
+import type { WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput } from "../models/models_1";
 import { WatchKnowledgeBase$ } from "../schemas/schemas_0";
 
 /**
@@ -104,8 +104,9 @@ export interface WatchKnowledgeBaseCommandOutput extends Omit<WatchKnowledgeBase
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

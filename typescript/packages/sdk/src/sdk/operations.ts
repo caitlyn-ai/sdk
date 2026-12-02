@@ -4,6 +4,7 @@ import { CaitlynServiceException } from "../models/CaitlynServiceException";
 import { SseStream, thingOf, type AsyncDisposableStream, type CallOptions, type WithRaw } from "@caitlyn-ai/sdk-core";
 import type { MetadataBearer as __MetadataBearer } from "@caitlyn-ai/sdk-core";
 import { toError, storage } from "./problems";
+import { ArchiveAgentVersionCommand } from "../commands/ArchiveAgentVersionCommand";
 import { BatchCreateIngestionBatchItemsCommand } from "../commands/BatchCreateIngestionBatchItemsCommand";
 import { BatchDeleteDocumentsCommand } from "../commands/BatchDeleteDocumentsCommand";
 import { CancelDocumentProcessingCommand } from "../commands/CancelDocumentProcessingCommand";
@@ -117,6 +118,7 @@ import { ReplaceDraftVersionCommand } from "../commands/ReplaceDraftVersionComma
 import { ReplayUnattendedRunCommand } from "../commands/ReplayUnattendedRunCommand";
 import { ReprocessDocumentsCommand } from "../commands/ReprocessDocumentsCommand";
 import { ResetDraftVersionCommand } from "../commands/ResetDraftVersionCommand";
+import { RestoreAgentVersionCommand } from "../commands/RestoreAgentVersionCommand";
 import { RetryDocumentCommand } from "../commands/RetryDocumentCommand";
 import { RotateUnattendedRunTriggerCommand } from "../commands/RotateUnattendedRunTriggerCommand";
 import { SaveDraftVersionCommand } from "../commands/SaveDraftVersionCommand";
@@ -125,6 +127,7 @@ import { WatchConversationCommand } from "../commands/WatchConversationCommand";
 import { SendUnattendedRunTriggerDeliveryCommand } from "../commands/SendUnattendedRunTriggerDeliveryCommand";
 import { StartIngestionBatchCommand } from "../commands/StartIngestionBatchCommand";
 import { UpdateAgentCommand } from "../commands/UpdateAgentCommand";
+import { UpdateAgentVersionCommand } from "../commands/UpdateAgentVersionCommand";
 import { UpdateDocumentCommand } from "../commands/UpdateDocumentCommand";
 import { UpdateDraftVersionCommand } from "../commands/UpdateDraftVersionCommand";
 import { UpdateFieldCommand } from "../commands/UpdateFieldCommand";
@@ -140,11 +143,11 @@ import { WatchOperationCommand } from "../commands/WatchOperationCommand";
 import { WatchUnattendedRunCommand } from "../commands/WatchUnattendedRunCommand";
 import { WatchWorkspaceEventsCommand } from "../commands/WatchWorkspaceEventsCommand";
 import { sendFile, resolveUploadTarget, type FileInput } from "@caitlyn-ai/sdk-core";
-import type { Access, Agent, AgentAvatarInput, AgentMarkInput, AgentVersion, Artefact, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, Folder, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetCallerInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GuardrailSummary, HistoryEntry, IngestionBatch, IngestionBatchItem, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, MemoryStoreSummary, Message, ModelSummary, Operation, PolicyReviewSummary, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, RunAttachment, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, SendUnattendedRunTriggerDeliveryInput, StartIngestionBatchInput, ToolSummary, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, VoiceSummary, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
+import type { Access, Agent, AgentAvatarInput, AgentMarkInput, AgentVersion, ArchiveAgentVersionInput, Artefact, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, Folder, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetCallerInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GuardrailSummary, HistoryEntry, IngestionBatch, IngestionBatchItem, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, MemoryStoreSummary, Message, ModelSummary, Operation, PolicyReviewSummary, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, RunAttachment, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, SendUnattendedRunTriggerDeliveryInput, StartIngestionBatchInput, ToolSummary, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, VoiceSummary, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
 import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, Caller, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
 import { ConversationEventNames, KnowledgeBaseEventNames, OperationEventNames, UnattendedRunEventNames, WorkspaceEventNames, type ConversationEvent, type KnowledgeBaseEvent, type OperationEvent, type UnattendedRunEvent, type WorkspaceEvent } from "./events";
 import type { EventPlan } from "@caitlyn-ai/sdk-core";
-import { Citation$, Document$, DocumentProcessing$, FieldError$, Folder$, IngestionBatch$, Job$, KnowledgeBase$, Message$, Operation$, UnattendedRun$ } from "../schemas/schemas_0";
+import { Citation$, Document$, DocumentProcessing$, FieldError$, Folder$, IngestionBatch$, Job$, KnowledgeBase$, Message$, Operation$, UnattendedRun$, UnattendedRunProgress$ } from "../schemas/schemas_0";
 
 /** How each ConversationEvent is read: its members that are the model's types. */
 const ConversationEventReads: Record<string, EventPlan> = { "citation.added": { "citation": Citation$ }, "message.completed": { "message": Message$ }, "message.failed": { "errors": [1, "ai.caitlyn.v3", "FieldErrorList", 0, () => FieldError$] } };
@@ -156,10 +159,24 @@ const KnowledgeBaseEventReads: Record<string, EventPlan> = { "snapshot": { "know
 const OperationEventReads: Record<string, EventPlan> = { "operation.updated": { "operation": Operation$ }, "operation.finished": { "operation": Operation$ } };
 
 /** How each UnattendedRunEvent is read: its members that are the model's types. */
-const UnattendedRunEventReads: Record<string, EventPlan> = { "snapshot": { "unattendedRun": UnattendedRun$ }, "citation.added": { "citation": Citation$ }, "message.completed": { "message": Message$ }, "unattended_run.status_changed": { "unattendedRun": UnattendedRun$ }, "unattended_run.ended": { "unattendedRun": UnattendedRun$ } };
+const UnattendedRunEventReads: Record<string, EventPlan> = { "snapshot": { "unattendedRun": UnattendedRun$ }, "citation.added": { "citation": Citation$ }, "message.completed": { "message": Message$ }, "unattended_run.status_changed": { "unattendedRun": UnattendedRun$ }, "unattended_run.ended": { "unattendedRun": UnattendedRun$ }, "unattended_run.progress_changed": { "progress": UnattendedRunProgress$ } };
 
 /** How each WorkspaceEvent is read: its members that are the model's types. */
-const WorkspaceEventReads: Record<string, EventPlan> = { "message.completed": { "data": { $fields: { "message": Message$ } } }, "message.failed": { "data": { $fields: { "errors": [1, "ai.caitlyn.v3", "FieldErrorList", 0, () => FieldError$] } } }, "unattended_run.status_changed": { "data": { $fields: { "unattendedRun": UnattendedRun$ } } } };
+const WorkspaceEventReads: Record<string, EventPlan> = { "message.completed": { "data": { $fields: { "message": Message$ } } }, "message.failed": { "data": { $fields: { "errors": [1, "ai.caitlyn.v3", "FieldErrorList", 0, () => FieldError$] } } }, "unattended_run.status_changed": { "data": { $fields: { "unattendedRun": UnattendedRun$ } } }, "unattended_run.progress_changed": { "data": { $fields: { "progress": UnattendedRunProgress$ } } } };
+
+/** Archives a published version: it is left out of ListAgentVersions unless asked for, and cannot be
+ * published until it is restored.
+ * 
+ * The version is kept, with its configuration, and live history still names it. These are refused:
+ * `draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409
+ * `VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,
+ * a domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,
+ * whose detail names what uses it. Archiving an archived version changes nothing and answers with
+ * it. Returns the version. */
+export function archiveAgentVersion(client: CaitlynClient, input: ArchiveAgentVersionInput, options: CallOptions = {}): Promise<WithRaw<AgentVersion & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new ArchiveAgentVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
+}
 
 /** Adds up to 10,000 more items to a batch that is still `draft`, with a result for each.
  * 
@@ -441,7 +458,10 @@ export async function createUnattendedRun(client: CaitlynClient, input: Omit<Omi
  * The version must be able to run unattended now: one that names no role to run as is refused with
  * 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
  * `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
- * version live points at when it fires; live can be moved but never cleared, so it always has one. */
+ * version live points at when it fires; live can be moved but never cleared, so it always has one. A
+ * trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+ * version and no other, for as long as the trigger exists: the version cannot be deleted while the
+ * trigger uses it, and a later version given the same name is never run in its place. */
 export async function createUnattendedRunTrigger(client: CaitlynClient, input: Omit<Omit<CreateUnattendedRunTriggerInput, "idempotencyKey">, "attachments"> & { attachments?: AttachmentInput[] }, options: CallOptions & { idempotencyKey?: string } = {}): Promise<WithRaw<UnattendedRunTrigger & __MetadataBearer>> {
   const { signal, ...rest } = options;
   const attachments = await uploadAttachments(input.attachments, (file) => sendUpload(client, file, { purpose: { unattendedRun: { agentId: input.agentId, version: input.version } } }, { signal }));
@@ -471,13 +491,24 @@ export function deleteAgent(client: CaitlynClient, input: DeleteAgentInput, opti
   return client.send(new DeleteAgentCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<DeleteAgentResult & __MetadataBearer>>;
 }
 
-/** Deletes a named version that live does not point at and live history does not name.
+/** Deletes a version in `draft` status: one saved and never published.
  * 
- * Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
- * every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
- * `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
- * with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
- * change, it is audited. */
+ * Published versions serve as the record of what live was, so they are kept; archive one instead.
+ * These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+ * the version live points at, or one a share link, a domain, a live avatar or an unattended run
+ * trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+ * history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+ * with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+ * 
+ * A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+ * `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+ * on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+ * to delete them with the version. Triggers another workspace made on a shared agent are counted in
+ * the detail but not listed, and only that workspace can delete them.
+ * 
+ * A deleted version's name can be given to a later version. Nothing that was made on the deleted
+ * version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+ * and one whose version has been deleted is refused with 404 rather than run on another. */
 export function deleteAgentVersion(client: CaitlynClient, input: DeleteAgentVersionInput, options: CallOptions = {}): Promise<WithRaw<DeleteAgentVersionResult & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new DeleteAgentVersionCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<DeleteAgentVersionResult & __MetadataBearer>>;
@@ -656,10 +687,12 @@ export function getAgent(client: CaitlynClient, input: GetAgentInput, options: C
 /** Gets one version of an agent, with its full configuration and its ETag.
  * 
  * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
- * agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
- * The draft and named versions are readable only by the people and groups on the agent's version
- * access grant, and anyone else gets 404. An agent with no live version, because none has been
- * published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
+ * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+ * needs: its configuration is the agent's details. Any other version also needs the agent's grant
+ * for it: `history` for a published or archived version, and the draft grant (the one that edits
+ * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+ * and does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or
+ * chosen yet, answers `live` with 404 `NO_LIVE_VERSION`. */
 export function getAgentVersion(client: CaitlynClient, input: GetAgentVersionInput, options: CallOptions = {}): Promise<WithRaw<AgentVersion & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new GetAgentVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
@@ -736,9 +769,9 @@ export function getField(client: CaitlynClient, input: GetFieldInput, options: C
 /** Gets one live history entry, with the configuration live had after the change.
  * 
  * The configuration is that of the entry's `version`, which never changes. Reading the entry (who
- * changed live, when, and to which version) needs agent read; its `configuration` needs what
- * reading that version needs, so a caller without the permission to read versions, or without the
- * agent's version access grant, gets the entry without it. It is also absent when that version was
+ * changed live, when, and to which version) needs the agent's `history` grant; its `configuration`
+ * needs what reading that version needs, so a caller who may not read that version gets the entry
+ * without it. It is also absent when that version was
  * deleted through an older API that does not protect versions named in live history. */
 export function getHistoryEntry(client: CaitlynClient, input: GetHistoryEntryInput, options: CallOptions = {}): Promise<WithRaw<HistoryEntry & __MetadataBearer>> {
   const { signal, ...rest } = options;
@@ -822,12 +855,18 @@ export function getUpload(client: CaitlynClient, input: GetUploadInput, options:
   return client.send(new GetUploadCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<Upload & __MetadataBearer>>(out, "upload")) as Promise<WithRaw<Upload & __MetadataBearer>>;
 }
 
-/** Lists an agent's named versions in the order they were made, oldest first.
+/** Lists an agent's named versions, newest first.
  * 
- * Each entry says how the version was made, who made it, whether live points at it, and which
- * members differ from the version it was made from. The draft and live are not entries: read them
- * with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
- * included, does. */
+ * Each entry says how the version was made, who made it, its status, whether live points at it, and
+ * which members differ from the version it was made from. Versions in `draft` and `published`
+ * status are listed unless `status` says otherwise; archived versions only when `status` names
+ * `archived`. The draft and live are not entries: read them with `draft` and `live`.
+ * 
+ * Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+ * in `draft` status needs the agent's draft grant, a published or archived one its `history`
+ * grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+ * gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+ * theirs to see. */
 export function listAgentVersions(client: CaitlynClient, input: ListAgentVersionsInput, options: CallOptions = {}): Paginated<WithRaw<ListAgentVersionsOutput & __MetadataBearer>, WithRaw<AgentVersion>> {
   const { signal, ...rest } = options;
   return paginated(
@@ -939,7 +978,8 @@ export function listGuardrails(client: CaitlynClient, input: ListGuardrailsInput
  * 
  * Each entry names the version live pointed at after the change and before it, what kind of change
  * it was, who made it and when, and which members differ between the two versions. Read the
- * configuration live had with GetHistoryEntry. Entries are never edited or deleted. */
+ * configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+ * agent's `history` grant. */
 export function listHistoryEntries(client: CaitlynClient, input: ListHistoryEntriesInput, options: CallOptions = {}): Paginated<WithRaw<ListHistoryEntriesOutput & __MetadataBearer>, WithRaw<HistoryEntry>> {
   const { signal, ...rest } = options;
   return paginated(
@@ -1134,12 +1174,21 @@ export function listVoices(client: CaitlynClient, input: ListVoicesInput, option
 
 /** Publishes a version: live then points at it.
  * 
- * Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
- * so live always names a version. The publish permission alone is enough for both: publishing the
- * draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
- * without making it live. Called on a named version, it points live at that version, which
- * rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
- * `rollback`. Versions never change once made, so live answers exactly as the version it names.
+ * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+ * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+ * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+ * history for a named version. Called on a named version, it
+ * points live at that version, which rolls back when live pointed at it before: nothing is copied,
+ * and the history entry's `kind` is `rollback`.
+ * 
+ * A version's first publish records who published it and when on the version itself, and a
+ * version in `draft` status becomes `published`: it never changes again. An archived version is
+ * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+ * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+ * 
+ * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+ * are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+ * That never fails the publish.
  * 
  * Two publishes cannot silently overwrite each other when the caller says what it expects live to
  * be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -1219,6 +1268,15 @@ export function resetDraftVersion(client: CaitlynClient, input: Omit<ResetDraftV
   return client.send(new ResetDraftVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
 }
 
+/** Restores an archived version: it is `published` again, listed by default, and can be published.
+ * 
+ * `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
+ * archived changes nothing and answers with it. Returns the version. */
+export function restoreAgentVersion(client: CaitlynClient, input: RestoreAgentVersionInput, options: CallOptions = {}): Promise<WithRaw<AgentVersion & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new RestoreAgentVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
+}
+
 /** Processes a failed document again; ingestion continues after the response.
  * 
  * Returns 202 with the document and the Operation that tracks ingestion. A document that is not
@@ -1245,9 +1303,12 @@ export function rotateUnattendedRunTrigger(client: CaitlynClient, input: RotateU
 
 /** Saves the draft as a new named version, without changing live.
  * 
- * Live does not change, and the draft carries on as before. Versions never change once made. Send
- * the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
- * it is now. Returns the new version, and `Location` names it. */
+ * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+ * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+ * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+ * tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+ * `v<n>`. A draft too large to copy in one database transaction is refused with 422
+ * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it. */
 export function saveDraftVersion(client: CaitlynClient, input: Omit<SaveDraftVersionInput, "idempotencyKey" | "ifMatch">, options: CallOptions & { idempotencyKey?: string; ifMatch?: string } = {}): Promise<WithRaw<AgentVersion & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new SaveDraftVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
@@ -1266,7 +1327,7 @@ export function saveDraftVersion(client: CaitlynClient, input: Omit<SaveDraftVer
  * 
  * Only a participant may send: whoever started the conversation, or someone it is shared with for
  * writing (the update grant), who may still see the conversation's agent and holds that agent's
- * version access grant (the conversation's version may be `live`). A caller without any of
+ * grant for the conversation's version (`live` when it was started on live). A caller without any of
  * these gets 404, so revoking someone's access to the agent stops them chatting in conversations
  * they already started. */
 export function sendMessage(client: CaitlynClient, input: Omit<SendMessageInput, "attachments"> & { attachments?: AttachmentInput[] }, options: CallOptions = {}): SseStream<ConversationEvent, Message> & AsyncDisposableStream {
@@ -1339,6 +1400,19 @@ export async function updateAgent(client: CaitlynClient, input: Omit<Omit<Update
   const { signal, ...rest } = options;
   const resolved = await resolveUploadTarget(input, ["avatar", "mark", "pictureUploadId"], (file) => sendUpload(client, file, { purpose: { agentAvatar: true } }, { signal }));
   return client.send(new UpdateAgentCommand({ ...(resolved as Omit<UpdateAgentInput, "ifMatch">), ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<Agent & __MetadataBearer>>(out, "agent")) as Promise<WithRaw<Agent & __MetadataBearer>>;
+}
+
+/** Edits a version in `draft` status: one saved and not yet published. `If-Match` is required.
+ * 
+ * The same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by
+ * member, lists are replaced whole, and `clear` returns members to their defaults. Every reference
+ * is checked as it is on the draft. Once a version is published it never changes, so a published or
+ * archived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish
+ * it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
+ * its new ETag. */
+export function updateAgentVersion(client: CaitlynClient, input: Omit<UpdateAgentVersionInput, "ifMatch">, options: CallOptions & { ifMatch: string }): Promise<WithRaw<AgentVersion & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new UpdateAgentVersionCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<AgentVersion & __MetadataBearer>>(out, "version")) as Promise<WithRaw<AgentVersion & __MetadataBearer>>;
 }
 
 /** Changes a document's name, folder, citation address, key or metadata; `If-Match` is required.
@@ -1525,6 +1599,21 @@ export function watchOperation(client: CaitlynClient, input: WatchOperationInput
  * whole run. Once the run has ended, `unattended_run.ended` carries the finished run and the stream
  * ends; a run that had already ended gets it straight after the snapshot.
  * 
+ * Every run event (`unattended_run.status_changed`, `unattended_run.progress_changed`,
+ * `unattended_run.ended`) carries an event ID of its own, `<answer cursor>.run.<event id>`: the ID of
+ * the last answer event before it, then a UUID version 7 unique across connections. Before any answer
+ * event the ID is `run.<event id>`. The run events need IDs because under the SSE standard (WHATWG,
+ * "last event ID buffer") an event with no `id:` is reported with the previous event's ID, so a client
+ * that drops repeated IDs would drop a run event sent after an answer event. A `Last-Event-ID` holding
+ * a run event's ID resumes the answer from the cursor before its last `.run.`; an empty cursor is the
+ * same as none. Run events are never replayed: each connection's snapshot carries the run as it
+ * stands, its progress included.
+ * 
+ * A watch counts as its caller being there, so the run's email is not sent to them, only when the
+ * caller is one of the people the run is for (the host conversation's owner, and whoever replayed the
+ * run from it), signed in and watching through that conversation. Each counts only for themselves.
+ * Anyone else the conversation is shared with may watch, but does not count.
+ * 
  * A failed run ends the stream with `unattended_run.ended` like any other: its `failure` says why. The
  * stream never sends `message.failed`, so a run that failed is data, not an error. The SDKs' `run.wait()`
  * is built on this watch, and returns the run whatever its status. */
@@ -1552,7 +1641,8 @@ export function watchUnattendedRun(client: CaitlynClient, input: WatchUnattended
  * what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
  * none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
  * `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
- * carries what the run cost.
+ * carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+ * `GetUnattendedRun` needs, because it carries only the count.
  * 
  * Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
  * carry on from it without missing or repeating an event; without either, the stream starts now.

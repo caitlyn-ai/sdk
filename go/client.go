@@ -150,7 +150,7 @@ func errorForStatus(status int, e *core.APIError) error {
 	case 404:
 		return &NotFoundError{e}
 	case 409:
-		return &ConflictError{e}
+		return newConflictError(e)
 	case 412:
 		return &PreconditionFailedError{e}
 	case 413:
@@ -173,7 +173,7 @@ func errorForStatus(status int, e *core.APIError) error {
 // code no class lists: a failed job's error is raised as that class (PROTOCOL.md 16).
 func statusForCode(code string) int {
 	switch code {
-	case "VALIDATION_FAILED", "UNKNOWN_FIELD", "UNKNOWN_FILTER", "UNKNOWN_SORT", "INVALID_CURSOR", "VERSION_NOT_DELETABLE", "CONFIGURATION_TOO_LARGE", "ATTACHMENTS_NOT_ACCEPTED":
+	case "VALIDATION_FAILED", "UNKNOWN_FIELD", "UNKNOWN_FILTER", "UNKNOWN_SORT", "INVALID_CURSOR", "VERSION_NOT_DELETABLE", "VERSION_NOT_ARCHIVABLE", "CONFIGURATION_TOO_LARGE", "ATTACHMENTS_NOT_ACCEPTED":
 		return 400
 	case "UNAUTHENTICATED":
 		return 401
@@ -181,13 +181,13 @@ func statusForCode(code string) int {
 		return 403
 	case "NOT_FOUND", "NO_LIVE_VERSION":
 		return 404
-	case "CONFLICT", "ALREADY_EXISTS", "IDEMPOTENCY_KEY_IN_USE", "OPERATION_NOT_CANCELLABLE", "VERSION_IN_USE", "VERSION_IN_HISTORY", "DOCUMENT_INGESTION_IN_PROGRESS", "INGESTION_BATCH_UNRESOLVED", "TARGET_IN_USE", "VERSIONS_NOT_NUMBERED", "TRIGGER_CANNOT_START", "RUN_STILL_WRITING":
+	case "CONFLICT", "ALREADY_EXISTS", "IDEMPOTENCY_KEY_IN_USE", "OPERATION_NOT_CANCELLABLE", "VERSION_IN_USE", "VERSION_IN_HISTORY", "VERSION_PUBLISHED", "VERSION_ARCHIVED", "VERSION_NOT_PUBLISHED", "DOCUMENT_INGESTION_IN_PROGRESS", "INGESTION_BATCH_UNRESOLVED", "TARGET_IN_USE", "VERSIONS_NOT_NUMBERED", "TRIGGER_CANNOT_START", "RUN_STILL_WRITING":
 		return 409
 	case "PRECONDITION_FAILED":
 		return 412
 	case "PAYLOAD_TOO_LARGE":
 		return 413
-	case "IDEMPOTENCY_KEY_REUSED", "METADATA_FIELD_UNDEFINED", "METADATA_VALUE_INVALID", "METADATA_FIELD_PASSAGE_SCOPED", "METADATA_LIMIT_EXCEEDED", "BATCH_ITEM_CONTENT_AMBIGUOUS", "CONTENT_REJECTED", "NO_UNATTENDED_PHASE", "FIELD_VALUE_INVALID", "RBAC_NOT_GUEST_SAFE":
+	case "IDEMPOTENCY_KEY_REUSED", "METADATA_FIELD_UNDEFINED", "METADATA_VALUE_INVALID", "METADATA_FIELD_PASSAGE_SCOPED", "METADATA_LIMIT_EXCEEDED", "BATCH_ITEM_CONTENT_AMBIGUOUS", "CONTENT_REJECTED", "NO_UNATTENDED_PHASE", "FIELD_VALUE_INVALID", "RBAC_NOT_GUEST_SAFE", "VERSION_TOO_LARGE":
 		return 422
 	case "PRECONDITION_REQUIRED":
 		return 428
@@ -288,12 +288,22 @@ const (
 	ErrorCodeValidationFailed ErrorCode = "VALIDATION_FAILED"
 	// ErrorCodeVersionsNotNumbered is VERSIONS_NOT_NUMBERED, raised as *ConflictError (409).
 	ErrorCodeVersionsNotNumbered ErrorCode = "VERSIONS_NOT_NUMBERED"
+	// ErrorCodeVersionArchived is VERSION_ARCHIVED, raised as *ConflictError (409).
+	ErrorCodeVersionArchived ErrorCode = "VERSION_ARCHIVED"
 	// ErrorCodeVersionInHistory is VERSION_IN_HISTORY, raised as *ConflictError (409).
 	ErrorCodeVersionInHistory ErrorCode = "VERSION_IN_HISTORY"
 	// ErrorCodeVersionInUse is VERSION_IN_USE, raised as *ConflictError (409).
 	ErrorCodeVersionInUse ErrorCode = "VERSION_IN_USE"
+	// ErrorCodeVersionNotArchivable is VERSION_NOT_ARCHIVABLE, raised as *ValidationError (400).
+	ErrorCodeVersionNotArchivable ErrorCode = "VERSION_NOT_ARCHIVABLE"
 	// ErrorCodeVersionNotDeletable is VERSION_NOT_DELETABLE, raised as *ValidationError (400).
 	ErrorCodeVersionNotDeletable ErrorCode = "VERSION_NOT_DELETABLE"
+	// ErrorCodeVersionNotPublished is VERSION_NOT_PUBLISHED, raised as *ConflictError (409).
+	ErrorCodeVersionNotPublished ErrorCode = "VERSION_NOT_PUBLISHED"
+	// ErrorCodeVersionPublished is VERSION_PUBLISHED, raised as *ConflictError (409).
+	ErrorCodeVersionPublished ErrorCode = "VERSION_PUBLISHED"
+	// ErrorCodeVersionTooLarge is VERSION_TOO_LARGE, raised as *UnprocessableContentError (422).
+	ErrorCodeVersionTooLarge ErrorCode = "VERSION_TOO_LARGE"
 	// ErrorCodeBadMethod is BAD_METHOD, raised by the SDK itself with Status 0. An operation's HTTP method could not be used.
 	ErrorCodeBadMethod ErrorCode = "BAD_METHOD"
 	// ErrorCodeCancelled is CANCELLED, raised by the SDK itself with Status 0. The work a wait followed was cancelled, or a sync's plan was declined.

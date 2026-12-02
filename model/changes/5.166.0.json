@@ -1,0 +1,262 @@
+{
+    "model": "caitlyn-v3-model",
+    "version": "5.166.0",
+    "previousVersion": "5.165.1",
+    "date": "2026-12-02",
+    "changes": [
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentConfiguration",
+            "member": "unattended",
+            "target": "UnattendedSettings",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentConfigurationMembers",
+            "member": "unattended",
+            "target": "UnattendedSettings",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "Citation",
+            "member": "message",
+            "target": "CitedMessage",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "CreateUnattendedRunInput",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "CreateUnattendedRunTriggerInput",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "ListUnattendedRunsInput",
+            "member": "hostConversationId",
+            "target": "ConversationId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "ListUnattendedRunsInput",
+            "member": "replayedFrom",
+            "target": "UnattendedRunId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "ReplaceDraftVersionInput",
+            "member": "unattended",
+            "target": "UnattendedSettings",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "ReplayUnattendedRunInput",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRun",
+            "member": "host",
+            "target": "UnattendedRunHost",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRun",
+            "member": "notice",
+            "target": "UnattendedNotice",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRun",
+            "member": "progress",
+            "target": "UnattendedRunProgress",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRun",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunBody",
+            "member": "host",
+            "target": "UnattendedRunHost",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunBody",
+            "member": "notice",
+            "target": "UnattendedNotice",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunBody",
+            "member": "progress",
+            "target": "UnattendedRunProgress",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunBody",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunEvent",
+            "member": "progressChanged",
+            "target": "UnattendedRunProgressChanged",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunTrigger",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunTriggerBody",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UpdateAgentVersionInput",
+            "member": "unattended",
+            "target": "UnattendedSettings",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UpdateDraftVersionInput",
+            "member": "unattended",
+            "target": "UnattendedSettings",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UpdateUnattendedRunTriggerInput",
+            "member": "sendEmail",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "WorkspaceEvent",
+            "member": "unattendedRunProgressChanged",
+            "target": "UnattendedRunProgressChangedEvent",
+            "required": false
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "SendMessageInput",
+            "member": "message",
+            "from": {
+                "target": "MessageText",
+                "required": true
+            },
+            "to": {
+                "target": "MessageText",
+                "required": false
+            }
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ClearableDraftField",
+            "value": "unattended"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ClearableDraftField",
+            "value": "unattended.emails"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ClearableDraftField",
+            "value": "unattended.notice"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ClearableDraftField",
+            "value": "unattended.progress"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ClearableDraftField",
+            "value": "unattended.recipients"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ProgressUnit",
+            "value": "phases"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "ProgressUnit",
+            "value": "policy_sections"
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunStarterType",
+            "value": "agent"
+        }
+    ]
+}

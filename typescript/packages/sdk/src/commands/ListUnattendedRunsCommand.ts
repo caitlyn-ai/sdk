@@ -41,6 +41,8 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  *   triggerId: "STRING_VALUE",
  *   agentVersion: "STRING_VALUE",
  *   startedByTrigger: true || false,
+ *   hostConversationId: "STRING_VALUE",
+ *   replayedFrom: "STRING_VALUE",
  *   earliestStartedAt: new Date("TIMESTAMP"),
  *   latestStartedAt: new Date("TIMESTAMP"),
  *   limit: Number("int"),
@@ -63,7 +65,7 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  * //         roleId: "STRING_VALUE", // required
  * //       },
  * //       startedBy: { // UnattendedRunStarter
- * //         type: "person" || "personal_access_token" || "api_client" || "trigger", // required
+ * //         type: "person" || "personal_access_token" || "api_client" || "trigger" || "agent", // required
  * //         id: "STRING_VALUE",
  * //         displayName: "STRING_VALUE",
  * //       },
@@ -72,6 +74,18 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  * //         apiClientId: "STRING_VALUE",
  * //         displayName: "STRING_VALUE", // required
  * //       },
+ * //       host: { // UnattendedRunHost
+ * //         conversationId: "STRING_VALUE", // required
+ * //         messageId: "STRING_VALUE",
+ * //       },
+ * //       progress: { // UnattendedRunProgress
+ * //         completed: Number("long"), // required
+ * //         total: Number("long"), // required
+ * //         unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
+ * //         label: "STRING_VALUE",
+ * //       },
+ * //       notice: "STRING_VALUE",
+ * //       sendEmail: true || false, // required
  * //       prompt: "STRING_VALUE", // required
  * //       title: "STRING_VALUE",
  * //       status: "pending" || "running" || "succeeded" || "failed" || "cancelled" || "interrupted" || "untracked", // required
@@ -92,6 +106,10 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  * //             knowledgeBaseId: "STRING_VALUE",
  * //             documentName: "STRING_VALUE",
  * //             pageNumber: Number("int"),
+ * //             message: { // CitedMessage
+ * //               conversationId: "STRING_VALUE", // required
+ * //               messageId: "STRING_VALUE", // required
+ * //             },
  * //           },
  * //         ],
  * //         attachments: [ // MessageAttachmentList
@@ -178,8 +196,9 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -232,6 +251,7 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  *       },
  *       id: "0193a6f2-9b1c-7d2e-8f30-415263748596",
  *       prompt: "Review the supplier contracts that arrived overnight.",
+ *       sendEmail: true,
  *       startedAt: "2026-11-18T01:02:03.000Z",
  *       startedBy: {
  *         id: "0193a6f0-1a2b-7c3d-8e4f-506172839405",
@@ -267,12 +287,90 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  *       etag: `"run-b2c3d4e5f607"`,
  *       id: "0193a6f2-4d5e-7f60-8a71-b2c3d4e5f607",
  *       prompt: "Review the attached supplier contract.",
+ *       sendEmail: true,
  *       startedAt: "2026-11-18T03:10:00.000Z",
  *       startedBy: {
  *         id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
  *         type: "person"
  *       },
  *       status: "succeeded"
+ *     }
+ *   ]
+ * }
+ * *\/
+ * ```
+ *
+ * @example The runs a conversation's agent started
+ * ```javascript
+ * //
+ * const input = {
+ *   hostConversationId: "c0ffee00-1111-4222-8333-444455556666"
+ * };
+ * const command = new ListUnattendedRunsCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   items: [
+ *     {
+ *       agent: {
+ *         id: "policy.privacy-act-ipps",
+ *         version: "live"
+ *       },
+ *       endedAt: "2026-11-30T02:21:14.000Z",
+ *       etag: `"run-90a1b2c3d4e5"`,
+ *       host: {
+ *         conversationId: "c0ffee00-1111-4222-8333-444455556666",
+ *         messageId: "Xn3kP9qL2vT8"
+ *       },
+ *       id: "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+ *       prompt: "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",
+ *       sendEmail: true,
+ *       startedAt: "2026-11-30T02:10:00.000Z",
+ *       startedBy: {
+ *         displayName: "Privacy by Design Advisor",
+ *         id: "3561539A",
+ *         type: "agent"
+ *       },
+ *       status: "succeeded"
+ *     }
+ *   ]
+ * }
+ * *\/
+ * ```
+ *
+ * @example The run that replaced an interrupted one
+ * ```javascript
+ * //
+ * const input = {
+ *   limit: 1,
+ *   replayedFrom: "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5"
+ * };
+ * const command = new ListUnattendedRunsCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   items: [
+ *     {
+ *       agent: {
+ *         id: "policy.privacy-act-ipps",
+ *         version: "live"
+ *       },
+ *       etag: `"run-a1b2c3d4e5f6"`,
+ *       heartbeatAt: "2026-11-30T03:00:20.000Z",
+ *       host: {
+ *         conversationId: "c0ffee00-1111-4222-8333-444455556666"
+ *       },
+ *       id: "7a2d3e4f-5c6b-4d7e-8f90-a1b2c3d4e5f6",
+ *       prompt: "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",
+ *       replayedFrom: "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+ *       sendEmail: true,
+ *       startedAt: "2026-11-30T03:00:00.000Z",
+ *       startedBy: {
+ *         displayName: "Aroha Ngata",
+ *         id: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+ *         type: "person"
+ *       },
+ *       status: "running"
  *     }
  *   ]
  * }

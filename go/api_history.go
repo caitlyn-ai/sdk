@@ -28,7 +28,8 @@ func newHistory(c *Client, agentID string) *History {
 //
 // Each entry names the version live pointed at after the change and before it, what kind of change
 // it was, who made it and when, and which members differ between the two versions. Read the
-// configuration live had with GetHistoryEntry. Entries are never edited or deleted.
+// configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+// agent's `history` grant.
 //
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.

@@ -174,7 +174,7 @@ print(saved.name, saved.created_at)
 <!-- example: examples/go/agents/agents.go#save-draft-version -->
 ```go tab="Go"
 saved, err := client.Agent(agentID).Draft().Save(ctx, &caitlyn.SaveDraftVersionInput{
-	Name: name, // for example "november-release"
+	Name: caitlyn.Ptr(name), // for example "november-release"
 	Note: caitlyn.Ptr("Quotes the policy clause it relied on."),
 })
 if err != nil {
@@ -395,30 +395,70 @@ agent.draft().reset("live").if_match(&draft.etag).await?;
 
 ## Delete a version
 
-[DeleteAgentVersion](/reference/delete-agent-version/) deletes a named version you no longer need. Versions are the
-record of what was live, so a version live points at is refused with 409 `VERSION_IN_USE` (point live at another
-version first), and one a history entry names with 409 `VERSION_IN_HISTORY`. A saved version that was never
-live can be deleted. The draft and live are not named versions, so they cannot be deleted; asking to is refused
-with [VERSION_NOT_DELETABLE](/errors/VERSION_NOT_DELETABLE/).
+[DeleteAgentVersion](/reference/delete-agent-version/) deletes a saved version that was never published. Published
+versions are the record of what was live, so they are kept: one is refused with 409
+[VERSION_PUBLISHED](/errors/VERSION_PUBLISHED/) (archive it instead), and one a history entry names with 409
+`VERSION_IN_HISTORY`. A version that something still uses is refused with 409
+[VERSION_IN_USE](/errors/VERSION_IN_USE/): live, a share link, a domain, a live avatar or an unattended run trigger.
+When triggers use it, the error lists them, and deleting with `deleteTriggers` deletes them with the version. The
+draft and live are not saved versions, so they cannot be deleted; asking to is refused with
+[VERSION_NOT_DELETABLE](/errors/VERSION_NOT_DELETABLE/).
 
 <!-- example: examples/typescript/agents.ts#delete-version -->
 ```ts tab="TypeScript"
-// draft and live have no delete; the version live points at cannot be deleted (409 VERSION_IN_USE)
-await caitlyn.agents(agentId).versions(version).delete();
+// Only a version never published can be deleted. One that unattended run triggers use is refused with 409
+// VERSION_IN_USE, which lists them; deleteTriggers deletes them with the version
+try {
+  await caitlyn.agents(agentId).versions(version).delete();
+} catch (err) {
+  if (!(err instanceof ConflictError) || !err.unattendedRunTriggers) throw err;
+  for (const t of err.unattendedRunTriggers) console.log('used by', t.id, t.title);
+  await caitlyn.agents(agentId).versions(version).delete({ deleteTriggers: true });
+}
 ```
 <!-- example: examples/python/agents.py#delete-version -->
 ```python tab="Python"
-# Deleting a version that was published does not change what live runs.
-agent.versions(name).delete()
+# Only a version never published can be deleted. One that unattended run triggers use is refused with 409
+# VERSION_IN_USE, which lists them; delete_triggers deletes them with the version.
+try:
+    agent.versions(name).delete()
+except ConflictError as err:
+    if not err.unattended_run_triggers:
+        raise
+    for t in err.unattended_run_triggers:
+        print("used by", t.id, t.title)
+    agent.versions(name).delete(delete_triggers=True)
 ```
 <!-- example: examples/go/agents/agents.go#delete-version -->
 ```go tab="Go"
-// A version live points at, or one live history names, is refused with a *caitlyn.ConflictError
-if _, err := client.Agent(agentID).Version(name).Delete(ctx); err != nil {
+// Only a version never published can be deleted. One that unattended run triggers use is refused with a
+// *caitlyn.ConflictError (VERSION_IN_USE) that lists them; DeleteTriggers deletes them with the version
+_, err := client.Agent(agentID).Version(name).Delete(ctx, nil)
+var conflict *caitlyn.ConflictError
+if errors.As(err, &conflict) && len(conflict.UnattendedRunTriggers) > 0 {
+	for _, t := range conflict.UnattendedRunTriggers {
+		fmt.Println("used by", t.ID, t.Title)
+	}
+	_, err = client.Agent(agentID).Version(name).Delete(ctx, &caitlyn.DeleteAgentVersionInput{DeleteTriggers: caitlyn.Ptr(true)})
+}
+if err != nil {
 	return err
 }
 ```
 <!-- example: examples/rust/src/agents.rs#delete-version -->
 ```rust tab="Rust"
-agent.version("checked-2026-11").delete().await?;
+// Only a version never published can be deleted. One that unattended run triggers use is refused with
+// Error::Conflict (VERSION_IN_USE), which lists them; delete_triggers deletes them with the version.
+let version = agent.version("checked-2026-11");
+match version.delete().await {
+    Err(Error::Conflict(e)) if e.unattended_run_triggers.is_some() => {
+        for t in e.unattended_run_triggers.iter().flatten() {
+            println!("used by {} {}", t.id, t.title);
+        }
+        version.delete().delete_triggers(true).await?;
+    }
+    other => {
+        other?;
+    }
+}
 ```

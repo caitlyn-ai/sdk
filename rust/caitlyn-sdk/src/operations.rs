@@ -15,6 +15,141 @@ use serde::{Deserialize, Serialize};
 use crate::error::Error;
 use crate::types::*;
 
+/// The input of ArchiveAgentVersion. The scope a call is made on fills its identifiers;
+/// [`ArchiveAgentVersionRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ArchiveAgentVersionInput {
+    /// The agent whose version is archived.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub agent_id: String,
+    /// The version to archive: the name of a published version.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub version: String,
+}
+
+static OP_ARCHIVE_AGENT_VERSION: rt::Operation = rt::Operation {
+    name: "ArchiveAgentVersion",
+    method: "POST",
+    since: Some("5.165.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_archive_agent_version(input: &ArchiveAgentVersionInput) -> Result<rt::Request, rt::Error> {
+    if input.agent_id.is_empty() {
+        return Err(rt::Error::missing_input("ArchiveAgentVersion", "agentId"));
+    }
+    if input.version.is_empty() {
+        return Err(rt::Error::missing_input("ArchiveAgentVersion", "version"));
+    }
+    let req = rt::Request::new(
+        [
+            "/v3/agents/",
+            &rt::path_label(&input.agent_id),
+            "/versions/",
+            &rt::path_label(&input.version),
+            "/archive",
+        ]
+        .concat(),
+    );
+    Ok(req)
+}
+
+async fn read_archive_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: AgentVersion = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request ArchiveAgentVersion sends: made by `client.agent(…).version(…).archive_agent(…)`. Set
+/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct ArchiveAgentVersionRequest {
+    core: rt::Client,
+    input: ArchiveAgentVersionInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl ArchiveAgentVersionRequest {
+    pub(crate) fn new(core: rt::Client, input: ArchiveAgentVersionInput, ids: Vec<String>) -> Self {
+        ArchiveAgentVersionRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`ArchiveAgentVersionInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: ArchiveAgentVersionInput) -> Self {
+        if input.agent_id.is_empty() {
+            input.agent_id = std::mem::take(&mut self.input.agent_id);
+        }
+        if input.version.is_empty() {
+            input.version = std::mem::take(&mut self.input.version);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<AgentVersion, Error>> {
+        let ArchiveAgentVersionRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_archive_agent_version(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_ARCHIVE_AGENT_VERSION, req, &opts).await.map_err(Error::from)?;
+            let out = read_archive_agent_version(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for ArchiveAgentVersionRequest {
+    type Output = Result<AgentVersion, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<AgentVersion, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of BatchCreateIngestionBatchItems. The scope a call is made on fills its identifiers;
 /// [`BatchCreateIngestionBatchItemsRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -3538,6 +3673,12 @@ pub struct CreateUnattendedRunInput {
     /// What the run is asked to do, at most 32,000 characters.
     #[serde(rename = "message")]
     pub message: String,
+    /// Whether the run sends its version's email when it ends and nobody is watching. Set it to
+    /// false when your own system reports the result. Absent: true.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "sendEmail", skip_serializing_if = "Option::is_none")]
+    pub send_email: Option<bool>,
     /// Structured context for the run, at most 20 items and 16 KB in total, which the workflow
     /// reads without asking anyone.
     #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
@@ -3589,6 +3730,9 @@ fn build_create_unattended_run(input: &CreateUnattendedRunInput) -> Result<rt::R
         ]
         .concat(),
     );
+    if input.send_email.is_some() {
+        req.since("sendEmail", "5.166.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -3631,6 +3775,13 @@ impl CreateUnattendedRunRequest {
             ids,
             attach: None,
         }
+    }
+
+    /// Whether the run sends its version's email when it ends and nobody is watching. Set it to
+    /// false when your own system reports the result. Absent: true.
+    pub fn send_email(mut self, v: bool) -> Self {
+        self.input.send_email = Some(v);
+        self
     }
 
     /// Structured context for the run, at most 20 items and 16 KB in total, which the workflow
@@ -3790,6 +3941,12 @@ pub struct CreateUnattendedRunTriggerInput {
     /// What each run is asked to do.
     #[serde(rename = "message")]
     pub message: String,
+    /// Whether each run the trigger starts sends its version's email when it ends and nobody is
+    /// watching. Absent: true.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "sendEmail", skip_serializing_if = "Option::is_none")]
+    pub send_email: Option<bool>,
     /// Structured context each run starts with. A webhook delivery's body is added to it.
     #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
     pub context: Option<Vec<ContextItem>>,
@@ -3853,6 +4010,9 @@ fn build_create_unattended_run_trigger(input: &CreateUnattendedRunTriggerInput) 
         ]
         .concat(),
     );
+    if input.send_email.is_some() {
+        req.since("sendEmail", "5.166.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -3895,6 +4055,13 @@ impl CreateUnattendedRunTriggerRequest {
             ids,
             attach: None,
         }
+    }
+
+    /// Whether each run the trigger starts sends its version's email when it ends and nobody is
+    /// watching. Absent: true.
+    pub fn send_email(mut self, v: bool) -> Self {
+        self.input.send_email = Some(v);
+        self
     }
 
     /// Structured context each run starts with. A webhook delivery's body is added to it.
@@ -4335,6 +4502,19 @@ pub struct DeleteAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub version: String,
+    /// `true` deletes the unattended run triggers in this workspace that run the version, then
+    /// the version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,
+    /// listing the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and
+    /// `settings.unattended-runs.view`. It covers triggers only: anything else that uses the
+    /// version still refuses it, and so does a trigger another workspace made on a shared agent.
+    /// The triggers go first, so a delete that fails part way leaves the version in place, never a
+    /// trigger on a version that is gone.
+    ///
+    /// Since Caitlyn 5.165.0: refused before sending to an older server.
+    ///
+    /// Sent as the query parameter `deleteTriggers`.
+    #[serde(skip)]
+    pub delete_triggers: Option<bool>,
 }
 
 static OP_DELETE_AGENT_VERSION: rt::Operation = rt::Operation {
@@ -4356,7 +4536,7 @@ fn build_delete_agent_version(input: &DeleteAgentVersionInput) -> Result<rt::Req
     if input.version.is_empty() {
         return Err(rt::Error::missing_input("DeleteAgentVersion", "version"));
     }
-    let req = rt::Request::new(
+    let mut req = rt::Request::new(
         [
             "/v3/agents/",
             &rt::path_label(&input.agent_id),
@@ -4365,6 +4545,12 @@ fn build_delete_agent_version(input: &DeleteAgentVersionInput) -> Result<rt::Req
         ]
         .concat(),
     );
+    if let Some(v) = &input.delete_triggers {
+        req.query("deleteTriggers", v.to_string());
+    }
+    if input.delete_triggers.is_some() {
+        req.since("deleteTriggers", "5.165.0");
+    }
     Ok(req)
 }
 
@@ -4402,6 +4588,18 @@ impl DeleteAgentVersionRequest {
             opts: rt::CallOptions::default(),
             ids,
         }
+    }
+
+    /// `true` deletes the unattended run triggers in this workspace that run the version, then
+    /// the version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,
+    /// listing the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and
+    /// `settings.unattended-runs.view`. It covers triggers only: anything else that uses the
+    /// version still refuses it, and so does a trigger another workspace made on a shared agent.
+    /// The triggers go first, so a delete that fails part way leaves the version in place, never a
+    /// trigger on a version that is gone.
+    pub fn delete_triggers(mut self, v: bool) -> Self {
+        self.input.delete_triggers = Some(v);
+        self
     }
 
     /// Sets every member at once, from an [`DeleteAgentVersionInput`]. The identifiers the scope filled are
@@ -9431,6 +9629,14 @@ pub struct ListAgentVersionsInput {
     /// Sent as the query parameter `cursor`.
     #[serde(skip)]
     pub cursor: Option<String>,
+    /// The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
+    /// list only, archived versions. A cursor is valid only with the statuses it was made with.
+    ///
+    /// Since Caitlyn 5.165.0: refused before sending to an older server.
+    ///
+    /// Sent as the query parameter `status`.
+    #[serde(skip)]
+    pub status: Option<Vec<VersionStatus>>,
 }
 
 static OP_LIST_AGENT_VERSIONS: rt::Operation = rt::Operation {
@@ -9460,6 +9666,12 @@ fn build_list_agent_versions(input: &ListAgentVersionsInput) -> Result<rt::Reque
     }
     if let Some(v) = &input.cursor {
         req.query("cursor", v.to_string());
+    }
+    for v in input.status.iter().flatten() {
+        req.query("status", v.as_str().to_owned());
+    }
+    if input.status.is_some() {
+        req.since("status", "5.165.0");
     }
     Ok(req)
 }
@@ -9508,6 +9720,13 @@ impl ListAgentVersionsRequest {
     /// The `nextCursor` from the previous page. Absent for the first page.
     pub fn cursor(mut self, v: impl Into<String>) -> Self {
         self.input.cursor = Some(v.into());
+        self
+    }
+
+    /// The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
+    /// list only, archived versions. A cursor is valid only with the statuses it was made with.
+    pub fn status(mut self, v: impl IntoIterator<Item = impl Into<VersionStatus>>) -> Self {
+        self.input.status = Some(v.into_iter().map(Into::into).collect());
         self
     }
 
@@ -13233,6 +13452,23 @@ pub struct ListUnattendedRunsInput {
     /// Sent as the query parameter `startedByTrigger`.
     #[serde(skip)]
     pub started_by_trigger: Option<bool>,
+    /// Only the runs started from this conversation's agent, and their replays: what an app shows
+    /// beside the conversation. Reading these needs read access to the conversation, not to the
+    /// runs screen.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    ///
+    /// Sent as the query parameter `hostConversationId`.
+    #[serde(skip)]
+    pub host_conversation_id: Option<String>,
+    /// Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to
+    /// find the run that replaced an interrupted one.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    ///
+    /// Sent as the query parameter `replayedFrom`.
+    #[serde(skip)]
+    pub replayed_from: Option<String>,
     /// Only runs started at or after this time.
     ///
     /// Sent as the query parameter `earliestStartedAt`.
@@ -13289,6 +13525,12 @@ fn build_list_unattended_runs(input: &ListUnattendedRunsInput) -> Result<rt::Req
     if let Some(v) = &input.started_by_trigger {
         req.query("startedByTrigger", v.to_string());
     }
+    if let Some(v) = &input.host_conversation_id {
+        req.query("hostConversationId", v.to_string());
+    }
+    if let Some(v) = &input.replayed_from {
+        req.query("replayedFrom", v.to_string());
+    }
     if let Some(v) = &input.earliest_started_at {
         req.query("earliestStartedAt", rt::time::format(v));
     }
@@ -13300,6 +13542,12 @@ fn build_list_unattended_runs(input: &ListUnattendedRunsInput) -> Result<rt::Req
     }
     if let Some(v) = &input.cursor {
         req.query("cursor", v.to_string());
+    }
+    if input.host_conversation_id.is_some() {
+        req.since("hostConversationId", "5.166.0");
+    }
+    if input.replayed_from.is_some() {
+        req.since("replayedFrom", "5.166.0");
     }
     Ok(req)
 }
@@ -13370,6 +13618,21 @@ impl ListUnattendedRunsRequest {
     /// (`false`). To narrow it to one trigger, give `triggerId` instead.
     pub fn started_by_trigger(mut self, v: bool) -> Self {
         self.input.started_by_trigger = Some(v);
+        self
+    }
+
+    /// Only the runs started from this conversation's agent, and their replays: what an app shows
+    /// beside the conversation. Reading these needs read access to the conversation, not to the
+    /// runs screen.
+    pub fn host_conversation_id(mut self, v: impl Into<String>) -> Self {
+        self.input.host_conversation_id = Some(v.into());
+        self
+    }
+
+    /// Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to
+    /// find the run that replaced an interrupted one.
+    pub fn replayed_from(mut self, v: impl Into<String>) -> Self {
+        self.input.replayed_from = Some(v.into());
         self
     }
 
@@ -13823,9 +14086,10 @@ pub struct PublishAgentVersionInput {
     /// publish. When live points elsewhere, the publish is refused with 412.
     #[serde(rename = "expectedLive", skip_serializing_if = "Option::is_none")]
     pub expected_live: Option<String>,
-    /// When publishing `draft`: the name of the new version the draft is kept as. Required then,
-    /// and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-    /// this agent is refused with 409 `ALREADY_EXISTS`.
+    /// When publishing `draft`: the name of the new version the draft is kept as. Without one,
+    /// the server names it `v<n>`, one more than the highest `v` number the agent has used.
+    /// Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+    /// agent is refused with 409 `ALREADY_EXISTS`.
     #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     /// Why it was published, recorded in the live history entry, at most 2,000 characters.
@@ -13910,9 +14174,10 @@ impl PublishAgentVersionRequest {
         self
     }
 
-    /// When publishing `draft`: the name of the new version the draft is kept as. Required then,
-    /// and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-    /// this agent is refused with 409 `ALREADY_EXISTS`.
+    /// When publishing `draft`: the name of the new version the draft is kept as. Without one,
+    /// the server names it `v<n>`, one more than the highest `v` number the agent has used.
+    /// Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+    /// agent is refused with 409 `ALREADY_EXISTS`.
     pub fn name(mut self, v: impl Into<String>) -> Self {
         self.input.name = Some(v.into());
         self
@@ -14216,6 +14481,15 @@ pub struct ReplaceDraftVersionInput {
     /// means the agent cannot run unattended.
     #[serde(rename = "runAs", skip_serializing_if = "Option::is_none")]
     pub run_as: Option<RunAs>,
+    /// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    /// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    /// count their progress. It applies to every run of this version, however it was started (by
+    /// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    /// Absent: the platform's notice and emails, the default recipients, and no progress count.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "unattended", skip_serializing_if = "Option::is_none")]
+    pub unattended: Option<UnattendedSettings>,
     /// The agent whose draft is replaced.
     ///
     /// Sent in the path.
@@ -14571,6 +14845,9 @@ fn build_replace_draft_version(input: &ReplaceDraftVersionInput) -> Result<rt::R
         return Err(rt::Error::missing_input("ReplaceDraftVersion", "agentId"));
     }
     let mut req = rt::Request::new(["/v3/agents/", &rt::path_label(&input.agent_id), "/versions/draft"].concat());
+    if input.unattended.is_some() {
+        req.since("unattended", "5.166.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -14712,6 +14989,16 @@ impl ReplaceDraftVersionRequest {
         self
     }
 
+    /// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    /// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    /// count their progress. It applies to every run of this version, however it was started (by
+    /// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    /// Absent: the platform's notice and emails, the default recipients, and no progress count.
+    pub fn unattended(mut self, v: impl Into<UnattendedSettings>) -> Self {
+        self.input.unattended = Some(v.into());
+        self
+    }
+
     /// Sets every member at once, from an [`ReplaceDraftVersionInput`]. The identifiers the scope filled
     /// are kept where `input` leaves them empty.
     pub fn input(mut self, mut input: ReplaceDraftVersionInput) -> Self {
@@ -14779,9 +15066,16 @@ pub struct ReplayUnattendedRunInput {
     #[serde(skip)]
     pub unattended_run_id: String,
     /// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-    /// run used.
+    /// run used. Ignored for a run another agent started (one with a `host`): it is started again as
+    /// that agent started it, for the same conversation.
     #[serde(rename = "version", skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
+    /// Whether the new run sends its version's email when it ends and nobody is watching. Absent:
+    /// the earlier run's choice.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "sendEmail", skip_serializing_if = "Option::is_none")]
+    pub send_email: Option<bool>,
 }
 
 static OP_REPLAY_UNATTENDED_RUN: rt::Operation = rt::Operation {
@@ -14801,6 +15095,9 @@ fn build_replay_unattended_run(input: &ReplayUnattendedRunInput) -> Result<rt::R
         return Err(rt::Error::missing_input("ReplayUnattendedRun", "unattendedRunId"));
     }
     let mut req = rt::Request::new(["/v3/unattended-runs/", &rt::path_label(&input.unattended_run_id), "/replay"].concat());
+    if input.send_email.is_some() {
+        req.since("sendEmail", "5.166.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -14840,9 +15137,17 @@ impl ReplayUnattendedRunRequest {
     }
 
     /// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-    /// run used.
+    /// run used. Ignored for a run another agent started (one with a `host`): it is started again as
+    /// that agent started it, for the same conversation.
     pub fn version(mut self, v: impl Into<String>) -> Self {
         self.input.version = Some(v.into());
+        self
+    }
+
+    /// Whether the new run sends its version's email when it ends and nobody is watching. Absent:
+    /// the earlier run's choice.
+    pub fn send_email(mut self, v: bool) -> Self {
+        self.input.send_email = Some(v);
         self
     }
 
@@ -15259,6 +15564,141 @@ impl std::future::IntoFuture for ResetDraftVersionRequest {
     }
 }
 
+/// The input of RestoreAgentVersion. The scope a call is made on fills its identifiers;
+/// [`RestoreAgentVersionRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RestoreAgentVersionInput {
+    /// The agent whose version is restored.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub agent_id: String,
+    /// The version to restore: the name of an archived version.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub version: String,
+}
+
+static OP_RESTORE_AGENT_VERSION: rt::Operation = rt::Operation {
+    name: "RestoreAgentVersion",
+    method: "POST",
+    since: Some("5.165.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_restore_agent_version(input: &RestoreAgentVersionInput) -> Result<rt::Request, rt::Error> {
+    if input.agent_id.is_empty() {
+        return Err(rt::Error::missing_input("RestoreAgentVersion", "agentId"));
+    }
+    if input.version.is_empty() {
+        return Err(rt::Error::missing_input("RestoreAgentVersion", "version"));
+    }
+    let req = rt::Request::new(
+        [
+            "/v3/agents/",
+            &rt::path_label(&input.agent_id),
+            "/versions/",
+            &rt::path_label(&input.version),
+            "/restore",
+        ]
+        .concat(),
+    );
+    Ok(req)
+}
+
+async fn read_restore_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: AgentVersion = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request RestoreAgentVersion sends: made by `client.agent(…).version(…).restore_agent(…)`. Set
+/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct RestoreAgentVersionRequest {
+    core: rt::Client,
+    input: RestoreAgentVersionInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl RestoreAgentVersionRequest {
+    pub(crate) fn new(core: rt::Client, input: RestoreAgentVersionInput, ids: Vec<String>) -> Self {
+        RestoreAgentVersionRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`RestoreAgentVersionInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: RestoreAgentVersionInput) -> Self {
+        if input.agent_id.is_empty() {
+            input.agent_id = std::mem::take(&mut self.input.agent_id);
+        }
+        if input.version.is_empty() {
+            input.version = std::mem::take(&mut self.input.version);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<AgentVersion, Error>> {
+        let RestoreAgentVersionRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_restore_agent_version(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_RESTORE_AGENT_VERSION, req, &opts).await.map_err(Error::from)?;
+            let out = read_restore_agent_version(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for RestoreAgentVersionRequest {
+    type Output = Result<AgentVersion, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<AgentVersion, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of RetryDocument. The scope a call is made on fills its identifiers;
 /// [`RetryDocumentRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -15592,9 +16032,10 @@ pub struct SaveDraftVersionInput {
     #[serde(skip)]
     pub agent_id: String,
     /// The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
-    /// name already used is refused with 409 `ALREADY_EXISTS`.
-    #[serde(rename = "name")]
-    pub name: String,
+    /// name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
+    /// version `v<n>`, one more than the highest `v` number the agent has used.
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// Why it was saved, at most 2,000 characters.
     #[serde(rename = "note", skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
@@ -15732,9 +16173,11 @@ pub struct SendMessageInput {
     /// Sent in the path.
     #[serde(skip)]
     pub conversation_id: String,
-    /// The message, at most 32,000 characters.
-    #[serde(rename = "message")]
-    pub message: String,
+    /// The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
+    /// is then asked to use them, and the conversation shows the message as its documents alone. A
+    /// call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+    #[serde(rename = "message", skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
     /// Structured context for this message only, at most 20 items and 16 KB in total. Not
     /// stored on the conversation.
     #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
@@ -16294,6 +16737,669 @@ impl std::future::IntoFuture for UpdateAgentRequest {
     }
 }
 
+/// The input of UpdateAgentVersion. The scope a call is made on fills its identifiers;
+/// [`UpdateAgentVersionRequest`] sets the rest. `If-Match` is the call option `.if_match(etag)`
+/// (required: without it the request fails before anything is sent). `.if_match("*")` (any version) is
+/// sent only when you pass it yourself: no helper fills it in.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateAgentVersionInput {
+    /// Who the agent is and how it behaves, and the text it follows at particular points in an
+    /// answer. Always present when read.
+    #[serde(rename = "guidance", skip_serializing_if = "Option::is_none")]
+    pub guidance: Option<AgentGuidance>,
+    /// The model for each job in an answer. A job left unset uses its default.
+    #[serde(rename = "models", skip_serializing_if = "Option::is_none")]
+    pub models: Option<AgentModels>,
+    /// The knowledge bases the agent searches, and how hard, at most 50, each at most once.
+    #[serde(rename = "knowledgeBases", skip_serializing_if = "Option::is_none")]
+    pub knowledge_bases: Option<Vec<KnowledgeBaseBinding>>,
+    /// The policies the agent's policy reviews and checked phases use, at most 20. Exported as a
+    /// template variable.
+    #[serde(rename = "policies", skip_serializing_if = "Option::is_none")]
+    pub policies: Option<Vec<PolicyBinding>>,
+    /// The workspace's connectors the agent may use, at most 20. Exported as a template variable.
+    #[serde(rename = "connectors", skip_serializing_if = "Option::is_none")]
+    pub connectors: Option<Vec<ConnectorBinding>>,
+    /// The phases a conversation moves through, and how they are grouped. Absent means one
+    /// conversational phase, `answer`.
+    #[serde(rename = "workflow", skip_serializing_if = "Option::is_none")]
+    pub workflow: Option<AgentWorkflow>,
+    /// How answers are shaped: follow-up questions, citations and media embeds.
+    #[serde(rename = "answers", skip_serializing_if = "Option::is_none")]
+    pub answers: Option<AnswerSettings>,
+    /// How the chat looks and behaves: the input placeholder and the time zone.
+    #[serde(rename = "conversation", skip_serializing_if = "Option::is_none")]
+    pub conversation: Option<ConversationSettings>,
+    /// Whether people may attach documents in chat, how many and which kinds.
+    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<AttachmentSettings>,
+    /// The guardrail that screens documents attached in chat. Exported as a template variable.
+    #[serde(rename = "contentSafety", skip_serializing_if = "Option::is_none")]
+    pub content_safety: Option<ContentSafety>,
+    /// When true, the answer stream tells the caller which documents were withheld from them.
+    /// Defaults to false.
+    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
+    pub denied_documents: Option<bool>,
+    /// Whether the agent remembers people between conversations. Absent means it does not.
+    #[serde(rename = "memory", skip_serializing_if = "Option::is_none")]
+    pub memory: Option<MemorySettings>,
+    /// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
+    /// voice.
+    #[serde(rename = "voice", skip_serializing_if = "Option::is_none")]
+    pub voice: Option<VoiceSettings>,
+    /// A live video avatar that speaks for the agent. Absent means none.
+    #[serde(rename = "liveAvatar", skip_serializing_if = "Option::is_none")]
+    pub live_avatar: Option<LiveAvatarSettings>,
+    /// The page people see before and while they work through a stepped workflow, such as
+    /// onboarding. Absent means the agent has no such page.
+    #[serde(rename = "journey", skip_serializing_if = "Option::is_none")]
+    pub journey: Option<JourneySettings>,
+    /// Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
+    /// means the agent cannot run unattended.
+    #[serde(rename = "runAs", skip_serializing_if = "Option::is_none")]
+    pub run_as: Option<RunAs>,
+    /// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    /// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    /// count their progress. It applies to every run of this version, however it was started (by
+    /// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    /// Absent: the platform's notice and emails, the default recipients, and no progress count.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "unattended", skip_serializing_if = "Option::is_none")]
+    pub unattended: Option<UnattendedSettings>,
+    /// The agent whose version is edited.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub agent_id: String,
+    /// The version to edit: the name of a version in `draft` status.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub version: String,
+    /// Members to return to their default, as paths.
+    #[serde(rename = "clear", skip_serializing_if = "Option::is_none")]
+    pub clear: Option<Vec<ClearableDraftField>>,
+}
+
+static OP_UPDATE_AGENT_VERSION: rt::Operation = rt::Operation {
+    name: "UpdateAgentVersion",
+    method: "PATCH",
+    since: Some("5.165.0"),
+    retry_safe: false,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: true,
+    retryable: &[503, 429],
+    ranges: &[
+        rt::Range {
+            place: "body",
+            path: "/models/answer/temperature",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/answer/topP",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/answer/topK",
+            min: Some(0.0),
+            max: Some(250.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/answer/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(16384.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/answer/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/answer/maxContinuations",
+            min: Some(0.0),
+            max: Some(5.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/planning/temperature",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/planning/topP",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/planning/topK",
+            min: Some(0.0),
+            max: Some(250.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/planning/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(16384.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/planning/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/summary/temperature",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/summary/topP",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/summary/topK",
+            min: Some(0.0),
+            max: Some(250.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/summary/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(16384.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/summary/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/classification/temperature",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/classification/topP",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/classification/topK",
+            min: Some(0.0),
+            max: Some(250.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/classification/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(16384.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/classification/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/searchTopics/temperature",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/searchTopics/topP",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/searchTopics/topK",
+            min: Some(0.0),
+            max: Some(250.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/searchTopics/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(16384.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/searchTopics/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/title/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(512.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/models/title/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/maxQueries",
+            min: Some(1.0),
+            max: Some(20.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/numberOfResults",
+            min: Some(1.0),
+            max: Some(50.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/minimumScore",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/minimumRelevance",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/maxSearchResults",
+            min: Some(1.0),
+            max: Some(100.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/maxResults",
+            min: Some(1.0),
+            max: Some(100.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/judge/temperature",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/judge/topP",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/judge/topK",
+            min: Some(0.0),
+            max: Some(250.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/judge/maxOutputTokens",
+            min: Some(1.0),
+            max: Some(16384.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/knowledgeBases/*/evaluation/judge/maxAttempts",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/workflow/phases/*/maxSteps",
+            min: Some(1.0),
+            max: Some(50.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/workflow/phases/*/toolCallChecks/maxRetries",
+            min: Some(0.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/workflow/phases/*/attributionChecks/maxRetries",
+            min: Some(0.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/workflow/phases/*/fields/*/maxByteSize",
+            min: Some(1.0),
+            max: None,
+        },
+        rt::Range {
+            place: "body",
+            path: "/answers/mediaEmbeds/reservedResults",
+            min: Some(0.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/attachments/maxFiles",
+            min: Some(1.0),
+            max: Some(10.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/attachments/maxByteSize",
+            min: Some(102400.0),
+            max: Some(10485760.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/memory/minimumRelevance",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/memory/maxResults",
+            min: Some(1.0),
+            max: Some(100.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/holdingPhrases/intervalMs",
+            min: Some(1000.0),
+            max: Some(60000.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/holdingPhrases/skipChance",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/inactivityTimeoutMs",
+            min: Some(0.0),
+            max: None,
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/voiceTuning/speed",
+            min: Some(0.8),
+            max: Some(1.2),
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/voiceTuning/stability",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/voiceTuning/style",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+        rt::Range {
+            place: "body",
+            path: "/liveAvatar/pauseAndResume/pausedTimeoutMs",
+            min: Some(60000.0),
+            max: Some(3600000.0),
+        },
+    ],
+};
+
+fn build_update_agent_version(input: &UpdateAgentVersionInput) -> Result<rt::Request, rt::Error> {
+    if input.agent_id.is_empty() {
+        return Err(rt::Error::missing_input("UpdateAgentVersion", "agentId"));
+    }
+    if input.version.is_empty() {
+        return Err(rt::Error::missing_input("UpdateAgentVersion", "version"));
+    }
+    let mut req = rt::Request::new(
+        [
+            "/v3/agents/",
+            &rt::path_label(&input.agent_id),
+            "/versions/",
+            &rt::path_label(&input.version),
+        ]
+        .concat(),
+    );
+    if input.unattended.is_some() {
+        req.since("unattended", "5.166.0");
+    }
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_update_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: AgentVersion = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request UpdateAgentVersion sends: made by `client.agent(…).version(…).update(…)`. Set the
+/// members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct UpdateAgentVersionRequest {
+    core: rt::Client,
+    input: UpdateAgentVersionInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl UpdateAgentVersionRequest {
+    pub(crate) fn new(core: rt::Client, input: UpdateAgentVersionInput, ids: Vec<String>) -> Self {
+        UpdateAgentVersionRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Who the agent is and how it behaves, and the text it follows at particular points in an
+    /// answer. Always present when read.
+    pub fn guidance(mut self, v: impl Into<AgentGuidance>) -> Self {
+        self.input.guidance = Some(v.into());
+        self
+    }
+
+    /// The model for each job in an answer. A job left unset uses its default.
+    pub fn models(mut self, v: impl Into<AgentModels>) -> Self {
+        self.input.models = Some(v.into());
+        self
+    }
+
+    /// The knowledge bases the agent searches, and how hard, at most 50, each at most once.
+    pub fn knowledge_bases(mut self, v: impl IntoIterator<Item = KnowledgeBaseBinding>) -> Self {
+        self.input.knowledge_bases = Some(v.into_iter().collect());
+        self
+    }
+
+    /// The policies the agent's policy reviews and checked phases use, at most 20. Exported as a
+    /// template variable.
+    pub fn policies(mut self, v: impl IntoIterator<Item = PolicyBinding>) -> Self {
+        self.input.policies = Some(v.into_iter().collect());
+        self
+    }
+
+    /// The workspace's connectors the agent may use, at most 20. Exported as a template variable.
+    pub fn connectors(mut self, v: impl IntoIterator<Item = ConnectorBinding>) -> Self {
+        self.input.connectors = Some(v.into_iter().collect());
+        self
+    }
+
+    /// The phases a conversation moves through, and how they are grouped. Absent means one
+    /// conversational phase, `answer`.
+    pub fn workflow(mut self, v: impl Into<AgentWorkflow>) -> Self {
+        self.input.workflow = Some(v.into());
+        self
+    }
+
+    /// How answers are shaped: follow-up questions, citations and media embeds.
+    pub fn answers(mut self, v: impl Into<AnswerSettings>) -> Self {
+        self.input.answers = Some(v.into());
+        self
+    }
+
+    /// How the chat looks and behaves: the input placeholder and the time zone.
+    pub fn conversation(mut self, v: impl Into<ConversationSettings>) -> Self {
+        self.input.conversation = Some(v.into());
+        self
+    }
+
+    /// Whether people may attach documents in chat, how many and which kinds.
+    pub fn attachments(mut self, v: impl Into<AttachmentSettings>) -> Self {
+        self.input.attachments = Some(v.into());
+        self
+    }
+
+    /// The guardrail that screens documents attached in chat. Exported as a template variable.
+    pub fn content_safety(mut self, v: impl Into<ContentSafety>) -> Self {
+        self.input.content_safety = Some(v.into());
+        self
+    }
+
+    /// When true, the answer stream tells the caller which documents were withheld from them.
+    /// Defaults to false.
+    pub fn denied_documents(mut self, v: bool) -> Self {
+        self.input.denied_documents = Some(v);
+        self
+    }
+
+    /// Whether the agent remembers people between conversations. Absent means it does not.
+    pub fn memory(mut self, v: impl Into<MemorySettings>) -> Self {
+        self.input.memory = Some(v.into());
+        self
+    }
+
+    /// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
+    /// voice.
+    pub fn voice(mut self, v: impl Into<VoiceSettings>) -> Self {
+        self.input.voice = Some(v.into());
+        self
+    }
+
+    /// A live video avatar that speaks for the agent. Absent means none.
+    pub fn live_avatar(mut self, v: impl Into<LiveAvatarSettings>) -> Self {
+        self.input.live_avatar = Some(v.into());
+        self
+    }
+
+    /// The page people see before and while they work through a stepped workflow, such as
+    /// onboarding. Absent means the agent has no such page.
+    pub fn journey(mut self, v: impl Into<JourneySettings>) -> Self {
+        self.input.journey = Some(v.into());
+        self
+    }
+
+    /// Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
+    /// means the agent cannot run unattended.
+    pub fn run_as(mut self, v: impl Into<RunAs>) -> Self {
+        self.input.run_as = Some(v.into());
+        self
+    }
+
+    /// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    /// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    /// count their progress. It applies to every run of this version, however it was started (by
+    /// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    /// Absent: the platform's notice and emails, the default recipients, and no progress count.
+    pub fn unattended(mut self, v: impl Into<UnattendedSettings>) -> Self {
+        self.input.unattended = Some(v.into());
+        self
+    }
+
+    /// Members to return to their default, as paths.
+    pub fn clear(mut self, v: impl IntoIterator<Item = impl Into<ClearableDraftField>>) -> Self {
+        self.input.clear = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Sets every member at once, from an [`UpdateAgentVersionInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: UpdateAgentVersionInput) -> Self {
+        if input.agent_id.is_empty() {
+            input.agent_id = std::mem::take(&mut self.input.agent_id);
+        }
+        if input.version.is_empty() {
+            input.version = std::mem::take(&mut self.input.version);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Sends `If-Match: etag` (required: without it the call fails with 428): refused with [`Error::PreconditionFailed`] (412) if the thing changed since it was read.
+    pub fn if_match(mut self, etag: impl Into<String>) -> Self {
+        self.opts = self.opts.if_match(etag);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<AgentVersion, Error>> {
+        let UpdateAgentVersionRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_update_agent_version(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_UPDATE_AGENT_VERSION, req, &opts).await.map_err(Error::from)?;
+            let out = read_update_agent_version(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for UpdateAgentVersionRequest {
+    type Output = Result<AgentVersion, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<AgentVersion, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of UpdateDocument. The scope a call is made on fills its identifiers;
 /// [`UpdateDocumentRequest`] sets the rest. `If-Match` is the call option `.if_match(etag)` (required:
 /// without it the request fails before anything is sent). `.if_match("*")` (any version) is sent only
@@ -16635,6 +17741,15 @@ pub struct UpdateDraftVersionInput {
     /// means the agent cannot run unattended.
     #[serde(rename = "runAs", skip_serializing_if = "Option::is_none")]
     pub run_as: Option<RunAs>,
+    /// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    /// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    /// count their progress. It applies to every run of this version, however it was started (by
+    /// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    /// Absent: the platform's notice and emails, the default recipients, and no progress count.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "unattended", skip_serializing_if = "Option::is_none")]
+    pub unattended: Option<UnattendedSettings>,
     /// The agent whose draft is edited.
     ///
     /// Sent in the path.
@@ -16993,6 +18108,9 @@ fn build_update_draft_version(input: &UpdateDraftVersionInput) -> Result<rt::Req
         return Err(rt::Error::missing_input("UpdateDraftVersion", "agentId"));
     }
     let mut req = rt::Request::new(["/v3/agents/", &rt::path_label(&input.agent_id), "/versions/draft"].concat());
+    if input.unattended.is_some() {
+        req.since("unattended", "5.166.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -17131,6 +18249,16 @@ impl UpdateDraftVersionRequest {
     /// means the agent cannot run unattended.
     pub fn run_as(mut self, v: impl Into<RunAs>) -> Self {
         self.input.run_as = Some(v.into());
+        self
+    }
+
+    /// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    /// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    /// count their progress. It applies to every run of this version, however it was started (by
+    /// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    /// Absent: the platform's notice and emails, the default recipients, and no progress count.
+    pub fn unattended(mut self, v: impl Into<UnattendedSettings>) -> Self {
+        self.input.unattended = Some(v.into());
         self
     }
 
@@ -18315,6 +19443,12 @@ pub struct UpdateUnattendedRunTriggerInput {
     /// What each run is asked to do from now on.
     #[serde(rename = "message", skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// Whether each run the trigger starts from now on sends its version's email when it ends and
+    /// nobody is watching.
+    ///
+    /// Since Caitlyn 5.166.0: refused before sending to an older server.
+    #[serde(rename = "sendEmail", skip_serializing_if = "Option::is_none")]
+    pub send_email: Option<bool>,
     /// The structured context each run starts with from now on.
     #[serde(rename = "context", skip_serializing_if = "Option::is_none")]
     pub context: Option<Vec<ContextItem>>,
@@ -18357,6 +19491,9 @@ fn build_update_unattended_run_trigger(input: &UpdateUnattendedRunTriggerInput) 
         return Err(rt::Error::missing_input("UpdateUnattendedRunTrigger", "unattendedRunTriggerId"));
     }
     let mut req = rt::Request::new(["/v3/unattended-run-triggers/", &rt::path_label(&input.unattended_run_trigger_id)].concat());
+    if input.send_email.is_some() {
+        req.since("sendEmail", "5.166.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -18404,6 +19541,13 @@ impl UpdateUnattendedRunTriggerRequest {
     /// What each run is asked to do from now on.
     pub fn message(mut self, v: impl Into<String>) -> Self {
         self.input.message = Some(v.into());
+        self
+    }
+
+    /// Whether each run the trigger starts from now on sends its version's email when it ends and
+    /// nobody is watching.
+    pub fn send_email(mut self, v: bool) -> Self {
+        self.input.send_email = Some(v);
         self
     }
 
@@ -18986,7 +20130,8 @@ pub struct WatchUnattendedRunInput {
     /// Sent in the path.
     #[serde(skip)]
     pub unattended_run_id: String,
-    /// The `id` of the last event received. Absent means from the run as it stands.
+    /// The `id` of the last event received. Absent means from the run as it stands. A run event's ID
+    /// (`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.
     ///
     /// Sent as the `Last-Event-ID` header.
     #[serde(skip)]
@@ -19040,7 +20185,8 @@ impl WatchUnattendedRunRequest {
         }
     }
 
-    /// The `id` of the last event received. Absent means from the run as it stands.
+    /// The `id` of the last event received. Absent means from the run as it stands. A run event's ID
+    /// (`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.
     pub fn last_event_id(mut self, v: impl Into<String>) -> Self {
         self.input.last_event_id = Some(v.into());
         self

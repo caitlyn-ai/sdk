@@ -87,12 +87,22 @@ export const ErrorCode = {
   VALIDATION_FAILED: "VALIDATION_FAILED",
   /** `VERSIONS_NOT_NUMBERED`: raised as ConflictError (409). */
   VERSIONS_NOT_NUMBERED: "VERSIONS_NOT_NUMBERED",
+  /** `VERSION_ARCHIVED`: raised as ConflictError (409). */
+  VERSION_ARCHIVED: "VERSION_ARCHIVED",
   /** `VERSION_IN_HISTORY`: raised as ConflictError (409). */
   VERSION_IN_HISTORY: "VERSION_IN_HISTORY",
   /** `VERSION_IN_USE`: raised as ConflictError (409). */
   VERSION_IN_USE: "VERSION_IN_USE",
+  /** `VERSION_NOT_ARCHIVABLE`: raised as ValidationError (400). */
+  VERSION_NOT_ARCHIVABLE: "VERSION_NOT_ARCHIVABLE",
   /** `VERSION_NOT_DELETABLE`: raised as ValidationError (400). */
   VERSION_NOT_DELETABLE: "VERSION_NOT_DELETABLE",
+  /** `VERSION_NOT_PUBLISHED`: raised as ConflictError (409). */
+  VERSION_NOT_PUBLISHED: "VERSION_NOT_PUBLISHED",
+  /** `VERSION_PUBLISHED`: raised as ConflictError (409). */
+  VERSION_PUBLISHED: "VERSION_PUBLISHED",
+  /** `VERSION_TOO_LARGE`: raised as UnprocessableContentError (422). */
+  VERSION_TOO_LARGE: "VERSION_TOO_LARGE",
   /** `BAD_METHOD`: raised by the SDK itself, with status 0. An operation's HTTP method could not be used. */
   BAD_METHOD: "BAD_METHOD",
   /** `CANCELLED`: raised by the SDK itself, with status 0. The work a wait followed was cancelled, or a sync's plan was declined. */
