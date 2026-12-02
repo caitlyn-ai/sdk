@@ -45,6 +45,8 @@ func (s *UnattendedRuns) ListPages(ctx context.Context, in *ListUnattendedRunsIn
 		p.TriggerID = in.TriggerID
 		p.AgentVersion = in.AgentVersion
 		p.StartedByTrigger = in.StartedByTrigger
+		p.HostConversationID = in.HostConversationID
+		p.ReplayedFrom = in.ReplayedFrom
 		p.EarliestStartedAt = in.EarliestStartedAt
 		p.LatestStartedAt = in.LatestStartedAt
 		p.Limit = in.Limit
@@ -81,6 +83,17 @@ type ListUnattendedRunsInput struct {
 	// (`false`). To narrow it to one trigger, give `triggerId` instead.
 	// Sent as the query parameter startedByTrigger.
 	StartedByTrigger *bool `json:"-"`
+	// Only the runs started from this conversation's agent, and their replays: what an app shows
+	// beside the conversation. Reading these needs read access to the conversation, not to the
+	// runs screen.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	// Sent as the query parameter hostConversationId.
+	HostConversationID *string `json:"-"`
+	// Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to
+	// find the run that replaced an interrupted one.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	// Sent as the query parameter replayedFrom.
+	ReplayedFrom *string `json:"-"`
 	// Only runs started at or after this time.
 	// Sent as the query parameter earliestStartedAt.
 	EarliestStartedAt *time.Time `json:"-"`
@@ -97,15 +110,17 @@ type ListUnattendedRunsInput struct {
 
 // listUnattendedRunsParams is every member of ListUnattendedRuns's input: the caller's, and those the scope fills.
 type listUnattendedRunsParams struct {
-	AgentID           *string              `json:"-"`
-	Status            *UnattendedRunStatus `json:"-"`
-	TriggerID         *string              `json:"-"`
-	AgentVersion      *string              `json:"-"`
-	StartedByTrigger  *bool                `json:"-"`
-	EarliestStartedAt *time.Time           `json:"-"`
-	LatestStartedAt   *time.Time           `json:"-"`
-	Limit             *int32               `json:"-"`
-	Cursor            *string              `json:"-"`
+	AgentID            *string              `json:"-"`
+	Status             *UnattendedRunStatus `json:"-"`
+	TriggerID          *string              `json:"-"`
+	AgentVersion       *string              `json:"-"`
+	StartedByTrigger   *bool                `json:"-"`
+	HostConversationID *string              `json:"-"`
+	ReplayedFrom       *string              `json:"-"`
+	EarliestStartedAt  *time.Time           `json:"-"`
+	LatestStartedAt    *time.Time           `json:"-"`
+	Limit              *int32               `json:"-"`
+	Cursor             *string              `json:"-"`
 }
 
 var opListUnattendedRuns = &core.Operation{
@@ -137,6 +152,12 @@ func buildListUnattendedRuns(in *listUnattendedRunsParams) (*core.Request, error
 	if in.StartedByTrigger != nil {
 		req.Query.Add("startedByTrigger", strconv.FormatBool(*in.StartedByTrigger))
 	}
+	if in.HostConversationID != nil {
+		req.Query.Add("hostConversationId", *in.HostConversationID)
+	}
+	if in.ReplayedFrom != nil {
+		req.Query.Add("replayedFrom", *in.ReplayedFrom)
+	}
 	if in.EarliestStartedAt != nil {
 		req.Query.Add("earliestStartedAt", core.FormatTime(*in.EarliestStartedAt))
 	}
@@ -148,6 +169,12 @@ func buildListUnattendedRuns(in *listUnattendedRunsParams) (*core.Request, error
 	}
 	if in.Cursor != nil {
 		req.Query.Add("cursor", *in.Cursor)
+	}
+	if in.HostConversationID != nil {
+		req.Set = append(req.Set, core.Since{Member: "hostConversationId", Version: "5.166.0"})
+	}
+	if in.ReplayedFrom != nil {
+		req.Set = append(req.Set, core.Since{Member: "replayedFrom", Version: "5.166.0"})
 	}
 	return req, nil
 }

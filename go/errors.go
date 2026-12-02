@@ -65,10 +65,10 @@ func (e *UnauthenticatedError) Unwrap() error { return e.APIError }
 // ValidationError is returned for HTTP 400 (ValidationError in the model). The request is malformed: a
 // member is missing, the wrong type or out of range; it has a member,
 // filter or sort field the operation does not define; its cursor is not valid for this list; it
-// asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
-// larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments. It
-// embeds *Error, so errors.As works with either type, and its fields (Status, Code, RequestID…) read
-// directly.
+// asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+// (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+// meant for a conversation whose agent takes no attachments. It embeds *Error, so errors.As works with
+// either type, and its fields (Status, Code, RequestID…) read directly.
 type ValidationError struct{ *core.APIError }
 
 // Unwrap returns the embedded *Error.
@@ -91,11 +91,11 @@ func (e *PreconditionFailedError) Unwrap() error { return e.APIError }
 // a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
 // an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
 // body, or a trigger being resumed, does not give a start field a value it accepts
-// (`FIELD_VALUE_INVALID`); or a
-// grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
-// (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks. It embeds
-// *Error, so errors.As works with either type, and its fields (Status, Code, RequestID…) read
-// directly.
+// (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+// visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+// for what the caller lacks; or an agent version would need more stored records than one database
+// transaction can write (`VERSION_TOO_LARGE`). It embeds *Error, so errors.As works with either type,
+// and its fields (Status, Code, RequestID…) read directly.
 type UnprocessableContentError struct{ *core.APIError }
 
 // Unwrap returns the embedded *Error.
@@ -103,8 +103,13 @@ func (e *UnprocessableContentError) Unwrap() error { return e.APIError }
 
 // ConflictError is returned for HTTP 409 (ConflictError in the model). The resource's state does not
 // allow the request, a unique name is taken, or a request with the
-// same idempotency key is still in progress. An agent version that live points at
-// (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+// same idempotency key is still in progress. An agent version that live points at, or that a share
+// link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+// unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+// live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+// be deleted or edited; an archived version cannot be published until it is restored
+// (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+// (`VERSION_NOT_PUBLISHED`). A
 // document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
 // ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
 // `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -120,7 +125,24 @@ func (e *UnprocessableContentError) Unwrap() error { return e.APIError }
 // An unattended run that has been reported `interrupted` but whose server came back and is still
 // writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`). It embeds *Error, so errors.As
 // works with either type, and its fields (Status, Code, RequestID…) read directly.
-type ConflictError struct{ *core.APIError }
+type ConflictError struct {
+	*core.APIError
+
+	// The unattended run triggers in the caller's workspace that use the version, by ID and title.
+	// Present on a `VERSION_IN_USE` answer to DeleteAgentVersion when triggers use the version:
+	// delete them, or send `deleteTriggers=true` to delete them with the version.
+	//
+	// From the problem body's unattendedRunTriggers; nil when the body has none. Raw() holds it as
+	// received.
+	UnattendedRunTriggers []VersionTrigger
+}
+
+// newConflictError reads the members ConflictError adds to the problem details from the body.
+func newConflictError(e *core.APIError) *ConflictError {
+	err := &ConflictError{APIError: e}
+	core.DecodeMember(e, "unattendedRunTriggers", &err.UnattendedRunTriggers)
+	return err
+}
 
 // Unwrap returns the embedded *Error.
 func (e *ConflictError) Unwrap() error { return e.APIError }

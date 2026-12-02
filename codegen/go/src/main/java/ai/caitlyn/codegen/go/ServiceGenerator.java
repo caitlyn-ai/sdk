@@ -1477,7 +1477,10 @@ final class ServiceGenerator {
         w.l("// errorForStatus is the typed error for an HTTP status (PROTOCOL.md 6.2): every operation's, whether or not it lists it.\n");
         w.l("func errorForStatus(status int, e *core.APIError) error {\n\tswitch status {\n");
         for (StructureShape e : serviceErrors()) {
-            w.l("\tcase " + e.expectTrait(HttpErrorTrait.class).getCode() + ":\n\t\treturn &" + ctx.symbolProvider().toSymbol(e).getName() + "{e}\n");
+            // An error with members beyond the problem-details fields reads them from the body (CaitlynGoCodegen.generateError).
+            String name = ctx.symbolProvider().toSymbol(e).getName();
+            w.l("\tcase " + e.expectTrait(HttpErrorTrait.class).getCode() + ":\n\t\treturn "
+                    + (facts.errorMembers(model, e).isEmpty() ? "&" + name + "{e}" : "new" + name + "(e)") + "\n");
         }
         w.l("\t}\n\treturn e\n}\n\n");
         w.l("// statusForCode is the HTTP status of the error class a problem code belongs to (the model's @errorCodes), or 0 for a\n"

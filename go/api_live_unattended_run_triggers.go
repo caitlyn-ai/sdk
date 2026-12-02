@@ -44,7 +44,10 @@ func newLiveUnattendedRunTriggers(c *Client, agentID string) *LiveUnattendedRunT
 // The version must be able to run unattended now: one that names no role to run as is refused with
 // 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
 // `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-// version live points at when it fires; live can be moved but never cleared, so it always has one.
+// version live points at when it fires; live can be moved but never cleared, so it always has one. A
+// trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+// version and no other, for as long as the trigger exists: the version cannot be deleted while the
+// trigger uses it, and a later version given the same name is never run in its place.
 //
 // It returns the new unattended run trigger's scope, with the response as Result.
 //
@@ -54,6 +57,7 @@ func (s *LiveUnattendedRunTriggers) Create(ctx context.Context, in *CreateUnatte
 	if in != nil {
 		p.Title = in.Title
 		p.Message = in.Message
+		p.SendEmail = in.SendEmail
 		p.Context = in.Context
 		p.Schedule = in.Schedule
 		p.Webhook = in.Webhook

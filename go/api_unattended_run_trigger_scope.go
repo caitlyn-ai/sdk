@@ -64,6 +64,7 @@ func (s *UnattendedRunTriggerScope) Update(ctx context.Context, in *UpdateUnatte
 	if in != nil {
 		p.Title = in.Title
 		p.Message = in.Message
+		p.SendEmail = in.SendEmail
 		p.Context = in.Context
 		p.Enabled = in.Enabled
 		p.Schedule = in.Schedule
@@ -244,6 +245,10 @@ type UpdateUnattendedRunTriggerInput struct {
 	Title *string `json:"title,omitempty"`
 	// What each run is asked to do from now on.
 	Message *string `json:"message,omitempty"`
+	// Whether each run the trigger starts from now on sends its version's email when it ends and
+	// nobody is watching.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	SendEmail *bool `json:"sendEmail,omitempty"`
 	// The structured context each run starts with from now on.
 	Context []ContextItem `json:"context,omitzero"`
 	// Whether the trigger fires.
@@ -263,6 +268,7 @@ type updateUnattendedRunTriggerParams struct {
 	UnattendedRunTriggerID string                       `json:"-"`
 	Title                  *string                      `json:"title,omitempty"`
 	Message                *string                      `json:"message,omitempty"`
+	SendEmail              *bool                        `json:"sendEmail,omitempty"`
 	Context                []ContextItem                `json:"context,omitzero"`
 	Enabled                *bool                        `json:"enabled,omitempty"`
 	Schedule               *TriggerSchedule             `json:"schedule,omitempty"`
@@ -289,6 +295,9 @@ func buildUpdateUnattendedRunTrigger(in *updateUnattendedRunTriggerParams) (*cor
 		return nil, core.MissingInput("UpdateUnattendedRunTrigger", "unattendedRunTriggerId")
 	}
 	req := core.NewRequest("/v3/unattended-run-triggers/" + core.PathLabel(in.UnattendedRunTriggerID))
+	if in.SendEmail != nil {
+		req.Set = append(req.Set, core.Since{Member: "sendEmail", Version: "5.166.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}

@@ -1423,6 +1423,32 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             );
             Ok(())
         }),
+        "errors.conflict-members" => Box::pin(async move {
+            m.faults(json!({"versionTriggers": {"v12": [
+                {"id": "trg-1", "title": "Nightly contract review"},
+                {"id": "trg-2", "title": "Webhook intake"}
+            ]}}))
+            .await;
+            let version = client(m).agent(AGENT).version("v12");
+            let r = version.delete().await;
+            let Err(Error::Conflict(e)) = &r else {
+                return Err(format!("got {:?}", r.err()));
+            };
+            ensure!(e.status == 409 && e.code == ErrorCode::VERSION_IN_USE, "{e:?}");
+            let triggers: Vec<(&str, &str)> = e
+                .unattended_run_triggers
+                .iter()
+                .flatten()
+                .map(|t| (t.id.as_str(), t.title.as_str()))
+                .collect();
+            ensure!(
+                triggers == [("trg-1", "Nightly contract review"), ("trg-2", "Webhook intake")],
+                "unattended_run_triggers {triggers:?}"
+            );
+            // delete_triggers deletes them with the version.
+            version.delete().delete_triggers(true).await.map_err(s)?;
+            Ok(())
+        }),
         "errors.versions-not-numbered" => Box::pin(async move {
             m.faults(json!({"versionsNotNumbered": {"doc-0001": true}})).await;
             let doc = client(m).knowledge_base(KB).document("doc-0001");
@@ -3014,6 +3040,43 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             ensure!(
                 matches!(last.processing_of("doc-0005"), Some(Processing::Document(_))) && last.processing_of("doc-0001").is_none(),
                 "processing_of {last:?}"
+            );
+            Ok(())
+        }),
+        "send.attachments-only" => Box::pin(async move {
+            let c = client(m);
+            let conversation = c.conversation("c-att-only");
+            // No text: the attachments alone, and the body has no message member.
+            conversation
+                .send(None)
+                .attachments([Attachment::file(pdf("leave.pdf", b"a leave form"))])
+                .await
+                .map_err(s)?
+                .final_message()
+                .await
+                .map_err(s)?;
+            let sends: Vec<Value> = m
+                .requests()
+                .await
+                .iter()
+                .filter(|r| str_at(r, "path") == "/v3/conversations/c-att-only/messages")
+                .map(|r| serde_json::from_str::<Value>(str_at(r, "body")).unwrap_or(Value::Null))
+                .collect();
+            ensure!(
+                sends.len() == 1 && sends[0].get("message").is_none() && sends[0]["attachments"].as_array().map(Vec::len) == Some(1),
+                "message {sends:?}"
+            );
+            // Neither text nor attachments: the server refuses it at /message.
+            let r = conversation.send(None).await;
+            let Err(Error::Validation(e)) = &r else {
+                return Err(format!("neither: got {:?}", r.err()));
+            };
+            ensure!(
+                e.status == 400
+                    && e.code == "VALIDATION_FAILED"
+                    && e.errors.len() == 1
+                    && e.errors[0].pointer.as_deref() == Some("/message"),
+                "neither: {e:?}"
             );
             Ok(())
         }),

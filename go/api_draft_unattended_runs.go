@@ -50,6 +50,7 @@ func (s *DraftUnattendedRuns) Create(ctx context.Context, in *CreateUnattendedRu
 	p := &createUnattendedRunParams{}
 	if in != nil {
 		p.Message = in.Message
+		p.SendEmail = in.SendEmail
 		p.Context = in.Context
 		p.Title = in.Title
 		p.Fields = in.Fields
@@ -77,6 +78,10 @@ func (s *DraftUnattendedRuns) Create(ctx context.Context, in *CreateUnattendedRu
 type CreateUnattendedRunInput struct {
 	// What the run is asked to do, at most 32,000 characters.
 	Message string `json:"message"`
+	// Whether the run sends its version's email when it ends and nobody is watching. Set it to
+	// false when your own system reports the result. Absent: true.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	SendEmail *bool `json:"sendEmail,omitempty"`
 	// Structured context for the run, at most 20 items and 16 KB in total, which the workflow
 	// reads without asking anyone.
 	Context []ContextItem `json:"context,omitzero"`
@@ -103,6 +108,7 @@ type createUnattendedRunParams struct {
 	AgentID     string                `json:"-"`
 	Version     string                `json:"-"`
 	Message     string                `json:"message"`
+	SendEmail   *bool                 `json:"sendEmail,omitempty"`
 	Context     []ContextItem         `json:"context,omitzero"`
 	Attachments []AttachmentReference `json:"attachments,omitzero"`
 	Title       *string               `json:"title,omitempty"`
@@ -127,6 +133,9 @@ func buildCreateUnattendedRun(in *createUnattendedRunParams) (*core.Request, err
 		return nil, core.MissingInput("CreateUnattendedRun", "version")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version) + "/unattended-runs")
+	if in.SendEmail != nil {
+		req.Set = append(req.Set, core.Since{Member: "sendEmail", Version: "5.166.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}

@@ -18,6 +18,7 @@ import type {
   DocumentDeleteStatus,
   DocumentFailureCode,
   DocumentStatus,
+  EmailBlockKind,
   EngineInput,
   FieldLevel,
   FieldSourceKind,
@@ -34,7 +35,6 @@ import type {
   KnowledgeBaseStatus,
   LiveAvatarProvider,
   MessageRole,
-  ModelReasoning,
   MovedRule,
   OperationKind,
   OperationStatus,
@@ -49,6 +49,7 @@ import type {
   ProgressUnit,
   ReadersKind,
   ReasoningEffort,
+  RecipientAddressesWhen,
   RemoveRule,
   ResultEvaluationMethod,
   SearchMode,
@@ -58,6 +59,8 @@ import type {
   ToolUse,
   TransitionKind,
   TransitionMatchSource,
+  UnattendedProgressSource,
+  UnattendedRunEmailValue,
   UnattendedRunFailureCode,
   UnattendedRunStarterType,
   UnattendedRunStatus,
@@ -67,6 +70,7 @@ import type {
   UploadCompletionStatus,
   VersionResult,
   VersionSource,
+  VersionStatus,
   VoiceProvider,
   VoiceQuality,
 } from "./enums";
@@ -1285,6 +1289,159 @@ export interface RunAs {
 }
 
 /**
+ * A block of an email's body.
+ * @public
+ */
+export interface EmailBlock {
+  /**
+   * What the block is.
+   * @public
+   */
+  kind: EmailBlockKind;
+
+  /**
+   * The text, for a paragraph or a heading.
+   * @public
+   */
+  text?: string | undefined;
+
+  /**
+   * The items, for a list.
+   * @public
+   */
+  items?: string[] | undefined;
+
+  /**
+   * Show the block only when this value has one. For example, `outcome` shows a line only when the
+   * platform recorded a phrase about the result.
+   * @public
+   */
+  shownWhen?: UnattendedRunEmailValue | undefined;
+}
+
+/**
+ * One email. Its text may use `\{\{value\}\}` for the values UnattendedRunEmailValue lists, and nothing
+ * else: no email ever holds text a model wrote. Text naming another value is refused with 400
+ * `VALIDATION_FAILED` at its pointer, for example `/unattended/emails/failed/subject`, and the
+ * detail lists the values allowed.
+ * @public
+ */
+export interface UnattendedRunEmail {
+  /**
+   * The subject line.
+   * @public
+   */
+  subject: string;
+
+  /**
+   * The button's label. The button opens where the run was started. Absent: "Open the
+   * conversation".
+   * @public
+   */
+  actionLabel?: string | undefined;
+
+  /**
+   * The body, in order, at most 30 blocks.
+   * @public
+   */
+  blocks: EmailBlock[];
+}
+
+/**
+ * The email for each way a run can end. Cancelled runs send no email.
+ * @public
+ */
+export interface UnattendedRunEmails {
+  /**
+   * The run finished (`succeeded`).
+   * @public
+   */
+  succeeded?: UnattendedRunEmail | undefined;
+
+  /**
+   * The run stopped for a person (`failed` with `needs_person`): the email asks them to come back.
+   * @public
+   */
+  needsPerson?: UnattendedRunEmail | undefined;
+
+  /**
+   * The run failed for any other reason.
+   * @public
+   */
+  failed?: UnattendedRunEmail | undefined;
+
+  /**
+   * The server running it went away before it ended (`interrupted`).
+   * @public
+   */
+  interrupted?: UnattendedRunEmail | undefined;
+}
+
+/**
+ * Who receives an unattended run's email: the person who started the run, a fixed list of
+ * addresses, or both. An address is never taken from the run's own input.
+ * @public
+ */
+export interface UnattendedRunRecipients {
+  /**
+   * Email the run's invoker, at the address on their user record. The invoker is the person who
+   * started the run: in the Caitlyn app, with a personal access token, through an application
+   * acting for them, or through another agent's conversation (the run's `authorisedBy`). A run a
+   * trigger or a service token started has no invoker. A person with no address on their record is
+   * not emailed. Absent: true.
+   * @public
+   */
+  invoker?: boolean | undefined;
+
+  /**
+   * Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
+   * configuration bundle carries no addresses.
+   * @public
+   */
+  addresses?: string[] | undefined;
+
+  /**
+   * When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+   * trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
+   * @public
+   */
+  addressesWhen?: RecipientAddressesWhen | undefined;
+}
+
+/**
+ * What an agent's unattended runs tell people while they work and when they end.
+ * @public
+ */
+export interface UnattendedSettings {
+  /**
+   * The notice a host conversation shows while a run works. Shown only when an email will
+   * really be sent. Never say how long a run takes. Absent: "You can close this page; we'll email
+   * you when it's ready."
+   * @public
+   */
+  notice?: string | undefined;
+
+  /**
+   * How a run counts its progress. Absent: it counts nothing, and shows as working with no count.
+   * @public
+   */
+  progress?: UnattendedProgressSource | undefined;
+
+  /**
+   * The email for each way a run can end when nobody is watching. An outcome left out uses the
+   * platform's email.
+   * @public
+   */
+  emails?: UnattendedRunEmails | undefined;
+
+  /**
+   * Who receives a run's email. Absent: the invoker, and nobody for a run with no invoker.
+   * @public
+   */
+  recipients?: UnattendedRunRecipients | undefined;
+}
+
+/**
  * Whether, and how, the agent speaks its answers.
  * @public
  */
@@ -2128,6 +2285,35 @@ export interface AgentConfiguration {
    * @public
    */
   runAs?: RunAs | undefined;
+
+  /**
+   * What the agent's unattended runs tell people: the notice a host conversation shows while a run
+   * works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+   * count their progress. It applies to every run of this version, however it was started (by
+   * another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+   * Absent: the platform's notice and emails, the default recipients, and no progress count.
+   * @public
+   */
+  unattended?: UnattendedSettings | undefined;
+}
+
+/**
+ * An unattended run trigger that uses an agent version.
+ * @public
+ */
+export interface VersionTrigger {
+  /**
+   * The trigger that uses the version: delete it with DeleteUnattendedRunTrigger, or read it
+   * with GetUnattendedRunTrigger to make it again on another version.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The title the trigger was given, to show to the person deleting the version.
+   * @public
+   */
+  title: string;
 }
 
 /**
@@ -2344,6 +2530,16 @@ export interface ReplaceDraftVersionInput {
   runAs?: RunAs | undefined;
 
   /**
+   * What the agent's unattended runs tell people: the notice a host conversation shows while a run
+   * works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+   * count their progress. It applies to every run of this version, however it was started (by
+   * another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+   * Absent: the platform's notice and emails, the default recipients, and no progress count.
+   * @public
+   */
+  unattended?: UnattendedSettings | undefined;
+
+  /**
    * The agent whose draft is replaced.
    * @public
    */
@@ -2412,16 +2608,38 @@ export interface AgentVersion {
   createdBy?: Actor | undefined;
 
   /**
-   * On `live`: when live was pointed at this version.
+   * On `live`: when live was pointed at this version. On a published or archived version: when it
+   * was first published.
    * @public
    */
   publishedAt?: Date | undefined;
 
   /**
-   * On `live`: who pointed live at this version.
+   * On `live`: who pointed live at this version. On a published or archived version: who first
+   * published it.
    * @public
    */
   publishedBy?: Actor | undefined;
+
+  /**
+   * On a named version: `draft` until its first publish, when it can still be edited and deleted;
+   * `published` from then on, when it never changes; `archived` once archived, when it is left out of
+   * lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+   * @public
+   */
+  status?: VersionStatus | undefined;
+
+  /**
+   * On an archived version: when it was archived.
+   * @public
+   */
+  archivedAt?: Date | undefined;
+
+  /**
+   * On an archived version: who archived it.
+   * @public
+   */
+  archivedBy?: Actor | undefined;
 
   /**
    * The note written when the version was saved or published.
@@ -2569,10 +2787,11 @@ export interface SaveDraftVersionInput {
 
   /**
    * The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
-   * name already used is refused with 409 `ALREADY_EXISTS`.
+   * name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
+   * version `v<n>`, one more than the highest `v` number the agent has used.
    * @public
    */
-  name: string;
+  name?: string | undefined;
 
   /**
    * Why it was saved, at most 2,000 characters.
@@ -2726,6 +2945,16 @@ export interface UpdateDraftVersionInput {
    * @public
    */
   runAs?: RunAs | undefined;
+
+  /**
+   * What the agent's unattended runs tell people: the notice a host conversation shows while a run
+   * works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+   * count their progress. It applies to every run of this version, however it was started (by
+   * another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+   * Absent: the platform's notice and emails, the default recipients, and no progress count.
+   * @public
+   */
+  unattended?: UnattendedSettings | undefined;
 
   /**
    * The agent whose draft is edited.
@@ -2899,9 +3128,9 @@ export interface HistoryEntry {
 
   /**
    * The configuration of `version`. Present only when the caller may read that version, as
-   * GetAgentVersion checks: the permission to read versions, and the agent grant and the agent's
-   * version access grant. Absent otherwise, in a list, and when that
-   * version no longer exists.
+   * GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
+   * grant for a published or archived one. Absent otherwise, in a list, and when that version no
+   * longer exists.
    * @public
    */
   configuration?: AgentConfiguration | undefined;
@@ -3435,6 +3664,54 @@ export interface UpdateAgentOutput {
 /**
  * @public
  */
+export interface ArchiveAgentVersionInput {
+  /**
+   * The agent whose version is archived.
+   * @public
+   */
+  agentId: string;
+
+  /**
+   * The version to archive: the name of a published version.
+   * @public
+   */
+  version: string;
+}
+
+/**
+ * @public
+ */
+export interface ArchiveAgentVersionOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The version's ETag. Archiving does not change it: the configuration is the same.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The version, archived. It is the whole response body.
+   * @public
+   */
+  version: AgentVersion;
+}
+
+/**
+ * @public
+ */
 export interface CompareAgentVersionsInput {
   /**
    * The agent whose versions are compared.
@@ -3638,6 +3915,13 @@ export interface CreateUnattendedRunInput {
   message: string;
 
   /**
+   * Whether the run sends its version's email when it ends and nobody is watching. Set it to
+   * false when your own system reports the result. Absent: true.
+   * @public
+   */
+  sendEmail?: boolean | undefined;
+
+  /**
    * Structured context for the run, at most 20 items and 16 KB in total, which the workflow
    * reads without asking anyone.
    * @public
@@ -3714,6 +3998,55 @@ export interface UnattendedRunFailure {
 }
 
 /**
+ * The conversation an agent started a run from.
+ * @public
+ */
+export interface UnattendedRunHost {
+  /**
+   * The conversation; GetConversation reads it.
+   * @public
+   */
+  conversationId: string;
+
+  /**
+   * The answer in that conversation whose tool call started the run. Absent on a replay started
+   * from outside the conversation.
+   * @public
+   */
+  messageId?: string | undefined;
+}
+
+/**
+ * How far a run has got. The member names are an Operation's (OperationProgress).
+ * @public
+ */
+export interface UnattendedRunProgress {
+  /**
+   * Units done.
+   * @public
+   */
+  completed: number;
+
+  /**
+   * Units in all.
+   * @public
+   */
+  total: number;
+
+  /**
+   * What a unit is: a phase, or a policy section.
+   * @public
+   */
+  unit: ProgressUnit;
+
+  /**
+   * What the run is doing now, for display, for example "Reviewing section 3: Data retention".
+   * @public
+   */
+  label?: string | undefined;
+}
+
+/**
  * A document a message carries.
  * @public
  */
@@ -3735,6 +4068,24 @@ export interface MessageAttachment {
    * @public
    */
   byteSize: number;
+}
+
+/**
+ * A conversation message an answer cites.
+ * @public
+ */
+export interface CitedMessage {
+  /**
+   * The conversation the cited message is in; GetConversation reads it.
+   * @public
+   */
+  conversationId: string;
+
+  /**
+   * The cited message, which ListMessages returns with the conversation's other messages.
+   * @public
+   */
+  messageId: string;
 }
 
 /**
@@ -3771,6 +4122,14 @@ export interface Citation {
    * @public
    */
   pageNumber?: number | undefined;
+
+  /**
+   * The message the passage is from, when an answer cites what someone wrote in a conversation
+   * rather than a document. For a run another agent started, it is a message of the host
+   * conversation, which opens it there.
+   * @public
+   */
+  message?: CitedMessage | undefined;
 }
 
 /**
@@ -3907,7 +4266,9 @@ export interface UnattendedRun {
   agentVersion?: string | undefined;
 
   /**
-   * The role the run acts as: its permissions and document access.
+   * The role the run acts as: its permissions and document access. Absent on a run another agent
+   * started for a person whose version names no role: that run acts with the person's own access,
+   * narrowed to advancing its workflow.
    * @public
    */
   runAs?: RunAs | undefined;
@@ -3927,6 +4288,40 @@ export interface UnattendedRun {
    * @public
    */
   authorisedBy?: Actor | undefined;
+
+  /**
+   * The conversation whose agent started this run for a person, and which the run reports back to
+   * when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
+   * replays. Whoever may read that conversation may follow the run.
+   * @public
+   */
+  host?: UnattendedRunHost | undefined;
+
+  /**
+   * How far the run has got, when its version counts progress (`unattended.progress` in its
+   * configuration). Absent until the run reports any, and on a version that does not count it,
+   * when the run shows as working with no count.
+   * @public
+   */
+  progress?: UnattendedRunProgress | undefined;
+
+  /**
+   * The notice to show people while the run works: the version's `unattended.notice`, or the
+   * platform's. Present only while the run has not ended and someone will be emailed if nobody
+   * is watching when it ends.
+   * @public
+   */
+  notice?: string | undefined;
+
+  /**
+   * Whether the run sends its version's email when it ends and nobody is watching. A run another
+   * agent started always does. It is for the host conversation's owner, and when someone the
+   * conversation is shared with replays it, for that person too. Each of them is emailed unless they
+   * themselves were watching the run through that conversation, signed in, when it ended. Anyone
+   * else the conversation is shared with may watch the run, but does not count.
+   * @public
+   */
+  sendEmail: boolean;
 
   /**
    * What the run was asked to do.
@@ -4139,6 +4534,13 @@ export interface CreateUnattendedRunTriggerInput {
   message: string;
 
   /**
+   * Whether each run the trigger starts sends its version's email when it ends and nobody is
+   * watching. Absent: true.
+   * @public
+   */
+  sendEmail?: boolean | undefined;
+
+  /**
    * Structured context each run starts with. A webhook delivery's body is added to it.
    * @public
    */
@@ -4277,6 +4679,13 @@ export interface UnattendedRunTrigger {
    * @public
    */
   message: string;
+
+  /**
+   * Whether each run the trigger starts sends its version's email when it ends and nobody is
+   * watching.
+   * @public
+   */
+  sendEmail: boolean;
 
   /**
    * Structured context each run starts with.
@@ -4429,6 +4838,18 @@ export interface DeleteAgentVersionInput {
    * @public
    */
   version: string;
+
+  /**
+   * `true` deletes the unattended run triggers in this workspace that run the version, then
+   * the version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,
+   * listing the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and
+   * `settings.unattended-runs.view`. It covers triggers only: anything else that uses the
+   * version still refuses it, and so does a trigger another workspace made on a shared agent.
+   * The triggers go first, so a delete that fails part way leaves the version in place, never a
+   * trigger on a version that is gone.
+   * @public
+   */
+  deleteTriggers?: boolean | undefined;
 }
 
 /**
@@ -4519,6 +4940,13 @@ export interface ListAgentVersionsInput {
    * @public
    */
   cursor?: string | undefined;
+
+  /**
+   * The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
+   * list only, archived versions. A cursor is valid only with the statuses it was made with.
+   * @public
+   */
+  status?: VersionStatus[] | undefined;
 }
 
 /**
@@ -4540,7 +4968,7 @@ export interface ListAgentVersionsOutput {
   apiVersion?: string | undefined;
 
   /**
-   * This page of versions, oldest first.
+   * This page of versions, newest first.
    * @public
    */
   items: AgentVersion[];
@@ -4591,9 +5019,10 @@ export interface PublishAgentVersionInput {
   expectedLive?: string | undefined;
 
   /**
-   * When publishing `draft`: the name of the new version the draft is kept as. Required then,
-   * and refused with 400 `VALIDATION_FAILED` for any other version. A name already used by
-   * this agent is refused with 409 `ALREADY_EXISTS`.
+   * When publishing `draft`: the name of the new version the draft is kept as. Without one,
+   * the server names it `v<n>`, one more than the highest `v` number the agent has used.
+   * Refused with 400 `VALIDATION_FAILED` for any other version. A name already used by this
+   * agent is refused with 409 `ALREADY_EXISTS`.
    * @public
    */
   name?: string | undefined;
@@ -4670,6 +5099,231 @@ export interface PublishAgentVersionOutput {
    * @public
    */
   historyEntry: HistoryEntry;
+}
+
+/**
+ * @public
+ */
+export interface RestoreAgentVersionInput {
+  /**
+   * The agent whose version is restored.
+   * @public
+   */
+  agentId: string;
+
+  /**
+   * The version to restore: the name of an archived version.
+   * @public
+   */
+  version: string;
+}
+
+/**
+ * @public
+ */
+export interface RestoreAgentVersionOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The version's ETag. Restoring does not change it.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The version, restored. It is the whole response body.
+   * @public
+   */
+  version: AgentVersion;
+}
+
+/**
+ * The members of an agent configuration, shared by the configuration a version returns and by the
+ * draft's update and replace operations.
+ * @public
+ */
+export interface UpdateAgentVersionInput {
+  /**
+   * Who the agent is and how it behaves, and the text it follows at particular points in an
+   * answer. Always present when read.
+   * @public
+   */
+  guidance?: AgentGuidance | undefined;
+
+  /**
+   * The model for each job in an answer. A job left unset uses its default.
+   * @public
+   */
+  models?: AgentModels | undefined;
+
+  /**
+   * The knowledge bases the agent searches, and how hard, at most 50, each at most once.
+   * @public
+   */
+  knowledgeBases?: KnowledgeBaseBinding[] | undefined;
+
+  /**
+   * The policies the agent's policy reviews and checked phases use, at most 20. Exported as a
+   * template variable.
+   * @public
+   */
+  policies?: PolicyBinding[] | undefined;
+
+  /**
+   * The workspace's connectors the agent may use, at most 20. Exported as a template variable.
+   * @public
+   */
+  connectors?: ConnectorBinding[] | undefined;
+
+  /**
+   * The phases a conversation moves through, and how they are grouped. Absent means one
+   * conversational phase, `answer`.
+   * @public
+   */
+  workflow?: AgentWorkflow | undefined;
+
+  /**
+   * How answers are shaped: follow-up questions, citations and media embeds.
+   * @public
+   */
+  answers?: AnswerSettings | undefined;
+
+  /**
+   * How the chat looks and behaves: the input placeholder and the time zone.
+   * @public
+   */
+  conversation?: ConversationSettings | undefined;
+
+  /**
+   * Whether people may attach documents in chat, how many and which kinds.
+   * @public
+   */
+  attachments?: AttachmentSettings | undefined;
+
+  /**
+   * The guardrail that screens documents attached in chat. Exported as a template variable.
+   * @public
+   */
+  contentSafety?: ContentSafety | undefined;
+
+  /**
+   * When true, the answer stream tells the caller which documents were withheld from them.
+   * Defaults to false.
+   * @public
+   */
+  deniedDocuments?: boolean | undefined;
+
+  /**
+   * Whether the agent remembers people between conversations. Absent means it does not.
+   * @public
+   */
+  memory?: MemorySettings | undefined;
+
+  /**
+   * Whether the agent speaks its answers, and in which voice. Absent means the browser's own
+   * voice.
+   * @public
+   */
+  voice?: VoiceSettings | undefined;
+
+  /**
+   * A live video avatar that speaks for the agent. Absent means none.
+   * @public
+   */
+  liveAvatar?: LiveAvatarSettings | undefined;
+
+  /**
+   * The page people see before and while they work through a stepped workflow, such as
+   * onboarding. Absent means the agent has no such page.
+   * @public
+   */
+  journey?: JourneySettings | undefined;
+
+  /**
+   * Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
+   * means the agent cannot run unattended.
+   * @public
+   */
+  runAs?: RunAs | undefined;
+
+  /**
+   * What the agent's unattended runs tell people: the notice a host conversation shows while a run
+   * works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+   * count their progress. It applies to every run of this version, however it was started (by
+   * another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+   * Absent: the platform's notice and emails, the default recipients, and no progress count.
+   * @public
+   */
+  unattended?: UnattendedSettings | undefined;
+
+  /**
+   * The agent whose version is edited.
+   * @public
+   */
+  agentId: string;
+
+  /**
+   * The version to edit: the name of a version in `draft` status.
+   * @public
+   */
+  version: string;
+
+  /**
+   * The version's current ETag, from a Get or an earlier edit. A stale value is refused with
+   * 412. The SDKs will not send a call without it; a raw HTTP request that leaves it out is
+   * refused with 428.
+   * @public
+   */
+  ifMatch: string;
+
+  /**
+   * Members to return to their default, as paths.
+   * @public
+   */
+  clear?: ClearableDraftField[] | undefined;
+}
+
+/**
+ * @public
+ */
+export interface UpdateAgentVersionOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The version's new ETag; send it as `If-Match` to change it again.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The version, changed. It is the whole response body.
+   * @public
+   */
+  version: AgentVersion;
 }
 
 /**
@@ -5235,10 +5889,12 @@ export interface SendMessageInput {
   conversationId: string;
 
   /**
-   * The message, at most 32,000 characters.
+   * The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
+   * is then asked to use them, and the conversation shows the message as its documents alone. A
+   * call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
    * @public
    */
-  message: string;
+  message?: string | undefined;
 
   /**
    * Structured context for this message only, at most 20 items and 16 KB in total. Not
@@ -10369,396 +11025,4 @@ export interface UpdateKnowledgeBaseInput {
    * @public
    */
   clear?: ClearableKnowledgeBaseField[] | undefined;
-}
-
-/**
- * @public
- */
-export interface UpdateKnowledgeBaseOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The knowledge base's new ETag.
-   * @public
-   */
-  etag: string;
-
-  /**
-   * The knowledge base, changed. It is the whole response body.
-   * @public
-   */
-  knowledgeBase: KnowledgeBase;
-}
-
-/**
- * @public
- */
-export interface WatchKnowledgeBaseInput {
-  /**
-   * The knowledge base to watch.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * Only this document's events.
-   * @public
-   */
-  document?: string | undefined;
-
-  /**
-   * Only events about this folder and what is in it, for example `/hr/`.
-   * @public
-   */
-  folder?: string | undefined;
-
-  /**
-   * Only this ingestion batch's events, and its documents'.
-   * @public
-   */
-  batch?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface WatchKnowledgeBaseOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The events, as a stream of `KnowledgeBaseEvent` events.
-   * @public
-   */
-  events: StreamingBlobTypes;
-}
-
-/**
- * @public
- */
-export interface ListGuardrailsInput {
-  /**
-   * The most guardrails to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-}
-
-/**
- * A guardrail an agent version can screen attached documents with.
- * @public
- */
-export interface GuardrailSummary {
-  /**
-   * The guardrail's identifier, as `contentSafety.guardrail` names it.
-   * @public
-   */
-  id: string;
-
-  /**
-   * The guardrail's name, as people see it.
-   * @public
-   */
-  name: string;
-
-  /**
-   * The guardrail version that screens documents.
-   * @public
-   */
-  version: string;
-}
-
-/**
- * @public
- */
-export interface ListGuardrailsOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of guardrails.
-   * @public
-   */
-  items: GuardrailSummary[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface ListMemoryStoresInput {
-  /**
-   * The most memory stores to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-}
-
-/**
- * A memory store an agent can remember people in.
- * @public
- */
-export interface MemoryStoreSummary {
-  /**
-   * The memory store's identifier, as an agent configuration names it.
-   * @public
-   */
-  id: string;
-
-  /**
-   * The memory store's name, as people see it.
-   * @public
-   */
-  name: string;
-}
-
-/**
- * @public
- */
-export interface ListMemoryStoresOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of memory stores.
-   * @public
-   */
-  items: MemoryStoreSummary[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface ListModelsInput {
-  /**
-   * The most models to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-}
-
-/**
- * A model an agent can use, and the settings it accepts.
- * @public
- */
-export interface ModelSummary {
-  /**
-   * The model's identifier, as an agent configuration names it.
-   * @public
-   */
-  id: string;
-
-  /**
-   * The model's name, as people see it.
-   * @public
-   */
-  name: string;
-
-  /**
-   * Whether the model reasons before it answers, and whether an agent's `reasoning` setting can
-   * change that.
-   * @public
-   */
-  reasoning: ModelReasoning;
-
-  /**
-   * The reasoning effort levels it offers. Empty when it offers none.
-   * @public
-   */
-  effortLevels?: ReasoningEffort[] | undefined;
-
-  /**
-   * Whether it accepts `temperature`.
-   * @public
-   */
-  acceptsTemperature: boolean;
-
-  /**
-   * Whether it accepts `topP`.
-   * @public
-   */
-  acceptsTopP: boolean;
-
-  /**
-   * Whether it accepts `topK`.
-   * @public
-   */
-  acceptsTopK: boolean;
-
-  /**
-   * The most tokens it can write in one answer.
-   * @public
-   */
-  maxOutputTokens: number;
-}
-
-/**
- * @public
- */
-export interface ListModelsOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of models.
-   * @public
-   */
-  items: ModelSummary[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface ListToolsInput {
-  /**
-   * The most tools to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-}
-
-/**
- * One of Caitlyn's own tools.
- * @public
- */
-export interface ToolSummary {
-  /**
-   * The tool's name, as a phase names it.
-   * @public
-   */
-  name: string;
-
-  /**
-   * What the tool does, in the words the agent reads unless a phase gives its own.
-   * @public
-   */
-  description: string;
-}
-
-/**
- * @public
- */
-export interface ListToolsOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of tools.
-   * @public
-   */
-  items: ToolSummary[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
 }

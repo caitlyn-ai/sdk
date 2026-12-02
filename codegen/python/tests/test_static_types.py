@@ -42,6 +42,13 @@ CASES: dict[str, tuple[str, bool]] = {  # (code, is a type error)
         "            d: str = e.delta",
         True,
     ),
+    "send takes its text positionally": ("with c.conversations('c').send('m') as s:\n    t: str = s.final_message().text", False),
+    "send takes attachments alone": (
+        "from caitlyn_core import UploadId\nwith c.conversations('c').send(attachments=[UploadId('up-1')]) as s:\n    s.final_message()",
+        False,
+    ),
+    "save takes the version's name positionally": ('v: str = c.agents("a").draft.save("v1").name', False),
+    "save names nothing": ('v: str = c.agents("a").draft.save().name', False),
     "final message is typed": ("with c.conversations('c').send('m') as s:\n    t: str = s.final_message().text", False),
     "text() gives strings": ("for t in c.conversations('c').send('m').text():\n    n: int = len(t)", False),
     "a knowledge base's events narrow by type": (

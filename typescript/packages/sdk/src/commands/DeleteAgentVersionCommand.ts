@@ -23,13 +23,24 @@ export interface DeleteAgentVersionCommandInput extends DeleteAgentVersionInput 
 export interface DeleteAgentVersionCommandOutput extends DeleteAgentVersionOutput, __MetadataBearer {}
 
 /**
- * Deletes a named version that live does not point at and live history does not name.
+ * Deletes a version in `draft` status: one saved and never published.
  *
- * Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
- * every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
- * `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
- * with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
- * change, it is audited.
+ * Published versions serve as the record of what live was, so they are kept; archive one instead.
+ * These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+ * the version live points at, or one a share link, a domain, a live avatar or an unattended run
+ * trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+ * history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+ * with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+ *
+ * A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+ * `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+ * on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+ * to delete them with the version. Triggers another workspace made on a shared agent are counted in
+ * the detail but not listed, and only that workspace can delete them.
+ *
+ * A deleted version's name can be given to a later version. Nothing that was made on the deleted
+ * version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+ * and one whose version has been deleted is refused with 404 rather than run on another.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
  * ```javascript
@@ -41,6 +52,7 @@ export interface DeleteAgentVersionCommandOutput extends DeleteAgentVersionOutpu
  * const input = { // DeleteAgentVersionInput
  *   agentId: "STRING_VALUE", // required
  *   version: "STRING_VALUE", // required
+ *   deleteTriggers: true || false,
  * };
  * const command = new DeleteAgentVersionCommand(input);
  * const response = await client.send(command);
@@ -59,8 +71,13 @@ export interface DeleteAgentVersionCommandOutput extends DeleteAgentVersionOutpu
  *
  * @throws {@link ConflictError} (client fault)
  *  The resource's state does not allow the request, a unique name is taken, or a request with the
- * same idempotency key is still in progress. An agent version that live points at
- * (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+ * same idempotency key is still in progress. An agent version that live points at, or that a share
+ * link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+ * unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+ * live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+ * be deleted or edited; an archived version cannot be published until it is restored
+ * (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+ * (`VERSION_NOT_PUBLISHED`). A
  * document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
  * ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
  * `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -105,8 +122,9 @@ export interface DeleteAgentVersionCommandOutput extends DeleteAgentVersionOutpu
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

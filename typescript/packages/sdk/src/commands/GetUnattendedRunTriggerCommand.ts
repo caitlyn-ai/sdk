@@ -49,6 +49,7 @@ export interface GetUnattendedRunTriggerCommandOutput extends GetUnattendedRunTr
  * //     },
  * //     title: "STRING_VALUE", // required
  * //     message: "STRING_VALUE", // required
+ * //     sendEmail: true || false, // required
  * //     context: [ // ContextItemList
  * //       { // ContextItem
  * //         type: "STRING_VALUE", // required
@@ -144,8 +145,9 @@ export interface GetUnattendedRunTriggerCommandOutput extends GetUnattendedRunTr
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
@@ -173,6 +175,7 @@ export interface GetUnattendedRunTriggerCommandOutput extends GetUnattendedRunTr
  *     id: "0193a6f0-2b3c-7d4e-8f50-617283940516",
  *     kind: "webhook",
  *     message: "Review the contract in the delivery against our procurement policy.",
+ *     sendEmail: true,
  *     title: "Review each contract the document store receives",
  *     webhook: {
  *       maxDeliveriesPerMinute: 10,

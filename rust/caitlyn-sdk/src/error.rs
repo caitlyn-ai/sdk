@@ -2,6 +2,8 @@
 
 use caitlyn_sdk_core as rt;
 
+use crate::types::*;
+
 /// Everything a call can fail with. A problem response is the variant for its HTTP status, whether or
 /// not the operation lists that error (PROTOCOL.md 6.2); any other status, and errors the SDK raises
 /// itself (`STREAM_LOST`, `NO_FINAL_EVENT`, `UPLOAD_PUT_FAILED`, `CANCELLED` for work that was
@@ -15,8 +17,9 @@ pub enum Error {
     /// HTTP 400 (`ValidationError` in the model). The request is malformed: a member is missing, the wrong
     /// type or out of range; it has a member,
     /// filter or sort field the operation does not define; its cursor is not valid for this list; it
-    /// asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
-    /// larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+    /// asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+    /// (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+    /// meant for a conversation whose agent takes no attachments.
     Validation(Box<rt::ApiError>),
     /// HTTP 401 (`UnauthenticatedError` in the model). No credential was sent, or it is expired or not
     /// valid.
@@ -36,8 +39,13 @@ pub enum Error {
     NotFound(Box<rt::ApiError>),
     /// HTTP 409 (`ConflictError` in the model). The resource's state does not allow the request, a unique
     /// name is taken, or a request with the
-    /// same idempotency key is still in progress. An agent version that live points at
-    /// (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+    /// same idempotency key is still in progress. An agent version that live points at, or that a share
+    /// link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+    /// unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+    /// live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+    /// be deleted or edited; an archived version cannot be published until it is restored
+    /// (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+    /// (`VERSION_NOT_PUBLISHED`). A
     /// document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
     /// ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
     /// `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -52,7 +60,10 @@ pub enum Error {
     /// with can no longer start these runs (and the trigger is paused); the detail says which.
     /// An unattended run that has been reported `interrupted` but whose server came back and is still
     /// writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`).
-    Conflict(Box<rt::ApiError>),
+    ///
+    /// [`ConflictError`] holds the members it adds to the problem details, and derefs to
+    /// [`ApiError`](rt::ApiError).
+    Conflict(Box<ConflictError>),
     /// HTTP 412 (`PreconditionFailedError` in the model). `If-Match` does not match the resource's current
     /// ETag: it changed since the caller read it.
     PreconditionFailed(Box<rt::ApiError>),
@@ -68,9 +79,10 @@ pub enum Error {
     /// a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
     /// an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
     /// body, or a trigger being resumed, does not give a start field a value it accepts
-    /// (`FIELD_VALUE_INVALID`); or a
-    /// grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
-    /// (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
+    /// (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+    /// visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+    /// for what the caller lacks; or an agent version would need more stored records than one database
+    /// transaction can write (`VERSION_TOO_LARGE`).
     UnprocessableContent(Box<rt::ApiError>),
     /// HTTP 428 (`PreconditionRequiredError` in the model). The update sent no `If-Match` header; read the
     /// resource and send its ETag.
@@ -115,7 +127,7 @@ impl Error {
             Error::Unauthenticated(e) => Some(e),
             Error::PermissionDenied(e) => Some(e),
             Error::NotFound(e) => Some(e),
-            Error::Conflict(e) => Some(e),
+            Error::Conflict(e) => Some(&e.api),
             Error::PreconditionFailed(e) => Some(e),
             Error::PayloadTooLarge(e) => Some(e),
             Error::UnprocessableContent(e) => Some(e),
@@ -200,7 +212,7 @@ impl Error {
                 401 => Error::Unauthenticated(a),
                 403 => Error::PermissionDenied(a),
                 404 => Error::NotFound(a),
-                409 => Error::Conflict(a),
+                409 => Error::Conflict(Box::new(ConflictError::new(*a))),
                 412 => Error::PreconditionFailed(a),
                 413 => Error::PayloadTooLarge(a),
                 422 => Error::UnprocessableContent(a),
@@ -260,6 +272,7 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("UNKNOWN_SORT", 400),
     ("INVALID_CURSOR", 400),
     ("VERSION_NOT_DELETABLE", 400),
+    ("VERSION_NOT_ARCHIVABLE", 400),
     ("CONFIGURATION_TOO_LARGE", 400),
     ("ATTACHMENTS_NOT_ACCEPTED", 400),
     ("UNAUTHENTICATED", 401),
@@ -275,6 +288,9 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("OPERATION_NOT_CANCELLABLE", 409),
     ("VERSION_IN_USE", 409),
     ("VERSION_IN_HISTORY", 409),
+    ("VERSION_PUBLISHED", 409),
+    ("VERSION_ARCHIVED", 409),
+    ("VERSION_NOT_PUBLISHED", 409),
     ("DOCUMENT_INGESTION_IN_PROGRESS", 409),
     ("INGESTION_BATCH_UNRESOLVED", 409),
     ("TARGET_IN_USE", 409),
@@ -293,6 +309,7 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("NO_UNATTENDED_PHASE", 422),
     ("FIELD_VALUE_INVALID", 422),
     ("RBAC_NOT_GUEST_SAFE", 422),
+    ("VERSION_TOO_LARGE", 422),
     ("PRECONDITION_REQUIRED", 428),
     ("RATE_LIMITED", 429),
     ("INTERNAL", 500),
@@ -387,12 +404,22 @@ impl ErrorCode {
     pub const VALIDATION_FAILED: &'static str = "VALIDATION_FAILED";
     /// `VERSIONS_NOT_NUMBERED`: raised as [`Error::Conflict`] (409).
     pub const VERSIONS_NOT_NUMBERED: &'static str = "VERSIONS_NOT_NUMBERED";
+    /// `VERSION_ARCHIVED`: raised as [`Error::Conflict`] (409).
+    pub const VERSION_ARCHIVED: &'static str = "VERSION_ARCHIVED";
     /// `VERSION_IN_HISTORY`: raised as [`Error::Conflict`] (409).
     pub const VERSION_IN_HISTORY: &'static str = "VERSION_IN_HISTORY";
     /// `VERSION_IN_USE`: raised as [`Error::Conflict`] (409).
     pub const VERSION_IN_USE: &'static str = "VERSION_IN_USE";
+    /// `VERSION_NOT_ARCHIVABLE`: raised as [`Error::Validation`] (400).
+    pub const VERSION_NOT_ARCHIVABLE: &'static str = "VERSION_NOT_ARCHIVABLE";
     /// `VERSION_NOT_DELETABLE`: raised as [`Error::Validation`] (400).
     pub const VERSION_NOT_DELETABLE: &'static str = "VERSION_NOT_DELETABLE";
+    /// `VERSION_NOT_PUBLISHED`: raised as [`Error::Conflict`] (409).
+    pub const VERSION_NOT_PUBLISHED: &'static str = "VERSION_NOT_PUBLISHED";
+    /// `VERSION_PUBLISHED`: raised as [`Error::Conflict`] (409).
+    pub const VERSION_PUBLISHED: &'static str = "VERSION_PUBLISHED";
+    /// `VERSION_TOO_LARGE`: raised as [`Error::UnprocessableContent`] (422).
+    pub const VERSION_TOO_LARGE: &'static str = "VERSION_TOO_LARGE";
     /// `BAD_METHOD`: raised by the SDK itself, with status 0. An operation's HTTP method could not be used.
     pub const BAD_METHOD: &'static str = "BAD_METHOD";
     /// `CANCELLED`: raised by the SDK itself, with status 0. The work a wait followed was cancelled, or a sync's plan was declined.
@@ -462,5 +489,51 @@ impl std::error::Error for Error {
             Error::Connection(e) => Some(e),
             other => other.api().and_then(|e| e.source.as_deref()).map(|s| s as _),
         }
+    }
+}
+
+/// HTTP 409 (`ConflictError` in the model), as [`Error::Conflict`] holds it: the problem details, and
+/// the members it adds to them. It derefs to [`ApiError`](rt::ApiError), so `e.status`, `e.code` and
+/// the rest read directly.
+#[derive(Debug)]
+#[non_exhaustive]
+pub struct ConflictError {
+    /// The problem details.
+    pub api: rt::ApiError,
+    /// The unattended run triggers in the caller's workspace that use the version, by ID and title.
+    /// Present on a `VERSION_IN_USE` answer to DeleteAgentVersion when triggers use the version:
+    /// delete them, or send `deleteTriggers=true` to delete them with the version.
+    ///
+    /// From the problem body's `unattendedRunTriggers`; `None` when the body has none. `api.raw` holds it
+    /// as received.
+    pub unattended_run_triggers: Option<Vec<VersionTrigger>>,
+}
+
+impl ConflictError {
+    pub(crate) fn new(api: rt::ApiError) -> Self {
+        ConflictError {
+            unattended_run_triggers: api.member("unattendedRunTriggers"),
+            api,
+        }
+    }
+}
+
+impl std::ops::Deref for ConflictError {
+    type Target = rt::ApiError;
+
+    fn deref(&self) -> &rt::ApiError {
+        &self.api
+    }
+}
+
+impl std::fmt::Display for ConflictError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.api.fmt(f)
+    }
+}
+
+impl std::error::Error for ConflictError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        self.api.source.as_deref().map(|s| s as _)
     }
 }

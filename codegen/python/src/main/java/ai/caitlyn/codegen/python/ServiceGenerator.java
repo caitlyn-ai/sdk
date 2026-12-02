@@ -899,6 +899,10 @@ final class ServiceGenerator {
                     && p.binding().getLocation() != HttpBinding.Location.HEADER && !p.member().hasTrait(IdempotencyTokenTrait.class)).toList();
             if (required.size() == 1) {
                 positional = Optional.of(required.get(0).member().getMemberName());
+            } else if (required.isEmpty()) {
+                // An optional member PrimaryMembers names keeps the place, defaulting to None: `send(message=None, *, …)`.
+                positional = ai.caitlyn.codegen.model.PrimaryMembers.optional(model, o.op).map(MemberShape::getMemberName)
+                        .filter(n -> rest.stream().anyMatch(p -> p.member().getMemberName().equals(n)));
             }
         }
         List<String> keyword = new ArrayList<>();
@@ -944,7 +948,7 @@ final class ServiceGenerator {
             if (top.filter(member::equals).isPresent()) {
                 optional.add(p.name() + ": str | None = None");
             } else if (positional.filter(member::equals).isPresent()) {
-                params.add(p.name() + ": " + type);
+                params.add(p.name() + ": " + type + (p.member().isRequired() ? "" : " | None = None"));
             } else if (required) {
                 keyword.add(p.name() + ": " + type);
             } else {

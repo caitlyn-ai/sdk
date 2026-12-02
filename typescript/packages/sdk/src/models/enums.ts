@@ -212,6 +212,116 @@ export type SpeechToTextProvider = (typeof SpeechToTextProvider)[keyof typeof Sp
  * @public
  * @enum
  */
+export const EmailBlockKind = {
+  /**
+   * A heading.
+   */
+  HEADING: "heading",
+  /**
+   * A bulleted list.
+   */
+  LIST: "list",
+  /**
+   * A paragraph.
+   */
+  PARAGRAPH: "paragraph",
+} as const;
+/**
+ * @public
+ */
+export type EmailBlockKind = (typeof EmailBlockKind)[keyof typeof EmailBlockKind] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const UnattendedRunEmailValue = {
+  /**
+   * The agent's name.
+   */
+  AGENT_NAME: "agent_name",
+  /**
+   * When the run ended.
+   */
+  ENDED_AT: "ended_at",
+  /**
+   * Where the run was started: the host conversation, or the run itself.
+   */
+  LINK: "link",
+  /**
+   * A short phrase about the result that the platform sets from what it recorded. Never the
+   * model's words.
+   */
+  OUTCOME: "outcome",
+  /**
+   * The name of the person emailed.
+   */
+  RECIPIENT_NAME: "recipient_name",
+  /**
+   * The run's identifier, to quote to support.
+   */
+  RUN_ID: "run_id",
+  /**
+   * The run's title.
+   */
+  RUN_TITLE: "run_title",
+  /**
+   * When the run started.
+   */
+  STARTED_AT: "started_at",
+  /**
+   * How the run ended, in words.
+   */
+  STATUS: "status",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedRunEmailValue = (typeof UnattendedRunEmailValue)[keyof typeof UnattendedRunEmailValue] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const UnattendedProgressSource = {
+  /**
+   * One unit per phase of the workflow.
+   */
+  PHASES: "phases",
+  /**
+   * One unit per policy section the review grades, for a workflow with a policy review phase.
+   */
+  POLICY_SECTIONS: "policy_sections",
+} as const;
+/**
+ * @public
+ */
+export type UnattendedProgressSource = (typeof UnattendedProgressSource)[keyof typeof UnattendedProgressSource] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const RecipientAddressesWhen = {
+  /**
+   * For every run, as well as the invoker.
+   */
+  ALWAYS: "always",
+  /**
+   * Only for a run with no invoker to email: a trigger's, a service token's, or one whose invoker
+   * is not emailed.
+   */
+  NO_INVOKER: "no_invoker",
+} as const;
+/**
+ * @public
+ */
+export type RecipientAddressesWhen = (typeof RecipientAddressesWhen)[keyof typeof RecipientAddressesWhen] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
 export const VoiceProvider = {
   /**
    * The person's browser speaks the answer.
@@ -523,6 +633,31 @@ export type VersionSource = (typeof VersionSource)[keyof typeof VersionSource] |
  * @public
  * @enum
  */
+export const VersionStatus = {
+  /**
+   * A published version put away, by ArchiveAgentVersion or because the agent has more than 20
+   * published versions: left out of ListAgentVersions unless asked for, never published until
+   * restored, and kept in live history.
+   */
+  ARCHIVED: "archived",
+  /**
+   * Saved and not yet published: it can be edited (UpdateAgentVersion) and deleted.
+   */
+  DRAFT: "draft",
+  /**
+   * Published at least once. It never changes again, and is kept: it can be archived, not deleted.
+   */
+  PUBLISHED: "published",
+} as const;
+/**
+ * @public
+ */
+export type VersionStatus = (typeof VersionStatus)[keyof typeof VersionStatus] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
 export const ClearableDraftField = {
   /**
    * The chat box hint.
@@ -596,6 +731,26 @@ export const ClearableDraftField = {
    * The role unattended runs use.
    */
   RUN_AS: "runAs",
+  /**
+   * Everything the agent's unattended runs tell people: the platform's notice and emails then apply.
+   */
+  UNATTENDED: "unattended",
+  /**
+   * The unattended runs' emails: the platform's then apply.
+   */
+  UNATTENDED_EMAILS: "unattended.emails",
+  /**
+   * The unattended runs' notice: the platform's then applies.
+   */
+  UNATTENDED_NOTICE: "unattended.notice",
+  /**
+   * The unattended runs' progress counting: runs then count nothing.
+   */
+  UNATTENDED_PROGRESS: "unattended.progress",
+  /**
+   * Who receives the unattended runs' emails: the defaults then apply.
+   */
+  UNATTENDED_RECIPIENTS: "unattended.recipients",
   /**
    * Returns the voice settings to their default.
    */
@@ -690,8 +845,9 @@ export const UnattendedRunFailureCode = {
    */
   INTERNAL: "internal",
   /**
-   * The workflow reached a phase that needs a person, which a run cannot drive. Its `phase`
-   * names it.
+   * The run reached something only a person can do: a phase that needs a person, which `phase`
+   * names, or a question it asked instead of carrying on, which the run's `result` holds. Start
+   * a new run with the person's answer.
    */
   NEEDS_PERSON: "needs_person",
   /**
@@ -708,6 +864,38 @@ export const UnattendedRunFailureCode = {
  * @public
  */
 export type UnattendedRunFailureCode = (typeof UnattendedRunFailureCode)[keyof typeof UnattendedRunFailureCode] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const ProgressUnit = {
+  /**
+   * Each unit is one document.
+   */
+  DOCUMENTS: "documents",
+  /**
+   * Each unit is one passage.
+   */
+  PASSAGES: "passages",
+  /**
+   * Each unit is one phase of an agent's workflow; a phase the run passes over counts as done.
+   */
+  PHASES: "phases",
+  /**
+   * Each unit is one policy section the run's review grades. Reading the evidence, writing the
+   * findings and writing the report count as one unit each.
+   */
+  POLICY_SECTIONS: "policy_sections",
+  /**
+   * Processing stages of one document.
+   */
+  STAGES: "stages",
+} as const;
+/**
+ * @public
+ */
+export type ProgressUnit = (typeof ProgressUnit)[keyof typeof ProgressUnit] | (string & {});
 
 /**
  * @public
@@ -733,6 +921,12 @@ export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole] | (stri
  * @enum
  */
 export const UnattendedRunStarterType = {
+  /**
+   * Another agent, from a conversation: `id` is that agent's identifier and `displayName` its
+   * name. The run's `host` names the conversation, and `authorisedBy` the person it was started
+   * for.
+   */
+  AGENT: "agent",
   /**
    * An API client: a service token, or an application acting for a person.
    */
@@ -1291,29 +1485,6 @@ export const OperationKind = {
  * @public
  */
 export type OperationKind = (typeof OperationKind)[keyof typeof OperationKind] | (string & {});
-
-/**
- * @public
- * @enum
- */
-export const ProgressUnit = {
-  /**
-   * Each unit is one document.
-   */
-  DOCUMENTS: "documents",
-  /**
-   * Each unit is one passage.
-   */
-  PASSAGES: "passages",
-  /**
-   * Processing stages of one document.
-   */
-  STAGES: "stages",
-} as const;
-/**
- * @public
- */
-export type ProgressUnit = (typeof ProgressUnit)[keyof typeof ProgressUnit] | (string & {});
 
 /**
  * @public

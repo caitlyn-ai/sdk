@@ -54,7 +54,7 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  * //       roleId: "STRING_VALUE", // required
  * //     },
  * //     startedBy: { // UnattendedRunStarter
- * //       type: "person" || "personal_access_token" || "api_client" || "trigger", // required
+ * //       type: "person" || "personal_access_token" || "api_client" || "trigger" || "agent", // required
  * //       id: "STRING_VALUE",
  * //       displayName: "STRING_VALUE",
  * //     },
@@ -63,6 +63,18 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
+ * //     host: { // UnattendedRunHost
+ * //       conversationId: "STRING_VALUE", // required
+ * //       messageId: "STRING_VALUE",
+ * //     },
+ * //     progress: { // UnattendedRunProgress
+ * //       completed: Number("long"), // required
+ * //       total: Number("long"), // required
+ * //       unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
+ * //       label: "STRING_VALUE",
+ * //     },
+ * //     notice: "STRING_VALUE",
+ * //     sendEmail: true || false, // required
  * //     prompt: "STRING_VALUE", // required
  * //     title: "STRING_VALUE",
  * //     status: "pending" || "running" || "succeeded" || "failed" || "cancelled" || "interrupted" || "untracked", // required
@@ -83,6 +95,10 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  * //           knowledgeBaseId: "STRING_VALUE",
  * //           documentName: "STRING_VALUE",
  * //           pageNumber: Number("int"),
+ * //           message: { // CitedMessage
+ * //             conversationId: "STRING_VALUE", // required
+ * //             messageId: "STRING_VALUE", // required
+ * //           },
  * //         },
  * //       ],
  * //       attachments: [ // MessageAttachmentList
@@ -187,8 +203,9 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
@@ -223,6 +240,7 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  *     runAs: {
  *       roleId: "contract-reviewer"
  *     },
+ *     sendEmail: true,
  *     startedAt: "2026-11-18T01:02:03.000Z",
  *     startedBy: {
  *       id: "0193a6f2-0aa0-7bb0-8cc0-0dd0ee0ff001",
@@ -230,6 +248,55 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  *     },
  *     status: "failed",
  *     title: "Supplier contract review"
+ *   }
+ * }
+ * *\/
+ * ```
+ *
+ * @example A review another agent started from a conversation, part way through
+ * ```javascript
+ * //
+ * const input = {
+ *   unattendedRunId: "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5"
+ * };
+ * const command = new GetUnattendedRunCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   etag: `"run-90a1b2c3d4e5"`,
+ *   unattendedRun: {
+ *     agent: {
+ *       id: "policy.privacy-act-ipps",
+ *       version: "live"
+ *     },
+ *     authorisedBy: {
+ *       displayName: "Aroha Ngata",
+ *       userId: "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d"
+ *     },
+ *     etag: `"run-90a1b2c3d4e5"`,
+ *     heartbeatAt: "2026-11-30T02:12:30.000Z",
+ *     host: {
+ *       conversationId: "c0ffee00-1111-4222-8333-444455556666",
+ *       messageId: "Xn3kP9qL2vT8"
+ *     },
+ *     id: "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
+ *     notice: "You can close this page; we'll email you when it's ready.",
+ *     progress: {
+ *       completed: 3,
+ *       label: "Data retention",
+ *       total: 9,
+ *       unit: "policy_sections"
+ *     },
+ *     prompt: "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",
+ *     sendEmail: true,
+ *     startedAt: "2026-11-30T02:10:00.000Z",
+ *     startedBy: {
+ *       displayName: "Privacy by Design Advisor",
+ *       id: "3561539A",
+ *       type: "agent"
+ *     },
+ *     status: "running",
+ *     title: "Privacy Act IPPs review"
  *   }
  * }
  * *\/

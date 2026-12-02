@@ -9,6 +9,7 @@ import path from 'node:path';
 import { C, T, allErrors, binding, operationErrors, callOption, eventsUnion, kebab, local, names, namespacePath, nextRelease, notYetNote, notYetWords, operations, retrySafe, root, unreleasedOperations } from './docs-model.mjs';
 import { namespaceTree, operationTitle, walkTree } from './docs-api.mjs';
 import { LANGUAGES, goChain, snippets } from './docs-snippets.mjs';
+import { optionalPrimary } from './primary-members.mjs';
 import { BETA_TITLE, INSTALL_BETA, REMOVED_TITLE, betaLabel, betaWords, channelSpan, channelSwitch, removedWords } from './docs-releases.mjs';
 import { placement } from './docs-scopes.mjs';
 import { OPTIONS, sinceVersion } from './docs-metadata.mjs';
@@ -486,7 +487,9 @@ function sdkCalls(ast, op) {
   const rest = Object.entries(mems).filter(([n, m]) => !p.filled.has(n) && !callOption(n, m) && binding(m).in !== 'header' && n !== jobUpload && !describes(m) && !m.traits?.[C('fromScope')]);
   // A lone required member is taken first when at most three optional ones sit beside it (TypeScript's layout).
   const required = rest.filter(([, m]) => m.traits?.[T('required')] !== undefined);
-  const first = !takesFile && required.length === 1 && rest.length <= 4 ? required[0][0] : undefined;
+  // With nothing required, an optional member primary-members.json names keeps the place: send(message?).
+  const primary = required.length === 0 ? optionalPrimary(op.name) : undefined;
+  const first = takesFile || rest.length > 4 ? undefined : required.length === 1 ? required[0][0] : rest.some(([n]) => n === primary) ? primary : undefined;
   const others = rest.filter(([n]) => n !== first);
   const leading = (spell) => (p.method.leading ?? []).map(spell);
   const argsOf = (spell, more) => [...leading(spell), ...(takesFile ? ['file'] : []), ...(first ? [spell(first)] : []), ...(others.length ? [more] : [])].join(', ');

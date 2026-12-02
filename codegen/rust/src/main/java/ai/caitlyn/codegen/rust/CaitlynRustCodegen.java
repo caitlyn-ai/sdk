@@ -228,14 +228,13 @@ final class CaitlynRustCodegen implements DirectedCodegen<RustContext, RustSetti
 
     // ------------------------------------------------------------------ errors
 
-    /** Error shapes become variants of the Error enum (ServiceGenerator); this checks they need nothing more. */
+    /**
+     * Error shapes become variants of the Error enum, and one with members beyond the problem-details fields a struct of
+     * its own too (ServiceGenerator, which writes src/error.rs whole); this checks its members are ones it can write.
+     */
     @Override
     public void generateError(GenerateErrorDirective<RustContext, RustSettings> directive) {
-        for (MemberShape m : directive.shape().getAllMembers().values()) {
-            if (!facts.problemFields.contains(m.getMemberName())) {
-                throw new CodegenException(m.getId() + ": error members beyond the problem-details fields are not supported yet");
-            }
-        }
+        facts.errorMembers(directive.model(), directive.shape());
     }
 
     // ------------------------------------------------------------------ enums

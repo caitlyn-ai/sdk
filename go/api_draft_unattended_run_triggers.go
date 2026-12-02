@@ -47,7 +47,10 @@ func newDraftUnattendedRunTriggers(c *Client, agentID string) *DraftUnattendedRu
 // The version must be able to run unattended now: one that names no role to run as is refused with
 // 403 `RUN_AS_REQUIRED`, and one with no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
 // `live` on an agent with no live version is 404 `NO_LIVE_VERSION`. A trigger on `live` runs whatever
-// version live points at when it fires; live can be moved but never cleared, so it always has one.
+// version live points at when it fires; live can be moved but never cleared, so it always has one. A
+// trigger on `draft` runs the draft as it is when it fires. A trigger on a named version runs that
+// version and no other, for as long as the trigger exists: the version cannot be deleted while the
+// trigger uses it, and a later version given the same name is never run in its place.
 //
 // It returns the new unattended run trigger's scope, with the response as Result.
 //
@@ -57,6 +60,7 @@ func (s *DraftUnattendedRunTriggers) Create(ctx context.Context, in *CreateUnatt
 	if in != nil {
 		p.Title = in.Title
 		p.Message = in.Message
+		p.SendEmail = in.SendEmail
 		p.Context = in.Context
 		p.Schedule = in.Schedule
 		p.Webhook = in.Webhook
@@ -89,6 +93,10 @@ type CreateUnattendedRunTriggerInput struct {
 	Title string `json:"title"`
 	// What each run is asked to do.
 	Message string `json:"message"`
+	// Whether each run the trigger starts sends its version's email when it ends and nobody is
+	// watching. Absent: true.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	SendEmail *bool `json:"sendEmail,omitempty"`
 	// Structured context each run starts with. A webhook delivery's body is added to it.
 	Context []ContextItem `json:"context,omitzero"`
 	// Documents each run starts with, each an upload reserved for this agent version
@@ -120,6 +128,7 @@ type createUnattendedRunTriggerParams struct {
 	Version     string                       `json:"-"`
 	Title       string                       `json:"title"`
 	Message     string                       `json:"message"`
+	SendEmail   *bool                        `json:"sendEmail,omitempty"`
 	Context     []ContextItem                `json:"context,omitzero"`
 	Attachments []AttachmentReference        `json:"attachments,omitzero"`
 	Schedule    *TriggerSchedule             `json:"schedule,omitempty"`
@@ -150,6 +159,9 @@ func buildCreateUnattendedRunTrigger(in *createUnattendedRunTriggerParams) (*cor
 		return nil, core.MissingInput("CreateUnattendedRunTrigger", "version")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version) + "/unattended-run-triggers")
+	if in.SendEmail != nil {
+		req.Set = append(req.Set, core.Since{Member: "sendEmail", Version: "5.166.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}

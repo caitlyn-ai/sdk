@@ -173,6 +173,19 @@ impl fmt::Display for ApiError {
 
 impl std::error::Error for ApiError {}
 
+impl ApiError {
+    /// The problem body's member `name`, decoded as `T`: how the generated errors whose shapes model members beyond
+    /// the problem-details fields read them. `None` when the body has no such member, it is null, or it is not a `T`;
+    /// the member is still in [`raw`](Self::raw) as received.
+    pub fn member<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
+        let v = self.raw.as_ref()?.get(name)?;
+        if v.is_null() {
+            return None;
+        }
+        T::deserialize(v).ok()
+    }
+}
+
 /// One problem with one request member or query parameter.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[non_exhaustive]
@@ -421,6 +434,34 @@ impl std::error::Error for ConnectionError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_member_beyond_the_problem_details_decodes_as_its_type() {
+        #[derive(Debug, PartialEq, Deserialize)]
+        struct Trigger {
+            id: String,
+            title: String,
+        }
+        let e = problem_from_body(
+            409,
+            br#"{"status":409,"code":"VERSION_IN_USE","unattendedRunTriggers":[{"id":"t1","title":"Nightly"}],"count":3,"gone":null,"wrong":"x"}"#,
+        );
+        assert_eq!(
+            e.member::<Vec<Trigger>>("unattendedRunTriggers"),
+            Some(vec![Trigger {
+                id: "t1".into(),
+                title: "Nightly".into()
+            }])
+        );
+        assert_eq!(e.member::<i32>("count"), Some(3));
+        // Absent, null and the wrong type are None; the member is still in raw.
+        assert_eq!(e.member::<i32>("missing"), None);
+        assert_eq!(e.member::<i32>("gone"), None);
+        assert_eq!(e.member::<i32>("wrong"), None);
+        assert_eq!(e.raw.as_ref().and_then(|r| r.get("wrong")).and_then(|v| v.as_str()), Some("x"));
+        // A body that is not problem details has no members.
+        assert_eq!(problem_from_body(409, b"<html>busy</html>").member::<String>("title"), None);
+    }
 
     #[test]
     fn retry_after_seconds_and_dates() {

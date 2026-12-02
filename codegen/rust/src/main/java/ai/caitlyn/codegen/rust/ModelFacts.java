@@ -22,6 +22,7 @@ import software.amazon.smithy.model.shapes.ServiceShape;
 import software.amazon.smithy.model.shapes.ShapeId;
 import software.amazon.smithy.model.shapes.StructureShape;
 import software.amazon.smithy.model.traits.ErrorTrait;
+import software.amazon.smithy.model.traits.HttpHeaderTrait;
 import software.amazon.smithy.model.traits.MixinTrait;
 
 /**
@@ -100,6 +101,27 @@ final class ModelFacts {
     }
 
     /** Structures written to types.rs (inputs live with their operation; streaming outputs become streams). */
+    /**
+     * An error shape's members beyond the problem-details fields: typed fields on its error, decoded from the problem
+     * body. A header-bound one (other than Retry-After, which the runtime carries) and a union are not supported yet.
+     */
+    List<MemberShape> errorMembers(Model model, StructureShape e) {
+        List<MemberShape> out = new ArrayList<>();
+        for (MemberShape m : e.getAllMembers().values()) {
+            if (problemFields.contains(m.getMemberName())) {
+                continue;
+            }
+            if (m.hasTrait(HttpHeaderTrait.class)) {
+                throw new CodegenException(m.getId() + ": header-bound error members beyond Retry-After are not supported yet");
+            }
+            if (model.expectShape(m.getTarget()).isUnionShape()) {
+                throw new CodegenException(m.getId() + ": error members that are unions are not supported yet");
+            }
+            out.add(m);
+        }
+        return out;
+    }
+
     boolean isGenerated(StructureShape s) {
         return !inputs.contains(s.getId()) && !streamingOutputs.contains(s.getId())
                 && !duplicateResults.contains(s.getId()) && !payloads.containsKey(s.getId())

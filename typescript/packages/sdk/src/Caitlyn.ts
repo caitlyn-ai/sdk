@@ -9,6 +9,11 @@ import type {
 
 import { CaitlynClient } from "./CaitlynClient";
 import {
+  type ArchiveAgentVersionCommandInput,
+  type ArchiveAgentVersionCommandOutput,
+  ArchiveAgentVersionCommand,
+} from "./commands/ArchiveAgentVersionCommand";
+import {
   type BatchCreateIngestionBatchItemsCommandInput,
   type BatchCreateIngestionBatchItemsCommandOutput,
   BatchCreateIngestionBatchItemsCommand,
@@ -416,6 +421,11 @@ import {
   ResetDraftVersionCommand,
 } from "./commands/ResetDraftVersionCommand";
 import {
+  type RestoreAgentVersionCommandInput,
+  type RestoreAgentVersionCommandOutput,
+  RestoreAgentVersionCommand,
+} from "./commands/RestoreAgentVersionCommand";
+import {
   type RetryDocumentCommandInput,
   type RetryDocumentCommandOutput,
   RetryDocumentCommand,
@@ -450,6 +460,11 @@ import {
   type UpdateAgentCommandOutput,
   UpdateAgentCommand,
 } from "./commands/UpdateAgentCommand";
+import {
+  type UpdateAgentVersionCommandInput,
+  type UpdateAgentVersionCommandOutput,
+  UpdateAgentVersionCommand,
+} from "./commands/UpdateAgentVersionCommand";
 import {
   type UpdateDocumentCommandInput,
   type UpdateDocumentCommandOutput,
@@ -546,6 +561,7 @@ import { paginateListUnattendedRunTriggers } from "./pagination/ListUnattendedRu
 import { paginateListVoices } from "./pagination/ListVoicesPaginator";
 
 const commands = {
+  ArchiveAgentVersionCommand,
   BatchCreateIngestionBatchItemsCommand,
   BatchDeleteDocumentsCommand,
   CancelDocumentProcessingCommand,
@@ -633,6 +649,7 @@ const commands = {
   ReplayUnattendedRunCommand,
   ReprocessDocumentsCommand,
   ResetDraftVersionCommand,
+  RestoreAgentVersionCommand,
   RetryDocumentCommand,
   RotateUnattendedRunTriggerCommand,
   SaveDraftVersionCommand,
@@ -640,6 +657,7 @@ const commands = {
   SendUnattendedRunTriggerDeliveryCommand,
   StartIngestionBatchCommand,
   UpdateAgentCommand,
+  UpdateAgentVersionCommand,
   UpdateDocumentCommand,
   UpdateDraftVersionCommand,
   UpdateFieldCommand,
@@ -690,6 +708,23 @@ export interface CaitlynRequestOptions extends __HttpHandlerOptions {
 }
 
 export interface Caitlyn {
+  /**
+   * @see {@link ArchiveAgentVersionCommand}
+   */
+  archiveAgentVersion(
+    args: ArchiveAgentVersionCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<ArchiveAgentVersionCommandOutput>;
+  archiveAgentVersion(
+    args: ArchiveAgentVersionCommandInput,
+    cb: (err: any, data?: ArchiveAgentVersionCommandOutput) => void
+  ): void;
+  archiveAgentVersion(
+    args: ArchiveAgentVersionCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: ArchiveAgentVersionCommandOutput) => void
+  ): void;
+
   /**
    * @see {@link BatchCreateIngestionBatchItemsCommand}
    */
@@ -2180,6 +2215,23 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link RestoreAgentVersionCommand}
+   */
+  restoreAgentVersion(
+    args: RestoreAgentVersionCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<RestoreAgentVersionCommandOutput>;
+  restoreAgentVersion(
+    args: RestoreAgentVersionCommandInput,
+    cb: (err: any, data?: RestoreAgentVersionCommandOutput) => void
+  ): void;
+  restoreAgentVersion(
+    args: RestoreAgentVersionCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: RestoreAgentVersionCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link RetryDocumentCommand}
    */
   retryDocument(
@@ -2296,6 +2348,23 @@ export interface Caitlyn {
     args: UpdateAgentCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: UpdateAgentCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link UpdateAgentVersionCommand}
+   */
+  updateAgentVersion(
+    args: UpdateAgentVersionCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<UpdateAgentVersionCommandOutput>;
+  updateAgentVersion(
+    args: UpdateAgentVersionCommandInput,
+    cb: (err: any, data?: UpdateAgentVersionCommandOutput) => void
+  ): void;
+  updateAgentVersion(
+    args: UpdateAgentVersionCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: UpdateAgentVersionCommandOutput) => void
   ): void;
 
   /**

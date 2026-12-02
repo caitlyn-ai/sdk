@@ -37,7 +37,8 @@ func WithSendOptions(opts ...CallOption) SendOption {
 // Send sends a message to the conversation and returns the answer's stream; the message is sent before Send returns,
 // whether or not the stream is read. With WithAttachments, each file is first reserved with
 // purpose {conversationId} and uploaded, then one message names every upload in order; if any file fails to upload,
-// no message is sent and Send returns that file's error.
+// no message is sent and Send returns that file's error. An empty text with attachments sends the attachments alone
+// (the message is left out, and the agent is asked to use them).
 //
 // Close the stream when you are done with it (defer stream.Close()), or cancel ctx: a loop over its Events that
 // breaks early leaves the connection open, so FinalMessage can still drain it. FinalMessage closes it too.
@@ -52,7 +53,10 @@ func (s *ConversationScope) Send(ctx context.Context, text string, opts ...SendO
 	for _, o := range opts {
 		o(&st)
 	}
-	in := &SendMessageInput{Message: text, Context: st.context}
+	in := &SendMessageInput{Context: st.context}
+	if text != "" {
+		in.Message = &text
+	}
 	for _, f := range st.attachments {
 		id, err := s.c.uploadID(ctx, f, &UploadPurpose{ConversationID: Ptr(s.conversationID)})
 		if err != nil {

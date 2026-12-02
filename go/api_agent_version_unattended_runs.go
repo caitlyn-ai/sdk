@@ -49,6 +49,7 @@ func (s *AgentVersionUnattendedRuns) Create(ctx context.Context, in *CreateUnatt
 	p := &createUnattendedRunParams{}
 	if in != nil {
 		p.Message = in.Message
+		p.SendEmail = in.SendEmail
 		p.Context = in.Context
 		p.Title = in.Title
 		p.Fields = in.Fields

@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { T, binding, callOption, eventsUnion, loadModel, local, names, namespacePath, operations, root, words } from './docs-model.mjs';
 import { placement } from './docs-scopes.mjs';
+import { optionalPrimary } from './primary-members.mjs';
 
 export const LANGUAGES = [
   { key: 'typescript', label: 'TypeScript', fence: 'ts' },
@@ -216,7 +217,7 @@ function allMembers(ast, id) {
   return Object.assign(out, s?.members ?? {});
 }
 
-function tsLayout(ast, op, fills) {
+function tsLayout(ast, op, fills, name) {
   const members = allMembers(ast, op.input.target);
   const upload = op.traits?.[C('uploadTarget')]?.member;
   const top = upload && !upload.includes('.') ? upload : undefined;
@@ -230,7 +231,10 @@ function tsLayout(ast, op, fills) {
   const required = rest.filter((n) => members[n].traits?.[T('required')] !== undefined);
   const readers = (n) => ast.shapes[members[n].target]?.members?.kind !== undefined;
   // As the TypeScript generator decides (ScopeEmitter's Plan): one required member, among at most four, goes first.
-  const positional = !top && !upload?.includes('.') && required.length === 1 && rest.length <= 4 && !readers(required[0]) ? required[0] : undefined;
+  // With nothing required, an optional member primary-members.json names keeps the place: send(message?).
+  const primary = required.length === 0 ? optionalPrimary(name) : undefined;
+  const lone = !top && !upload?.includes('.') && rest.length <= 4;
+  const positional = lone && required.length === 1 && !readers(required[0]) ? required[0] : lone && primary && rest.includes(primary) ? primary : undefined;
   return { members, top, positional, rest: rest.filter((n) => n !== positional), options };
 }
 
@@ -246,8 +250,8 @@ function typescript(ast, op, example) {
   for (const step of steps) head += `.${step.name}${step.args ? `(${step.args.map(scopeArg).join(', ')})` : ''}`;
   head += `.${method.name}${estimate ? '.estimate' : ''}`;
   const jobOp = ast.shapes[`ai.caitlyn.v3#${method.operation}`];
-  const job = tsLayout(ast, jobOp, (method.fills ?? []).map((f) => f.member));
-  const own = estimate ? tsLayout(ast, op.shape, (method.fills ?? []).map((f) => f.member)) : job;
+  const job = tsLayout(ast, jobOp, (method.fills ?? []).map((f) => f.member), method.operation);
+  const own = estimate ? tsLayout(ast, op.shape, (method.fills ?? []).map((f) => f.member), op.name) : job;
   const value = (layout, name) => literal(ast, 'typescript', layout.members[name].target, input[name]);
   const before = leading.map((v) => `'${v}'`);
   if (job.top) {
@@ -266,6 +270,8 @@ function typescript(ast, op, example) {
   const items = restNames.map((n) => `${n}: ${value(own, n)}`);
   const opts = own.options.filter((n) => input[n] !== undefined).map((n) => `${callOption(n, own.members[n])}: ${literal(ast, 'typescript', 'smithy.api#String', input[n])}`);
   const after = opts.length ? [`{ ${opts.join(', ')} }`] : [];
+  // An optional positional member left out still holds its place when anything follows it: send(undefined, { attachments }).
+  if (job.positional && input[job.positional] === undefined && (items.length || opts.length)) before.push('undefined');
   const o = { open: '{ ', close: ' }', empty: '{}', indent: '  ', comma: ',' };
   const call = (ownMembers ? ownMembers.length : job.rest.length)
     ? hug(head, before, items, o, after)
@@ -440,7 +446,8 @@ function go(ast, op, example) {
   const head = `client${chain}.${name}`;
   // Go's Send is hand-written (codegen/smithy-build.json's handWritten): the message positional, the rest as options.
   const sendArgs = () => {
-    const args = ['ctx', str(input.message)];
+    // An empty text sends the attachments alone (the message is left out).
+    const args = ['ctx', str(input.message ?? '')];
     if (input.context) args.push(`caitlyn.WithMessageContext(${literal(ast, 'go', own.context.target, input.context).replace(/^\[\]caitlyn\.ContextItem\{(.*)\}$/, '$1')})`);
     if (input.attachments) args.push(`caitlyn.WithAttachments(${input.attachments.map((a) => `caitlyn.UploadID(${str(a.uploadId)})`).join(', ')})`);
     return `${head}(${args.join(', ')})`;
@@ -534,6 +541,10 @@ export function rustCall(ast, op, input, receiver = 'client') {
   const setters = [];
   const options = [];
   const positional = [];
+  // With nothing required, an optional member primary-members.json names is the argument: send("…"), or send(None).
+  const requiredLeft = Object.entries(members).some(([n, m]) => m.traits?.[T('required')] && !fills.has(n) && !leading.includes(n) && !m.traits?.[T('httpLabel')]);
+  const primary = withFile || requiredLeft ? undefined : optionalPrimary(op.name);
+  if (primary && input[primary] === undefined) positional.push({ name: primary, code: 'None' });
   for (const [name, m] of Object.entries(members)) {
     const value = input[name];
     if (value === undefined || fills.has(name) || leading.includes(name) || m.traits?.[T('httpLabel')]) continue;
@@ -543,7 +554,7 @@ export function rustCall(ast, op, input, receiver = 'client') {
       continue;
     }
     if (withFile && (name === target || (described && name === described[0]))) continue;
-    if (!withFile && m.traits?.[T('required')]) positional.push({ name, code: arg(m, value) });
+    if (!withFile && (m.traits?.[T('required')] || name === primary)) positional.push({ name, code: arg(m, value) });
     else setters.push(`.${names.rust(name)}(${arg(m, value)})`);
   }
   // The member a create's new scope is named by comes first, as the SDK takes it: `kb.fields().create(key, …)`.

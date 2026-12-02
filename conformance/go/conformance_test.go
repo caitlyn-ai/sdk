@@ -969,6 +969,31 @@ var protocol = map[string]func(t *testing.T, m mock){
 			t.Fatalf("got %v", err)
 		}
 	},
+	"errors.conflict-members": func(t *testing.T, m mock) {
+		m.faults(t, map[string]any{"versionTriggers": map[string]any{"v12": []any{
+			map[string]any{"id": "trg-1", "title": "Nightly contract review"},
+			map[string]any{"id": "trg-2", "title": "Webhook intake"},
+		}}})
+		v := client(t, m).Agent(agent).Version("v12")
+		_, err := v.Delete(context.Background(), nil)
+		var conflict *caitlyn.ConflictError
+		if !errors.As(err, &conflict) || conflict.Status != 409 || conflict.Code != caitlyn.ErrorCodeVersionInUse {
+			t.Fatalf("got %T %v", err, err)
+		}
+		want := []struct{ id, title string }{{"trg-1", "Nightly contract review"}, {"trg-2", "Webhook intake"}}
+		if len(conflict.UnattendedRunTriggers) != len(want) {
+			t.Fatalf("unattendedRunTriggers %+v", conflict.UnattendedRunTriggers)
+		}
+		for i, w := range want {
+			if got := conflict.UnattendedRunTriggers[i]; got.ID != w.id || got.Title != w.title {
+				t.Fatalf("trigger %d: %+v, want %+v", i, got, w)
+			}
+		}
+		// deleteTriggers deletes them with the version.
+		if _, err := v.Delete(context.Background(), &caitlyn.DeleteAgentVersionInput{DeleteTriggers: caitlyn.Ptr(true)}); err != nil {
+			t.Fatal(err)
+		}
+	},
 	"errors.versions-not-numbered": func(t *testing.T, m mock) {
 		m.faults(t, map[string]any{"versionsNotNumbered": map[string]any{"doc-0001": true}})
 		doc := client(t, m).KnowledgeBase(kb).Document("doc-0001")
@@ -1837,7 +1862,11 @@ func sendExample(t *testing.T, c *caitlyn.Client, raw json.RawMessage) (any, err
 	for _, a := range in.Attachments {
 		opts = append(opts, caitlyn.WithAttachments(caitlyn.UploadID(a.UploadID)))
 	}
-	return drain(c.Conversation(str(t, raw, "conversationId")).Send(context.Background(), in.Message, opts...))
+	text := ""
+	if in.Message != nil {
+		text = *in.Message // an example with only attachments has none
+	}
+	return drain(c.Conversation(str(t, raw, "conversationId")).Send(context.Background(), text, opts...))
 }
 
 // assertSubset checks every member of the expected JSON against the output's fields, found by their

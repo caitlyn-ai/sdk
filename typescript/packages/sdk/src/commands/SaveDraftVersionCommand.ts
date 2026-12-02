@@ -25,9 +25,12 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
 /**
  * Saves the draft as a new named version, without changing live.
  *
- * Live does not change, and the draft carries on as before. Versions never change once made. Send
- * the draft's ETag as `If-Match` to save only the draft you tested; without it, the draft is saved as
- * it is now. Returns the new version, and `Location` names it.
+ * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
+ * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
+ * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
+ * tested; without it, the draft is saved as it is now. Without `name`, the server names the version
+ * `v<n>`. A draft too large to copy in one database transaction is refused with 422
+ * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
  * ```javascript
@@ -40,7 +43,7 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  *   agentId: "STRING_VALUE", // required
  *   idempotencyKey: "STRING_VALUE",
  *   ifMatch: "STRING_VALUE",
- *   name: "STRING_VALUE", // required
+ *   name: "STRING_VALUE",
  *   note: "STRING_VALUE",
  * };
  * const command = new SaveDraftVersionCommand(input);
@@ -65,6 +68,13 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  * //     },
  * //     publishedAt: new Date("TIMESTAMP"),
  * //     publishedBy: {
+ * //       userId: "STRING_VALUE",
+ * //       apiClientId: "STRING_VALUE",
+ * //       displayName: "STRING_VALUE", // required
+ * //     },
+ * //     status: "draft" || "published" || "archived",
+ * //     archivedAt: new Date("TIMESTAMP"),
+ * //     archivedBy: {
  * //       userId: "STRING_VALUE",
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
@@ -437,6 +447,75 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  * //       runAs: { // RunAs
  * //         roleId: "STRING_VALUE", // required
  * //       },
+ * //       unattended: { // UnattendedSettings
+ * //         notice: "STRING_VALUE",
+ * //         progress: "phases" || "policy_sections",
+ * //         emails: { // UnattendedRunEmails
+ * //           succeeded: { // UnattendedRunEmail
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // EmailBlockList // required
+ * //               { // EmailBlock
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [ // EmailTextList
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           needsPerson: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           failed: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           interrupted: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //         },
+ * //         recipients: { // UnattendedRunRecipients
+ * //           invoker: true || false,
+ * //           addresses: [ // EmailAddressList
+ * //             "STRING_VALUE",
+ * //           ],
+ * //           addressesWhen: "always" || "no_invoker",
+ * //         },
+ * //       },
  * //     },
  * //     etag: "STRING_VALUE", // required
  * //   },
@@ -452,8 +531,13 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  *
  * @throws {@link ConflictError} (client fault)
  *  The resource's state does not allow the request, a unique name is taken, or a request with the
- * same idempotency key is still in progress. An agent version that live points at
- * (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+ * same idempotency key is still in progress. An agent version that live points at, or that a share
+ * link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+ * unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+ * live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+ * be deleted or edited; an archived version cannot be published until it is restored
+ * (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+ * (`VERSION_NOT_PUBLISHED`). A
  * document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
  * ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
  * `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -487,9 +571,10 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
  * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
  * body, or a trigger being resumed, does not give a start field a value it accepts
- * (`FIELD_VALUE_INVALID`); or a
- * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
- * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
+ * (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+ * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+ * for what the caller lacks; or an agent version would need more stored records than one database
+ * transaction can write (`VERSION_TOO_LARGE`).
  *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
@@ -514,8 +599,9 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

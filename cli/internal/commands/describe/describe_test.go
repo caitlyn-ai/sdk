@@ -156,7 +156,8 @@ func TestSaveDraftDescribedFromTheModel(t *testing.T) {
 		flags[f.Name] = f
 	}
 	name := flags["name"]
-	if name == nil || !name.Required || name.Member != "name" || name.Pattern == "" || name.ValueType != "string" {
+	// Optional: without it, the server names the version v<n>.
+	if name == nil || name.Required || name.Member != "name" || name.Pattern == "" || name.ValueType != "string" {
 		t.Errorf("--name: %+v", name)
 	}
 	for _, want := range []string{"note", "if-match", "idempotency-key"} {

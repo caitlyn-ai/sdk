@@ -4,6 +4,7 @@ package caitlyn
 
 import (
 	"context"
+	"strconv"
 
 	"github.com/caitlyn-ai/sdk/go/core"
 )
@@ -42,10 +43,13 @@ func (s *AgentVersionScope) Version() string { return s.version }
 // Get gets one version of an agent, with its full configuration and its ETag.
 //
 // `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-// agent's live pointer names, read as `live`; it is readable by everyone with access to the agent.
-// The draft and named versions are readable only by the people and groups on the agent's version
-// access grant, and anyone else gets 404. An agent with no live version, because none has been
-// published or chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
+// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+// needs: its configuration is the agent's details. Any other version also needs the agent's grant
+// for it: `history` for a published or archived version, and the draft grant (the one that edits
+// the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
+// and does not read its configuration. Anyone without them gets 404. An agent with no live version,
+// because none has been published or
+// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *AgentVersionScope) Get(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
@@ -55,20 +59,94 @@ func (s *AgentVersionScope) Get(ctx context.Context, opts ...CallOption) (*Agent
 	return s.c.callGetAgentVersion(ctx, p, opts)
 }
 
-// Delete deletes a named version that live does not point at and live history does not name.
+// Update edits a version in `draft` status: one saved and not yet published. `If-Match` is required.
 //
-// Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
-// every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
-// `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
-// with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
-// change, it is audited.
+// The same patch as UpdateDraftVersion: an absent member is unchanged, objects are merged member by
+// member, lists are replaced whole, and `clear` returns members to their defaults. Every reference
+// is checked as it is on the draft. Once a version is published it never changes, so a published or
+// archived version, and `live`, are refused with 409 `VERSION_PUBLISHED`; edit the draft and publish
+// it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
+// its new ETag.
+//
+// Pass caitlyn.WithIfMatch(etag), the ETag you last read: it is required, and a call without it fails
+// with an input error before anything is sent. WithIfMatch("*") (any version) is sent only when you
+// pass it yourself: no helper fills it in.
+//
+// Since Caitlyn 5.165.0; preview.
+func (s *AgentVersionScope) Update(ctx context.Context, in *UpdateAgentVersionInput, opts ...CallOption) (*AgentVersion, error) {
+	p := &updateAgentVersionParams{}
+	if in != nil {
+		p.Guidance = in.Guidance
+		p.Models = in.Models
+		p.KnowledgeBases = in.KnowledgeBases
+		p.Policies = in.Policies
+		p.Connectors = in.Connectors
+		p.Workflow = in.Workflow
+		p.Answers = in.Answers
+		p.Conversation = in.Conversation
+		p.Attachments = in.Attachments
+		p.ContentSafety = in.ContentSafety
+		p.DeniedDocuments = in.DeniedDocuments
+		p.Memory = in.Memory
+		p.Voice = in.Voice
+		p.LiveAvatar = in.LiveAvatar
+		p.Journey = in.Journey
+		p.RunAs = in.RunAs
+		p.Unattended = in.Unattended
+		p.Clear = in.Clear
+	}
+	p.AgentID = s.agentID
+	p.Version = s.version
+	return s.c.callUpdateAgentVersion(ctx, p, opts)
+}
+
+// Delete deletes a version in `draft` status: one saved and never published.
+//
+// Published versions serve as the record of what live was, so they are kept; archive one instead.
+// These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+// the version live points at, or one a share link, a domain, a live avatar or an unattended run
+// trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+// history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+// with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+//
+// A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+// `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+// on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+// to delete them with the version. Triggers another workspace made on a shared agent are counted in
+// the detail but not listed, and only that workspace can delete them.
+//
+// A deleted version's name can be given to a later version. Nothing that was made on the deleted
+// version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+// and one whose version has been deleted is refused with 404 rather than run on another.
 //
 // Since Caitlyn 5.149.0; preview.
-func (s *AgentVersionScope) Delete(ctx context.Context, opts ...CallOption) (*DeleteAgentVersionResult, error) {
+func (s *AgentVersionScope) Delete(ctx context.Context, in *DeleteAgentVersionInput, opts ...CallOption) (*DeleteAgentVersionResult, error) {
 	p := &deleteAgentVersionParams{}
+	if in != nil {
+		p.DeleteTriggers = in.DeleteTriggers
+	}
 	p.AgentID = s.agentID
 	p.Version = s.version
 	return s.c.callDeleteAgentVersion(ctx, p, opts)
+}
+
+// ArchiveAgent archives a published version: it is left out of ListAgentVersions unless asked for, and
+// cannot be
+// published until it is restored.
+//
+// The version is kept, with its configuration, and live history still names it. These are refused:
+// `draft` and `live`, with 400 `VERSION_NOT_ARCHIVABLE`; a version in `draft` status, with 409
+// `VERSION_NOT_PUBLISHED` (delete it instead); and the version live points at, or one a share link,
+// a domain's default or required agent, or a live avatar answers with, with 409 `VERSION_IN_USE`,
+// whose detail names what uses it. Archiving an archived version changes nothing and answers with
+// it. Returns the version.
+//
+// Since Caitlyn 5.165.0; preview.
+func (s *AgentVersionScope) ArchiveAgent(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
+	p := &archiveAgentVersionParams{}
+	p.AgentID = s.agentID
+	p.Version = s.version
+	return s.c.callArchiveAgentVersion(ctx, p, opts)
 }
 
 // Compare compares two versions of an agent, member by member.
@@ -91,12 +169,21 @@ func (s *AgentVersionScope) Compare(ctx context.Context, in *CompareAgentVersion
 
 // Publish publishes a version: live then points at it.
 //
-// Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-// so live always names a version. The publish permission alone is enough for both: publishing the
-// draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-// without making it live. Called on a named version, it points live at that version, which
-// rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-// `rollback`. Versions never change once made, so live answers exactly as the version it names.
+// Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+// `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+// on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+// history for a named version. Called on a named version, it
+// points live at that version, which rolls back when live pointed at it before: nothing is copied,
+// and the history entry's `kind` is `rollback`.
+//
+// A version's first publish records who published it and when on the version itself, and a
+// version in `draft` status becomes `published`: it never changes again. An archived version is
+// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+// database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+//
+// An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+// are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+// That never fails the publish.
 //
 // Two publishes cannot silently overwrite each other when the caller says what it expects live to
 // be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -120,10 +207,90 @@ func (s *AgentVersionScope) Publish(ctx context.Context, in *PublishAgentVersion
 	return s.c.callPublishAgentVersion(ctx, p, opts)
 }
 
-// deleteAgentVersionParams is every member of DeleteAgentVersion's input: the caller's, and those the scope fills.
-type deleteAgentVersionParams struct {
+// RestoreAgent restores an archived version: it is `published` again, listed by default, and can be
+// published.
+//
+// `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
+// archived changes nothing and answers with it. Returns the version.
+//
+// Since Caitlyn 5.165.0; preview.
+func (s *AgentVersionScope) RestoreAgent(ctx context.Context, opts ...CallOption) (*AgentVersion, error) {
+	p := &restoreAgentVersionParams{}
+	p.AgentID = s.agentID
+	p.Version = s.version
+	return s.c.callRestoreAgentVersion(ctx, p, opts)
+}
+
+// archiveAgentVersionParams is every member of ArchiveAgentVersion's input: the caller's, and those the scope fills.
+type archiveAgentVersionParams struct {
 	AgentID string `json:"-"`
 	Version string `json:"-"`
+}
+
+var opArchiveAgentVersion = &core.Operation{
+	Name:      "ArchiveAgentVersion",
+	Method:    "POST",
+	Since:     "5.165.0",
+	RetrySafe: true,
+	Retryable: []int{503, 429},
+	Errors:    errorForStatus,
+}
+
+func buildArchiveAgentVersion(in *archiveAgentVersionParams) (*core.Request, error) {
+	if in.AgentID == "" {
+		return nil, core.MissingInput("ArchiveAgentVersion", "agentId")
+	}
+	if in.Version == "" {
+		return nil, core.MissingInput("ArchiveAgentVersion", "version")
+	}
+	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version) + "/archive")
+	return req, nil
+}
+
+func readArchiveAgentVersion(resp *core.Response) (*AgentVersion, error) {
+	out := &AgentVersion{}
+	if err := resp.DecodeJSON(out); err != nil {
+		return nil, err
+	}
+	if out.ETag == "" {
+		out.ETag = resp.HeaderValue("ETag")
+	}
+	out.metadata = resp.Metadata()
+	return out, nil
+}
+
+func (c *Client) callArchiveAgentVersion(ctx context.Context, p *archiveAgentVersionParams, opts []CallOption) (*AgentVersion, error) {
+	req, err := buildArchiveAgentVersion(p)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.core.Do(ctx, opArchiveAgentVersion, req, opts)
+	if err != nil {
+		return nil, err
+	}
+	return readArchiveAgentVersion(resp)
+}
+
+// DeleteAgentVersionInput is what the caller gives DeleteAgentVersion; the scope it is called on fills
+// the identifiers.
+type DeleteAgentVersionInput struct {
+	// `true` deletes the unattended run triggers in this workspace that run the version, then
+	// the version. Without it, a version a trigger uses is refused with 409 `VERSION_IN_USE`,
+	// listing the triggers. It needs what deleting a trigger needs, `unattended-runs.create` and
+	// `settings.unattended-runs.view`. It covers triggers only: anything else that uses the
+	// version still refuses it, and so does a trigger another workspace made on a shared agent.
+	// The triggers go first, so a delete that fails part way leaves the version in place, never a
+	// trigger on a version that is gone.
+	// Since Caitlyn 5.165.0: refused before sending to an older server.
+	// Sent as the query parameter deleteTriggers.
+	DeleteTriggers *bool `json:"-"`
+}
+
+// deleteAgentVersionParams is every member of DeleteAgentVersion's input: the caller's, and those the scope fills.
+type deleteAgentVersionParams struct {
+	AgentID        string `json:"-"`
+	Version        string `json:"-"`
+	DeleteTriggers *bool  `json:"-"`
 }
 
 var opDeleteAgentVersion = &core.Operation{
@@ -143,6 +310,12 @@ func buildDeleteAgentVersion(in *deleteAgentVersionParams) (*core.Request, error
 		return nil, core.MissingInput("DeleteAgentVersion", "version")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version))
+	if in.DeleteTriggers != nil {
+		req.Query.Add("deleteTriggers", strconv.FormatBool(*in.DeleteTriggers))
+	}
+	if in.DeleteTriggers != nil {
+		req.Set = append(req.Set, core.Since{Member: "deleteTriggers", Version: "5.165.0"})
+	}
 	return req, nil
 }
 
@@ -165,4 +338,238 @@ func (c *Client) callDeleteAgentVersion(ctx context.Context, p *deleteAgentVersi
 		return nil, err
 	}
 	return readDeleteAgentVersion(resp)
+}
+
+// restoreAgentVersionParams is every member of RestoreAgentVersion's input: the caller's, and those the scope fills.
+type restoreAgentVersionParams struct {
+	AgentID string `json:"-"`
+	Version string `json:"-"`
+}
+
+var opRestoreAgentVersion = &core.Operation{
+	Name:      "RestoreAgentVersion",
+	Method:    "POST",
+	Since:     "5.165.0",
+	RetrySafe: true,
+	Retryable: []int{503, 429},
+	Errors:    errorForStatus,
+}
+
+func buildRestoreAgentVersion(in *restoreAgentVersionParams) (*core.Request, error) {
+	if in.AgentID == "" {
+		return nil, core.MissingInput("RestoreAgentVersion", "agentId")
+	}
+	if in.Version == "" {
+		return nil, core.MissingInput("RestoreAgentVersion", "version")
+	}
+	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version) + "/restore")
+	return req, nil
+}
+
+func readRestoreAgentVersion(resp *core.Response) (*AgentVersion, error) {
+	out := &AgentVersion{}
+	if err := resp.DecodeJSON(out); err != nil {
+		return nil, err
+	}
+	if out.ETag == "" {
+		out.ETag = resp.HeaderValue("ETag")
+	}
+	out.metadata = resp.Metadata()
+	return out, nil
+}
+
+func (c *Client) callRestoreAgentVersion(ctx context.Context, p *restoreAgentVersionParams, opts []CallOption) (*AgentVersion, error) {
+	req, err := buildRestoreAgentVersion(p)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.core.Do(ctx, opRestoreAgentVersion, req, opts)
+	if err != nil {
+		return nil, err
+	}
+	return readRestoreAgentVersion(resp)
+}
+
+// UpdateAgentVersionInput is what the caller gives UpdateAgentVersion; the scope it is called on fills
+// the identifiers. If-Match is the call option WithIfMatch (required).
+type UpdateAgentVersionInput struct {
+	// Who the agent is and how it behaves, and the text it follows at particular points in an
+	// answer. Always present when read.
+	Guidance *AgentGuidance `json:"guidance,omitempty"`
+	// The model for each job in an answer. A job left unset uses its default.
+	Models *AgentModels `json:"models,omitempty"`
+	// The knowledge bases the agent searches, and how hard, at most 50, each at most once.
+	KnowledgeBases []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
+	// The policies the agent's policy reviews and checked phases use, at most 20. Exported as a
+	// template variable.
+	Policies []PolicyBinding `json:"policies,omitzero"`
+	// The workspace's connectors the agent may use, at most 20. Exported as a template variable.
+	Connectors []ConnectorBinding `json:"connectors,omitzero"`
+	// The phases a conversation moves through, and how they are grouped. Absent means one
+	// conversational phase, `answer`.
+	Workflow *AgentWorkflow `json:"workflow,omitempty"`
+	// How answers are shaped: follow-up questions, citations and media embeds.
+	Answers *AnswerSettings `json:"answers,omitempty"`
+	// How the chat looks and behaves: the input placeholder and the time zone.
+	Conversation *ConversationSettings `json:"conversation,omitempty"`
+	// Whether people may attach documents in chat, how many and which kinds.
+	Attachments *AttachmentSettings `json:"attachments,omitempty"`
+	// The guardrail that screens documents attached in chat. Exported as a template variable.
+	ContentSafety *ContentSafety `json:"contentSafety,omitempty"`
+	// When true, the answer stream tells the caller which documents were withheld from them.
+	// Defaults to false.
+	DeniedDocuments *bool `json:"deniedDocuments,omitempty"`
+	// Whether the agent remembers people between conversations. Absent means it does not.
+	Memory *MemorySettings `json:"memory,omitempty"`
+	// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
+	// voice.
+	Voice *VoiceSettings `json:"voice,omitempty"`
+	// A live video avatar that speaks for the agent. Absent means none.
+	LiveAvatar *LiveAvatarSettings `json:"liveAvatar,omitempty"`
+	// The page people see before and while they work through a stepped workflow, such as
+	// onboarding. Absent means the agent has no such page.
+	Journey *JourneySettings `json:"journey,omitempty"`
+	// Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
+	// means the agent cannot run unattended.
+	RunAs *RunAs `json:"runAs,omitempty"`
+	// What the agent's unattended runs tell people: the notice a host conversation shows while a run
+	// works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+	// count their progress. It applies to every run of this version, however it was started (by
+	// another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+	// Absent: the platform's notice and emails, the default recipients, and no progress count.
+	// Since Caitlyn 5.166.0: refused before sending to an older server.
+	Unattended *UnattendedSettings `json:"unattended,omitempty"`
+	// Members to return to their default, as paths.
+	Clear []ClearableDraftField `json:"clear,omitzero"`
+}
+
+// updateAgentVersionParams is every member of UpdateAgentVersion's input: the caller's, and those the scope fills.
+type updateAgentVersionParams struct {
+	Guidance        *AgentGuidance         `json:"guidance,omitempty"`
+	Models          *AgentModels           `json:"models,omitempty"`
+	KnowledgeBases  []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
+	Policies        []PolicyBinding        `json:"policies,omitzero"`
+	Connectors      []ConnectorBinding     `json:"connectors,omitzero"`
+	Workflow        *AgentWorkflow         `json:"workflow,omitempty"`
+	Answers         *AnswerSettings        `json:"answers,omitempty"`
+	Conversation    *ConversationSettings  `json:"conversation,omitempty"`
+	Attachments     *AttachmentSettings    `json:"attachments,omitempty"`
+	ContentSafety   *ContentSafety         `json:"contentSafety,omitempty"`
+	DeniedDocuments *bool                  `json:"deniedDocuments,omitempty"`
+	Memory          *MemorySettings        `json:"memory,omitempty"`
+	Voice           *VoiceSettings         `json:"voice,omitempty"`
+	LiveAvatar      *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
+	Journey         *JourneySettings       `json:"journey,omitempty"`
+	RunAs           *RunAs                 `json:"runAs,omitempty"`
+	Unattended      *UnattendedSettings    `json:"unattended,omitempty"`
+	AgentID         string                 `json:"-"`
+	Version         string                 `json:"-"`
+	Clear           []ClearableDraftField  `json:"clear,omitzero"`
+}
+
+var opUpdateAgentVersion = &core.Operation{
+	Name:            "UpdateAgentVersion",
+	Method:          "PATCH",
+	Since:           "5.165.0",
+	IfMatchRequired: true,
+	Retryable:       []int{503, 429},
+	Ranges: []core.Range{
+		{Where: "body", Path: "/models/answer/temperature", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/answer/topP", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/answer/topK", Min: core.Bound(0), Max: core.Bound(250)},
+		{Where: "body", Path: "/models/answer/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(16384)},
+		{Where: "body", Path: "/models/answer/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/models/answer/maxContinuations", Min: core.Bound(0), Max: core.Bound(5)},
+		{Where: "body", Path: "/models/planning/temperature", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/planning/topP", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/planning/topK", Min: core.Bound(0), Max: core.Bound(250)},
+		{Where: "body", Path: "/models/planning/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(16384)},
+		{Where: "body", Path: "/models/planning/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/models/summary/temperature", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/summary/topP", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/summary/topK", Min: core.Bound(0), Max: core.Bound(250)},
+		{Where: "body", Path: "/models/summary/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(16384)},
+		{Where: "body", Path: "/models/summary/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/models/classification/temperature", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/classification/topP", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/classification/topK", Min: core.Bound(0), Max: core.Bound(250)},
+		{Where: "body", Path: "/models/classification/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(16384)},
+		{Where: "body", Path: "/models/classification/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/models/searchTopics/temperature", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/searchTopics/topP", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/models/searchTopics/topK", Min: core.Bound(0), Max: core.Bound(250)},
+		{Where: "body", Path: "/models/searchTopics/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(16384)},
+		{Where: "body", Path: "/models/searchTopics/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/models/title/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(512)},
+		{Where: "body", Path: "/models/title/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/knowledgeBases/*/maxQueries", Min: core.Bound(1), Max: core.Bound(20)},
+		{Where: "body", Path: "/knowledgeBases/*/numberOfResults", Min: core.Bound(1), Max: core.Bound(50)},
+		{Where: "body", Path: "/knowledgeBases/*/minimumScore", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/knowledgeBases/*/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/maxSearchResults", Min: core.Bound(1), Max: core.Bound(100)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/maxResults", Min: core.Bound(1), Max: core.Bound(100)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/judge/temperature", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/judge/topP", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/judge/topK", Min: core.Bound(0), Max: core.Bound(250)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/judge/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(16384)},
+		{Where: "body", Path: "/knowledgeBases/*/evaluation/judge/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/workflow/phases/*/maxSteps", Min: core.Bound(1), Max: core.Bound(50)},
+		{Where: "body", Path: "/workflow/phases/*/toolCallChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
+		{Where: "body", Path: "/workflow/phases/*/attributionChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
+		{Where: "body", Path: "/workflow/phases/*/fields/*/maxByteSize", Min: core.Bound(1)},
+		{Where: "body", Path: "/answers/mediaEmbeds/reservedResults", Min: core.Bound(0), Max: core.Bound(10)},
+		{Where: "body", Path: "/attachments/maxFiles", Min: core.Bound(1), Max: core.Bound(10)},
+		{Where: "body", Path: "/attachments/maxByteSize", Min: core.Bound(102400), Max: core.Bound(10485760)},
+		{Where: "body", Path: "/memory/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/memory/maxResults", Min: core.Bound(1), Max: core.Bound(100)},
+		{Where: "body", Path: "/liveAvatar/holdingPhrases/intervalMs", Min: core.Bound(1000), Max: core.Bound(60000)},
+		{Where: "body", Path: "/liveAvatar/holdingPhrases/skipChance", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/liveAvatar/inactivityTimeoutMs", Min: core.Bound(0)},
+		{Where: "body", Path: "/liveAvatar/voiceTuning/speed", Min: core.Bound(0.8), Max: core.Bound(1.2)},
+		{Where: "body", Path: "/liveAvatar/voiceTuning/stability", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/liveAvatar/voiceTuning/style", Min: core.Bound(0), Max: core.Bound(1)},
+		{Where: "body", Path: "/liveAvatar/pauseAndResume/pausedTimeoutMs", Min: core.Bound(60000), Max: core.Bound(3600000)},
+	},
+	Errors: errorForStatus,
+}
+
+func buildUpdateAgentVersion(in *updateAgentVersionParams) (*core.Request, error) {
+	if in.AgentID == "" {
+		return nil, core.MissingInput("UpdateAgentVersion", "agentId")
+	}
+	if in.Version == "" {
+		return nil, core.MissingInput("UpdateAgentVersion", "version")
+	}
+	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version))
+	if in.Unattended != nil {
+		req.Set = append(req.Set, core.Since{Member: "unattended", Version: "5.166.0"})
+	}
+	if err := req.JSONBody(in); err != nil {
+		return nil, err
+	}
+	return req, nil
+}
+
+func readUpdateAgentVersion(resp *core.Response) (*AgentVersion, error) {
+	out := &AgentVersion{}
+	if err := resp.DecodeJSON(out); err != nil {
+		return nil, err
+	}
+	if out.ETag == "" {
+		out.ETag = resp.HeaderValue("ETag")
+	}
+	out.metadata = resp.Metadata()
+	return out, nil
+}
+
+func (c *Client) callUpdateAgentVersion(ctx context.Context, p *updateAgentVersionParams, opts []CallOption) (*AgentVersion, error) {
+	req, err := buildUpdateAgentVersion(p)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.core.Do(ctx, opUpdateAgentVersion, req, opts)
+	if err != nil {
+		return nil, err
+	}
+	return readUpdateAgentVersion(resp)
 }

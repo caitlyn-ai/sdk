@@ -26,7 +26,7 @@ mod operations;
 pub mod scope;
 pub mod types;
 
-pub use error::{Error, ErrorCode};
+pub use error::{ConflictError, Error, ErrorCode};
 pub use operations::*;
 pub use scope::{
     BatchFiles, BatchUpload, BatchUploadRequest, Client, ClientBuilder, EstimateUploadRequest, IngestionProgress, LocalFile, SyncInput,
@@ -50,4 +50,4 @@ pub mod auth {
 pub const SDK_VERSION: &str = "0.13.0-beta.3";
 
 /// The Caitlyn release the SDK was generated from (the highest `@since` in the model), sent as `Caitlyn-Sdk-Model`.
-pub const MODEL_VERSION: &str = "5.163.0";
+pub const MODEL_VERSION: &str = "5.166.0";

@@ -36,8 +36,8 @@ pub use paginate::{Items, NextPage, Pages};
 pub use ranges::Range;
 pub use raw::Raw;
 pub use request::{
-    path_greedy_label, path_label, trim_slashes, BoxFuture, Call, CallOptions, Operation, Request, Response, ResponseMetadata,
-    ThingMetadata,
+    path_greedy_label, path_label, trim_slashes, BoxFuture, Call, CallOptions, Operation, OptionalText, Request, Response,
+    ResponseMetadata, ThingMetadata,
 };
 /// The HTTP client the runtime uses, for `ClientBuilder::http_client`.
 pub use reqwest;

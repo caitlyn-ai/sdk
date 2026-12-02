@@ -1,10 +1,18 @@
 // smithy-typescript generated code
 import type { DocumentType as __DocumentType, StreamingBlobTypes } from "@smithy/types";
 
-import type { PolicyVerdict, UnattendedRunStatus, UploadStatus, VoiceQuality } from "./enums";
+import type {
+  ModelReasoning,
+  PolicyVerdict,
+  ReasoningEffort,
+  UnattendedRunStatus,
+  UploadStatus,
+  VoiceQuality,
+} from "./enums";
 import type {
   Artefact,
   ContextItem,
+  KnowledgeBase,
   Message,
   RunAttachment,
   TriggerFieldValue,
@@ -14,6 +22,398 @@ import type {
   UnattendedRun,
   UnattendedRunTrigger,
 } from "./models_0";
+
+/**
+ * @public
+ */
+export interface UpdateKnowledgeBaseOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The knowledge base's new ETag.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The knowledge base, changed. It is the whole response body.
+   * @public
+   */
+  knowledgeBase: KnowledgeBase;
+}
+
+/**
+ * @public
+ */
+export interface WatchKnowledgeBaseInput {
+  /**
+   * The knowledge base to watch.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * Only this document's events.
+   * @public
+   */
+  document?: string | undefined;
+
+  /**
+   * Only events about this folder and what is in it, for example `/hr/`.
+   * @public
+   */
+  folder?: string | undefined;
+
+  /**
+   * Only this ingestion batch's events, and its documents'.
+   * @public
+   */
+  batch?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface WatchKnowledgeBaseOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The events, as a stream of `KnowledgeBaseEvent` events.
+   * @public
+   */
+  events: StreamingBlobTypes;
+}
+
+/**
+ * @public
+ */
+export interface ListGuardrailsInput {
+  /**
+   * The most guardrails to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+}
+
+/**
+ * A guardrail an agent version can screen attached documents with.
+ * @public
+ */
+export interface GuardrailSummary {
+  /**
+   * The guardrail's identifier, as `contentSafety.guardrail` names it.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The guardrail's name, as people see it.
+   * @public
+   */
+  name: string;
+
+  /**
+   * The guardrail version that screens documents.
+   * @public
+   */
+  version: string;
+}
+
+/**
+ * @public
+ */
+export interface ListGuardrailsOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of guardrails.
+   * @public
+   */
+  items: GuardrailSummary[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface ListMemoryStoresInput {
+  /**
+   * The most memory stores to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+}
+
+/**
+ * A memory store an agent can remember people in.
+ * @public
+ */
+export interface MemoryStoreSummary {
+  /**
+   * The memory store's identifier, as an agent configuration names it.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The memory store's name, as people see it.
+   * @public
+   */
+  name: string;
+}
+
+/**
+ * @public
+ */
+export interface ListMemoryStoresOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of memory stores.
+   * @public
+   */
+  items: MemoryStoreSummary[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface ListModelsInput {
+  /**
+   * The most models to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+}
+
+/**
+ * A model an agent can use, and the settings it accepts.
+ * @public
+ */
+export interface ModelSummary {
+  /**
+   * The model's identifier, as an agent configuration names it.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The model's name, as people see it.
+   * @public
+   */
+  name: string;
+
+  /**
+   * Whether the model reasons before it answers, and whether an agent's `reasoning` setting can
+   * change that.
+   * @public
+   */
+  reasoning: ModelReasoning;
+
+  /**
+   * The reasoning effort levels it offers. Empty when it offers none.
+   * @public
+   */
+  effortLevels?: ReasoningEffort[] | undefined;
+
+  /**
+   * Whether it accepts `temperature`.
+   * @public
+   */
+  acceptsTemperature: boolean;
+
+  /**
+   * Whether it accepts `topP`.
+   * @public
+   */
+  acceptsTopP: boolean;
+
+  /**
+   * Whether it accepts `topK`.
+   * @public
+   */
+  acceptsTopK: boolean;
+
+  /**
+   * The most tokens it can write in one answer.
+   * @public
+   */
+  maxOutputTokens: number;
+}
+
+/**
+ * @public
+ */
+export interface ListModelsOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of models.
+   * @public
+   */
+  items: ModelSummary[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface ListToolsInput {
+  /**
+   * The most tools to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+}
+
+/**
+ * One of Caitlyn's own tools.
+ * @public
+ */
+export interface ToolSummary {
+  /**
+   * The tool's name, as a phase names it.
+   * @public
+   */
+  name: string;
+
+  /**
+   * What the tool does, in the words the agent reads unless a phase gives its own.
+   * @public
+   */
+  description: string;
+}
+
+/**
+ * @public
+ */
+export interface ListToolsOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of tools.
+   * @public
+   */
+  items: ToolSummary[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
 
 /**
  * @public
@@ -354,6 +754,21 @@ export interface ListUnattendedRunsInput {
   startedByTrigger?: boolean | undefined;
 
   /**
+   * Only the runs started from this conversation's agent, and their replays: what an app shows
+   * beside the conversation. Reading these needs read access to the conversation, not to the
+   * runs screen.
+   * @public
+   */
+  hostConversationId?: string | undefined;
+
+  /**
+   * Only the runs started again from this run with ReplayUnattendedRun, newest first. Use it to
+   * find the run that replaced an interrupted one.
+   * @public
+   */
+  replayedFrom?: string | undefined;
+
+  /**
    * Only runs started at or after this time.
    * @public
    */
@@ -427,10 +842,18 @@ export interface ReplayUnattendedRunInput {
 
   /**
    * The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-   * run used.
+   * run used. Ignored for a run another agent started (one with a `host`): it is started again as
+   * that agent started it, for the same conversation.
    * @public
    */
   version?: string | undefined;
+
+  /**
+   * Whether the new run sends its version's email when it ends and nobody is watching. Absent:
+   * the earlier run's choice.
+   * @public
+   */
+  sendEmail?: boolean | undefined;
 }
 
 /**
@@ -787,7 +1210,8 @@ export interface WatchUnattendedRunInput {
   unattendedRunId: string;
 
   /**
-   * The `id` of the last event received. Absent means from the run as it stands.
+   * The `id` of the last event received. Absent means from the run as it stands. A run event's ID
+   * (`<answer cursor>.run.<event id>`) resumes the answer from the cursor before its last `.run.`.
    * @public
    */
   lastEventId?: string | undefined;
@@ -1074,6 +1498,13 @@ export interface UpdateUnattendedRunTriggerInput {
    * @public
    */
   message?: string | undefined;
+
+  /**
+   * Whether each run the trigger starts from now on sends its version's email when it ends and
+   * nobody is watching.
+   * @public
+   */
+  sendEmail?: boolean | undefined;
 
   /**
    * The structured context each run starts with from now on.

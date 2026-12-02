@@ -24,12 +24,18 @@ func newAgentVersions(c *Client, agentID string) *AgentVersions {
 	}
 }
 
-// List lists an agent's named versions in the order they were made, oldest first.
+// List lists an agent's named versions, newest first.
 //
-// Each entry says how the version was made, who made it, whether live points at it, and which
-// members differ from the version it was made from. The draft and live are not entries: read them
-// with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
-// included, does.
+// Each entry says how the version was made, who made it, its status, whether live points at it, and
+// which members differ from the version it was made from. Versions in `draft` and `published`
+// status are listed unless `status` says otherwise; archived versions only when `status` names
+// `archived`. The draft and live are not entries: read them with `draft` and `live`.
+//
+// Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+// in `draft` status needs the agent's draft grant, a published or archived one its `history`
+// grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+// gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+// theirs to see.
 //
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads
 // one.
@@ -45,6 +51,7 @@ func (s *AgentVersions) ListPages(ctx context.Context, in *ListAgentVersionsInpu
 	if in != nil {
 		p.Limit = in.Limit
 		p.Cursor = in.Cursor
+		p.Status = in.Status
 	}
 	p.AgentID = s.agentID
 	return s.c.pagesListAgentVersions(ctx, p, opts)
@@ -65,13 +72,19 @@ type ListAgentVersionsInput struct {
 	// The `nextCursor` from the previous page. Absent for the first page.
 	// Sent as the query parameter cursor.
 	Cursor *string `json:"-"`
+	// The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
+	// list only, archived versions. A cursor is valid only with the statuses it was made with.
+	// Since Caitlyn 5.165.0: refused before sending to an older server.
+	// Sent as the query parameter status.
+	Status []VersionStatus `json:"-"`
 }
 
 // listAgentVersionsParams is every member of ListAgentVersions's input: the caller's, and those the scope fills.
 type listAgentVersionsParams struct {
-	AgentID string  `json:"-"`
-	Limit   *int32  `json:"-"`
-	Cursor  *string `json:"-"`
+	AgentID string          `json:"-"`
+	Limit   *int32          `json:"-"`
+	Cursor  *string         `json:"-"`
+	Status  []VersionStatus `json:"-"`
 }
 
 var opListAgentVersions = &core.Operation{
@@ -96,6 +109,12 @@ func buildListAgentVersions(in *listAgentVersionsParams) (*core.Request, error) 
 	}
 	if in.Cursor != nil {
 		req.Query.Add("cursor", *in.Cursor)
+	}
+	for _, v := range in.Status {
+		req.Query.Add("status", string(v))
+	}
+	if len(in.Status) > 0 {
+		req.Set = append(req.Set, core.Since{Member: "status", Version: "5.165.0"})
 	}
 	return req, nil
 }

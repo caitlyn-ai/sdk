@@ -713,6 +713,35 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		}
 	},
 
+	"send.attachments-only": func(t *testing.T, m mock) {
+		c := client(t, m)
+		ctx := context.Background()
+		conv := c.Conversation("c-attach-only")
+		// An empty text sends the attachments alone: the body has no message member.
+		s, err := conv.Send(ctx, "", caitlyn.WithAttachments(caitlyn.FileFromBytes("leave-policy.pdf", leavePolicy)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.Close()
+		sends := m.matching(t, func(r logged) bool { return r.Method == "POST" && r.Path == "/v3/conversations/c-attach-only/messages" })
+		if len(sends) != 1 {
+			t.Fatalf("%d messages, want 1", len(sends))
+		}
+		body := jsonBody(t, sends[0])
+		if _, has := body["message"]; has {
+			t.Fatalf("SendMessage %v has a message", body)
+		}
+		if a, _ := body["attachments"].([]any); len(a) != 1 {
+			t.Fatalf("SendMessage %v, want one attachment", body)
+		}
+		// Neither text nor attachments: the server refuses it at /message.
+		_, err = conv.Send(ctx, "")
+		var v *caitlyn.ValidationError
+		if !errors.As(err, &v) || v.Status != 400 || v.Code != "VALIDATION_FAILED" || len(v.Errors) != 1 || v.Errors[0].Pointer != "/message" {
+			t.Fatalf("got %v, want 400 VALIDATION_FAILED at /message", err)
+		}
+	},
+
 	"send.eager": func(t *testing.T, m mock) {
 		c := client(t, m)
 		s, err := c.Conversation("c-eager").Send(context.Background(), "How much leave do part-time staff get?")

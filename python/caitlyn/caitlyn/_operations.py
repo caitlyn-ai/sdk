@@ -46,6 +46,23 @@ from caitlyn.models import (
     UnattendedRun,
 )
 
+ARCHIVE_AGENT_VERSION: Final = OperationSpec(
+    name="ArchiveAgentVersion",
+    method="POST",
+    uri="/v3/agents/{agentId}/versions/{version}/archive",
+    code=200,
+    members=(
+        Member("agent_id", "agentId", "label"),
+        Member("version", "version", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.165.0",
+    stability="preview",
+    thing=True,
+)
+
 BATCH_CREATE_INGESTION_BATCH_ITEMS: Final = OperationSpec(
     name="BatchCreateIngestionBatchItems",
     method="POST",
@@ -403,6 +420,7 @@ CREATE_UNATTENDED_RUN: Final = OperationSpec(
         Member("version", "version", "label"),
         Member("message", "message", "body"),
         Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
+        Member("send_email", "sendEmail", "body", since="5.166.0"),
         Member("context", "context", "body"),
         Member("attachments", "attachments", "body"),
         Member("title", "title", "body"),
@@ -427,6 +445,7 @@ CREATE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
         Member("title", "title", "body"),
         Member("message", "message", "body"),
         Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
+        Member("send_email", "sendEmail", "body", since="5.166.0"),
         Member("context", "context", "body"),
         Member("attachments", "attachments", "body"),
         Member("schedule", "schedule", "body"),
@@ -489,6 +508,7 @@ DELETE_AGENT_VERSION: Final = OperationSpec(
     members=(
         Member("agent_id", "agentId", "label"),
         Member("version", "version", "label"),
+        Member("delete_triggers", "deleteTriggers", "query", since="5.165.0"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
@@ -1082,6 +1102,7 @@ LIST_AGENT_VERSIONS: Final = OperationSpec(
         Member("agent_id", "agentId", "label"),
         Member("limit", "limit", "query"),
         Member("cursor", "cursor", "query"),
+        Member("status", "status", "query", since="5.165.0"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
@@ -1464,6 +1485,8 @@ LIST_UNATTENDED_RUNS: Final = OperationSpec(
         Member("trigger_id", "triggerId", "query"),
         Member("agent_version", "agentVersion", "query"),
         Member("started_by_trigger", "startedByTrigger", "query"),
+        Member("host_conversation_id", "hostConversationId", "query", since="5.166.0"),
+        Member("replayed_from", "replayedFrom", "query", since="5.166.0"),
         Member("earliest_started_at", "earliestStartedAt", "query"),
         Member("latest_started_at", "latestStartedAt", "query"),
         Member("limit", "limit", "query"),
@@ -1577,6 +1600,7 @@ REPLACE_DRAFT_VERSION: Final = OperationSpec(
         Member("live_avatar", "liveAvatar", "body"),
         Member("journey", "journey", "body"),
         Member("run_as", "runAs", "body"),
+        Member("unattended", "unattended", "body", since="5.166.0"),
         Member("if_match", "If-Match", "header"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
@@ -1597,6 +1621,7 @@ REPLAY_UNATTENDED_RUN: Final = OperationSpec(
         Member("unattended_run_id", "unattendedRunId", "label"),
         Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
         Member("version", "version", "body"),
+        Member("send_email", "sendEmail", "body", since="5.166.0"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("location", "Location"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
@@ -1643,6 +1668,23 @@ RESET_DRAFT_VERSION: Final = OperationSpec(
     thing=True,
 )
 
+RESTORE_AGENT_VERSION: Final = OperationSpec(
+    name="RestoreAgentVersion",
+    method="POST",
+    uri="/v3/agents/{agentId}/versions/{version}/restore",
+    code=200,
+    members=(
+        Member("agent_id", "agentId", "label"),
+        Member("version", "version", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.165.0",
+    stability="preview",
+    thing=True,
+)
+
 RETRY_DOCUMENT: Final = OperationSpec(
     name="RetryDocument",
     method="POST",
@@ -1682,9 +1724,9 @@ SAVE_DRAFT_VERSION: Final = OperationSpec(
     code=201,
     members=(
         Member("agent_id", "agentId", "label"),
-        Member("name", "name", "body"),
         Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
         Member("if_match", "If-Match", "header"),
+        Member("name", "name", "body"),
         Member("note", "note", "body"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"), ("location", "Location"),),
@@ -1752,6 +1794,43 @@ UPDATE_AGENT: Final = OperationSpec(
     thing=True,
 )
 
+UPDATE_AGENT_VERSION: Final = OperationSpec(
+    name="UpdateAgentVersion",
+    method="PATCH",
+    uri="/v3/agents/{agentId}/versions/{version}",
+    code=200,
+    members=(
+        Member("agent_id", "agentId", "label"),
+        Member("version", "version", "label"),
+        Member("if_match", "If-Match", "header"),
+        Member("guidance", "guidance", "body"),
+        Member("models", "models", "body"),
+        Member("knowledge_bases", "knowledgeBases", "body"),
+        Member("policies", "policies", "body"),
+        Member("connectors", "connectors", "body"),
+        Member("workflow", "workflow", "body"),
+        Member("answers", "answers", "body"),
+        Member("conversation", "conversation", "body"),
+        Member("attachments", "attachments", "body"),
+        Member("content_safety", "contentSafety", "body"),
+        Member("denied_documents", "deniedDocuments", "body"),
+        Member("memory", "memory", "body"),
+        Member("voice", "voice", "body"),
+        Member("live_avatar", "liveAvatar", "body"),
+        Member("journey", "journey", "body"),
+        Member("run_as", "runAs", "body"),
+        Member("unattended", "unattended", "body", since="5.166.0"),
+        Member("clear", "clear", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=False,
+    since="5.165.0",
+    ranges=(("body", "/models/answer/temperature", 0, 1), ("body", "/models/answer/topP", 0, 1), ("body", "/models/answer/topK", 0, 250), ("body", "/models/answer/maxOutputTokens", 1, 16384), ("body", "/models/answer/maxAttempts", 1, 10), ("body", "/models/answer/maxContinuations", 0, 5), ("body", "/models/planning/temperature", 0, 1), ("body", "/models/planning/topP", 0, 1), ("body", "/models/planning/topK", 0, 250), ("body", "/models/planning/maxOutputTokens", 1, 16384), ("body", "/models/planning/maxAttempts", 1, 10), ("body", "/models/summary/temperature", 0, 1), ("body", "/models/summary/topP", 0, 1), ("body", "/models/summary/topK", 0, 250), ("body", "/models/summary/maxOutputTokens", 1, 16384), ("body", "/models/summary/maxAttempts", 1, 10), ("body", "/models/classification/temperature", 0, 1), ("body", "/models/classification/topP", 0, 1), ("body", "/models/classification/topK", 0, 250), ("body", "/models/classification/maxOutputTokens", 1, 16384), ("body", "/models/classification/maxAttempts", 1, 10), ("body", "/models/searchTopics/temperature", 0, 1), ("body", "/models/searchTopics/topP", 0, 1), ("body", "/models/searchTopics/topK", 0, 250), ("body", "/models/searchTopics/maxOutputTokens", 1, 16384), ("body", "/models/searchTopics/maxAttempts", 1, 10), ("body", "/models/title/maxOutputTokens", 1, 512), ("body", "/models/title/maxAttempts", 1, 10), ("body", "/knowledgeBases/*/maxQueries", 1, 20), ("body", "/knowledgeBases/*/numberOfResults", 1, 50), ("body", "/knowledgeBases/*/minimumScore", 0, 1), ("body", "/knowledgeBases/*/minimumRelevance", 0, 1), ("body", "/knowledgeBases/*/evaluation/maxSearchResults", 1, 100), ("body", "/knowledgeBases/*/evaluation/maxResults", 1, 100), ("body", "/knowledgeBases/*/evaluation/judge/temperature", 0, 1), ("body", "/knowledgeBases/*/evaluation/judge/topP", 0, 1), ("body", "/knowledgeBases/*/evaluation/judge/topK", 0, 250), ("body", "/knowledgeBases/*/evaluation/judge/maxOutputTokens", 1, 16384), ("body", "/knowledgeBases/*/evaluation/judge/maxAttempts", 1, 10), ("body", "/workflow/phases/*/maxSteps", 1, 50), ("body", "/workflow/phases/*/toolCallChecks/maxRetries", 0, 10), ("body", "/workflow/phases/*/attributionChecks/maxRetries", 0, 10), ("body", "/workflow/phases/*/fields/*/maxByteSize", 1, None), ("body", "/answers/mediaEmbeds/reservedResults", 0, 10), ("body", "/attachments/maxFiles", 1, 10), ("body", "/attachments/maxByteSize", 102400, 10485760), ("body", "/memory/minimumRelevance", 0, 1), ("body", "/memory/maxResults", 1, 100), ("body", "/liveAvatar/holdingPhrases/intervalMs", 1000, 60000), ("body", "/liveAvatar/holdingPhrases/skipChance", 0, 1), ("body", "/liveAvatar/inactivityTimeoutMs", 0, None), ("body", "/liveAvatar/voiceTuning/speed", 0.8, 1.2), ("body", "/liveAvatar/voiceTuning/stability", 0, 1), ("body", "/liveAvatar/voiceTuning/style", 0, 1), ("body", "/liveAvatar/pauseAndResume/pausedTimeoutMs", 60000, 3600000),),
+    stability="preview",
+    thing=True,
+)
+
 UPDATE_DOCUMENT: Final = OperationSpec(
     name="UpdateDocument",
     method="PATCH",
@@ -1799,6 +1878,7 @@ UPDATE_DRAFT_VERSION: Final = OperationSpec(
         Member("live_avatar", "liveAvatar", "body"),
         Member("journey", "journey", "body"),
         Member("run_as", "runAs", "body"),
+        Member("unattended", "unattended", "body", since="5.166.0"),
         Member("if_match", "If-Match", "header"),
         Member("clear", "clear", "body"),
     ),
@@ -1949,6 +2029,7 @@ UPDATE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
         Member("if_match", "If-Match", "header"),
         Member("title", "title", "body"),
         Member("message", "message", "body"),
+        Member("send_email", "sendEmail", "body", since="5.166.0"),
         Member("context", "context", "body"),
         Member("enabled", "enabled", "body"),
         Member("schedule", "schedule", "body"),
@@ -2140,9 +2221,14 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "UNKNOWN_SORT": ValidationError,
     "VALIDATION_FAILED": ValidationError,
     "VERSIONS_NOT_NUMBERED": ConflictError,
+    "VERSION_ARCHIVED": ConflictError,
     "VERSION_IN_HISTORY": ConflictError,
     "VERSION_IN_USE": ConflictError,
+    "VERSION_NOT_ARCHIVABLE": ValidationError,
     "VERSION_NOT_DELETABLE": ValidationError,
+    "VERSION_NOT_PUBLISHED": ConflictError,
+    "VERSION_PUBLISHED": ConflictError,
+    "VERSION_TOO_LARGE": UnprocessableContentError,
 }
 """Each stable code to the error class that carries it: a failed job raises its code as this class."""
 

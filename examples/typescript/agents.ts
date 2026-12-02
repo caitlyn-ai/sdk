@@ -1,6 +1,6 @@
 // The developer docs show these regions, for an agent, its versions and its live history. Each also runs
 // against a real server (scripts/examples-live/typescript.sh), so the code the docs show is code that ran.
-import type { Caitlyn, FileInput } from '@caitlyn-ai/sdk';
+import { ConflictError, type Caitlyn, type FileInput } from '@caitlyn-ai/sdk';
 
 /** Changes the draft's instructions, sending the draft's ETag so a change made since is not overwritten. */
 export async function updateDraft(caitlyn: Caitlyn, agentId: string, instructions: string) {
@@ -84,8 +84,15 @@ export async function resetDraft(caitlyn: Caitlyn, agentId: string, from: string
 /** Deletes a named version. What live runs does not change. */
 export async function deleteVersion(caitlyn: Caitlyn, agentId: string, version: string) {
   // #region delete-version
-  // draft and live have no delete; the version live points at cannot be deleted (409 VERSION_IN_USE)
-  await caitlyn.agents(agentId).versions(version).delete();
+  // Only a version never published can be deleted. One that unattended run triggers use is refused with 409
+  // VERSION_IN_USE, which lists them; deleteTriggers deletes them with the version
+  try {
+    await caitlyn.agents(agentId).versions(version).delete();
+  } catch (err) {
+    if (!(err instanceof ConflictError) || !err.unattendedRunTriggers) throw err;
+    for (const t of err.unattendedRunTriggers) console.log('used by', t.id, t.title);
+    await caitlyn.agents(agentId).versions(version).delete({ deleteTriggers: true });
+  }
   // #endregion
 }
 

@@ -402,10 +402,79 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  *   runAs: { // RunAs
  *     roleId: "STRING_VALUE", // required
  *   },
+ *   unattended: { // UnattendedSettings
+ *     notice: "STRING_VALUE",
+ *     progress: "phases" || "policy_sections",
+ *     emails: { // UnattendedRunEmails
+ *       succeeded: { // UnattendedRunEmail
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // EmailBlockList // required
+ *           { // EmailBlock
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [ // EmailTextList
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *       needsPerson: {
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // required
+ *           {
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *       failed: {
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // required
+ *           {
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *       interrupted: {
+ *         subject: "STRING_VALUE", // required
+ *         actionLabel: "STRING_VALUE",
+ *         blocks: [ // required
+ *           {
+ *             kind: "paragraph" || "heading" || "list", // required
+ *             text: "STRING_VALUE",
+ *             items: [
+ *               "STRING_VALUE",
+ *             ],
+ *             shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ *           },
+ *         ],
+ *       },
+ *     },
+ *     recipients: { // UnattendedRunRecipients
+ *       invoker: true || false,
+ *       addresses: [ // EmailAddressList
+ *         "STRING_VALUE",
+ *       ],
+ *       addressesWhen: "always" || "no_invoker",
+ *     },
+ *   },
  *   agentId: "STRING_VALUE", // required
  *   ifMatch: "STRING_VALUE",
  *   clear: [ // ClearableDraftFieldList
- *     "guidance.identity" || "guidance.instructions" || "guidance.relevance" || "guidance.definitions" || "guidance.searchTopics" || "guidance.resultEvaluation" || "guidance.limitedEvidence" || "models.answer" || "models.planning" || "models.summary" || "models.classification" || "models.searchTopics" || "models.title" || "conversation.inputPlaceholder" || "workflow.capabilities" || "memory" || "voice" || "liveAvatar" || "journey" || "runAs",
+ *     "guidance.identity" || "guidance.instructions" || "guidance.relevance" || "guidance.definitions" || "guidance.searchTopics" || "guidance.resultEvaluation" || "guidance.limitedEvidence" || "models.answer" || "models.planning" || "models.summary" || "models.classification" || "models.searchTopics" || "models.title" || "conversation.inputPlaceholder" || "workflow.capabilities" || "memory" || "voice" || "liveAvatar" || "journey" || "runAs" || "unattended" || "unattended.notice" || "unattended.progress" || "unattended.emails" || "unattended.recipients",
  *   ],
  * };
  * const command = new UpdateDraftVersionCommand(input);
@@ -429,6 +498,13 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  * //     },
  * //     publishedAt: new Date("TIMESTAMP"),
  * //     publishedBy: {
+ * //       userId: "STRING_VALUE",
+ * //       apiClientId: "STRING_VALUE",
+ * //       displayName: "STRING_VALUE", // required
+ * //     },
+ * //     status: "draft" || "published" || "archived",
+ * //     archivedAt: new Date("TIMESTAMP"),
+ * //     archivedBy: {
  * //       userId: "STRING_VALUE",
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
@@ -801,6 +877,75 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  * //       runAs: { // RunAs
  * //         roleId: "STRING_VALUE", // required
  * //       },
+ * //       unattended: { // UnattendedSettings
+ * //         notice: "STRING_VALUE",
+ * //         progress: "phases" || "policy_sections",
+ * //         emails: { // UnattendedRunEmails
+ * //           succeeded: { // UnattendedRunEmail
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // EmailBlockList // required
+ * //               { // EmailBlock
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [ // EmailTextList
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           needsPerson: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           failed: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //           interrupted: {
+ * //             subject: "STRING_VALUE", // required
+ * //             actionLabel: "STRING_VALUE",
+ * //             blocks: [ // required
+ * //               {
+ * //                 kind: "paragraph" || "heading" || "list", // required
+ * //                 text: "STRING_VALUE",
+ * //                 items: [
+ * //                   "STRING_VALUE",
+ * //                 ],
+ * //                 shownWhen: "recipient_name" || "agent_name" || "run_title" || "run_id" || "status" || "outcome" || "started_at" || "ended_at" || "link",
+ * //               },
+ * //             ],
+ * //           },
+ * //         },
+ * //         recipients: { // UnattendedRunRecipients
+ * //           invoker: true || false,
+ * //           addresses: [ // EmailAddressList
+ * //             "STRING_VALUE",
+ * //           ],
+ * //           addressesWhen: "always" || "no_invoker",
+ * //         },
+ * //       },
  * //     },
  * //     etag: "STRING_VALUE", // required
  * //   },
@@ -846,8 +991,9 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
@@ -906,6 +1052,128 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  *     instructions: "Answer leave questions."
  *   },
  *   ifMatch: `"draft-D0xHBHKiojWLi1EK"`
+ * };
+ * const command = new UpdateDraftVersionCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * { /* metadata only *\/ }
+ * *\/
+ * ```
+ *
+ * @example Tell the people a run is for, and the privacy team for a trigger's runs, how it ended
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   ifMatch: `"draft-ZmeDr4VIILFpik5n"`,
+ *   unattended: {
+ *     emails: {
+ *       succeeded: {
+ *         actionLabel: "Open the assessment",
+ *         blocks: [
+ *           {
+ *             kind: "paragraph",
+ *             text: "Kia ora {{recipient_name}}, {{agent_name}} has finished {{run_title}}."
+ *           }
+ *         ],
+ *         subject: "{{run_title}} is ready"
+ *       }
+ *     },
+ *     notice: "You can close this page; we'll email you when your assessment is ready.",
+ *     progress: "policy_sections",
+ *     recipients: {
+ *       addresses: [
+ *         "privacy-team@agency-a.govt.nz"
+ *       ]
+ *     }
+ *   }
+ * };
+ * const command = new UpdateDraftVersionCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   etag: `"draft-Qm4vX2a9LtR7cW1e"`,
+ *   version: {
+ *     agentId: "GHT7YRWXPL",
+ *     basedOn: "november-release",
+ *     changedMembers: [
+ *       "unattended"
+ *     ],
+ *     configuration: {
+ *       models: {
+ *         answer: {
+ *           model: "claude-sonnet-5-5"
+ *         }
+ *       },
+ *       unattended: {
+ *         emails: {
+ *           succeeded: {
+ *             actionLabel: "Open the assessment",
+ *             blocks: [
+ *               {
+ *                 kind: "paragraph",
+ *                 text: "Kia ora {{recipient_name}}, {{agent_name}} has finished {{run_title}}."
+ *               }
+ *             ],
+ *             subject: "{{run_title}} is ready"
+ *           }
+ *         },
+ *         notice: "You can close this page; we'll email you when your assessment is ready.",
+ *         progress: "policy_sections",
+ *         recipients: {
+ *           addresses: [
+ *             "privacy-team@agency-a.govt.nz"
+ *           ]
+ *         }
+ *       }
+ *     },
+ *     createdAt: "2026-11-02T03:04:05.000Z",
+ *     etag: `"draft-Qm4vX2a9LtR7cW1e"`,
+ *     matchesLive: false,
+ *     name: "draft"
+ *   }
+ * }
+ * *\/
+ * ```
+ *
+ * @example An email that names a value the platform does not fill
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   ifMatch: `"draft-ZmeDr4VIILFpik5n"`,
+ *   unattended: {
+ *     emails: {
+ *       failed: {
+ *         blocks: [
+ *           {
+ *             kind: "paragraph",
+ *             text: "Quote {{run_id}}."
+ *           }
+ *         ],
+ *         subject: "{{agent_answer}} went wrong"
+ *       }
+ *     }
+ *   }
+ * };
+ * const command = new UpdateDraftVersionCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * { /* metadata only *\/ }
+ * *\/
+ * ```
+ *
+ * @example Saying when fixed addresses are emailed, with no addresses
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   ifMatch: `"draft-ZmeDr4VIILFpik5n"`,
+ *   unattended: {
+ *     recipients: {
+ *       addressesWhen: "always"
+ *     }
+ *   }
  * };
  * const command = new UpdateDraftVersionCommand(input);
  * const response = await client.send(command);

@@ -62,9 +62,14 @@ const STATUS_OF_CODE: Record<string, number> = {
   UNKNOWN_SORT: 400,
   VALIDATION_FAILED: 400,
   VERSIONS_NOT_NUMBERED: 409,
+  VERSION_ARCHIVED: 409,
   VERSION_IN_HISTORY: 409,
   VERSION_IN_USE: 409,
+  VERSION_NOT_ARCHIVABLE: 400,
   VERSION_NOT_DELETABLE: 400,
+  VERSION_NOT_PUBLISHED: 409,
+  VERSION_PUBLISHED: 409,
+  VERSION_TOO_LARGE: 422,
 };
 
 /** Builds the typed error for problem details that arrive outside an HTTP error response. */

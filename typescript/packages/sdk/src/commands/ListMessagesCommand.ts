@@ -57,6 +57,10 @@ export interface ListMessagesCommandOutput extends ListMessagesOutput, __Metadat
  * //           knowledgeBaseId: "STRING_VALUE",
  * //           documentName: "STRING_VALUE",
  * //           pageNumber: Number("int"),
+ * //           message: { // CitedMessage
+ * //             conversationId: "STRING_VALUE", // required
+ * //             messageId: "STRING_VALUE", // required
+ * //           },
  * //         },
  * //       ],
  * //       attachments: [ // MessageAttachmentList
@@ -109,8 +113,9 @@ export interface ListMessagesCommandOutput extends ListMessagesOutput, __Metadat
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

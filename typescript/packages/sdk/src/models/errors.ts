@@ -2,7 +2,7 @@
 import type { ExceptionOptionType as __ExceptionOptionType } from "@smithy/core/client";
 
 import { CaitlynServiceException as __BaseException } from "./CaitlynServiceException";
-import type { FieldError } from "./models_0";
+import type { FieldError, VersionTrigger } from "./models_0";
 
 /**
  * An unexpected server failure. Not retried by the SDKs.
@@ -477,8 +477,9 @@ export class UnauthenticatedError extends __BaseException {
 /**
  * The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  * @public
  */
 export class ValidationError extends __BaseException {
@@ -634,9 +635,10 @@ export class PreconditionFailedError extends __BaseException {
  * a file (`CONTENT_REJECTED`); an agent version's workflow has no phase that runs unattended, so
  * an unattended run of it has nothing it can do (`NO_UNATTENDED_PHASE`); a webhook delivery's
  * body, or a trigger being resumed, does not give a start field a value it accepts
- * (`FIELD_VALUE_INVALID`); or a
- * grant of a knowledge base to a role that guests or anonymous visitors use is not safe for them
- * (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not for what the caller lacks.
+ * (`FIELD_VALUE_INVALID`); or a grant of a knowledge base to a role that guests or anonymous
+ * visitors use is not safe for them (`RBAC_NOT_GUEST_SAFE`), refused for what the grant is, not
+ * for what the caller lacks; or an agent version would need more stored records than one database
+ * transaction can write (`VERSION_TOO_LARGE`).
  * @public
  */
 export class UnprocessableContentError extends __BaseException {
@@ -711,8 +713,13 @@ export class UnprocessableContentError extends __BaseException {
 
 /**
  * The resource's state does not allow the request, a unique name is taken, or a request with the
- * same idempotency key is still in progress. An agent version that live points at
- * (`VERSION_IN_USE`) or that live history names (`VERSION_IN_HISTORY`) cannot be deleted. A
+ * same idempotency key is still in progress. An agent version that live points at, or that a share
+ * link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+ * unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+ * live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+ * be deleted or edited; an archived version cannot be published until it is restored
+ * (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+ * (`VERSION_NOT_PUBLISHED`). A
  * document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
  * ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
  * `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
@@ -787,6 +794,14 @@ export class ConflictError extends __BaseException {
    * @public
    */
   retryAfterSeconds?: number | undefined;
+
+  /**
+   * The unattended run triggers in the caller's workspace that use the version, by ID and title.
+   * Present on a `VERSION_IN_USE` answer to DeleteAgentVersion when triggers use the version:
+   * delete them, or send `deleteTriggers=true` to delete them with the version.
+   * @public
+   */
+  unattendedRunTriggers?: VersionTrigger[] | undefined;
   /**
    * @internal
    */
@@ -805,6 +820,7 @@ export class ConflictError extends __BaseException {
     this.requestId = opts.requestId;
     this.errors = opts.errors;
     this.retryAfterSeconds = opts.retryAfterSeconds;
+    this.unattendedRunTriggers = opts.unattendedRunTriggers;
   }
 }
 

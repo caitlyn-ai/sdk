@@ -117,6 +117,30 @@ func sdkError(code, title string, cause error) *APIError {
 	return &APIError{Code: code, Title: title, Cause: cause}
 }
 
+// DecodeMember decodes the problem body's member name into out, which points at a typed error's field. The
+// generated errors whose shapes model members beyond the problem-details fields read them with it. It reports
+// whether it set out: a member that is absent, null or not the modelled type leaves out as it was, and is still in
+// Raw().
+func DecodeMember[T any](e *APIError, name string, out *T) bool {
+	if e == nil || e.raw.b == nil {
+		return false
+	}
+	var body map[string]json.RawMessage
+	if json.Unmarshal(e.raw.b, &body) != nil {
+		return false
+	}
+	v, ok := body[name]
+	if !ok || string(v) == "null" {
+		return false
+	}
+	var t T
+	if json.Unmarshal(v, &t) != nil {
+		return false
+	}
+	*out = t
+	return true
+}
+
 // ErrorFor builds the typed error for a status from an operation's error table: the generated
 // constructors wrap the *APIError; with no match the *APIError itself is the error.
 type ErrorFor func(status int, e *APIError) error

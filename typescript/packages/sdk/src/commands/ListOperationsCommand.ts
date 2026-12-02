@@ -65,7 +65,7 @@ export interface ListOperationsCommandOutput extends ListOperationsOutput, __Met
  * //         completed: Number("long"), // required
  * //         total: Number("long"),
  * //         failed: Number("long"),
- * //         unit: "documents" || "passages" || "stages", // required
+ * //         unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
  * //       },
  * //       percent: Number("int"),
  * //       eta: { // Eta
@@ -141,8 +141,9 @@ export interface ListOperationsCommandOutput extends ListOperationsOutput, __Met
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
- * asks to delete `draft` or `live`, which every agent keeps; an agent configuration would be
- * larger than 256 KiB; or a file is meant for a conversation whose agent takes no attachments.
+ * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
+ * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
+ * meant for a conversation whose agent takes no attachments.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>

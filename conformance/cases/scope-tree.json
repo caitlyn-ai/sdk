@@ -412,8 +412,36 @@
                                     ]
                                 },
                                 {
+                                    "name": "update",
+                                    "operation": "UpdateAgentVersion",
+                                    "fills": [
+                                        {
+                                            "member": "agentId",
+                                            "identifier": "agentId"
+                                        },
+                                        {
+                                            "member": "version",
+                                            "identifier": "version"
+                                        }
+                                    ]
+                                },
+                                {
                                     "name": "delete",
                                     "operation": "DeleteAgentVersion",
+                                    "fills": [
+                                        {
+                                            "member": "agentId",
+                                            "identifier": "agentId"
+                                        },
+                                        {
+                                            "member": "version",
+                                            "identifier": "version"
+                                        }
+                                    ]
+                                },
+                                {
+                                    "name": "archiveAgent",
+                                    "operation": "ArchiveAgentVersion",
                                     "fills": [
                                         {
                                             "member": "agentId",
@@ -453,6 +481,20 @@
                                         }
                                     ],
                                     "ifMatchOptional": true
+                                },
+                                {
+                                    "name": "restoreAgent",
+                                    "operation": "RestoreAgentVersion",
+                                    "fills": [
+                                        {
+                                            "member": "agentId",
+                                            "identifier": "agentId"
+                                        },
+                                        {
+                                            "member": "version",
+                                            "identifier": "version"
+                                        }
+                                    ]
                                 }
                             ],
                             "children": {

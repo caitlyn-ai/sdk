@@ -85,7 +85,7 @@ func UpdateDraft(ctx context.Context, client *caitlyn.Client, agentID, instructi
 func SaveDraft(ctx context.Context, client *caitlyn.Client, agentID, name string) (*caitlyn.AgentVersion, error) {
 	// #region save-draft-version
 	saved, err := client.Agent(agentID).Draft().Save(ctx, &caitlyn.SaveDraftVersionInput{
-		Name: name, // for example "november-release"
+		Name: caitlyn.Ptr(name), // for example "november-release"
 		Note: caitlyn.Ptr("Quotes the policy clause it relied on."),
 	})
 	if err != nil {
@@ -183,8 +183,17 @@ func ResetDraft(ctx context.Context, client *caitlyn.Client, agentID, from strin
 // DeleteVersion deletes a named version.
 func DeleteVersion(ctx context.Context, client *caitlyn.Client, agentID, name string) error {
 	// #region delete-version
-	// A version live points at, or one live history names, is refused with a *caitlyn.ConflictError
-	if _, err := client.Agent(agentID).Version(name).Delete(ctx); err != nil {
+	// Only a version never published can be deleted. One that unattended run triggers use is refused with a
+	// *caitlyn.ConflictError (VERSION_IN_USE) that lists them; DeleteTriggers deletes them with the version
+	_, err := client.Agent(agentID).Version(name).Delete(ctx, nil)
+	var conflict *caitlyn.ConflictError
+	if errors.As(err, &conflict) && len(conflict.UnattendedRunTriggers) > 0 {
+		for _, t := range conflict.UnattendedRunTriggers {
+			fmt.Println("used by", t.ID, t.Title)
+		}
+		_, err = client.Agent(agentID).Version(name).Delete(ctx, &caitlyn.DeleteAgentVersionInput{DeleteTriggers: caitlyn.Ptr(true)})
+	}
+	if err != nil {
 		return err
 	}
 	// #endregion

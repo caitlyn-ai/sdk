@@ -662,6 +662,161 @@ class RunAs(CaitlynModel):
     """
 
 
+class EmailBlockKind(OpenEnum):
+    """What an email block is. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    PARAGRAPH = "paragraph"
+    """A paragraph."""
+    HEADING = "heading"
+    """A heading."""
+    LIST = "list"
+    """A bulleted list."""
+
+
+class UnattendedRunEmailValue(OpenEnum):
+    """A value an unattended run's email may use, written `{{value}}`. The platform fills each one and
+    escapes it; none is text a model wrote. The server accepts only these. Open: new values may be
+    added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    RECIPIENT_NAME = "recipient_name"
+    """The name of the person emailed."""
+    AGENT_NAME = "agent_name"
+    """The agent's name."""
+    RUN_TITLE = "run_title"
+    """The run's title."""
+    RUN_ID = "run_id"
+    """The run's identifier, to quote to support."""
+    STATUS = "status"
+    """How the run ended, in words."""
+    OUTCOME = "outcome"
+    """A short phrase about the result that the platform sets from what it recorded. Never the
+    model's words.
+    """
+    STARTED_AT = "started_at"
+    """When the run started."""
+    ENDED_AT = "ended_at"
+    """When the run ended."""
+    LINK = "link"
+    """Where the run was started: the host conversation, or the run itself."""
+
+
+class EmailBlock(CaitlynModel):
+    """A block of an email's body."""
+
+    kind: EmailBlockKind
+    """What the block is."""
+    text: str | None = None
+    """The text, for a paragraph or a heading."""
+    items: list[str] | None = None
+    """The items, for a list."""
+    shown_when: UnattendedRunEmailValue | None = None
+    """Show the block only when this value has one. For example, `outcome` shows a line only when the
+    platform recorded a phrase about the result.
+    """
+
+
+class UnattendedRunEmail(CaitlynModel):
+    """One email. Its text may use `{{value}}` for the values UnattendedRunEmailValue lists, and nothing
+    else: no email ever holds text a model wrote. Text naming another value is refused with 400
+    `VALIDATION_FAILED` at its pointer, for example `/unattended/emails/failed/subject`, and the
+    detail lists the values allowed.
+    """
+
+    subject: str
+    """The subject line."""
+    action_label: str | None = None
+    """The button's label. The button opens where the run was started. Absent: "Open the
+    conversation".
+    """
+    blocks: list[EmailBlock]
+    """The body, in order, at most 30 blocks."""
+
+
+class UnattendedRunEmails(CaitlynModel):
+    """The email for each way a run can end. Cancelled runs send no email."""
+
+    succeeded: UnattendedRunEmail | None = None
+    """The run finished (`succeeded`)."""
+    needs_person: UnattendedRunEmail | None = None
+    """The run stopped for a person (`failed` with `needs_person`): the email asks them to come back."""
+    failed: UnattendedRunEmail | None = None
+    """The run failed for any other reason."""
+    interrupted: UnattendedRunEmail | None = None
+    """The server running it went away before it ended (`interrupted`)."""
+
+
+class UnattendedProgressSource(OpenEnum):
+    """How a run counts its progress. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    PHASES = "phases"
+    """One unit per phase of the workflow."""
+    POLICY_SECTIONS = "policy_sections"
+    """One unit per policy section the review grades, for a workflow with a policy review phase."""
+
+
+class RecipientAddressesWhen(OpenEnum):
+    """When an agent's fixed addresses receive a run's email. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    ALWAYS = "always"
+    """For every run, as well as the invoker."""
+    NO_INVOKER = "no_invoker"
+    """Only for a run with no invoker to email: a trigger's, a service token's, or one whose invoker
+    is not emailed.
+    """
+
+
+class UnattendedRunRecipients(CaitlynModel):
+    """Who receives an unattended run's email: the person who started the run, a fixed list of
+    addresses, or both. An address is never taken from the run's own input.
+    """
+
+    invoker: bool | None = None
+    """Email the run's invoker, at the address on their user record. The invoker is the person who
+    started the run: in the Caitlyn app, with a personal access token, through an application
+    acting for them, or through another agent's conversation (the run's `authorisedBy`). A run a
+    trigger or a service token started has no invoker. A person with no address on their record is
+    not emailed. Absent: true.
+    """
+    addresses: list[str] | None = None
+    """Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
+    configuration bundle carries no addresses.
+    """
+    addresses_when: RecipientAddressesWhen | None = None
+    """When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+    trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
+    """
+
+
+class UnattendedSettings(CaitlynModel):
+    """What an agent's unattended runs tell people while they work and when they end."""
+
+    notice: str | None = None
+    """The notice a host conversation shows while a run works. Shown only when an email will
+    really be sent. Never say how long a run takes. Absent: "You can close this page; we'll email
+    you when it's ready."
+    """
+    progress: UnattendedProgressSource | None = None
+    """How a run counts its progress. Absent: it counts nothing, and shows as working with no count."""
+    emails: UnattendedRunEmails | None = None
+    """The email for each way a run can end when nobody is watching. An outcome left out uses the
+    platform's email.
+    """
+    recipients: UnattendedRunRecipients | None = None
+    """Who receives a run's email. Absent: the invoker, and nobody for a run with no invoker."""
+
+
 class VoiceProvider(OpenEnum):
     """Where an agent's voice comes from. Open: new values may be added.
 
@@ -1246,6 +1401,26 @@ class AgentConfiguration(CaitlynModel):
     """Whose permissions the agent's unattended runs use. Exported as a template variable. Absent
     means the agent cannot run unattended.
     """
+    unattended: UnattendedSettings | None = None
+    """What the agent's unattended runs tell people: the notice a host conversation shows while a run
+    works, the email sent when a run ends and nobody is watching, who receives it, and whether runs
+    count their progress. It applies to every run of this version, however it was started (by
+    another agent, the API, an SDK or a trigger), and the agent that starts a run cannot change it.
+    Absent: the platform's notice and emails, the default recipients, and no progress count.
+
+    Added in Caitlyn 5.166.0.
+    """
+
+
+class VersionTrigger(CaitlynModel):
+    """An unattended run trigger that uses an agent version."""
+
+    id: str
+    """The trigger that uses the version: delete it with DeleteUnattendedRunTrigger, or read it
+    with GetUnattendedRunTrigger to make it again on another version.
+    """
+    title: str
+    """The title the trigger was given, to show to the person deleting the version."""
 
 
 class DeleteAgentResult(CaitlynResult):
@@ -1285,6 +1460,23 @@ class VersionSource(OpenEnum):
     """Created from an imported agent file."""
 
 
+class VersionStatus(OpenEnum):
+    """Where a named version is in its life. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    DRAFT = "draft"
+    """Saved and not yet published: it can be edited (UpdateAgentVersion) and deleted."""
+    PUBLISHED = "published"
+    """Published at least once. It never changes again, and is kept: it can be archived, not deleted."""
+    ARCHIVED = "archived"
+    """A published version put away, by ArchiveAgentVersion or because the agent has more than 20
+    published versions: left out of ListAgentVersions unless asked for, never published until
+    restored, and kept in live history.
+    """
+
+
 class AgentVersion(CaitlynModel):
     """A named version of an agent: `draft`, `live` or a saved version. A list leaves `configuration`
     out; read one version to get it.
@@ -1307,9 +1499,24 @@ class AgentVersion(CaitlynModel):
     created_by: Actor | None = None
     """Who made the version. Absent on the draft and on versions carried over from before v3."""
     published_at: datetime | None = None
-    """On `live`: when live was pointed at this version."""
+    """On `live`: when live was pointed at this version. On a published or archived version: when it
+    was first published.
+    """
     published_by: Actor | None = None
-    """On `live`: who pointed live at this version."""
+    """On `live`: who pointed live at this version. On a published or archived version: who first
+    published it.
+    """
+    status: VersionStatus | None = None
+    """On a named version: `draft` until its first publish, when it can still be edited and deleted;
+    `published` from then on, when it never changes; `archived` once archived, when it is left out of
+    lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+
+    Added in Caitlyn 5.165.0.
+    """
+    archived_at: datetime | None = None
+    """On an archived version: when it was archived. Added in Caitlyn 5.165.0."""
+    archived_by: Actor | None = None
+    """On an archived version: who archived it. Added in Caitlyn 5.165.0."""
     note: str | None = None
     """The note written when the version was saved or published."""
     changed_members: list[str] | None = None
@@ -1373,6 +1580,16 @@ class ClearableDraftField(OpenEnum):
     """The journey page."""
     RUN_AS = "runAs"
     """The role unattended runs use."""
+    UNATTENDED = "unattended"
+    """Everything the agent's unattended runs tell people: the platform's notice and emails then apply."""
+    UNATTENDED_NOTICE = "unattended.notice"
+    """The unattended runs' notice: the platform's then applies."""
+    UNATTENDED_PROGRESS = "unattended.progress"
+    """The unattended runs' progress counting: runs then count nothing."""
+    UNATTENDED_EMAILS = "unattended.emails"
+    """The unattended runs' emails: the platform's then apply."""
+    UNATTENDED_RECIPIENTS = "unattended.recipients"
+    """Who receives the unattended runs' emails: the defaults then apply."""
 
 
 class HistoryChangeKind(OpenEnum):
@@ -1414,9 +1631,9 @@ class HistoryEntry(CaitlynModel):
     """
     configuration: AgentConfiguration | None = None
     """The configuration of `version`. Present only when the caller may read that version, as
-    GetAgentVersion checks: the permission to read versions, and the agent grant and the agent's
-    version access grant. Absent otherwise, in a list, and when that
-    version no longer exists.
+    GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
+    grant for a published or archived one. Absent otherwise, in a list, and when that version no
+    longer exists.
     """
 
 
@@ -1425,7 +1642,8 @@ class ListHistoryEntriesPage(CaitlynPage):
 
     Each entry names the version live pointed at after the change and before it, what kind of change
     it was, who made it and when, and which members differ between the two versions. Read the
-    configuration live had with GetHistoryEntry. Entries are never edited or deleted.
+    configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+    agent's `history` grant.
     """
 
     items: list[HistoryEntry]
@@ -1721,8 +1939,9 @@ class UnattendedRunFailureCode(OpenEnum):
     attached.
     """
     NEEDS_PERSON = "needs_person"
-    """The workflow reached a phase that needs a person, which a run cannot drive. Its `phase`
-    names it.
+    """The run reached something only a person can do: a phase that needs a person, which `phase`
+    names, or a question it asked instead of carrying on, which the run's `result` holds. Start
+    a new run with the person's answer.
     """
     STEP_LIMIT_REACHED = "step_limit_reached"
     """The workflow ran out of steps in a phase that runs unattended before the phase finished.
@@ -1747,6 +1966,50 @@ class UnattendedRunFailure(CaitlynModel):
     """The workflow phase the run stopped in, where that explains the failure."""
 
 
+class UnattendedRunHost(CaitlynModel):
+    """The conversation an agent started a run from."""
+
+    conversation_id: str
+    """The conversation; GetConversation reads it."""
+    message_id: str | None = None
+    """The answer in that conversation whose tool call started the run. Absent on a replay started
+    from outside the conversation.
+    """
+
+
+class ProgressUnit(OpenEnum):
+    """What a unit of work is, for an Operation or an unattended run. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    DOCUMENTS = "documents"
+    """Each unit is one document."""
+    PASSAGES = "passages"
+    """Each unit is one passage."""
+    STAGES = "stages"
+    """Processing stages of one document."""
+    PHASES = "phases"
+    """Each unit is one phase of an agent's workflow; a phase the run passes over counts as done."""
+    POLICY_SECTIONS = "policy_sections"
+    """Each unit is one policy section the run's review grades. Reading the evidence, writing the
+    findings and writing the report count as one unit each.
+    """
+
+
+class UnattendedRunProgress(CaitlynModel):
+    """How far a run has got. The member names are an Operation's (OperationProgress)."""
+
+    completed: int
+    """Units done."""
+    total: int
+    """Units in all."""
+    unit: ProgressUnit
+    """What a unit is: a phase, or a policy section."""
+    label: str | None = None
+    """What the run is doing now, for display, for example "Reviewing section 3: Data retention"."""
+
+
 class MessageAttachment(CaitlynModel):
     """A document a message carries."""
 
@@ -1756,6 +2019,15 @@ class MessageAttachment(CaitlynModel):
     """The document's media type."""
     byte_size: int
     """The document's size in bytes."""
+
+
+class CitedMessage(CaitlynModel):
+    """A conversation message an answer cites."""
+
+    conversation_id: str
+    """The conversation the cited message is in; GetConversation reads it."""
+    message_id: str
+    """The cited message, which ListMessages returns with the conversation's other messages."""
 
 
 class Citation(CaitlynModel):
@@ -1771,6 +2043,13 @@ class Citation(CaitlynModel):
     """The cited document's name."""
     page_number: int | None = None
     """The page the passage is on, starting at 1, for paged documents."""
+    message: CitedMessage | None = None
+    """The message the passage is from, when an answer cites what someone wrote in a conversation
+    rather than a document. For a run another agent started, it is a message of the host
+    conversation, which opens it there.
+
+    Added in Caitlyn 5.166.0.
+    """
 
 
 class MessageRole(OpenEnum):
@@ -1818,6 +2097,11 @@ class UnattendedRunStarterType(OpenEnum):
     """An API client: a service token, or an application acting for a person."""
     TRIGGER = "trigger"
     """A trigger: a schedule or a webhook."""
+    AGENT = "agent"
+    """Another agent, from a conversation: `id` is that agent's identifier and `displayName` its
+    name. The run's `host` names the conversation, and `authorisedBy` the person it was started
+    for.
+    """
 
 
 class UnattendedRunStarter(CaitlynModel):
@@ -1885,7 +2169,10 @@ class UnattendedRun(CaitlynModel):
     agent_version: str | None = None
     """The version the run used: for `live`, the version that was live when the run started."""
     run_as: RunAs | None = None
-    """The role the run acts as: its permissions and document access."""
+    """The role the run acts as: its permissions and document access. Absent on a run another agent
+    started for a person whose version names no role: that run acts with the person's own access,
+    narrowed to advancing its workflow.
+    """
     started_by: UnattendedRunStarter | None = None
     """What started the run: a person in the Caitlyn app, a personal access token, an API client or a
     trigger. Absent on runs started before v3 recorded it.
@@ -1895,6 +2182,36 @@ class UnattendedRun(CaitlynModel):
     browser sign-in, the person who created the API client a service token belongs to (with the
     client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
     before v3 recorded it.
+    """
+    host: UnattendedRunHost | None = None
+    """The conversation whose agent started this run for a person, and which the run reports back to
+    when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
+    replays. Whoever may read that conversation may follow the run.
+
+    Added in Caitlyn 5.166.0.
+    """
+    progress: UnattendedRunProgress | None = None
+    """How far the run has got, when its version counts progress (`unattended.progress` in its
+    configuration). Absent until the run reports any, and on a version that does not count it,
+    when the run shows as working with no count.
+
+    Added in Caitlyn 5.166.0.
+    """
+    notice: str | None = None
+    """The notice to show people while the run works: the version's `unattended.notice`, or the
+    platform's. Present only while the run has not ended and someone will be emailed if nobody
+    is watching when it ends.
+
+    Added in Caitlyn 5.166.0.
+    """
+    send_email: bool
+    """Whether the run sends its version's email when it ends and nobody is watching. A run another
+    agent started always does. It is for the host conversation's owner, and when someone the
+    conversation is shared with replays it, for that person too. Each of them is emailed unless they
+    themselves were watching the run through that conversation, signed in, when it ended. Anyone
+    else the conversation is shared with may watch the run, but does not count.
+
+    Added in Caitlyn 5.166.0.
     """
     prompt: str
     """What the run was asked to do."""
@@ -2047,6 +2364,12 @@ class UnattendedRunTrigger(CaitlynModel):
     """The trigger's name."""
     message: str
     """What each run is asked to do."""
+    send_email: bool
+    """Whether each run the trigger starts sends its version's email when it ends and nobody is
+    watching.
+
+    Added in Caitlyn 5.166.0.
+    """
     context: list[ContextItem] | None = None
     """Structured context each run starts with."""
     attachments: list[RunAttachment] | None = None
@@ -2086,13 +2409,24 @@ class UnattendedRunTrigger(CaitlynModel):
 
 
 class DeleteAgentVersionResult(CaitlynResult):
-    """The result: Deletes a named version that live does not point at and live history does not name.
+    """The result: Deletes a version in `draft` status: one saved and never published.
 
-    Versions serve as the record of what live was, so these are refused: `draft` and `live`, which
-    every agent keeps, with 400 `VERSION_NOT_DELETABLE`; the version live points at, with 409
-    `VERSION_IN_USE` (point live at another version first); and any version a live history entry names,
-    with 409 `VERSION_IN_HISTORY`. A saved version that was never live can be deleted. Like every
-    change, it is audited.
+    Published versions serve as the record of what live was, so they are kept; archive one instead.
+    These are refused: `draft` and `live`, which every agent keeps, with 400 `VERSION_NOT_DELETABLE`;
+    the version live points at, or one a share link, a domain, a live avatar or an unattended run
+    trigger uses, with 409 `VERSION_IN_USE`, whose detail names what uses it; any version a live
+    history entry names, with 409 `VERSION_IN_HISTORY`; and any other published or archived version,
+    with 409 `VERSION_PUBLISHED`. Like every change, it is audited.
+
+    A version unattended run triggers use is refused with 409 `VERSION_IN_USE` whose
+    `unattendedRunTriggers` lists them, by ID and title. A trigger always runs the version it was made
+    on, so it cannot be pointed elsewhere: delete those triggers first, or send `deleteTriggers=true`
+    to delete them with the version. Triggers another workspace made on a shared agent are counted in
+    the detail but not listed, and only that workspace can delete them.
+
+    A deleted version's name can be given to a later version. Nothing that was made on the deleted
+    version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
+    and one whose version has been deleted is refused with 404 rather than run on another.
     """
 
     request_id: str | None = None
@@ -2110,16 +2444,22 @@ class DeleteAgentVersionResult(CaitlynResult):
 
 
 class ListAgentVersionsPage(CaitlynPage):
-    """One page of results. Lists an agent's named versions in the order they were made, oldest first.
+    """One page of results. Lists an agent's named versions, newest first.
 
-    Each entry says how the version was made, who made it, whether live points at it, and which
-    members differ from the version it was made from. The draft and live are not entries: read them
-    with `draft` and `live`. Needs the agent's version access grant, as reading any version, `live`
-    included, does.
+    Each entry says how the version was made, who made it, its status, whether live points at it, and
+    which members differ from the version it was made from. Versions in `draft` and `published`
+    status are listed unless `status` says otherwise; archived versions only when `status` names
+    `archived`. The draft and live are not entries: read them with `draft` and `live`.
+
+    Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+    in `draft` status needs the agent's draft grant, a published or archived one its `history`
+    grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+    gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+    theirs to see.
     """
 
     items: list[AgentVersion]
-    """This page of versions, oldest first."""
+    """This page of versions, newest first."""
     next_cursor: str | None = None
     """The cursor for the next page. Absent on the last page."""
     request_id: str | None = None
@@ -2150,12 +2490,21 @@ class LiveState(CaitlynModel):
 class PublishAgentVersionResult(CaitlynResult):
     """The result: Publishes a version: live then points at it.
 
-    Called on `draft`, it first keeps the draft as a new version named `name`, then points live at it,
-    so live always names a version. The publish permission alone is enough for both: publishing the
-    draft needs no permission to create versions, which SaveDraftVersion needs to keep a version
-    without making it live. Called on a named version, it points live at that version, which
-    rolls back when live pointed at it before: nothing is copied, and the history entry's `kind` is
-    `rollback`. Versions never change once made, so live answers exactly as the version it names.
+    Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
+    `v<n>`, then points live at it, so live always names a version. It needs the publish permission
+    on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
+    history for a named version. Called on a named version, it
+    points live at that version, which rolls back when live pointed at it before: nothing is copied,
+    and the history entry's `kind` is `rollback`.
+
+    A version's first publish records who published it and when on the version itself, and a
+    version in `draft` status becomes `published`: it never changes again. An archived version is
+    refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+    database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
+
+    An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
+    are archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.
+    That never fails the publish.
 
     Two publishes cannot silently overwrite each other when the caller says what it expects live to
     be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
@@ -2892,20 +3241,6 @@ class PartialFailure(CaitlynModel):
     """What went wrong, as a stable code."""
     detail: str | None = None
     """What went wrong, written for the integrator."""
-
-
-class ProgressUnit(OpenEnum):
-    """What a unit of an Operation's work is. Open: new values may be added.
-
-    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
-    """
-
-    DOCUMENTS = "documents"
-    """Each unit is one document."""
-    PASSAGES = "passages"
-    """Each unit is one passage."""
-    STAGES = "stages"
-    """Processing stages of one document."""
 
 
 class OperationProgress(CaitlynModel):
@@ -5489,6 +5824,15 @@ class DocumentProgress(CaitlynModel):
     """The document whose processing moved on."""
     processing: DocumentProcessing
     """How far the document's processing has got."""
+
+
+class UnattendedRunProgressChanged(CaitlynModel):
+    """The data of `unattended_run.progress_changed`."""
+
+    unattended_run_id: str
+    """The run whose progress changed, which GetUnattendedRun reads in full."""
+    progress: UnattendedRunProgress
+    """How far it has now got."""
 
 
 class UnattendedRunStatusChanged(CaitlynModel):

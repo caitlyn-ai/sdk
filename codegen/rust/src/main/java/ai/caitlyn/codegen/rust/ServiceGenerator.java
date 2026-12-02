@@ -447,6 +447,17 @@ final class ServiceGenerator {
             }
             out.add(p);
         }
+        // With nothing required, an optional member PrimaryMembers names keeps the place: `send(message)`, `send(None)`.
+        if (out.isEmpty()) {
+            ai.caitlyn.codegen.model.PrimaryMembers.optional(model, op.op).flatMap(pm -> op.fields.stream()
+                    .filter(p -> p.member().getMemberName().equals(pm.getMemberName()) && !m.fills(pm.getMemberName())).findFirst())
+                    .ifPresent(p -> {
+                        if (!target(p.member()).isStringShape() || target(p.member()).isEnumShape()) {
+                            throw new CodegenException(p.member().getId() + ": an optional positional member must be a string (rt::OptionalText)");
+                        }
+                        out.add(p);
+                    });
+        }
         // The member a create's new scope is named by comes first: `kb.fields().create(key, …)`.
         m.creates.filter(c -> c.source().startsWith("input:")).ifPresent(c -> {
             String first = c.source().substring("input:".length());
@@ -1286,7 +1297,7 @@ fn running(j: &Job) -> bool {
 
     private void errors() {
         ctx.writerDelegator().useFileWriter("src/error.rs", "", w -> {
-            w.l("use caitlyn_sdk_core as rt;\n\n");
+            w.l("use caitlyn_sdk_core as rt;\n" + (errorsByStatus.values().stream().anyMatch(this::hasErrorMembers) ? "\nuse crate::types::*;\n" : "") + "\n");
             w.l(Names.doc("Everything a call can fail with. A problem response is the variant for its HTTP status, whether or not the "
                     + "operation lists that error (PROTOCOL.md 6.2); any other status, and errors the SDK raises itself (`STREAM_LOST`, "
                     + "`NO_FINAL_EVENT`, `UPLOAD_PUT_FAILED`, `CANCELLED` for work that was cancelled, with status 0), are "
@@ -1299,7 +1310,11 @@ fn running(j: &Job) -> bool {
                 int status = e.expectTrait(HttpErrorTrait.class).getCode();
                 String text = CaitlynRustCodegen.doc(e);
                 w.l(Names.doc("HTTP " + status + " (`" + e.getId().getName() + "` in the model)." + (text.isEmpty() ? "" : " " + text), "    "));
-                w.l("    " + variant(e) + "(Box<rt::ApiError>),\n");
+                if (hasErrorMembers(e)) {
+                    w.l("    ///\n    /// [`" + errorStruct(e) + "`] holds the members it adds to the problem details, and derefs to\n"
+                            + "    /// [`ApiError`](rt::ApiError).\n");
+                }
+                w.l("    " + variant(e) + "(Box<" + payload(e) + ">),\n");
             }
             w.l("    /// Any other status, or an error the SDK raised itself (status 0).\n    Api(Box<rt::ApiError>),\n"
                     + "    /// An operation, or a member you set, is newer than the server. Nothing was sent.\n    NotSupportedByServer(rt::NotSupportedByServer),\n"
@@ -1319,9 +1334,10 @@ fn running(j: &Job) -> bool {
             StringBuilder from = new StringBuilder();
             for (Map.Entry<Integer, StructureShape> e : errorsByStatus.entrySet()) {
                 String v = variant(e.getValue());
-                api.append("            Error::").append(v).append("(e) => Some(e),\n");
+                api.append("            Error::").append(v).append(hasErrorMembers(e.getValue()) ? "(e) => Some(&e.api),\n" : "(e) => Some(e),\n");
                 shape.append("            Error::").append(v).append("(_) => Some(").append(Names.str(e.getValue().getId().getName())).append("),\n");
-                from.append("                    ").append(e.getKey()).append(" => Error::").append(v).append("(a),\n");
+                from.append("                    ").append(e.getKey()).append(" => Error::").append(v)
+                        .append(hasErrorMembers(e.getValue()) ? "(Box::new(" + errorStruct(e.getValue()) + "::new(*a))),\n" : "(a),\n");
             }
             w.l("impl Error {\n");
             w.l("    /// The problem details, for every problem variant.\n    pub fn api(&self) -> Option<&rt::ApiError> {\n        match self {\n"
@@ -1351,7 +1367,9 @@ fn running(j: &Job) -> bool {
                     + "            rt::Error::Api(a) if statuses.contains(&a.status) => match a.status {\n" + from
                     + "                _ => Error::Api(a),\n            },\n            rt::Error::Api(a) => Error::Api(a),\n"
                     + "            rt::Error::NotSupportedByServer(e) => Error::NotSupportedByServer(e),\n"
-                    + "            rt::Error::Invalid(a) => " + (errorsByStatus.containsKey(400) ? "Error::" + variant(errorsByStatus.get(400)) + "(a)" : "Error::Api(a)") + ",\n"
+                    + "            rt::Error::Invalid(a) => " + (!errorsByStatus.containsKey(400) ? "Error::Api(a)"
+                            : hasErrorMembers(errorsByStatus.get(400)) ? "Error::" + variant(errorsByStatus.get(400)) + "(Box::new(" + errorStruct(errorsByStatus.get(400)) + "::new(*a)))"
+                            : "Error::" + variant(errorsByStatus.get(400)) + "(a)") + ",\n"
                     + "            rt::Error::Input(e) => Error::Input(e),\n            rt::Error::Auth(e) => Error::Auth(e),\n"
                     + "            rt::Error::Connection(e) => Error::Connection(e),\n            rt::Error::Timeout => Error::Timeout,\n"
                     + (hasSync() ? "            rt::Error::CancelledWith(p) => match p.0.downcast::<crate::SyncReport>() {\n"
@@ -1399,7 +1417,66 @@ fn running(j: &Job) -> bool {
                     + "            Error::Connection(e) => Some(e),\n"
                     + "            other => other.api().and_then(|e| e.source.as_deref()).map(|s| s as _),\n"
                     + "        }\n    }\n}\n");
+            for (StructureShape e : errorsByStatus.values()) {
+                if (hasErrorMembers(e)) {
+                    errorStruct(w, e);
+                }
+            }
         });
+    }
+
+    /** What lib.rs re-exports from error.rs: Error, ErrorCode, and the struct of each error with members of its own. */
+    private String errorExports() {
+        List<String> names = new ArrayList<>(List.of("Error", "ErrorCode"));
+        errorsByStatus.values().stream().filter(this::hasErrorMembers).map(ServiceGenerator::errorStruct).forEach(names::add);
+        java.util.Collections.sort(names);
+        return String.join(", ", names);
+    }
+
+    /** The error shape has members beyond the problem-details fields, so its variant holds a struct of its own. */
+    boolean hasErrorMembers(StructureShape e) {
+        return !facts.errorMembers(model, e).isEmpty();
+    }
+
+    /** The struct an error with members of its own is: its model name ({@code ConflictError}). */
+    static String errorStruct(StructureShape e) {
+        return Names.pascal(e.getId().getName());
+    }
+
+    /** What an error's variant boxes: its struct, or the problem details alone. */
+    String payload(StructureShape e) {
+        return hasErrorMembers(e) ? errorStruct(e) : "rt::ApiError";
+    }
+
+    /**
+     * An error with members beyond the problem-details fields: the problem details, which it derefs to, and each member
+     * as a typed field decoded from the problem body. Every member is an {@code Option}, since any body may lack it.
+     */
+    private void errorStruct(RustWriter w, StructureShape e) {
+        String name = errorStruct(e);
+        StringBuilder fields = new StringBuilder();
+        StringBuilder reads = new StringBuilder();
+        for (MemberShape m : facts.errorMembers(model, e)) {
+            String field = Names.snake(m.getMemberName());
+            if (field.equals("api")) {
+                throw new CodegenException(m.getId() + ": a member named api clashes with the problem details' field");
+            }
+            String text = CaitlynRustCodegen.memberDoc(ctx, m);
+            String wire = ModelFacts.wireName(m);
+            fields.append(Names.doc((text.isEmpty() ? "" : text + "\n\n") + "From the problem body's `" + wire
+                    + "`; `None` when the body has none. `api.raw` holds it as received.", "    "));
+            fields.append("    pub ").append(field).append(": Option<").append(ctx.types().base(model.expectShape(m.getTarget()))).append(">,\n");
+            reads.append("            ").append(field).append(": api.member(").append(Names.str(wire)).append("),\n");
+        }
+        w.l("\n" + Names.doc("HTTP " + e.expectTrait(HttpErrorTrait.class).getCode() + " (`" + e.getId().getName() + "` in the model), as [`Error::"
+                + variant(e) + "`] holds it: the problem details, and the members it adds to them. It derefs to [`ApiError`](rt::ApiError), so "
+                + "`e.status`, `e.code` and the rest read directly.", ""));
+        w.l("#[derive(Debug)]\n#[non_exhaustive]\npub struct " + name + " {\n    /// The problem details.\n    pub api: rt::ApiError,\n" + fields + "}\n\n");
+        w.l("impl " + name + " {\n    pub(crate) fn new(api: rt::ApiError) -> Self {\n        " + name + " {\n" + reads + "            api,\n        }\n    }\n}\n\n");
+        w.l("impl std::ops::Deref for " + name + " {\n    type Target = rt::ApiError;\n\n    fn deref(&self) -> &rt::ApiError {\n        &self.api\n    }\n}\n\n");
+        w.l("impl std::fmt::Display for " + name + " {\n    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {\n        self.api.fmt(f)\n    }\n}\n\n");
+        w.l("impl std::error::Error for " + name + " {\n    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {\n"
+                + "        self.api.source.as_deref().map(|s| s as _)\n    }\n}\n");
     }
 
     /** The model has ingestion batches, so the client has {@code kb.ingestion().sync}. */
@@ -1430,7 +1507,7 @@ fn running(j: &Job) -> bool {
                 + "# Ok(())\n# }\n```"));
         out.append("#![forbid(unsafe_code)]\n\n");
         out.append("mod error;\nmod operations;\npub mod scope;\npub mod types;\n\n");
-        out.append("pub use error::{Error, ErrorCode};\npub use operations::*;\npub use scope::{\n    BatchFiles, BatchUpload, BatchUploadRequest, Client, ClientBuilder, EstimateUploadRequest, IngestionProgress, LocalFile, SyncInput,\n    SyncItem, SyncPhase, SyncPlan, SyncReport,\n};\npub use types::*;\n");
+        out.append("pub use error::{" + errorExports() + "};\npub use operations::*;\npub use scope::{\n    BatchFiles, BatchUpload, BatchUploadRequest, Client, ClientBuilder, EstimateUploadRequest, IngestionProgress, LocalFile, SyncInput,\n    SyncItem, SyncPhase, SyncPlan, SyncReport,\n};\npub use types::*;\n");
         out.append("\npub use caitlyn_sdk_core::{\n    ApiError, Attachment, Auth, AuthError, AuthSession, AuthorizationUrl, AwsCredentialProvider, AwsCredentials, Call, CallOptions,\n"
                 + "    Callback, CancellationToken, ConnectionError, Created, FieldError, InputError, Items, MemoryTokenStore, NotSupportedByServer,\n"
                 + "    OAuthTokens, Pages, Propagator, Raw, ResponseMetadata, SigningAlgorithm, Started, Stream, TokenStore, UploadFile,\n"

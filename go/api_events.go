@@ -35,7 +35,8 @@ func newEvents(c *Client) *Events {
 // what `WatchConversation` needs; a token whose scopes leave out conversation transcripts receives
 // none of them. A run's `unattended_run.status_changed` needs what `GetUnattendedRun` needs and
 // `chat-session-messages.read`, because it carries the run's answer once it has ended; it never
-// carries what the run cost.
+// carries what the run cost. A run's `unattended_run.progress_changed` needs only what
+// `GetUnattendedRun` needs, because it carries only the count.
 //
 // Each event's `id` is a cursor. Send it back as `after` (or `Last-Event-ID` on a reconnect) to
 // carry on from it without missing or repeating an event; without either, the stream starts now.
