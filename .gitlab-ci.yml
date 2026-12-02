@@ -784,21 +784,70 @@ docs:publish:
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d/
 
-# Publishes the built pages into the ask.caitlyn.ai developer-docs knowledge base. A dry run until the publisher
-# is built on @caitlyn-ai/sdk (scripts/docs-kb-publish.mjs explains what it waits for).
-docs:knowledge-base:
+# Publishes the live site's pages into the ask.caitlyn.ai developer-docs knowledge base (scripts/docs-kb-publish.mjs,
+# docs/README.md "Into Ask Caitlyn"), after docs:publish has put them live, so Ask Caitlyn answers from what
+# build.caitlyn.ai shows: on main and on every v* tag (stable and beta alike), as docs:publish runs. One document per
+# page, matched by its path (and by its URL as externalId, once the app stores a batch item's externalId); skipped when
+# unchanged, a new version when changed, removed when the page has gone. A page whose document is failed gets a new
+# version first (the document's replace): when the replace says `unchanged`, the page's bytes are the current
+# version's, indexed or failed, so the document is processed again (its retry). At most 40 a run, and none started
+# with under 15 minutes of the deadline left. The job fails while any document in the knowledge base is failed, or one
+# was not recovered or was left for the next run.
+#
+# The target is set here, but DOCS_KB_WORKSPACE and DOCS_KB_ID are also project CI variables, and a project variable
+# wins over a job's: change it there too. Never CAITLYN_KNOWLEDGE_BASE_ID (the live examples' scratch knowledge base).
+# The client is ASK_CAITLYN_CLIENT_ID and ASK_CAITLYN_CLIENT_SECRET (protected; the secret masked too), so only
+# protected refs can sign in: a merge request runs docs:knowledge-base:check instead, which signs in to nothing.
+.docs-knowledge-base:
   extends: [.toolchain, .light]
   stage: docs
+  variables:
+    DOCS_KB_WORKSPACE: ask.caitlyn.ai
+    DOCS_KB_ID: 01M73EYJMHXXS4GMWBG827B7RB
+
+# A merge request's check: the publisher's tests, and a dry run over every page of its docs build.
+docs:knowledge-base:check:
+  extends: .docs-knowledge-base
+  needs:
+    - docs:build
+    - job: toolchain
+      optional: true
+  script:
+    - node --test scripts/docs-kb-publish.test.mjs
+    - node scripts/docs-kb-publish.mjs --dry-run
+  rules:
+    - if: $DOCS_ENABLED == "true" && $CI_PIPELINE_SOURCE == "merge_request_event"
+
+# One publish at a time (the resource group), never cancelled part way through a batch (interruptible: false), and a
+# deployment of the docs/knowledge-base environment. The project has "Prevent outdated deployment jobs" on, so a run
+# older than the environment's latest deployment fails when it starts ("The deployment job is older than the latest
+# deployment, and therefore failed") rather than publishing older pages over newer ones; it is not skipped. That
+# failure is expected: the newer run publishes. The publisher's own deadline (DEADLINE_MS, 50 minutes) ends it before the job's
+# timeout; a batch it started goes on ingesting. The SDK's install and build run with the client's variables unset
+# (env -u), and npm ci runs no install scripts (--ignore-scripts): only esbuild and fsevents (macOS only, so never
+# installed here) have one, and the build uses esbuild's platform package's binary without its script.
+docs:knowledge-base:
+  extends: .docs-knowledge-base
+  cache:
+    - !reference [.caches, npm]
   needs:
     - docs:build
     - docs:publish
     - job: toolchain
       optional: true
+  interruptible: false
   script:
-    - node scripts/docs-kb-publish.mjs --dry-run
+    - node --test scripts/docs-kb-publish.test.mjs
+    - env -u ASK_CAITLYN_CLIENT_ID -u ASK_CAITLYN_CLIENT_SECRET sh -c 'cd typescript && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run -s build'
+    - node scripts/docs-kb-publish.mjs
+  environment:
+    name: docs/knowledge-base
   resource_group: docs-knowledge-base
+  # 733 pages: a run that sends every page again takes most of this; a usual run sends only the changed ones.
+  timeout: 1h
   rules:
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $DOCS_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d/
 
 # ---------------------------------------------------------------------------- the CLI's agent evaluation
 

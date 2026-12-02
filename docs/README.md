@@ -8,7 +8,7 @@ package install needs the network.
 | Output | What it is |
 | --- | --- |
 | `build/docs/site/` | The static site. CI uploads it with `scripts/docs-upload.sh`. Each page is `<path>/index.html` with its Markdown copy at `<path>.md`, plus `llms.txt`, `robots.txt` and the Pagefind search index, and on the live build `sitemap.xml`. |
-| `build/docs/pages.json` | One entry per page: its Markdown copy's path, public URL, title and metadata (the same values as its front matter). |
+| `build/docs/pages.json` | One entry per page: its Markdown copy's path, public URL, title and metadata (the same values as its front matter), and `live`, whether the build was the live one (`DOCS_LIVE=on`). |
 
 To work on it locally:
 
@@ -178,7 +178,8 @@ in to AWS with GitLab `id_tokens` (OIDC, audience `https://git.customd.com`); th
 | `docs:preview` | Merge requests | `DOCS_PREVIEW_ROLE_ARN` | Uploads to `mr-<iid>/` in the preview bucket: `https://mr-<iid>.preview.build.caitlyn.ai/` |
 | `docs:preview:stop` | Manual, or when the merge request closes | `DOCS_PREVIEW_ROLE_ARN` | Deletes the preview |
 | `docs:publish` | `main`, and a release's `v*` tag (its Changelog and install instructions name the new release) | `DOCS_PUBLISH_ROLE_ARN` | Uploads the live site and invalidates `DOCS_DISTRIBUTION_ID` |
-| `docs:knowledge-base` | `main`, after `docs:publish` | none yet | A dry run of `scripts/docs-kb-publish.mjs` (see below) |
+| `docs:knowledge-base` | `main`, and every `v*` tag (the rule is `^v\d`, so a beta's tag too), after `docs:publish` | `DOCS_KB_WORKSPACE`, `DOCS_KB_ID`, `ASK_CAITLYN_CLIENT_ID`, `ASK_CAITLYN_CLIENT_SECRET` | Publishes the pages into Ask Caitlyn (see below) |
+| `docs:knowledge-base:check` | Merge requests | none | The publisher's tests, and a dry run over every page; signs in to nothing |
 
 None of them runs until the CI variable `DOCS_ENABLED` is `true`. The roles' ARNs and the distribution ID are
 the CI variables `DOCS_PREVIEW_ROLE_ARN`, `DOCS_PUBLISH_ROLE_ARN` and `DOCS_DISTRIBUTION_ID`.
@@ -215,15 +216,59 @@ Guides are in `docs/guides/`, named for the task in the imperative (`sign-in-fro
 
 ## Into Ask Caitlyn
 
-Ask Caitlyn answers from the developer docs. `scripts/docs-kb-publish.mjs` will publish each page as a
-document in the `ask.caitlyn.ai` workspace's developer-docs knowledge base (`01M73EYJMHXXS4GMWBG827B7RB`),
-keyed by its URL, with the page URL as `sourceUrl`.
+Ask Caitlyn answers from the developer docs. Each time `docs:publish` puts the site live (on `main` and on every `v*`
+tag, a beta's included), `docs:knowledge-base` runs `scripts/docs-kb-publish.mjs`, which publishes every page into the `ask.caitlyn.ai` workspace's developer-docs knowledge base (`caitlyn-developer-docs`,
+`01M73EYJMHXXS4GMWBG827B7RB`) with one `kb.ingestion.sync` of the TypeScript SDK over `build/docs/pages.json`:
 
-The page's metadata is its **front matter**, written by the docs build (`scripts/docs-metadata.mjs`).
-Markdown ingestion (caitlyn-data-ingestion !313) reads every front-matter key that equals one of the
-knowledge base's custom fields, validates the value against the field's type and options, and stores it; the
-model does not infer those fields. So the publisher sends no metadata of its own, and nothing is updated after
-upload. Valid values are applied again on every ingest; a field an operator has locked keeps its value.
+- one document per page, its Markdown copy, keyed by the page's URL (`externalId`), with that URL as `sourceUrl`
+  so a citation links to the page;
+- until the app stores a batch item's `externalId` and `sourceUrl` (it drops them today), each document is matched
+  by its path alone; a page's path maps one-to-one to its URL (`/x.md` is the Markdown copy of
+  `https://build.caitlyn.ai/x/`), so it is the same document either way, with no conflict or duplicate;
+- a page whose bytes are unchanged is skipped, a changed page gets a new version, and a document whose page has gone
+  is removed;
+- before the sync, each page whose document is failed is recovered, up to 4 at a time: its file is sent as a new
+  version (the document's `replace`, `CreateDocumentVersion`, with the document's ETag as `If-Match`). When the
+  replace says `unchanged`, the page's bytes are the document's current version's, indexed or failed, so the document
+  is processed again (`retry`, `RetryDocument`); `restored` or `created` ingest the bytes themselves. Either way the
+  run waits until it is indexed (or partially indexed), trying the wait again (3 times in all) when it breaks off for
+  a throttle, a server error, a dropped connection or a lost stream. Those pages then plan as unchanged and are
+  skipped. A failed document is matched to its page by its `externalId` alone when it has one, else by its path, and
+  a page by one failed document at most. A run recovers at most 40, and starts none with under 15 minutes of its
+  deadline left; the rest are left for the next run;
+- a recovery that fails never stops the sync, so one broken page cannot hold back the rest: the job fails at the end,
+  naming it and any left for the next run. A recovery still ingesting when the run moves on plans as `in_progress`,
+  which stops the plan, so nothing publishes that run; the next run plans around it. `--plan` only lists the failed
+  pages;
+- it returns once every page is indexed, and fails the job if any page failed, any failed document was not
+  recovered, or any document in the knowledge base is still failed;
+- a plan with a conflict, an unresolved item, an item an earlier batch is still ingesting, or an item that would
+  change metadata alone, or one that would remove more than a tenth of the documents (at least 5), stops before
+  anything changes; for removals, `DOCS_KB_ALLOW_MASS_REMOVE=1` lets it go ahead;
+- the whole run has one deadline, 50 minutes, under the job's hour; a batch it started goes on ingesting.
+
+**The knowledge base holds these docs and nothing else.** The sync removes every document that no page names
+(`removeMissing`, over the whole knowledge base), so a document added to it any other way is removed by the next run.
+
+A merge request's pipeline runs `docs:knowledge-base:check` (the tests and `--dry-run`) only, and a preview build
+cannot publish: the publisher refuses a `pages.json` without `live: true`, which only the live build writes. The
+target is the job's variables `DOCS_KB_WORKSPACE` and `DOCS_KB_ID`, which are also project CI variables (a project
+variable wins over the job's, so change both), never `CAITLYN_KNOWLEDGE_BASE_ID` (the live examples' scratch
+knowledge base). It signs in as the docs publisher's machine client (`ASK_CAITLYN_CLIENT_ID`, protected, and
+`ASK_CAITLYN_CLIENT_SECRET`, masked and protected), which may write only to this knowledge base.
+
+| Command | What it does |
+| --- | --- |
+| `node scripts/docs-kb-publish.mjs --dry-run` | Checks every page and prints what would be sent; signs in to nothing |
+| `node scripts/docs-kb-publish.mjs --plan` | Signs in, plans the batch on the server, prints what it would do, and cancels the batch |
+| `node scripts/docs-kb-publish.mjs` | Publishes (only a live build's pages) |
+
+The page's metadata is its **front matter**, written by the docs build (`scripts/docs-metadata.mjs`), and
+ingestion sets the knowledge base's custom fields from it. The items send no `metadata`: the knowledge base stores a
+field without its empty lists and with at most 50 values, so sent metadata would never equal what it stored, and
+every unchanged page would plan as a metadata-only update, which stops the plan. A change to a page's metadata is a
+change to its front matter, so the page gets a new version. Before sending, the publisher checks the pages' values
+against the knowledge base's own fields (`ListFields`) and sends nothing if one would be refused.
 
 | Key (exact, case matters) | Type | Values |
 | --- | --- | --- |
@@ -252,8 +297,6 @@ Ingestion skips an invalid value and records it as a partial failure, so both th
 publisher check every page against these options first, and fail rather than publish a page ingestion would
 only partly read.
 
-The publisher is a stub: it checks the front matter and, with `--dry-run`, prints what it would send. The
-real publisher needs the v3 document operations on the server and the TypeScript SDK's `ingestion.sync`.
 It signs in with the docs publisher's machine client; its client ID and secret are the masked, protected CI
 variables `ASK_CAITLYN_CLIENT_ID` and `ASK_CAITLYN_CLIENT_SECRET`, set from the Caitlyn vault in 1Password.
 They are to be replaced with `workloadIdentity` once the server accepts workload sign-in.

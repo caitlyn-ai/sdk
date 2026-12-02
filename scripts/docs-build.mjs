@@ -988,7 +988,8 @@ for (const file of ['llms.txt', 'cli/llms.txt']) {
 }
 fs.writeFileSync(
   path.join(out, 'pages.json'),
-  JSON.stringify({ pages: entries.map(({ path: p, url, title, metadata }) => ({ path: p, url, title, metadata })) }, null, 2) + '\n',
+  // `live`: whether this is the live build (DOCS_LIVE); scripts/docs-kb-publish.mjs publishes only a live build's pages
+  JSON.stringify({ live: isLive(), pages: entries.map(({ path: p, url, title, metadata }) => ({ path: p, url, title, metadata })) }, null, 2) + '\n',
 );
 
 // ----------------------------------------------------------------------------------- sitemap.xml, robots.txt
