@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/caitlyn-ai/sdk/go/core"
@@ -25,6 +26,8 @@ const ClientID = "caitlyn-cli"
 
 // oauthClient talks to one workspace's authorisation server.
 type oauthClient struct {
+	// Workspace is the workspace's name, as the person gave it: errors name it.
+	Workspace string
 	// Endpoint is the API's base URL, https://<workspace>/api unless the profile overrides it.
 	Endpoint string
 	// Resource is the RFC 8707 resource, always https://<workspace>/api: an endpoint override never changes it.
@@ -32,6 +35,10 @@ type oauthClient struct {
 	HTTP      *http.Client
 	UserAgent string
 	Now       func() time.Time
+
+	// metadata is the workspace's authorisation server metadata, fetched once per run when an endpoint needs it.
+	metadataMu sync.Mutex
+	metadata   *serverMetadata
 }
 
 func newOAuthClient(workspace, endpoint string, hc *http.Client, userAgent string, now func() time.Time) *oauthClient {
@@ -44,12 +51,92 @@ func newOAuthClient(workspace, endpoint string, hc *http.Client, userAgent strin
 	if now == nil {
 		now = time.Now
 	}
-	return &oauthClient{Endpoint: strings.TrimRight(endpoint, "/"), Resource: core.WorkspaceAudience(workspace), HTTP: hc, UserAgent: userAgent, Now: now}
+	return &oauthClient{Workspace: workspace, Endpoint: strings.TrimRight(endpoint, "/"), Resource: core.WorkspaceAudience(workspace), HTTP: hc, UserAgent: userAgent, Now: now}
 }
 
 func (c *oauthClient) authorizeURL() string { return c.Endpoint + "/oauth/authorize" }
 func (c *oauthClient) tokenURL() string     { return c.Endpoint + "/oauth/token" }
-func (c *oauthClient) deviceURL() string    { return c.Endpoint + "/oauth/device_authorization" }
+
+// metadataPath is where a workspace publishes its RFC 8414 authorisation server metadata, at its origin's root.
+const metadataPath = "/.well-known/oauth-authorization-server"
+
+// serverMetadata is the part of the authorisation server metadata (RFC 8414 2) the CLI reads.
+type serverMetadata struct {
+	DeviceAuthorizationEndpoint string `json:"device_authorization_endpoint"`
+}
+
+// origin is the scheme and host (with any port) of the endpoint every other OAuth request goes to.
+func (c *oauthClient) origin() (*url.URL, error) {
+	u, err := url.Parse(c.Endpoint)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return nil, &core.AuthError{Code: "invalid_endpoint", Message: "the endpoint " + c.Endpoint + " is not a URL", Cause: err}
+	}
+	return &url.URL{Scheme: u.Scheme, Host: u.Host}, nil
+}
+
+// serverMetadata fetches the workspace's authorisation server metadata, once per run.
+func (c *oauthClient) serverMetadata(ctx context.Context) (*serverMetadata, error) {
+	c.metadataMu.Lock()
+	defer c.metadataMu.Unlock()
+	if c.metadata != nil {
+		return c.metadata, nil
+	}
+	o, err := c.origin()
+	if err != nil {
+		return nil, err
+	}
+	u := o.String() + metadataPath
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/json")
+	if c.UserAgent != "" {
+		req.Header.Set("User-Agent", c.UserAgent)
+	}
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, &core.AuthError{Code: "metadata_request_failed", Message: "the workspace could not be reached: " + err.Error(), Cause: err}
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return nil, &core.AuthError{Code: fmt.Sprintf("http_%d", resp.StatusCode), Status: resp.StatusCode, RequestID: resp.Header.Get("Caitlyn-Request-Id"),
+			Message: fmt.Sprintf("%s's OAuth server metadata (%s) answered %d", c.Workspace, u, resp.StatusCode)}
+	}
+	var m serverMetadata
+	if err := json.Unmarshal(b, &m); err != nil {
+		return nil, &core.AuthError{Code: "invalid_response", Message: fmt.Sprintf("%s's OAuth server metadata (%s) is not JSON", c.Workspace, u), Cause: err}
+	}
+	c.metadata = &m
+	return &m, nil
+}
+
+// deviceURL is the device authorisation endpoint (RFC 8628 4) the workspace's metadata names. It must be on the
+// origin every other OAuth request goes to: the CLI never sends its client or the resource anywhere else.
+func (c *oauthClient) deviceURL(ctx context.Context) (string, error) {
+	m, err := c.serverMetadata(ctx)
+	if err != nil {
+		return "", err
+	}
+	if m.DeviceAuthorizationEndpoint == "" {
+		return "", &core.AuthError{Code: "device_endpoint_missing",
+			Message: fmt.Sprintf("%s's OAuth server metadata names no device_authorization_endpoint", c.Workspace)}
+	}
+	o, err := c.origin()
+	if err != nil {
+		return "", err
+	}
+	u, err := url.Parse(m.DeviceAuthorizationEndpoint)
+	if err != nil || u.Scheme != o.Scheme || !strings.EqualFold(u.Host, o.Host) || u.User != nil {
+		return "", &core.AuthError{Code: "device_endpoint_off_origin",
+			Message: fmt.Sprintf("%s's OAuth server metadata names a device authorisation endpoint, %s, that is not on %s", c.Workspace, m.DeviceAuthorizationEndpoint, o)}
+	}
+	return u.String(), nil
+}
 
 // pkce is an RFC 7636 verifier and its S256 challenge.
 type pkce struct {

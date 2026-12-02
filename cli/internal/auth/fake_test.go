@@ -42,6 +42,13 @@ type fakeOAuth struct {
 	refuseRefresh bool
 	// deviceScript is the device flow's answers in turn: an OAuth error code, or "ok".
 	deviceScript []string
+	// deviceEndpoint is what the metadata's device_authorization_endpoint says: "" for the fake's own
+	// (/api/oauth/device-authorization on the address the metadata was asked at), "none" to leave it out, or a URL.
+	deviceEndpoint string
+	// noMetadata answers the metadata with a 404, as a workspace that publishes none.
+	noMetadata bool
+	// metadataGets counts the metadata requests.
+	metadataGets int
 
 	n            int
 	codes        map[string]codeGrant
@@ -60,6 +67,7 @@ type fakeOAuth struct {
 	deviceStartedAt time.Time
 	devicePolledAt  []time.Time
 	deviceStarts    []url.Values
+	devicePaths     []string
 	meBearers       []string
 	ghRequests      []*http.Request
 }
@@ -76,7 +84,9 @@ func newFakeOAuth(t *testing.T, ws string) *fakeOAuth {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/oauth/authorize", f.authorize)
 	mux.HandleFunc("/api/oauth/token", f.token)
-	mux.HandleFunc("/api/oauth/device_authorization", f.device)
+	mux.HandleFunc("/.well-known/oauth-authorization-server", f.metadata)
+	mux.HandleFunc("/api/oauth/device-authorization", f.device)
+	mux.HandleFunc("/api/oauth/device-elsewhere", f.device)
 	mux.HandleFunc("/api/v3/me", f.me)
 	mux.HandleFunc("/gh/token", f.github)
 	f.handler = mux
@@ -265,10 +275,41 @@ func (f *fakeOAuth) hold() (arrived, release chan struct{}) {
 	return f.refreshArrived, f.refreshRelease
 }
 
+// metadata is the authorisation server metadata (RFC 8414), on the address it was asked at, as the app's is.
+func (f *fakeOAuth) metadata(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	f.metadataGets++
+	none, device := f.noMetadata, f.deviceEndpoint
+	f.mu.Unlock()
+	if r.Method != http.MethodGet {
+		http.Error(w, "GET only", http.StatusMethodNotAllowed)
+		return
+	}
+	if none {
+		http.NotFound(w, r)
+		return
+	}
+	base := "http://" + r.Host
+	m := map[string]any{
+		"issuer": base, "authorization_endpoint": base + "/api/oauth/authorize", "token_endpoint": base + "/api/oauth/token",
+		"grant_types_supported": []string{"authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:device_code"},
+	}
+	switch device {
+	case "":
+		m["device_authorization_endpoint"] = base + "/api/oauth/device-authorization"
+	case "none":
+	default:
+		m["device_authorization_endpoint"] = strings.ReplaceAll(device, "{base}", base)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(m)
+}
+
 func (f *fakeOAuth) device(w http.ResponseWriter, r *http.Request) {
 	_ = r.ParseForm()
 	f.mu.Lock()
 	f.deviceStarts = append(f.deviceStarts, r.PostForm)
+	f.devicePaths = append(f.devicePaths, r.URL.Path)
 	f.deviceStartedAt = time.Now()
 	f.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
