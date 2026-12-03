@@ -37522,7 +37522,7 @@
             "url": "https://{workspace}/api",
             "variables": {
                 "workspace": {
-                    "default": "your-company.getcaitlyn.ai",
+                    "default": "your-company.caitlyn.ai",
                     "description": "Your workspace's hostname."
                 }
             }
