@@ -153,13 +153,24 @@ func stored(t *testing.T, key string) *auth.Entry {
 	return &e
 }
 
+// statusJSON is the profile in use from auth status -o json: the first of its array.
 func statusJSON(t *testing.T, r result) map[string]any {
 	t.Helper()
-	var m map[string]any
-	if err := json.Unmarshal([]byte(r.out), &m); err != nil {
-		t.Fatalf("auth status -o json: %v\n%s", err, r.out)
+	all := statusList(t, r)
+	if len(all) == 0 || all[0]["active"] != true {
+		t.Fatalf("auth status -o json doesn't start with the profile in use:\n%s", r.out)
 	}
-	return m
+	return all[0]
+}
+
+// statusList is every profile auth status -o json printed.
+func statusList(t *testing.T, r result) []map[string]any {
+	t.Helper()
+	var all []map[string]any
+	if err := json.Unmarshal([]byte(r.out), &all); err != nil {
+		t.Fatalf("auth status -o json is not an array: %v\n%s", err, r.out)
+	}
+	return all
 }
 
 // ---------------------------------------------------------------- browser sign-in, PKCE
@@ -943,11 +954,12 @@ func TestPersonStatusHuman(t *testing.T) {
 	h.login()
 	h.tty = true
 	r := h.mustRun("", "auth", "status")
+	r.out = plain(r.out)
 	lines := strings.Split(r.out, "\n")
 	if !strings.Contains(lines[0], ws) || !strings.Contains(lines[0], "(profile default)") || strings.Contains(lines[0], "Signed in") {
 		t.Errorf("the workspace isn't first:\n%s", r.out)
 	}
-	for _, want := range []string{"Aroha Ngata", "OAuth (Caitlyn CLI), scopes api:admin", "expires in", "Agent scopes", "Caitlyn 5.144.0"} {
+	for _, want := range []string{"Aroha Ngata, Example Govt", "OAuth (Caitlyn CLI)", "Granted        api:admin", "expires in", "AI agents", "Caitlyn 5.144.0"} {
 		if !strings.Contains(r.out, want) {
 			t.Errorf("status lacks %q:\n%s", want, r.out)
 		}

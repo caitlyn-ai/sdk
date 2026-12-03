@@ -709,6 +709,10 @@ func (c *Config) Bool(key string) bool {
 	return false
 }
 
+// ProfileSetting reads a setting as another profile has it, below the flags, the environment and the project file:
+// its own table, then the user file's top level, then the default (auth status and logout look at every profile).
+func (c *Config) ProfileSetting(profile, key string) Value { return c.profileGet(profile, key) }
+
 // ProfileValue reads a setting from one profile's table only (for `auth status` and agent scopes).
 func (c *Config) ProfileValue(profile, key string) (Value, bool) {
 	v, ok := lookup(c.profileTable(profile), key)
