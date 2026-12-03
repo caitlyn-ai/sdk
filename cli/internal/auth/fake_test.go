@@ -31,6 +31,11 @@ type fakeOAuth struct {
 	expiresIn int64
 	// granted is what a sign-in is granted.
 	granted string
+	// grantAsked grants a sign-in the scope it asked for (on the authorisation request, or the device authorisation
+	// request), as the consent screen does when the person keeps its starting selection, instead of granted.
+	grantAsked bool
+	// omitScope leaves scope out of a sign-in's token response, as a server older than the app's !2138 did.
+	omitScope bool
 	// scopeMode is how a refresh with scope is answered: "wider" (the full grant, today's server), "missing" (no scope
 	// member), "honour" (the narrower scope, 17.4 item 8) or "server" (the app's rule since !2138 round 5: honoured
 	// only when it can't widen the grant, else invalid_scope; see serverAllows).
@@ -180,7 +185,11 @@ func (f *fakeOAuth) token(w http.ResponseWriter, r *http.Request) {
 		case base64.RawURLEncoding.EncodeToString(sum[:]) != g.challenge:
 			f.oauthError(w, 400, "invalid_grant", "PKCE verifier doesn't match")
 		default:
-			f.issue(w, f.granted, f.granted, true, true)
+			scope := f.granted
+			if f.grantAsked {
+				scope = g.scope
+			}
+			f.issue(w, scope, scope, true, !f.omitScope)
 		}
 	case "refresh_token":
 		if arrived, release := f.hold(); release != nil {
@@ -235,7 +244,11 @@ func (f *fakeOAuth) token(w http.ResponseWriter, r *http.Request) {
 		}
 		switch step := f.deviceScript[i]; step {
 		case "ok":
-			f.issue(w, f.granted, f.granted, true, true)
+			scope := f.granted
+			if f.grantAsked && len(f.deviceStarts) > 0 {
+				scope = f.deviceStarts[len(f.deviceStarts)-1].Get("scope")
+			}
+			f.issue(w, scope, scope, true, !f.omitScope)
 		default:
 			f.oauthError(w, 400, step, "")
 		}

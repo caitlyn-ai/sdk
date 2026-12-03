@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -204,12 +205,30 @@ func runLogin(ctx context.Context, f *cmdutil.Factory, o *loginOptions) (*signed
 	if o.scopes != nil {
 		values["scopes"] = strings.Join(o.scopes, ",")
 	}
+	// A sign-in that says what to ask for replaces what an earlier one of this profile said: --scopes after
+	// --read-only must not leave the profile refusing every write, and --read-only must not leave the next plain
+	// sign-in asking for the earlier --scopes.
+	var unset []string
+	if o.scopes != nil {
+		unset = append(unset, "read_only")
+	}
+	if o.readOnly {
+		unset = append(unset, "scopes")
+	}
 	asked, err := askProfileQuestions(f, o, agentScopes, entry.Scopes(), values)
 	if err != nil {
 		return nil, err
 	}
 	if err := cfg.SetProfile(profile, values); err != nil {
 		return nil, fmt.Errorf("signed in, but profile %s could not be saved: %w", profile, err)
+	}
+	for _, key := range unset {
+		if _, ok := cfg.ProfileValue(profile, key); !ok {
+			continue
+		}
+		if err := cfg.Unset(key, profile, false); err != nil {
+			return nil, fmt.Errorf("signed in, but profile %s's %s could not be removed: %w", profile, key, err)
+		}
 	}
 	if asked {
 		u.Successf("Saved to profile %s. Change it any time: caitlyn config set output %s --profile %s", profile, u.G.Ellipsis, profile)
@@ -287,6 +306,9 @@ func browserLogin(ctx context.Context, f *cmdutil.Factory, u *ui.UI, oc *oauthCl
 	}
 	defer lb.close()
 	authURL := oc.authorizationURL(lb.RedirectURI, state, pk, scopes)
+	if staffSignIn(f) {
+		authURL = withStaff(authURL)
+	}
 	e := f.IO.ErrOut
 	fmt.Fprintf(e, "%s\n\n", u.E(ui.Strong, "Signing in to "+ws))
 	opened := openBrowser(ctx, browser, authURL) == nil
@@ -321,9 +343,13 @@ func deviceLogin(ctx context.Context, f *cmdutil.Factory, u *ui.UI, oc *oauthCli
 	if err != nil {
 		return nil, err
 	}
+	verify := d.VerificationURI
+	if staffSignIn(f) {
+		verify = withStaff(verify)
+	}
 	e := f.IO.ErrOut
 	fmt.Fprintf(e, "%s\n\n", u.E(ui.Strong, "Signing in to "+ws+" with a code"))
-	fmt.Fprintf(e, "  On any device, open %s\n", u.Err.Hyperlink(d.VerificationURI, d.VerificationURI))
+	fmt.Fprintf(e, "  On any device, open %s\n", u.Err.Hyperlink(verify, verify))
 	fmt.Fprintf(e, "  and enter the code %s\n\n", u.E(ui.Strong, d.UserCode))
 	fmt.Fprintf(e, "  Check that the page names \"Caitlyn CLI\" and %s before you approve.\n", ws)
 	fmt.Fprintf(e, "  Only approve a code you asked for yourself, just now.\n\n")
@@ -333,6 +359,30 @@ func deviceLogin(ctx context.Context, f *cmdutil.Factory, u *ui.UI, oc *oauthCli
 		return nil, err
 	}
 	return oauthEntry(g, scopes), nil
+}
+
+// staffSignInEnv turns on Custom D staff sign-in: the sign-in page then offers the staff sign-in buttons, as the
+// workspace's own sign-in page does with ?staff. It is for Caitlyn's own staff, so it is deliberately in no help, no
+// configuration key and no documentation.
+const staffSignInEnv = "CAITLYN_STAFF_SIGN_IN"
+
+func staffSignIn(f *cmdutil.Factory) bool { return truthy(f.IO.Getenv(staffSignInEnv)) }
+
+// withStaff adds the bare staff parameter to a sign-in page's address, once.
+func withStaff(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	if _, ok := u.Query()["staff"]; ok {
+		return raw
+	}
+	if u.RawQuery == "" {
+		u.RawQuery = "staff"
+	} else {
+		u.RawQuery += "&staff"
+	}
+	return u.String()
 }
 
 func oauthEntry(g *granted, asked []string) *Entry {
