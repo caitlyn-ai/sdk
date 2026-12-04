@@ -7,10 +7,15 @@
 // - Structured data (JSON-LD), the two kinds search results show for docs: the home page names the site (WebSite), so
 //   a result says "Caitlyn developer docs"; every other page has its breadcrumb trail (BreadcrumbList), which a
 //   result shows in place of its address. The trails are scripts/docs-build.mjs's (src/generated/breadcrumbs.json).
+// - Every title ends "| Caitlyn docs" (TITLE_SUFFIX), short enough that a search result shows the page's own words.
+//   A page with a twin of the same name says which it is: an HTTP API page "(HTTP API)", beside its SDK reference
+//   page, and a CLI recipe "(CLI)", beside its guide. Its og:title says the same.
+// - Every page names its Markdown copy (the same address with .md for the trailing slash; the landing page's is
+//   /index.md) as an alternate, for a tool that would rather read Markdown than the page with its sidebar.
 //
 // scripts/docs-build.mjs checks all of these in the built pages.
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
-import { HOME_TITLE, LIVE_URL, SITE_TITLE } from '../../../scripts/docs-sitemap.mjs';
+import { HOME_TITLE, LIVE_URL, SITE_TITLE, TITLE_SUFFIX, twinMarker } from '../../../scripts/docs-sitemap.mjs';
 import breadcrumbs from './generated/breadcrumbs.json';
 
 type Step = { name: string; url: string };
@@ -24,6 +29,12 @@ export const onRequest = defineRouteMiddleware((context) => {
   if (route.id === '404') {
     for (const tag of route.head) if (tag.tag === 'meta' && tag.attrs?.name === 'robots') tag.attrs.content = 'noindex';
     return;
+  }
+  route.head.push({ tag: 'link', attrs: { rel: 'alternate', type: 'text/markdown', href: `/${slug || 'index'}.md` } });
+  const marker = twinMarker(slug);
+  for (const tag of route.head) {
+    if (tag.tag === 'title' && typeof tag.content === 'string') tag.content = `${route.entry.data.title}${marker} ${TITLE_SUFFIX}`;
+    if (marker && tag.tag === 'meta' && (tag.attrs?.property === 'og:title' || tag.attrs?.name === 'twitter:title')) tag.attrs.content = `${route.entry.data.title}${marker}`;
   }
   if (slug === '') {
     for (const tag of route.head) {

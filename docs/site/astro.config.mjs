@@ -15,7 +15,7 @@ import rehypeLanding from './src/plugins/rehype-landing.mjs';
 import rehypeChannels from './src/plugins/rehype-channels.mjs';
 import { CHANNEL_HEAD } from './src/channel-head.mjs';
 import { caitlynCodeTheme } from './src/code-theme.mjs';
-import { SITE_TITLE, isLive, robotsMeta } from '../../scripts/docs-sitemap.mjs';
+import { LIVE_URL, SITE_TITLE, isLive, robotsMeta } from '../../scripts/docs-sitemap.mjs';
 
 // The site's sections, each with its own sidebar (starlight-sidebar-topics), as scripts/docs-build.mjs writes them
 const topics = JSON.parse(fs.readFileSync(new URL('./src/generated/sidebar.json', import.meta.url), 'utf8'));
@@ -124,6 +124,12 @@ export default defineConfig({
         // Only the live build is indexed; a merge request's preview, or any build not marked live, carries noindex on
         // every page (scripts/docs-sitemap.mjs)
         { tag: 'meta', attrs: { name: 'robots', content: robotsMeta(isLive()) } },
+        // Every page's link-preview card, unless it has its own (scripts/docs-build.mjs OG_IMAGES): 1200×630, from the
+        // marketing design system's Edge cover, as the Changelog's is. The pages declare a large-image card.
+        { tag: 'meta', attrs: { property: 'og:image', content: `${LIVE_URL}/images/og/docs.png` } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Caitlyn developer docs: the v3 API, SDKs and CLI' } },
         // The Changelog's Atom feed (scripts/docs-changelog.mjs), for a feed reader on any page
         { tag: 'link', attrs: { rel: 'alternate', type: 'application/atom+xml', title: 'Caitlyn SDK releases', href: '/changelog/feed.xml' } },
         // The two Euclid web fonts start downloading with the HTML rather than after the CSS is parsed. crossorigin

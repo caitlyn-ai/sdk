@@ -700,8 +700,9 @@ docs:build:
   rules:
     # The live build and merge request builds load the "Ask Caitlyn" widget (PUBLIC_DOCS_WIDGET); ask.caitlyn.ai allows
     # build.caitlyn.ai and the previews as websites, so both can sign in as a guest.
-    # Only the default branch's build is the live one (DOCS_LIVE): it alone publishes sitemap.xml and names it in
-    # robots.txt, and its pages alone are indexed. A preview publishes no sitemap and every page carries noindex.
+    # Only the default branch's build is the live one (DOCS_LIVE): it alone publishes the sitemaps and names
+    # sitemap.xml in robots.txt, and its pages alone are indexed. A preview publishes no sitemap and every page
+    # carries noindex.
     # The live build shows "Was this page useful?" and sends answers to /_feedback (production-demo-infrastructure,
     # developer-docs/feedback.tf). Previews show it, so a reviewer sees the page as it ships, but send nothing: they
     # have no endpoint (their hosting has no /_feedback), and the panel says the answer was not sent.
@@ -783,6 +784,10 @@ docs:publish:
   script:
     - scripts/docs-upload.sh build/docs/site s3://cd-caitlyn-developer-docs
     - aws cloudfront create-invalidation --distribution-id "$DOCS_DISTRIBUTION_ID" --paths '/*'
+    # Tells IndexNow (Bing and the engines that share its list) which pages are new or changed, as docs:build found
+    # them against the live sitemap-dates.json before this publish (scripts/docs-build.mjs). A failure is only a
+    # warning: the sitemap still tells every crawler.
+    - scripts/docs-indexnow.sh build/docs/indexnow.json
   environment:
     name: docs/production
     url: https://build.caitlyn.ai/

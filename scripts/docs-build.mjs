@@ -18,7 +18,7 @@ import { fillIfMatchOptional, fillNotAvailable, ifMatchOptional, kebab, loadMode
 import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs';
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
-import { HOME_TITLE, LIVE_URL, SITE_TITLE, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
+import { HOME_TITLE, LIVE_URL, PAGE_DATES_FILE, SITE_TITLE, datePages, indexNowBody, indexNowUrls, metaDescription, isLive, lastModified, pageDatesJson, pageHash, readPageDates, robotsTxt, sitemapIndexXml, sitemapSections, sitemapXml } from './docs-sitemap.mjs';
 import { gitHistory } from './git-history.mjs';
 import { addTagTimes, atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases, readTagTimes } from './docs-changelog.mjs';
 import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
@@ -387,6 +387,28 @@ for (const p of pages) {
     else if (anchor !== undefined && !anchors(bySlugEarly.get(slug)).has(anchor)) fail((p.source === 'the model' || p.source === 'the OpenAPI document') ? `${p.slug} (generated)` : p.source, `the link ${m[1]} names no heading on that page`);
   }
 }
+// Every absolute link to the site (https://build.caitlyn.ai/…) in a page, and in the CLI's own help, error hints and
+// agent instructions (cli/internal, whose links reach people in a terminal), must name a page and a heading on it, or a
+// file the site publishes. A link built by joining strings (".../errors/" + code) is checked as far as it is written.
+// Before this check, the CLI sent people to /cli/ci/, which had never been written.
+{
+  const LIVE_FILES = /^\/(?:releases\/|_fonts\/|llms\.txt$|cli\/llms\.txt$|api\/openapi\.json$|cli\/schemas\/|images\/|sitemap(?:-index)?\.xml$|robots\.txt$)/;
+  const checkLink = (url, where) => {
+    const href = url.replace(/[.,;:]+$/, '').slice(LIVE_URL.length) || '/';
+    const [target, anchor] = href.split('#');
+    if (LIVE_FILES.test(target) || CHANGELOG_FEED === target || CHANGELOG_BETA_FEED === target) return;
+    // A Markdown copy of a page (/errors.md)
+    if (target.endsWith('.md') && (slugs.has(target.slice(1, -3)) || target === '/index.md')) return;
+    const slug = target.replace(/^\/|\/$/g, '');
+    // Without its trailing slash the hosting serves the page too: the API's problem types are written that way
+    if (!slugs.has(slug)) fail(where, `the link ${url} names no page on the site`);
+    else if (anchor && !anchors(bySlugEarly.get(slug)).has(anchor)) fail(where, `the link ${url} names no heading on that page`);
+  };
+  const SITE_LINK = /https:\/\/build\.caitlyn\.ai(?:\/[\w\-./#~%]*)?/g;
+  for (const p of pages) for (const [url] of p.body.matchAll(SITE_LINK)) checkLink(url, p.source === 'the model' || p.source === 'the OpenAPI document' || p.source === TREE_FILE ? `${p.slug} (generated)` : p.source);
+  const goFiles = fs.readdirSync(path.join(root, 'cli/internal'), { recursive: true }).map((f) => path.join('cli/internal', f)).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'));
+  for (const f of goFiles) for (const [url] of fs.readFileSync(path.join(root, f), 'utf8').matchAll(SITE_LINK)) checkLink(url, f);
+}
 if (invalid) {
   console.error(`docs-build: ${invalid} problems; fix them before publishing.`);
   process.exit(1);
@@ -600,7 +622,9 @@ for (const p of pages) {
     ...(p.subtitle ? [`subtitle: ${yaml(p.subtitle)}`] : []),
     // A page's release-channel note beside its title, where it is not an operation's (an operation the betas dropped)
     ...(p.channel ? [`channel: ${yaml(p.channel)}`] : []),
-    `description: ${yaml(description(p.body))}`,
+    // The meta description, the snippet a search result shows: an HTTP API page's leads with its method and path, so it
+    // differs from its SDK reference page's (scripts/docs-sitemap.mjs metaDescription)
+    `description: ${yaml(metaDescription(`${p.kind === 'api' && p.operation?.http ? `${p.operation.http.method} ${p.operation.http.path}: ` : ''}${description(p.body)}`))}`,
     // An explicit slug keeps the address exactly as written (Starlight would lower-case /errors/NOT_FOUND/)
     ...(p.slug ? [`slug: ${yaml(p.slug)}`] : ['tableOfContents: false', ...landing]),
     ...(next.length ? [`whatsNext: ${yaml(next)}`] : []),
@@ -1038,8 +1062,9 @@ fs.writeFileSync(
 
 // ----------------------------------------------------------------------------------- sitemap.xml, robots.txt
 
-// The live build lists every page at its canonical address in sitemap.xml, dated by its source's newest commit, and
-// robots.txt names it; any other build (a preview) publishes neither, and its pages carry noindex
+// The live build lists every page at its canonical address in a sitemap per section, which sitemap.xml indexes and
+// robots.txt names. A page is dated when what it says last changed (datePages): its source's newest commit, kept until
+// the page itself changes. Any other build (a preview) publishes no sitemap, and its pages carry noindex
 // (scripts/docs-sitemap.mjs, docs/site/astro.config.mjs).
 const live = isLive();
 // What a generated page is made from: its data and the scripts that write it
@@ -1058,11 +1083,37 @@ if (live) {
   if (h.shallow() && !h.dated([...new Set(entries.map((e) => JSON.stringify(sourcePaths(e.page))))].map((g) => JSON.parse(g)))) console.warn('docs-build: deepening the history until every page source is dated failed; those it could not date get the build\'s date');
 }
 const { dates, dated } = lastModified(new Map(entries.map((e) => [e.page.source, sourcePaths(e.page)])), { cwd: root, fallback: buildDate });
-const sitemapFile = path.join(site, 'sitemap.xml');
-fs.rmSync(sitemapFile, { force: true });
+// Starlight's own sitemap (@astrojs/sitemap: sitemap-index.xml and sitemap-0.xml) lists the same pages undated; the
+// live build replaces it with its own, and no other build publishes one
+for (const f of fs.readdirSync(site)) if (/^sitemap(-[\w]+)?\.xml$|^sitemap-dates\.json$/.test(f)) fs.rmSync(path.join(site, f));
+// IndexNow: the pages that are new or changed against the live site, as the request docs:publish sends once they are
+// live (build/docs/indexnow.json, beside the site, so never uploaded). Nothing changed, or nothing to compare with: no
+// file, and no request.
+const indexNowFile = path.join(site, '..', 'indexnow.json');
+fs.rmSync(indexNowFile, { force: true });
 if (live) {
-  fs.writeFileSync(sitemapFile, sitemapXml(entries.map((e) => ({ loc: e.url, lastmod: dates.get(e.page.source) }))));
   if (dated.size < dates.size) console.warn(`docs-build: git could not date ${dates.size - dated.size} of ${dates.size} page sources, so their sitemap lastmod is the build's date`);
+  // What the live site recorded of each page (PAGE_DATES_FILE): a page that says what it said keeps its date
+  let previous = null;
+  try {
+    const res = await fetch(`${PROD_URL}/${PAGE_DATES_FILE}`, { signal: AbortSignal.timeout(20000) });
+    if (res.ok) previous = readPageDates(await res.text());
+    if (!previous) console.warn(`docs-build: the live /${PAGE_DATES_FILE} ${res.ok ? 'is not one' : `answered ${res.status}`}, so every page is dated by its sources and IndexNow is told nothing`);
+  } catch (err) {
+    console.warn(`docs-build: the live /${PAGE_DATES_FILE} could not be read (${err.message}), so every page is dated by its sources and IndexNow is told nothing`);
+  }
+  const pageDates = datePages(entries.map((e) => ({ loc: e.url, hash: pageHash(e.title, e.markdown), sourceDate: dates.get(e.page.source) })), previous, buildDate);
+  const sections = sitemapSections(pageDates);
+  for (const s of sections) fs.writeFileSync(path.join(site, s.file), sitemapXml(s.urls));
+  const index = sitemapIndexXml(sections, PROD_URL);
+  fs.writeFileSync(path.join(site, 'sitemap.xml'), index);
+  fs.writeFileSync(path.join(site, 'sitemap-index.xml'), index);
+  fs.writeFileSync(path.join(site, PAGE_DATES_FILE), pageDatesJson(pageDates));
+  const kept = previous ? pageDates.filter((d) => previous[d.loc]?.lastmod === d.lastmod).length : 0;
+  console.log(`docs-build: sitemap.xml indexes ${sections.map((s) => `${s.file} (${s.urls.length})`).join(', ')}; ${kept} of ${pageDates.length} pages kept their date`);
+  const urls = indexNowUrls(previous, pageDates);
+  if (urls.length) fs.writeFileSync(indexNowFile, JSON.stringify(indexNowBody(urls, PROD_URL)) + '\n');
+  console.log(`docs-build: ${urls.length} new or changed pages for IndexNow`);
 }
 fs.writeFileSync(path.join(site, 'robots.txt'), robotsTxt({ live, base: PROD_URL }));
 // Every built page says what the build is: indexed when live, noindex otherwise
@@ -1104,4 +1155,4 @@ if (invalid) {
 }
 
 const counts = ['pages', 'guides', ...SECTIONS.map((s) => s.dir), 'reference', 'api', 'types', 'errors', 'cli'].map((k) => `${entries.filter((e) => e.page.kind === k).length} ${k === 'pages' ? 'start pages' : k}`);
-console.log(`docs-build: ${entries.length} pages (${counts.join(', ')}) in build/docs/site, each with its Markdown copy; llms.txt and /cli/llms.txt; ${live ? `the live build: sitemap.xml (${dated.size === dates.size ? 'every source dated by git' : `${dated.size} of ${dates.size} sources dated by git, the rest by the build`})` : 'a preview build: no sitemap, every page noindex'}; release ${release}`);
+console.log(`docs-build: ${entries.length} pages (${counts.join(', ')}) in build/docs/site, each with its Markdown copy; llms.txt and /cli/llms.txt; ${live ? `the live build: sitemaps (${dated.size === dates.size ? 'every source dated by git' : `${dated.size} of ${dates.size} sources dated by git, the rest by the build`})` : 'a preview build: no sitemap, every page noindex'}; release ${release}`);
