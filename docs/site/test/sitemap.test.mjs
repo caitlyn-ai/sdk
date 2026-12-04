@@ -15,6 +15,7 @@ test('the live robots.txt names the sitemap at the canonical host', () => {
   const robots = robotsTxt({ live: true, base: 'https://build.caitlyn.ai' });
   assert.match(robots, /^User-agent: \*$/m);
   assert.match(robots, /^Sitemap: https:\/\/build\.caitlyn\.ai\/sitemap\.xml$/m);
+  assert.match(robots, /^Sitemap: https:\/\/build\.caitlyn\.ai\/sitemap-index\.xml$/m);
   assert.doesNotMatch(robots, /Disallow: \/\s*$/m);
 });
 
@@ -29,6 +30,14 @@ test('pages are indexed only on the live build', () => {
   assert.match(robotsMeta(false), /^noindex/);
   const config = fs.readFileSync(new URL('../astro.config.mjs', import.meta.url), 'utf8');
   assert.match(config, /name: 'robots', content: robotsMeta\(isLive\(\)\)/, 'every page\'s robots meta comes from robotsMeta(isLive())');
+});
+
+test('the 404 page is never indexed, and the home page has its own title', () => {
+  const config = fs.readFileSync(new URL('../astro.config.mjs', import.meta.url), 'utf8');
+  assert.match(config, /routeMiddleware: '\.\/src\/route-middleware\.ts'/);
+  const middleware = fs.readFileSync(new URL('../src/route-middleware.ts', import.meta.url), 'utf8');
+  assert.match(middleware, /route\.id === '404'[\s\S]*content = 'noindex'/);
+  assert.match(middleware, /HOME_TITLE/);
 });
 
 test('sitemap.xml lists each page once with its address and date, escaped', () => {

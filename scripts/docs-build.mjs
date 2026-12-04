@@ -18,7 +18,7 @@ import { fillIfMatchOptional, fillNotAvailable, ifMatchOptional, kebab, loadMode
 import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs';
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
-import { LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
+import { HOME_TITLE, LIVE_URL, isLive, lastModified, robotsTxt, sitemapXml } from './docs-sitemap.mjs';
 import { gitHistory } from './git-history.mjs';
 import { addTagTimes, atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases, readTagTimes } from './docs-changelog.mjs';
 import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
@@ -1029,10 +1029,16 @@ fs.writeFileSync(path.join(site, 'robots.txt'), robotsTxt({ live, base: PROD_URL
 const robotsWant = live ? 'index, follow' : 'noindex';
 const htmlFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? htmlFiles(path.join(dir, d.name)) : d.name.endsWith('.html') ? [path.join(dir, d.name)] : []));
 for (const file of htmlFiles(site)) {
-  const robots = /<meta name="robots" content="([^"]*)"/.exec(fs.readFileSync(file, 'utf8'))?.[1] ?? '';
-  const redirect = /^<!doctype html><title>Redirecting to:/.test(fs.readFileSync(file, 'utf8'));
-  if (!robots.startsWith(robotsWant) && !(redirect && robots === 'noindex')) fail(path.relative(site, file), `its robots meta is "${robots}", not "${robotsWant}" (DOCS_LIVE ${live ? 'is' : 'is not'} on)`);
+  const html = fs.readFileSync(file, 'utf8');
+  const robots = /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? '';
+  const redirect = /^<!doctype html><title>Redirecting to:/.test(html);
+  // The 404 page is never indexed (docs/site/src/route-middleware.ts)
+  const want = path.relative(site, file) === '404.html' ? 'noindex' : robotsWant;
+  if (!robots.startsWith(want) && !(redirect && robots === 'noindex')) fail(path.relative(site, file), `its robots meta is "${robots}", not "${want}" (DOCS_LIVE ${live ? 'is' : 'is not'} on)`);
 }
+// The home page's title is its own, not "Caitlyn developer docs | Caitlyn developer docs" (docs/site/src/route-middleware.ts)
+const homeTitle = /<title>([^<]*)<\/title>/.exec(fs.readFileSync(path.join(site, 'index.html'), 'utf8'))?.[1];
+if (homeTitle !== HOME_TITLE) fail('index.html', `its title is "${homeTitle}", not "${HOME_TITLE}"`);
 if (invalid) {
   console.error(`docs-build: ${invalid} problems.`);
   process.exit(1);

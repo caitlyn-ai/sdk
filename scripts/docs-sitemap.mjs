@@ -13,6 +13,9 @@ import path from 'node:path';
 
 export const LIVE_URL = 'https://build.caitlyn.ai';
 
+/** The home page's title in a browser tab and a search result (docs/site/src/route-middleware.ts). */
+export const HOME_TITLE = 'Caitlyn developer docs: the v3 API, SDKs and CLI';
+
 /** Is this the live build (DOCS_LIVE=on)? */
 export const isLive = (env = process.env) => env.DOCS_LIVE === 'on';
 
@@ -32,10 +35,12 @@ export function sitemapXml(urls) {
   ].join('\n');
 }
 
-/** robots.txt: the live build names its sitemap; any other build names none. Crawlers stay allowed on a preview, so
- * they can read the noindex each of its pages carries (a disallowed page can still be listed, from links to it). */
+/** robots.txt: the live build names its sitemaps; any other build names none. Crawlers stay allowed on a preview, so
+ * they can read the noindex each of its pages carries (a disallowed page can still be listed, from links to it).
+ * sitemap.xml is ours, each page dated by its source; sitemap-index.xml is Starlight's (@astrojs/sitemap, which
+ * Starlight adds whenever `site` is set), the one each page's <link rel="sitemap"> names. Both list the same pages. */
 export function robotsTxt({ live, base = LIVE_URL }) {
-  return ['User-agent: *', 'Allow: /', ...(live ? ['', `Sitemap: ${base}/sitemap.xml`] : []), ''].join('\n');
+  return ['User-agent: *', 'Allow: /', ...(live ? ['', `Sitemap: ${base}/sitemap.xml`, `Sitemap: ${base}/sitemap-index.xml`] : []), ''].join('\n');
 }
 
 /**
