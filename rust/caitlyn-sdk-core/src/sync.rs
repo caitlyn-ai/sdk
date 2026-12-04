@@ -1714,7 +1714,7 @@ where
         "planning" => batch = wait_batch::<Value>(c, kb, id, Until::Planned, codes, None, opts).await?.0,
         _ => {}
     }
-    let empty = || decode::<Est>(&json!({"documents": 0, "durationSeconds": {"low": 0, "high": 0}}));
+    let empty = || decode::<Est>(&json!({"documentCount": 0, "durationSeconds": {"low": 0, "high": 0}}));
     if FINAL_BATCH.contains(&batch["status"].as_str().unwrap_or_default()) {
         return empty();
     }
@@ -1914,7 +1914,7 @@ async fn price(
     Ok(Some(add_estimates(parts)))
 }
 
-/// Adds EstimateIngestion results together: documents, pages, mediaSeconds and documentsOfUnknownLength summed (a count
+/// Adds EstimateIngestion results together: documentCount, pageCount, mediaSeconds and unknownLengthDocumentCount summed (a count
 /// no part has stays absent), durationSeconds' and cost's low and high ends summed, cost present only when every part
 /// has one, and details left out. One part is returned as it is.
 fn add_estimates(mut parts: Vec<Value>) -> Value {
@@ -1922,9 +1922,9 @@ fn add_estimates(mut parts: Vec<Value>) -> Value {
         return parts.pop().unwrap_or_default();
     }
     let mut total = json!({});
-    for key in ["documents", "pages", "mediaSeconds", "documentsOfUnknownLength"] {
+    for key in ["documentCount", "pageCount", "mediaSeconds", "unknownLengthDocumentCount"] {
         let have: Vec<&Value> = parts.iter().filter_map(|p| p.get(key)).filter(|v| !v.is_null()).collect();
-        if key == "documents" || !have.is_empty() {
+        if key == "documentCount" || !have.is_empty() {
             total[key] = json!(have.iter().filter_map(|v| v.as_i64()).sum::<i64>());
         }
     }
@@ -2198,11 +2198,11 @@ mod tests {
     fn estimates_add_up() {
         use super::add_estimates;
         use serde_json::json;
-        let a = json!({"documents": 10000, "pages": 40, "durationSeconds": {"low": 1.5, "high": 3}, "cost": {"low": 0.1, "high": 0.2, "unit": "usd"}, "details": {"x": 1}});
-        let b = json!({"documents": 2, "mediaSeconds": 60, "documentsOfUnknownLength": 1, "durationSeconds": {"low": 2, "high": 4}, "cost": {"low": 0.2, "high": 0.4, "unit": "usd"}});
+        let a = json!({"documentCount": 10000, "pageCount": 40, "durationSeconds": {"low": 1.5, "high": 3}, "cost": {"low": 0.1, "high": 0.2, "unit": "usd"}, "details": {"x": 1}});
+        let b = json!({"documentCount": 2, "mediaSeconds": 60, "unknownLengthDocumentCount": 1, "durationSeconds": {"low": 2, "high": 4}, "cost": {"low": 0.2, "high": 0.4, "unit": "usd"}});
         assert_eq!(
             add_estimates(vec![a.clone(), b.clone()]),
-            json!({"documents": 10002, "pages": 40, "mediaSeconds": 60, "documentsOfUnknownLength": 1,
+            json!({"documentCount": 10002, "pageCount": 40, "mediaSeconds": 60, "unknownLengthDocumentCount": 1,
                 "durationSeconds": {"low": 3.5, "high": 7.0}, "cost": {"low": 0.3, "high": 0.6, "unit": "usd"}})
         );
         // cost only when every part has one

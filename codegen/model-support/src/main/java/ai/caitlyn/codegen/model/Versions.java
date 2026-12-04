@@ -3,10 +3,9 @@ package ai.caitlyn.codegen.model;
 import java.util.TreeSet;
 import software.amazon.smithy.codegen.core.CodegenException;
 import software.amazon.smithy.model.Model;
-import software.amazon.smithy.model.knowledge.OperationIndex;
-import software.amazon.smithy.model.knowledge.TopDownIndex;
-import software.amazon.smithy.model.shapes.OperationShape;
+import software.amazon.smithy.model.neighbor.Walker;
 import software.amazon.smithy.model.shapes.ServiceShape;
+import software.amazon.smithy.model.shapes.Shape;
 
 /** Caitlyn release numbers (major.minor.patch) as @since carries them. */
 public final class Versions {
@@ -35,16 +34,15 @@ public final class Versions {
     }
 
     /**
-     * The model version an SDK is generated from (PROTOCOL.md 3.1, {@code Caitlyn-Sdk-Model}): the highest
-     * @since on the service's operations and their input members, or 0.0.0 when there is none.
+     * The model version an SDK is generated from (PROTOCOL.md 3.1, {@code Caitlyn-Sdk-Model}): the highest @since
+     * anywhere in the service (its operations, the shapes they reach and their members), or 0.0.0 when there is none.
+     * An output member counts too: a model whose newest change only adds to what the server returns is still that
+     * release's model.
      */
     public static String modelVersion(Model model, ServiceShape service) {
         TreeSet<String> versions = new TreeSet<>(Versions::compare);
-        OperationIndex ops = OperationIndex.of(model);
-        for (OperationShape op : TopDownIndex.of(model).getContainedOperations(service)) {
-            CaitlynTraits.since(op).ifPresent(versions::add);
-            ops.getInputShape(op).ifPresent(in ->
-                    in.getAllMembers().values().forEach(m -> CaitlynTraits.since(m).ifPresent(versions::add)));
+        for (Shape shape : new Walker(model).walkShapes(service)) {
+            CaitlynTraits.since(shape).ifPresent(versions::add);
         }
         return versions.isEmpty() ? "0.0.0" : versions.last();
     }

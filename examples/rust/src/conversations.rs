@@ -145,7 +145,7 @@ pub async fn draft_conversation(client: &Client, agent_id: &str) -> Result<Messa
     // #region get-agent-version
     let draft = client.agent(agent_id).draft().get().await?;
     // the ETag is a field: send it back as if_match to change it
-    println!("{} {:?}", draft.name, draft.etag);
+    println!("{} {:?}", draft.name.unwrap_or_default(), draft.etag);
     // #endregion
     // #region create-conversation
     // A conversation is with one version: here the draft, to test it before publishing.

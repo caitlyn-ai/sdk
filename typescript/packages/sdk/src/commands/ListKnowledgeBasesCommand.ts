@@ -55,9 +55,9 @@ export interface ListKnowledgeBasesCommandOutput extends ListKnowledgeBasesOutpu
  * //       agentDescription: "STRING_VALUE",
  * //       status: "creating" || "ready" || "moving" || "failed" || "deleting", // required
  * //       documentCounts: { // DocumentCounts
- * //         processing: Number("long"), // required
- * //         failed: Number("long"), // required
- * //         outOfDate: Number("long"),
+ * //         processingCount: Number("long"), // required
+ * //         failedCount: Number("long"), // required
+ * //         outOfDateCount: Number("long"),
  * //       },
  * //       retrieval: { // RetrievalDefaults
  * //         resultsPerSearch: Number("int"),
@@ -76,7 +76,7 @@ export interface ListKnowledgeBasesCommandOutput extends ListKnowledgeBasesOutpu
  * //       engine: { // KnowledgeBaseEngine
  * //         embeddingModel: "STRING_VALUE", // required
  * //         reads: "text" || "text_and_images", // required
- * //         dimensions: Number("int"), // required
+ * //         dimensionCount: Number("int"), // required
  * //         region: "STRING_VALUE", // required
  * //         searchType: "standard" || "layout_aware", // required
  * //       },
@@ -142,8 +142,8 @@ export interface ListKnowledgeBasesCommandOutput extends ListKnowledgeBasesOutpu
  *       createdAt: "2026-09-01T22:10:00.000Z",
  *       description: "Harbour Freight's HR policies, for staff.",
  *       documentCounts: {
- *         failed: 2,
- *         processing: 3
+ *         failedCount: 2,
+ *         processingCount: 3
  *       },
  *       etag: `"12"`,
  *       id: "KB4T7YQ2WL",

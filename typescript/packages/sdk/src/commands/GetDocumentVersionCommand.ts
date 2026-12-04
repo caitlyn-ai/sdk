@@ -48,13 +48,12 @@ export interface GetDocumentVersionCommandOutput extends GetDocumentVersionOutpu
  * //   version: { // DocumentVersion
  * //     number: Number("int"), // required
  * //     documentId: "STRING_VALUE", // required
- * //     status: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
+ * //     status: "current" || "newer" || "older", // required
+ * //     processingStatus: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
  * //     stage: "STRING_VALUE",
  * //     contentType: "STRING_VALUE",
  * //     byteSize: Number("long"),
  * //     sha256: "STRING_VALUE",
- * //     current: true || false, // required
- * //     latest: true || false, // required
  * //     note: "STRING_VALUE",
  * //     failure: { // DocumentFailure
  * //       code: "file_unreadable" || "processing_interrupted" || "processing_failed" || "cancelled", // required
@@ -125,11 +124,10 @@ export interface GetDocumentVersionCommandOutput extends GetDocumentVersionOutpu
  *     byteSize: 482113,
  *     contentType: "application/pdf",
  *     createdAt: "2026-10-01T22:10:00.000Z",
- *     current: true,
  *     documentId: "doc-3b7f9e21",
- *     latest: true,
  *     number: 2,
- *     status: "indexed"
+ *     processingStatus: "indexed",
+ *     status: "current"
  *   }
  * }
  * *\/

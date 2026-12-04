@@ -58,8 +58,8 @@ func agentChecks(client *caitlyn.Client, agentID, publishAgentID string, check f
 		if err != nil {
 			return err
 		}
-		if version.Name != saved {
-			return fmt.Errorf("saved %q, want %q", version.Name, saved)
+		if deref(version.Name) != saved {
+			return fmt.Errorf("saved %q, want %q", deref(version.Name), saved)
 		}
 		savedOK = true
 		return nil
@@ -72,7 +72,7 @@ func agentChecks(client *caitlyn.Client, agentID, publishAgentID string, check f
 		if err != nil {
 			return err
 		}
-		if !slices.ContainsFunc(versions, func(v caitlyn.AgentVersion) bool { return v.Name == saved }) {
+		if !slices.ContainsFunc(versions, func(v caitlyn.AgentVersion) bool { return deref(v.Name) == saved }) {
 			return fmt.Errorf("%d versions, none named %s", len(versions), saved)
 		}
 		return nil
@@ -90,13 +90,13 @@ func agentChecks(client *caitlyn.Client, agentID, publishAgentID string, check f
 		if err != nil {
 			return err
 		}
-		published, err := agents.PublishVersion(ctx, client, publishAgentID, name, live.Name)
+		published, err := agents.PublishVersion(ctx, client, publishAgentID, name, deref(live.LiveVersionID))
 		deleteErr := agents.DeleteVersion(ctx, client, publishAgentID, name)
 		switch {
 		case err != nil:
 			return err
-		case published.Live.Version != name:
-			return fmt.Errorf("live is %s after the publish, want %s", published.Live.Version, name)
+		case deref(published.Live.Version) != name:
+			return fmt.Errorf("live is %s after the publish, want %s", deref(published.Live.Version), name)
 		case deleteErr != nil:
 			return fmt.Errorf("could not delete the published version %s: %w", name, deleteErr)
 		}
@@ -176,4 +176,12 @@ func instructions(c *caitlyn.AgentConfiguration) string {
 		return ""
 	}
 	return *c.Guidance.Instructions
+}
+
+// deref is a name the server may leave out, or "" when it does.
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

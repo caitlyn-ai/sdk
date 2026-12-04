@@ -24,10 +24,10 @@
           "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
           "agentId": "GHT7YRWXPL",
           "name": "october-release",
+          "versionId": "9B03D6F2",
           "source": "publish",
           "basedOn": "draft",
           "status": "archived",
-          "matchesLive": false,
           "createdAt": "2026-10-01T22:10:00.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -60,10 +60,10 @@
           "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
           "agentId": "GHT7YRWXPL",
           "name": "october-release",
+          "versionId": "9B03D6F2",
           "source": "publish",
           "basedOn": "draft",
           "status": "archived",
-          "matchesLive": false,
           "createdAt": "2026-10-01T22:10:00.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -2310,12 +2310,11 @@
           "version": {
             "number": 3,
             "documentId": "doc-3b7f9e21",
-            "status": "pending",
+            "status": "newer",
+            "processingStatus": "pending",
             "contentType": "application/pdf",
             "byteSize": 501337,
             "sha256": "q8r3Hc5nZ1YbV0LwXk2PjT7sFm9gD4eA6uWiOyKlQhE=",
-            "current": false,
-            "latest": true,
             "note": "2027 edition",
             "createdAt": "2026-11-16T01:02:03.000Z"
           },
@@ -2334,12 +2333,11 @@
           "version": {
             "number": 3,
             "documentId": "doc-3b7f9e21",
-            "status": "pending",
+            "status": "newer",
+            "processingStatus": "pending",
             "contentType": "application/pdf",
             "byteSize": 501337,
             "sha256": "q8r3Hc5nZ1YbV0LwXk2PjT7sFm9gD4eA6uWiOyKlQhE=",
-            "current": false,
-            "latest": true,
             "note": "2027 edition",
             "createdAt": "2026-11-16T01:02:03.000Z"
           },
@@ -2558,10 +2556,10 @@
           ],
           "filterable": true,
           "needsWork": {
-            "values": 412,
-            "index": 412,
-            "embed": 0,
-            "documents": 412
+            "unfilledCount": 412,
+            "unindexedCount": 412,
+            "unembeddedCount": 0,
+            "documentCount": 412
           }
         }
       },
@@ -2583,10 +2581,10 @@
           ],
           "filterable": true,
           "needsWork": {
-            "values": 412,
-            "index": 412,
-            "embed": 0,
-            "documents": 412
+            "unfilledCount": 412,
+            "unindexedCount": 412,
+            "unembeddedCount": 0,
+            "documentCount": 412
           }
         },
         "thing": true
@@ -5603,7 +5601,7 @@
           "contentType": "application/pdf",
           "byteSize": 501337,
           "hints": {
-            "pages": 15
+            "pageCount": 15
           }
         }
       },
@@ -5618,7 +5616,7 @@
             "contentType": "application/pdf",
             "byteSize": 501337,
             "hints": {
-              "pages": 15
+              "pageCount": 15
             }
           }
         }
@@ -5627,8 +5625,8 @@
         "status": 200,
         "headers": {},
         "body": {
-          "documents": 1,
-          "pages": 15,
+          "documentCount": 1,
+          "pageCount": 15,
           "durationSeconds": {
             "low": 65,
             "high": 120
@@ -5642,8 +5640,8 @@
       },
       "expected": {
         "output": {
-          "documents": 1,
-          "pages": 15,
+          "documentCount": 1,
+          "pageCount": 15,
           "durationSeconds": {
             "low": 65,
             "high": 120
@@ -5715,7 +5713,7 @@
           "contentType": "application/pdf",
           "byteSize": 501337,
           "hints": {
-            "pages": 15
+            "pageCount": 15
           }
         }
       },
@@ -5730,7 +5728,7 @@
             "contentType": "application/pdf",
             "byteSize": 501337,
             "hints": {
-              "pages": 15
+              "pageCount": 15
             }
           }
         }
@@ -5782,7 +5780,7 @@
         "status": 200,
         "headers": {},
         "body": {
-          "documents": 40,
+          "documentCount": 40,
           "durationSeconds": {
             "low": 300,
             "high": 600
@@ -5796,7 +5794,7 @@
       },
       "expected": {
         "output": {
-          "documents": 40,
+          "documentCount": 40,
           "durationSeconds": {
             "low": 300,
             "high": 600
@@ -5906,8 +5904,8 @@
             "contentType": "application/pdf",
             "byteSize": 482113,
             "hints": {
-              "pages": 14,
-              "textPages": 14
+              "pageCount": 14,
+              "textPageCount": 14
             }
           }
         ]
@@ -5924,8 +5922,8 @@
               "contentType": "application/pdf",
               "byteSize": 482113,
               "hints": {
-                "pages": 14,
-                "textPages": 14
+                "pageCount": 14,
+                "textPageCount": 14
               }
             }
           ]
@@ -5935,8 +5933,8 @@
         "status": 200,
         "headers": {},
         "body": {
-          "documents": 1,
-          "pages": 14,
+          "documentCount": 1,
+          "pageCount": 14,
           "durationSeconds": {
             "low": 60,
             "high": 110
@@ -5950,8 +5948,8 @@
       },
       "expected": {
         "output": {
-          "documents": 1,
-          "pages": 14,
+          "documentCount": 1,
+          "pageCount": 14,
           "durationSeconds": {
             "low": 60,
             "high": 110
@@ -6026,8 +6024,8 @@
             "contentType": "application/pdf",
             "byteSize": 482113,
             "hints": {
-              "pages": 14,
-              "textPages": 14
+              "pageCount": 14,
+              "textPageCount": 14
             }
           }
         ]
@@ -6044,8 +6042,8 @@
               "contentType": "application/pdf",
               "byteSize": 482113,
               "hints": {
-                "pages": 14,
-                "textPages": 14
+                "pageCount": 14,
+                "textPageCount": 14
               }
             }
           ]
@@ -6090,7 +6088,7 @@
         "status": 200,
         "headers": {},
         "body": {
-          "documents": 412,
+          "documentCount": 412,
           "durationSeconds": {
             "low": 900,
             "high": 1800
@@ -6102,13 +6100,13 @@
           },
           "details": {
             "searchType": "standard",
-            "passages": 18350
+            "passageCount": 18350
           }
         }
       },
       "expected": {
         "output": {
-          "documents": 412,
+          "documentCount": 412,
           "durationSeconds": {
             "low": 900,
             "high": 1800
@@ -6120,7 +6118,7 @@
           },
           "details": {
             "searchType": "standard",
-            "passages": 18350
+            "passageCount": 18350
           }
         }
       }
@@ -6215,8 +6213,8 @@
         "status": 200,
         "headers": {},
         "body": {
-          "documents": 12,
-          "pages": 340,
+          "documentCount": 12,
+          "pageCount": 340,
           "durationSeconds": {
             "low": 900,
             "high": 1500
@@ -6230,8 +6228,8 @@
       },
       "expected": {
         "output": {
-          "documents": 12,
-          "pages": 340,
+          "documentCount": 12,
+          "pageCount": 340,
           "durationSeconds": {
             "low": 900,
             "high": 1500
@@ -6765,6 +6763,7 @@
             }
           },
           "liveVersion": "november-release",
+          "liveVersionId": "4C1E9A27",
           "createdAt": "2026-09-01T22:10:00.000Z",
           "updatedAt": "2026-11-14T02:03:04.000Z"
         }
@@ -6782,6 +6781,7 @@
             }
           },
           "liveVersion": "november-release",
+          "liveVersionId": "4C1E9A27",
           "createdAt": "2026-09-01T22:10:00.000Z",
           "updatedAt": "2026-11-14T02:03:04.000Z"
         },
@@ -6881,7 +6881,6 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
             "guidance.instructions"
@@ -6899,7 +6898,7 @@
             "knowledgeBases": [
               {
                 "knowledgeBaseId": "KB4T7YQ2WL",
-                "numberOfResults": 8,
+                "resultsPerSearch": 8,
                 "minimumScore": 0.3
               }
             ]
@@ -6912,7 +6911,6 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
             "guidance.instructions"
@@ -6930,7 +6928,7 @@
             "knowledgeBases": [
               {
                 "knowledgeBaseId": "KB4T7YQ2WL",
-                "numberOfResults": 8,
+                "resultsPerSearch": 8,
                 "minimumScore": 0.3
               }
             ]
@@ -6962,9 +6960,9 @@
           "agentId": "GHT7YRWXPL",
           "name": "live",
           "liveVersion": "november-release",
+          "liveVersionId": "4C1E9A27",
           "source": "publish",
           "basedOn": "draft",
-          "matchesLive": true,
           "createdAt": "2026-11-14T02:03:04.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -6994,9 +6992,9 @@
           "agentId": "GHT7YRWXPL",
           "name": "live",
           "liveVersion": "november-release",
+          "liveVersionId": "4C1E9A27",
           "source": "publish",
           "basedOn": "draft",
-          "matchesLive": true,
           "createdAt": "2026-11-14T02:03:04.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -7023,7 +7021,66 @@
       }
     },
     {
-      "id": "GetAgentVersion: A version name that does not exist, or that the caller may not see",
+      "id": "GetAgentVersion: Read a version carried over from before v3, which has no name, by its ID",
+      "operation": "GetAgentVersion",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "version": "A41C07D3"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/agents/GHT7YRWXPL/versions/A41C07D3",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\""
+        },
+        "body": {
+          "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+          "agentId": "GHT7YRWXPL",
+          "versionId": "A41C07D3",
+          "source": "migration",
+          "status": "published",
+          "createdAt": "2026-06-12T04:30:00.000Z",
+          "configuration": {
+            "guidance": {
+              "instructions": "Answer leave questions from the HR policy knowledge base."
+            },
+            "models": {
+              "answer": {
+                "model": "claude-sonnet-5-5"
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+          "agentId": "GHT7YRWXPL",
+          "versionId": "A41C07D3",
+          "source": "migration",
+          "status": "published",
+          "createdAt": "2026-06-12T04:30:00.000Z",
+          "configuration": {
+            "guidance": {
+              "instructions": "Answer leave questions from the HR policy knowledge base."
+            },
+            "models": {
+              "answer": {
+                "model": "claude-sonnet-5-5"
+              }
+            }
+          }
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetAgentVersion: A version that does not exist, or that the caller may not see",
       "operation": "GetAgentVersion",
       "input": {
         "agentId": "GHT7YRWXPL",
@@ -7779,11 +7836,10 @@
         "body": {
           "number": 2,
           "documentId": "doc-3b7f9e21",
-          "status": "indexed",
+          "status": "current",
+          "processingStatus": "indexed",
           "contentType": "application/pdf",
           "byteSize": 482113,
-          "current": true,
-          "latest": true,
           "createdAt": "2026-10-01T22:10:00.000Z"
         }
       },
@@ -7791,11 +7847,10 @@
         "output": {
           "number": 2,
           "documentId": "doc-3b7f9e21",
-          "status": "indexed",
+          "status": "current",
+          "processingStatus": "indexed",
           "contentType": "application/pdf",
           "byteSize": 482113,
-          "current": true,
-          "latest": true,
           "createdAt": "2026-10-01T22:10:00.000Z"
         },
         "thing": true
@@ -7909,10 +7964,10 @@
             }
           ],
           "needsWork": {
-            "values": 0,
-            "index": 0,
-            "embed": 0,
-            "documents": 0
+            "unfilledCount": 0,
+            "unindexedCount": 0,
+            "unembeddedCount": 0,
+            "documentCount": 0
           }
         }
       },
@@ -7933,10 +7988,10 @@
             }
           ],
           "needsWork": {
-            "values": 0,
-            "index": 0,
-            "embed": 0,
-            "documents": 0
+            "unfilledCount": 0,
+            "unindexedCount": 0,
+            "unembeddedCount": 0,
+            "documentCount": 0
           }
         },
         "thing": true
@@ -8034,7 +8089,9 @@
           "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
           "agentId": "GHT7YRWXPL",
           "version": "november-release",
+          "versionId": "4C1E9A27",
           "previousVersion": "october-release",
+          "previousVersionId": "9B03D6F2",
           "kind": "publish",
           "changedAt": "2026-11-14T02:03:04.000Z",
           "changedBy": {
@@ -8061,7 +8118,9 @@
           "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
           "agentId": "GHT7YRWXPL",
           "version": "november-release",
+          "versionId": "4C1E9A27",
           "previousVersion": "october-release",
+          "previousVersionId": "9B03D6F2",
           "kind": "publish",
           "changedAt": "2026-11-14T02:03:04.000Z",
           "changedBy": {
@@ -8445,9 +8504,9 @@
           "agentDescription": "Leave, pay, conduct and safety policies for Harbour Freight staff in New Zealand.",
           "status": "ready",
           "documentCounts": {
-            "processing": 0,
-            "failed": 0,
-            "outOfDate": 12
+            "processingCount": 0,
+            "failedCount": 0,
+            "outOfDateCount": 12
           },
           "retrieval": {
             "resultsPerSearch": 6,
@@ -8466,7 +8525,7 @@
           "engine": {
             "embeddingModel": "cohere-embed-v4",
             "reads": "text_and_images",
-            "dimensions": 1024,
+            "dimensionCount": 1024,
             "region": "ap-southeast-2",
             "searchType": "layout_aware"
           },
@@ -8483,9 +8542,9 @@
           "agentDescription": "Leave, pay, conduct and safety policies for Harbour Freight staff in New Zealand.",
           "status": "ready",
           "documentCounts": {
-            "processing": 0,
-            "failed": 0,
-            "outOfDate": 12
+            "processingCount": 0,
+            "failedCount": 0,
+            "outOfDateCount": 12
           },
           "retrieval": {
             "resultsPerSearch": 6,
@@ -8504,7 +8563,7 @@
           "engine": {
             "embeddingModel": "cohere-embed-v4",
             "reads": "text_and_images",
-            "dimensions": 1024,
+            "dimensionCount": 1024,
             "region": "ap-southeast-2",
             "searchType": "layout_aware"
           },
@@ -9409,10 +9468,10 @@
               "etag": "\"v4-7Kp2Wc9sRm4tLx\"",
               "agentId": "GHT7YRWXPL",
               "name": "v4",
+              "versionId": "E5A27C10",
               "source": "save",
               "basedOn": "draft",
               "status": "draft",
-              "matchesLive": false,
               "createdAt": "2026-11-20T01:00:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -9424,10 +9483,10 @@
               "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
               "agentId": "GHT7YRWXPL",
               "name": "november-release",
+              "versionId": "4C1E9A27",
               "source": "publish",
               "basedOn": "draft",
-              "status": "published",
-              "matchesLive": true,
+              "status": "live",
               "createdAt": "2026-11-14T02:03:04.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -9454,10 +9513,10 @@
               "etag": "\"v4-7Kp2Wc9sRm4tLx\"",
               "agentId": "GHT7YRWXPL",
               "name": "v4",
+              "versionId": "E5A27C10",
               "source": "save",
               "basedOn": "draft",
               "status": "draft",
-              "matchesLive": false,
               "createdAt": "2026-11-20T01:00:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -9469,10 +9528,10 @@
               "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
               "agentId": "GHT7YRWXPL",
               "name": "november-release",
+              "versionId": "4C1E9A27",
               "source": "publish",
               "basedOn": "draft",
-              "status": "published",
-              "matchesLive": true,
+              "status": "live",
               "createdAt": "2026-11-14T02:03:04.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -9521,10 +9580,10 @@
               "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
               "agentId": "GHT7YRWXPL",
               "name": "october-release",
+              "versionId": "9B03D6F2",
               "source": "publish",
               "basedOn": "draft",
               "status": "archived",
-              "matchesLive": false,
               "createdAt": "2026-10-01T22:10:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -9540,6 +9599,18 @@
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                 "displayName": "Aroha Ngata"
               }
+            },
+            {
+              "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+              "agentId": "GHT7YRWXPL",
+              "versionId": "A41C07D3",
+              "source": "migration",
+              "status": "archived",
+              "createdAt": "2026-06-12T04:30:00.000Z",
+              "archivedAt": "2026-11-20T03:00:00.000Z",
+              "archivedBy": {
+                "displayName": "Caitlyn"
+              }
             }
           ]
         }
@@ -9551,10 +9622,10 @@
               "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
               "agentId": "GHT7YRWXPL",
               "name": "october-release",
+              "versionId": "9B03D6F2",
               "source": "publish",
               "basedOn": "draft",
               "status": "archived",
-              "matchesLive": false,
               "createdAt": "2026-10-01T22:10:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -9569,6 +9640,18 @@
               "archivedBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                 "displayName": "Aroha Ngata"
+              }
+            },
+            {
+              "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+              "agentId": "GHT7YRWXPL",
+              "versionId": "A41C07D3",
+              "source": "migration",
+              "status": "archived",
+              "createdAt": "2026-06-12T04:30:00.000Z",
+              "archivedAt": "2026-11-20T03:00:00.000Z",
+              "archivedBy": {
+                "displayName": "Caitlyn"
               }
             }
           ]
@@ -9679,6 +9762,7 @@
                 }
               },
               "liveVersion": "november-release",
+              "liveVersionId": "4C1E9A27",
               "createdAt": "2026-09-01T22:10:00.000Z",
               "updatedAt": "2026-11-14T02:03:04.000Z"
             }
@@ -9701,6 +9785,7 @@
                 }
               },
               "liveVersion": "november-release",
+              "liveVersionId": "4C1E9A27",
               "createdAt": "2026-09-01T22:10:00.000Z",
               "updatedAt": "2026-11-14T02:03:04.000Z"
             }
@@ -9923,21 +10008,19 @@
             {
               "number": 2,
               "documentId": "doc-3b7f9e21",
-              "status": "indexed",
+              "status": "current",
+              "processingStatus": "indexed",
               "contentType": "application/pdf",
               "byteSize": 482113,
-              "current": true,
-              "latest": true,
               "createdAt": "2026-10-01T22:10:00.000Z"
             },
             {
               "number": 1,
               "documentId": "doc-3b7f9e21",
-              "status": "indexed",
+              "status": "older",
+              "processingStatus": "indexed",
               "contentType": "application/pdf",
               "byteSize": 479002,
-              "current": false,
-              "latest": false,
               "createdAt": "2026-06-12T03:00:00.000Z"
             }
           ]
@@ -9949,21 +10032,19 @@
             {
               "number": 2,
               "documentId": "doc-3b7f9e21",
-              "status": "indexed",
+              "status": "current",
+              "processingStatus": "indexed",
               "contentType": "application/pdf",
               "byteSize": 482113,
-              "current": true,
-              "latest": true,
               "createdAt": "2026-10-01T22:10:00.000Z"
             },
             {
               "number": 1,
               "documentId": "doc-3b7f9e21",
-              "status": "indexed",
+              "status": "older",
+              "processingStatus": "indexed",
               "contentType": "application/pdf",
               "byteSize": 479002,
-              "current": false,
-              "latest": false,
               "createdAt": "2026-06-12T03:00:00.000Z"
             }
           ]
@@ -10278,10 +10359,10 @@
               "filterable": true,
               "givenToAgent": true,
               "needsWork": {
-                "values": 40,
-                "index": 40,
-                "embed": 0,
-                "documents": 40
+                "unfilledCount": 40,
+                "unindexedCount": 40,
+                "unembeddedCount": 0,
+                "documentCount": 40
               }
             }
           ]
@@ -10308,10 +10389,10 @@
               "filterable": true,
               "givenToAgent": true,
               "needsWork": {
-                "values": 40,
-                "index": 40,
-                "embed": 0,
-                "documents": 40
+                "unfilledCount": 40,
+                "unindexedCount": 40,
+                "unembeddedCount": 0,
+                "documentCount": 40
               }
             }
           ]
@@ -10652,7 +10733,9 @@
               "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
               "agentId": "GHT7YRWXPL",
               "version": "november-release",
+              "versionId": "4C1E9A27",
               "previousVersion": "october-release",
+              "previousVersionId": "9B03D6F2",
               "kind": "publish",
               "changedAt": "2026-11-14T02:03:04.000Z",
               "changedBy": {
@@ -10675,7 +10758,9 @@
               "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
               "agentId": "GHT7YRWXPL",
               "version": "november-release",
+              "versionId": "4C1E9A27",
               "previousVersion": "october-release",
+              "previousVersionId": "9B03D6F2",
               "kind": "publish",
               "changedAt": "2026-11-14T02:03:04.000Z",
               "changedBy": {
@@ -11094,8 +11179,8 @@
               "description": "Harbour Freight's HR policies, for staff.",
               "status": "ready",
               "documentCounts": {
-                "processing": 3,
-                "failed": 2
+                "processingCount": 3,
+                "failedCount": 2
               },
               "createdAt": "2026-09-01T22:10:00.000Z",
               "updatedAt": "2026-11-10T01:04:31.000Z"
@@ -11114,8 +11199,8 @@
               "description": "Harbour Freight's HR policies, for staff.",
               "status": "ready",
               "documentCounts": {
-                "processing": 3,
-                "failed": 2
+                "processingCount": 3,
+                "failedCount": 2
               },
               "createdAt": "2026-09-01T22:10:00.000Z",
               "updatedAt": "2026-11-10T01:04:31.000Z"
@@ -12939,6 +13024,7 @@
         "body": {
           "live": {
             "version": "november-release",
+            "versionId": "4C1E9A27",
             "publishedAt": "2026-11-14T02:03:04.000Z",
             "publishedBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -12949,9 +13035,10 @@
             "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
             "agentId": "GHT7YRWXPL",
             "name": "november-release",
+            "versionId": "4C1E9A27",
             "source": "publish",
             "basedOn": "draft",
-            "matchesLive": true,
+            "status": "live",
             "createdAt": "2026-11-14T02:03:04.000Z",
             "createdBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -12966,7 +13053,9 @@
             "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
             "agentId": "GHT7YRWXPL",
             "version": "november-release",
+            "versionId": "4C1E9A27",
             "previousVersion": "october-release",
+            "previousVersionId": "9B03D6F2",
             "kind": "publish",
             "changedAt": "2026-11-14T02:03:04.000Z",
             "changedBy": {
@@ -12985,6 +13074,7 @@
           "etag": "\"live-t-RTXuzzmm5n-5Y7\"",
           "live": {
             "version": "november-release",
+            "versionId": "4C1E9A27",
             "publishedAt": "2026-11-14T02:03:04.000Z",
             "publishedBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -12995,9 +13085,10 @@
             "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
             "agentId": "GHT7YRWXPL",
             "name": "november-release",
+            "versionId": "4C1E9A27",
             "source": "publish",
             "basedOn": "draft",
-            "matchesLive": true,
+            "status": "live",
             "createdAt": "2026-11-14T02:03:04.000Z",
             "createdBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -13012,7 +13103,9 @@
             "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
             "agentId": "GHT7YRWXPL",
             "version": "november-release",
+            "versionId": "4C1E9A27",
             "previousVersion": "october-release",
+            "previousVersionId": "9B03D6F2",
             "kind": "publish",
             "changedAt": "2026-11-14T02:03:04.000Z",
             "changedBy": {
@@ -13054,6 +13147,7 @@
         "body": {
           "live": {
             "version": "october-release",
+            "versionId": "9B03D6F2",
             "publishedAt": "2026-11-15T21:40:00.000Z",
             "publishedBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -13064,16 +13158,20 @@
             "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
             "agentId": "GHT7YRWXPL",
             "name": "october-release",
+            "versionId": "9B03D6F2",
             "source": "publish",
             "basedOn": "draft",
-            "matchesLive": true,
-            "createdAt": "2026-10-01T22:10:00.000Z"
+            "status": "live",
+            "createdAt": "2026-10-01T22:10:00.000Z",
+            "publishedAt": "2026-10-01T22:10:00.000Z"
           },
           "historyEntry": {
             "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
             "agentId": "GHT7YRWXPL",
             "version": "october-release",
+            "versionId": "9B03D6F2",
             "previousVersion": "november-release",
+            "previousVersionId": "4C1E9A27",
             "kind": "rollback",
             "changedAt": "2026-11-15T21:40:00.000Z",
             "changedBy": {
@@ -13089,6 +13187,7 @@
           "etag": "\"live-OX3eglzDNKzdvym8\"",
           "live": {
             "version": "october-release",
+            "versionId": "9B03D6F2",
             "publishedAt": "2026-11-15T21:40:00.000Z",
             "publishedBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -13099,16 +13198,20 @@
             "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
             "agentId": "GHT7YRWXPL",
             "name": "october-release",
+            "versionId": "9B03D6F2",
             "source": "publish",
             "basedOn": "draft",
-            "matchesLive": true,
-            "createdAt": "2026-10-01T22:10:00.000Z"
+            "status": "live",
+            "createdAt": "2026-10-01T22:10:00.000Z",
+            "publishedAt": "2026-10-01T22:10:00.000Z"
           },
           "historyEntry": {
             "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
             "agentId": "GHT7YRWXPL",
             "version": "october-release",
+            "versionId": "9B03D6F2",
             "previousVersion": "november-release",
+            "previousVersionId": "4C1E9A27",
             "kind": "rollback",
             "changedAt": "2026-11-15T21:40:00.000Z",
             "changedBy": {
@@ -13650,10 +13753,9 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
-            "knowledgeBases[KB4T7YQ2WL].numberOfResults"
+            "knowledgeBases[KB4T7YQ2WL].resultsPerSearch"
           ],
           "configuration": {
             "guidance": {
@@ -13687,10 +13789,9 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
-            "knowledgeBases[KB4T7YQ2WL].numberOfResults"
+            "knowledgeBases[KB4T7YQ2WL].resultsPerSearch"
           ],
           "configuration": {
             "guidance": {
@@ -14280,7 +14381,6 @@
           "etag": "\"draft-7EOdoCHrjkjnmFvT\"",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "agentId": "GHT7YRWXPL",
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [],
@@ -14301,7 +14401,6 @@
           "etag": "\"draft-7EOdoCHrjkjnmFvT\"",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "agentId": "GHT7YRWXPL",
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [],
@@ -14472,10 +14571,10 @@
           "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
           "agentId": "GHT7YRWXPL",
           "name": "october-release",
+          "versionId": "9B03D6F2",
           "source": "publish",
           "basedOn": "draft",
           "status": "published",
-          "matchesLive": false,
           "createdAt": "2026-10-01T22:10:00.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -14503,10 +14602,10 @@
           "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
           "agentId": "GHT7YRWXPL",
           "name": "october-release",
+          "versionId": "9B03D6F2",
           "source": "publish",
           "basedOn": "draft",
           "status": "published",
-          "matchesLive": false,
           "createdAt": "2026-10-01T22:10:00.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -15013,9 +15112,9 @@
         "body": {
           "etag": "\"november-candidate-4-yC7GRiCWlNW6dT\"",
           "name": "november-candidate",
+          "versionId": "7D2F4B91",
           "source": "save",
           "basedOn": "draft",
-          "matchesLive": false,
           "note": "Quotes the policy clause it relied on.",
           "agentId": "GHT7YRWXPL",
           "createdAt": "2026-11-02T03:04:05.000Z",
@@ -15039,9 +15138,9 @@
         "output": {
           "etag": "\"november-candidate-4-yC7GRiCWlNW6dT\"",
           "name": "november-candidate",
+          "versionId": "7D2F4B91",
           "source": "save",
           "basedOn": "draft",
-          "matchesLive": false,
           "note": "Quotes the policy clause it relied on.",
           "agentId": "GHT7YRWXPL",
           "createdAt": "2026-11-02T03:04:05.000Z",
@@ -15676,6 +15775,7 @@
             }
           },
           "liveVersion": "november-release",
+          "liveVersionId": "4C1E9A27",
           "createdAt": "2026-09-01T22:10:00.000Z",
           "updatedAt": "2026-11-16T01:02:03.000Z"
         }
@@ -15693,6 +15793,7 @@
             }
           },
           "liveVersion": "november-release",
+          "liveVersionId": "4C1E9A27",
           "createdAt": "2026-09-01T22:10:00.000Z",
           "updatedAt": "2026-11-16T01:02:03.000Z"
         },
@@ -15859,10 +15960,10 @@
           "etag": "\"v4-Rb8nQ1vXw3eYtK\"",
           "agentId": "GHT7YRWXPL",
           "name": "v4",
+          "versionId": "E5A27C10",
           "source": "save",
           "basedOn": "draft",
           "status": "draft",
-          "matchesLive": false,
           "createdAt": "2026-11-20T01:00:00.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -15888,10 +15989,10 @@
           "etag": "\"v4-Rb8nQ1vXw3eYtK\"",
           "agentId": "GHT7YRWXPL",
           "name": "v4",
+          "versionId": "E5A27C10",
           "source": "save",
           "basedOn": "draft",
           "status": "draft",
-          "matchesLive": false,
           "createdAt": "2026-11-20T01:00:00.000Z",
           "createdBy": {
             "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -16330,7 +16431,6 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
             "guidance.identity",
@@ -16354,7 +16454,6 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
             "guidance.identity",
@@ -16489,7 +16588,6 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
             "unattended"
@@ -16530,7 +16628,6 @@
           "agentId": "GHT7YRWXPL",
           "name": "draft",
           "basedOn": "november-release",
-          "matchesLive": false,
           "createdAt": "2026-11-02T03:04:05.000Z",
           "changedMembers": [
             "unattended"
@@ -16876,10 +16973,10 @@
           "type": "list",
           "filterable": true,
           "needsWork": {
-            "values": 0,
-            "index": 412,
-            "embed": 0,
-            "documents": 412
+            "unfilledCount": 0,
+            "unindexedCount": 412,
+            "unembeddedCount": 0,
+            "documentCount": 412
           }
         }
       },
@@ -16891,10 +16988,10 @@
           "type": "list",
           "filterable": true,
           "needsWork": {
-            "values": 0,
-            "index": 412,
-            "embed": 0,
-            "documents": 412
+            "unfilledCount": 0,
+            "unindexedCount": 412,
+            "unembeddedCount": 0,
+            "documentCount": 412
           }
         },
         "thing": true

@@ -67,10 +67,10 @@ export interface ListFieldsCommandOutput extends ListFieldsOutput, __MetadataBea
  * //       visibleOnDocuments: true || false,
  * //       key: "STRING_VALUE", // required
  * //       needsWork: { // FieldWork
- * //         values: Number("long"), // required
- * //         index: Number("long"), // required
- * //         embed: Number("long"), // required
- * //         documents: Number("long"), // required
+ * //         unfilledCount: Number("long"), // required
+ * //         unindexedCount: Number("long"), // required
+ * //         unembeddedCount: Number("long"), // required
+ * //         documentCount: Number("long"), // required
  * //       },
  * //       etag: "STRING_VALUE", // required
  * //     },
@@ -151,10 +151,10 @@ export interface ListFieldsCommandOutput extends ListFieldsOutput, __MetadataBea
  *       key: "policyOwner",
  *       name: "Policy owner",
  *       needsWork: {
- *         documents: 40,
- *         embed: 0,
- *         index: 40,
- *         values: 40
+ *         documentCount: 40,
+ *         unembeddedCount: 0,
+ *         unfilledCount: 40,
+ *         unindexedCount: 40
  *       },
  *       type: "list"
  *     }

@@ -26,14 +26,15 @@ func newAgentVersions(c *Client, agentID string) *AgentVersions {
 
 // List lists an agent's named versions, newest first.
 //
-// Each entry says how the version was made, who made it, its status, whether live points at it, and
-// which members differ from the version it was made from. Versions in `draft` and `published`
-// status are listed unless `status` says otherwise; archived versions only when `status` names
-// `archived`. The draft and live are not entries: read them with `draft` and `live`.
+// Each entry says how the version was made, who made it, its status (`live` on the version live
+// points at), and which members differ from the version it was made from. Versions in `draft`,
+// `published` and `live` status are listed unless `status` says otherwise; archived versions only
+// when `status` names `archived`. The draft and live are not entries of their own: read them with
+// `draft` and `live`.
 //
 // Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
-// in `draft` status needs the agent's draft grant, a published or archived one its `history`
-// grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+// in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with
+// only the draft grant sees only draft versions, and a caller with neither
 // gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
 // theirs to see.
 //
@@ -72,8 +73,8 @@ type ListAgentVersionsInput struct {
 	// The `nextCursor` from the previous page. Absent for the first page.
 	// Sent as the query parameter cursor.
 	Cursor *string `json:"-"`
-	// The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
-	// list only, archived versions. A cursor is valid only with the statuses it was made with.
+	// The statuses to list. Defaults to `draft`, `published` and `live`; name `archived` to include,
+	// or list only, archived versions. A cursor is valid only with the statuses it was made with.
 	// Since Caitlyn 5.165.0: refused before sending to an older server.
 	// Sent as the query parameter status.
 	Status []VersionStatus `json:"-"`

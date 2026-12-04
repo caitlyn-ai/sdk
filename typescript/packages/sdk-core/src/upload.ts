@@ -118,7 +118,7 @@ export function sumEstimates(parts: Json[]): Json {
   // Cost is a decimal amount in its unit, rounded to a millionth so that 0.1 + 0.2 reads 0.3.
   const range = (key: string, round = (n: number) => n) => ({ low: round(sum((p) => p[key]?.low)), high: round(sum((p) => p[key]?.high)) });
   const total: Json = {};
-  for (const key of ['documents', 'pages', 'mediaSeconds', 'documentsOfUnknownLength']) if (parts.some((p) => p[key] !== undefined)) total[key] = sum((p) => p[key]);
+  for (const key of ['documentCount', 'pageCount', 'mediaSeconds', 'unknownLengthDocumentCount']) if (parts.some((p) => p[key] !== undefined)) total[key] = sum((p) => p[key]);
   if (parts.some((p) => p.durationSeconds)) total.durationSeconds = range('durationSeconds');
   if (parts.every((p) => p.cost)) total.cost = { ...range('cost', (n) => Math.round(n * 1e6) / 1e6), unit: parts[0].cost.unit };
   return total;
@@ -158,7 +158,7 @@ export const couldNeedBytes = (item: Json) => NEEDS_BYTES.has(item.resolution) |
 const toPrice = (items: Json[]) => items.filter((i) => couldNeedBytes(i) && (i.status === 'draft' || i.status === 'awaiting_upload'));
 
 /** The estimate of nothing: no document, no time and no cost. */
-const EMPTY_ESTIMATE = { documents: 0, durationSeconds: { low: 0, high: 0 } };
+const EMPTY_ESTIMATE = { documentCount: 0, durationSeconds: { low: 0, high: 0 } };
 
 /**
  * batch.upload.estimate(files?): what uploading the batch's file items would take and cost. A draft batch is refused

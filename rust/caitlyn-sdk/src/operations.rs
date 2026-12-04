@@ -25,7 +25,7 @@ pub struct ArchiveAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version to archive: the name of a published version.
+    /// The version to archive, by its ID or name: one that has been published.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -1295,12 +1295,12 @@ pub struct CompareAgentVersionsInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version compared from: `draft`, `live` or a version name.
+    /// The version compared from: `draft`, `live`, or a version's ID or name.
     ///
     /// Sent in the path.
     #[serde(skip)]
     pub version: String,
-    /// The version compared to: `draft`, `live` or a version name.
+    /// The version compared to: `draft`, `live`, or a version's ID or name.
     ///
     /// Sent as the query parameter `with`.
     #[serde(skip)]
@@ -1777,7 +1777,7 @@ static OP_CREATE_AGENT: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/configuration/knowledgeBases/*/numberOfResults",
+            path: "/configuration/knowledgeBases/*/resultsPerSearch",
             min: Some(1.0),
             max: Some(50.0),
         },
@@ -1861,7 +1861,7 @@ static OP_CREATE_AGENT: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/configuration/answers/mediaEmbeds/reservedResults",
+            path: "/configuration/answers/mediaEmbeds/reservedResultCount",
             min: Some(0.0),
             max: Some(10.0),
         },
@@ -2081,7 +2081,7 @@ pub struct CreateConversationInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version of the agent that answers: `live`, `draft` or a version name.
+    /// The version of the agent that answers: `live`, `draft`, or a version's ID or name.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -3665,7 +3665,7 @@ pub struct CreateUnattendedRunInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version of the agent that runs: `live`, `draft` or a version name.
+    /// The version of the agent that runs: `live`, `draft`, or a version's ID or name.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -3930,7 +3930,7 @@ pub struct CreateUnattendedRunTriggerInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version it runs: `live`, `draft` or a version name.
+    /// The version it runs: `live`, `draft`, or a version's ID or name.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -4497,7 +4497,7 @@ pub struct DeleteAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version to delete: a version name.
+    /// The version to delete, by its ID or name.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -5896,31 +5896,31 @@ static OP_ESTIMATE_DOCUMENT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/file/hints/pages",
+            path: "/file/hints/pageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/file/hints/textPages",
+            path: "/file/hints/textPageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/file/hints/graphicPages",
+            path: "/file/hints/graphicPageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/file/hints/scannedPages",
+            path: "/file/hints/scannedPageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/file/hints/pictures",
+            path: "/file/hints/pictureCount",
             min: Some(0.0),
             max: Some(10000000.0),
         },
@@ -5932,7 +5932,7 @@ static OP_ESTIMATE_DOCUMENT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/file/hints/characters",
+            path: "/file/hints/characterCount",
             min: Some(0.0),
             max: Some(1000000000.0),
         },
@@ -6235,31 +6235,31 @@ static OP_ESTIMATE_INGESTION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/documents/*/hints/pages",
+            path: "/documents/*/hints/pageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/documents/*/hints/textPages",
+            path: "/documents/*/hints/textPageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/documents/*/hints/graphicPages",
+            path: "/documents/*/hints/graphicPageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/documents/*/hints/scannedPages",
+            path: "/documents/*/hints/scannedPageCount",
             min: Some(0.0),
             max: Some(1000000.0),
         },
         rt::Range {
             place: "body",
-            path: "/documents/*/hints/pictures",
+            path: "/documents/*/hints/pictureCount",
             min: Some(0.0),
             max: Some(10000000.0),
         },
@@ -6271,7 +6271,7 @@ static OP_ESTIMATE_INGESTION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/documents/*/hints/characters",
+            path: "/documents/*/hints/characterCount",
             min: Some(0.0),
             max: Some(1000000000.0),
         },
@@ -7113,7 +7113,7 @@ pub struct GetAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// `draft`, `live` or a version name.
+    /// `draft`, `live`, or a version's ID or name.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -9629,8 +9629,8 @@ pub struct ListAgentVersionsInput {
     /// Sent as the query parameter `cursor`.
     #[serde(skip)]
     pub cursor: Option<String>,
-    /// The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
-    /// list only, archived versions. A cursor is valid only with the statuses it was made with.
+    /// The statuses to list. Defaults to `draft`, `published` and `live`; name `archived` to include,
+    /// or list only, archived versions. A cursor is valid only with the statuses it was made with.
     ///
     /// Since Caitlyn 5.165.0: refused before sending to an older server.
     ///
@@ -9723,8 +9723,8 @@ impl ListAgentVersionsRequest {
         self
     }
 
-    /// The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
-    /// list only, archived versions. A cursor is valid only with the statuses it was made with.
+    /// The statuses to list. Defaults to `draft`, `published` and `live`; name `archived` to include,
+    /// or list only, archived versions. A cursor is valid only with the statuses it was made with.
     pub fn status(mut self, v: impl IntoIterator<Item = impl Into<VersionStatus>>) -> Self {
         self.input.status = Some(v.into_iter().map(Into::into).collect());
         self
@@ -13438,7 +13438,7 @@ pub struct ListUnattendedRunsInput {
     /// Sent as the query parameter `triggerId`.
     #[serde(skip)]
     pub trigger_id: Option<String>,
-    /// Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+    /// Only the runs that used this version of the agent `agentId` names: a version's ID or name, `draft`,
     /// or `live` for the version that is live now. Give it with `agentId`; a version other than
     /// live needs its version access grant, as reading the version does. `live` on an agent with
     /// no live version is 404 `NO_LIVE_VERSION`.
@@ -13605,7 +13605,7 @@ impl ListUnattendedRunsRequest {
         self
     }
 
-    /// Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+    /// Only the runs that used this version of the agent `agentId` names: a version's ID or name, `draft`,
     /// or `live` for the version that is live now. Give it with `agentId`; a version other than
     /// live needs its version access grant, as reading the version does. `live` on an agent with
     /// no live version is 404 `NO_LIVE_VERSION`.
@@ -14077,13 +14077,13 @@ pub struct PublishAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version to publish: a version name, or `draft`.
+    /// The version to publish: a version's ID or name, or `draft`.
     ///
     /// Sent in the path.
     #[serde(skip)]
     pub version: String,
-    /// The version the caller expects live to point at now, or `none` before the agent's first
-    /// publish. When live points elsewhere, the publish is refused with 412.
+    /// The version the caller expects live to point at now, by its ID or name, or `none` before the
+    /// agent's first publish. When live points elsewhere, the publish is refused with 412.
     #[serde(rename = "expectedLive", skip_serializing_if = "Option::is_none")]
     pub expected_live: Option<String>,
     /// When publishing `draft`: the name of the new version the draft is kept as. Without one,
@@ -14167,8 +14167,8 @@ impl PublishAgentVersionRequest {
         }
     }
 
-    /// The version the caller expects live to point at now, or `none` before the agent's first
-    /// publish. When live points elsewhere, the publish is refused with 412.
+    /// The version the caller expects live to point at now, by its ID or name, or `none` before the
+    /// agent's first publish. When live points elsewhere, the publish is refused with 412.
     pub fn expected_live(mut self, v: impl Into<String>) -> Self {
         self.input.expected_live = Some(v.into());
         self
@@ -14461,8 +14461,10 @@ pub struct ReplaceDraftVersionInput {
     pub content_safety: Option<ContentSafety>,
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
-    pub denied_documents: Option<bool>,
+    ///
+    /// Since Caitlyn 5.176.0: refused before sending to an older server.
+    #[serde(rename = "revealsWithheldDocuments", skip_serializing_if = "Option::is_none")]
+    pub reveals_withheld_documents: Option<bool>,
     /// Whether the agent remembers people between conversations. Absent means it does not.
     #[serde(rename = "memory", skip_serializing_if = "Option::is_none")]
     pub memory: Option<MemorySettings>,
@@ -14683,7 +14685,7 @@ static OP_REPLACE_DRAFT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/knowledgeBases/*/numberOfResults",
+            path: "/knowledgeBases/*/resultsPerSearch",
             min: Some(1.0),
             max: Some(50.0),
         },
@@ -14767,7 +14769,7 @@ static OP_REPLACE_DRAFT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/answers/mediaEmbeds/reservedResults",
+            path: "/answers/mediaEmbeds/reservedResultCount",
             min: Some(0.0),
             max: Some(10.0),
         },
@@ -14845,6 +14847,9 @@ fn build_replace_draft_version(input: &ReplaceDraftVersionInput) -> Result<rt::R
         return Err(rt::Error::missing_input("ReplaceDraftVersion", "agentId"));
     }
     let mut req = rt::Request::new(["/v3/agents/", &rt::path_label(&input.agent_id), "/versions/draft"].concat());
+    if input.reveals_withheld_documents.is_some() {
+        req.since("revealsWithheldDocuments", "5.176.0");
+    }
     if input.unattended.is_some() {
         req.since("unattended", "5.166.0");
     }
@@ -14951,8 +14956,8 @@ impl ReplaceDraftVersionRequest {
 
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    pub fn denied_documents(mut self, v: bool) -> Self {
-        self.input.denied_documents = Some(v);
+    pub fn reveals_withheld_documents(mut self, v: bool) -> Self {
+        self.input.reveals_withheld_documents = Some(v);
         self
     }
 
@@ -15065,8 +15070,9 @@ pub struct ReplayUnattendedRunInput {
     /// Sent in the path.
     #[serde(skip)]
     pub unattended_run_id: String,
-    /// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-    /// run used. Ignored for a run another agent started (one with a `host`): it is started again as
+    /// The version to run: `live`, `draft`, or a version's ID or name. Absent means the version the
+    /// earlier run used. Ignored for a run another agent started (one with a `host`): it is started again
+    /// as
     /// that agent started it, for the same conversation.
     #[serde(rename = "version", skip_serializing_if = "Option::is_none")]
     pub version: Option<String>,
@@ -15136,8 +15142,9 @@ impl ReplayUnattendedRunRequest {
         }
     }
 
-    /// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-    /// run used. Ignored for a run another agent started (one with a `host`): it is started again as
+    /// The version to run: `live`, `draft`, or a version's ID or name. Absent means the version the
+    /// earlier run used. Ignored for a run another agent started (one with a `host`): it is started again
+    /// as
     /// that agent started it, for the same conversation.
     pub fn version(mut self, v: impl Into<String>) -> Self {
         self.input.version = Some(v.into());
@@ -15443,7 +15450,7 @@ pub struct ResetDraftVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version to reset the draft to: a version name, or `live`.
+    /// The version to reset the draft to: a version's ID or name, or `live`.
     #[serde(rename = "from")]
     pub from: String,
 }
@@ -15574,7 +15581,7 @@ pub struct RestoreAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version to restore: the name of an archived version.
+    /// The version to restore, by its ID or name: an archived one.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -16779,8 +16786,10 @@ pub struct UpdateAgentVersionInput {
     pub content_safety: Option<ContentSafety>,
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
-    pub denied_documents: Option<bool>,
+    ///
+    /// Since Caitlyn 5.176.0: refused before sending to an older server.
+    #[serde(rename = "revealsWithheldDocuments", skip_serializing_if = "Option::is_none")]
+    pub reveals_withheld_documents: Option<bool>,
     /// Whether the agent remembers people between conversations. Absent means it does not.
     #[serde(rename = "memory", skip_serializing_if = "Option::is_none")]
     pub memory: Option<MemorySettings>,
@@ -16813,7 +16822,7 @@ pub struct UpdateAgentVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
-    /// The version to edit: the name of a version in `draft` status.
+    /// The version to edit, by its ID or name: one in `draft` status.
     ///
     /// Sent in the path.
     #[serde(skip)]
@@ -17009,7 +17018,7 @@ static OP_UPDATE_AGENT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/knowledgeBases/*/numberOfResults",
+            path: "/knowledgeBases/*/resultsPerSearch",
             min: Some(1.0),
             max: Some(50.0),
         },
@@ -17093,7 +17102,7 @@ static OP_UPDATE_AGENT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/answers/mediaEmbeds/reservedResults",
+            path: "/answers/mediaEmbeds/reservedResultCount",
             min: Some(0.0),
             max: Some(10.0),
         },
@@ -17182,6 +17191,9 @@ fn build_update_agent_version(input: &UpdateAgentVersionInput) -> Result<rt::Req
         ]
         .concat(),
     );
+    if input.reveals_withheld_documents.is_some() {
+        req.since("revealsWithheldDocuments", "5.176.0");
+    }
     if input.unattended.is_some() {
         req.since("unattended", "5.166.0");
     }
@@ -17288,8 +17300,8 @@ impl UpdateAgentVersionRequest {
 
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    pub fn denied_documents(mut self, v: bool) -> Self {
-        self.input.denied_documents = Some(v);
+    pub fn reveals_withheld_documents(mut self, v: bool) -> Self {
+        self.input.reveals_withheld_documents = Some(v);
         self
     }
 
@@ -17721,8 +17733,10 @@ pub struct UpdateDraftVersionInput {
     pub content_safety: Option<ContentSafety>,
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
-    pub denied_documents: Option<bool>,
+    ///
+    /// Since Caitlyn 5.176.0: refused before sending to an older server.
+    #[serde(rename = "revealsWithheldDocuments", skip_serializing_if = "Option::is_none")]
+    pub reveals_withheld_documents: Option<bool>,
     /// Whether the agent remembers people between conversations. Absent means it does not.
     #[serde(rename = "memory", skip_serializing_if = "Option::is_none")]
     pub memory: Option<MemorySettings>,
@@ -17946,7 +17960,7 @@ static OP_UPDATE_DRAFT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/knowledgeBases/*/numberOfResults",
+            path: "/knowledgeBases/*/resultsPerSearch",
             min: Some(1.0),
             max: Some(50.0),
         },
@@ -18030,7 +18044,7 @@ static OP_UPDATE_DRAFT_VERSION: rt::Operation = rt::Operation {
         },
         rt::Range {
             place: "body",
-            path: "/answers/mediaEmbeds/reservedResults",
+            path: "/answers/mediaEmbeds/reservedResultCount",
             min: Some(0.0),
             max: Some(10.0),
         },
@@ -18108,6 +18122,9 @@ fn build_update_draft_version(input: &UpdateDraftVersionInput) -> Result<rt::Req
         return Err(rt::Error::missing_input("UpdateDraftVersion", "agentId"));
     }
     let mut req = rt::Request::new(["/v3/agents/", &rt::path_label(&input.agent_id), "/versions/draft"].concat());
+    if input.reveals_withheld_documents.is_some() {
+        req.since("revealsWithheldDocuments", "5.176.0");
+    }
     if input.unattended.is_some() {
         req.since("unattended", "5.166.0");
     }
@@ -18214,8 +18231,8 @@ impl UpdateDraftVersionRequest {
 
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    pub fn denied_documents(mut self, v: bool) -> Self {
-        self.input.denied_documents = Some(v);
+    pub fn reveals_withheld_documents(mut self, v: bool) -> Self {
+        self.input.reveals_withheld_documents = Some(v);
         self
     }
 

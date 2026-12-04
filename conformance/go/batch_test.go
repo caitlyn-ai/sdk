@@ -149,8 +149,8 @@ var batchCases = map[string]func(t *testing.T, m mock){
 			t.Fatal(err)
 		}
 		bodies := estimateBodies(t, m)
-		if len(bodies) != 1 || !reflect.DeepEqual(names(bodies[0]), []string{"new.pdf", "policy-2.pdf"}) || est.Documents != 2 {
-			t.Fatalf("priced %v, %d documents", bodies, est.Documents)
+		if len(bodies) != 1 || !reflect.DeepEqual(names(bodies[0]), []string{"new.pdf", "policy-2.pdf"}) || est.DocumentCount != 2 {
+			t.Fatalf("priced %v, %d documents", bodies, est.DocumentCount)
 		}
 	},
 
@@ -177,7 +177,7 @@ var batchCases = map[string]func(t *testing.T, m mock){
 		b := createBatch(t, c, caitlyn.StartModeManual, []caitlyn.IngestionItemInput{described("/hr/a.pdf", a), described("/hr/b.pdf", bb)})
 		var unread readCounter
 		files := caitlyn.FilesByPath(map[string]caitlyn.File{
-			"/hr/a.pdf": caitlyn.FileFromBytes("leave-policy.pdf", a, caitlyn.WithHints(&caitlyn.IngestionHints{Pages: caitlyn.Ptr[int64](14)})),
+			"/hr/a.pdf": caitlyn.FileFromBytes("leave-policy.pdf", a, caitlyn.WithHints(&caitlyn.IngestionHints{PageCount: caitlyn.Ptr[int64](14)})),
 			// No leading slash, no hints, a stream of known size: described, never read
 			"hr/b.pdf":          caitlyn.FileFromReader("handbook.pdf", &unread, caitlyn.WithSize(int64(len(bb)))),
 			"/hr/elsewhere.pdf": caitlyn.FileFromBytes("elsewhere.pdf", pdf("elsewhere")),
@@ -187,7 +187,7 @@ var batchCases = map[string]func(t *testing.T, m mock){
 		}
 		bodies := estimateBodies(t, m)
 		want := []map[string]any{
-			{"name": "leave-policy.pdf", "contentType": "application/pdf", "byteSize": float64(len(a)), "hints": map[string]any{"pages": 14.0}},
+			{"name": "leave-policy.pdf", "contentType": "application/pdf", "byteSize": float64(len(a)), "hints": map[string]any{"pageCount": 14.0}},
 			{"name": "handbook.pdf", "contentType": "application/pdf", "byteSize": float64(len(bb))},
 		}
 		if len(bodies) != 1 || !reflect.DeepEqual(bodies[0], want) {
@@ -220,7 +220,7 @@ var batchCases = map[string]func(t *testing.T, m mock){
 			t.Fatalf("batch %+v, %v; want planning", got, err)
 		}
 		est, err := b.EstimateUpload(within(t), nil)
-		if err != nil || est.Documents != 1 {
+		if err != nil || est.DocumentCount != 1 {
 			t.Fatalf("estimate %+v, %v", est, err)
 		}
 		reqs := m.api(t)
@@ -238,7 +238,7 @@ var batchCases = map[string]func(t *testing.T, m mock){
 				ContentType: caitlyn.Ptr("application/pdf")},
 		})
 		est, err := b.EstimateUpload(within(t), nil)
-		if err != nil || est == nil || est.Documents != 0 || est.Cost != nil {
+		if err != nil || est == nil || est.DocumentCount != 0 || est.Cost != nil {
 			t.Fatalf("estimate %+v, %v; want empty", est, err)
 		}
 		if n := len(m.matching(t, pathHasSuffix("/ingestions:estimate"))); n != 0 {
@@ -259,7 +259,7 @@ var batchCases = map[string]func(t *testing.T, m mock){
 		for _, docs := range estimateBodies(t, m) {
 			sizes = append(sizes, len(docs))
 		}
-		if !reflect.DeepEqual(sizes, []int{2, 2, 1}) || est.Documents != 5 || est.Details != nil {
+		if !reflect.DeepEqual(sizes, []int{2, 2, 1}) || est.DocumentCount != 5 || est.Details != nil {
 			t.Fatalf("calls of %v, %+v", sizes, est)
 		}
 	},
@@ -632,7 +632,7 @@ func init() {
 			t.Fatal(err)
 		}
 		bodies := estimateBodies(t, m)
-		if confirmed == nil || confirmed.Documents != 2 || len(bodies) != 1 || !reflect.DeepEqual(names(bodies[0]), []string{"clash.pdf", "new.pdf"}) || !resolved {
+		if confirmed == nil || confirmed.DocumentCount != 2 || len(bodies) != 1 || !reflect.DeepEqual(names(bodies[0]), []string{"clash.pdf", "new.pdf"}) || !resolved {
 			t.Fatalf("Confirm saw %+v; priced %v", confirmed, bodies)
 		}
 		// batch.EstimateUpload prices the same items
@@ -647,7 +647,7 @@ func init() {
 		})
 		est, err := b.EstimateUpload(within(t), nil)
 		bodies = estimateBodies(t, m)
-		if err != nil || est.Documents != 2 || len(bodies) != 1 || !reflect.DeepEqual(names(bodies[0]), []string{"clash.pdf", "new.pdf"}) {
+		if err != nil || est.DocumentCount != 2 || len(bodies) != 1 || !reflect.DeepEqual(names(bodies[0]), []string{"clash.pdf", "new.pdf"}) {
 			t.Fatalf("EstimateUpload %+v, %v; priced %v", est, err, bodies)
 		}
 	}

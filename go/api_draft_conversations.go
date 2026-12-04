@@ -23,7 +23,8 @@ func newDraftConversations(c *Client, agentID string) *DraftConversations {
 	}
 }
 
-// Create starts a conversation with one version of an agent: `live`, `draft` or a version name.
+// Create starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or
+// name.
 //
 // `live` on an agent with no live version, because none has been published or chosen yet, is 404
 // `NO_LIVE_VERSION`: name a version instead.

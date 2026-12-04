@@ -413,8 +413,8 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let t0 = Instant::now();
             let v = draft(&client(m)).await.map_err(s)?;
             ensure!(
-                t0.elapsed() >= Duration::from_secs(1) && v.name == "draft",
-                "waited {:?}, name {}",
+                t0.elapsed() >= Duration::from_secs(1) && v.name.as_deref() == Some("draft"),
+                "waited {:?}, name {:?}",
                 t0.elapsed(),
                 v.name
             );
@@ -476,7 +476,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             m.faults(status("GetAgentVersion", &[(503, 0)])).await;
             let v = draft(&c).await.map_err(s)?;
             let n = m.api().await.len();
-            ensure!(v.name == "draft" && n == 4, "requests {n}");
+            ensure!(v.name.as_deref() == Some("draft") && n == 4, "requests {n}");
             Ok(())
         }),
         "retry.budget-first-attempt" => Box::pin(async move {
@@ -1226,8 +1226,8 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                     && waited.id == doc.id
                     && docs.iter().any(|d| d.id == doc.id)
                     && agent.id == AGENT
-                    && draft.name == "draft"
-                    && versions.iter().any(|v| v.name == "draft")
+                    && draft.name.as_deref() == Some("draft")
+                    && versions.iter().any(|v| v.name.as_deref() == Some("draft"))
                     && created.id() == new_kb.id
                     && snap_kb.is_some_and(|k| k.id == KB),
                 "things"
@@ -1330,7 +1330,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             );
             // An agent's version row the same way: the draft from the versions list.
             let versions = c.agent(AGENT).versions().list().collect().await.map_err(s)?;
-            let row = versions.iter().find(|v| v.name == "draft").ok_or("no draft row")?;
+            let row = versions.iter().find(|v| v.name.as_deref() == Some("draft")).ok_or("no draft row")?;
             c.agent(AGENT)
                 .draft()
                 .update()
@@ -1989,8 +1989,8 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 let v = draft(&client(m)).await.map_err(s)?;
                 let docs = list_all(&client(m), KB, Some(3)).await.map_err(s)?;
                 ensure!(
-                    v.name == "draft" && docs.len() == 7 && t0.elapsed() < Duration::from_secs(2),
-                    "name {} docs {} after {:?}",
+                    v.name.as_deref() == Some("draft") && docs.len() == 7 && t0.elapsed() < Duration::from_secs(2),
+                    "name {:?} docs {} after {:?}",
                     v.name,
                     docs.len(),
                     t0.elapsed()
@@ -2385,9 +2385,9 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 sent.len() == 2 && sent[0].get("name").is_none() && sent[1]["name"] == "checked",
                 "sent {sent:?}"
             );
-            let n = unnamed.name.strip_prefix('v').unwrap_or("");
+            let n = unnamed.name.as_deref().and_then(|n| n.strip_prefix('v')).unwrap_or("");
             ensure!(!n.is_empty() && n.chars().all(|c| c.is_ascii_digit()), "named {:?}", unnamed.name);
-            ensure!(named.name == "checked", "named {:?}", named.name);
+            ensure!(named.name.as_deref() == Some("checked"), "named {:?}", named.name);
             Ok(())
         }),
         "scope.from-scope" => Box::pin(async move {
@@ -2513,7 +2513,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 "estimate {}",
                 bodies[1]
             );
-            ensure!(fill.documents >= 0 && est.documents == 1, "estimates {fill:?} {est:?}");
+            ensure!(fill.document_count >= 0 && est.document_count == 1, "estimates {fill:?} {est:?}");
             Ok(())
         }),
         "if-match.optional-set" => Box::pin(async move {
@@ -4207,7 +4207,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
             let sum = |f: &dyn Fn(&EstimateIngestionResult) -> f64| parts.iter().map(f).sum::<f64>();
             ensure!(
-                est.documents == 3 && parts.iter().map(|p| p.documents).sum::<i64>() == 3,
+                est.document_count == 3 && parts.iter().map(|p| p.document_count).sum::<i64>() == 3,
                 "documents {est:?}"
             );
             ensure!(
@@ -4224,7 +4224,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 "cost {cost:?} from parts {parts:?}"
             );
             ensure!(
-                est.documents_of_unknown_length == Some(parts.iter().filter_map(|p| p.documents_of_unknown_length).sum())
+                est.unknown_length_document_count == Some(parts.iter().filter_map(|p| p.unknown_length_document_count).sum())
                     && est.details.is_none(),
                 "estimate {est:?}"
             );
@@ -4235,13 +4235,13 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 *keep.lock().unwrap() = p
                     .estimate
                     .as_ref()
-                    .map(|e| (e.documents, e.duration_seconds.low, e.duration_seconds.high));
+                    .map(|e| (e.document_count, e.duration_seconds.low, e.duration_seconds.high));
                 false
             });
             let _ = kb.ingestion().sync(input).await;
             let got = *seen.lock().unwrap();
             ensure!(
-                got == Some((est.documents, est.duration_seconds.low, est.duration_seconds.high)),
+                got == Some((est.document_count, est.duration_seconds.low, est.duration_seconds.high)),
                 "confirm saw {got:?}"
             );
             Ok(())
@@ -4251,8 +4251,8 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             // the second's only its name, content type and size. Batch items carry no hints.
             let kb = client(m).knowledge_base(KB);
             let hints = IngestionHints {
-                pages: Some(12),
-                scanned_pages: Some(3),
+                page_count: Some(12),
+                scanned_page_count: Some(3),
                 ..Default::default()
             };
             let hinted = || pdf("hinted.pdf", b"twelve pages").hints(hints.clone());
@@ -4268,7 +4268,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 ]))
                 .await
                 .map_err(s)?;
-            let want = json!({"pages": 12, "scannedPages": 3});
+            let want = json!({"pageCount": 12, "scannedPageCount": 3});
             let described: Vec<Value> = m
                 .matching(|r| str_at(r, "method") == "POST" && str_at(r, "path").contains(":estimate"))
                 .await
@@ -4319,7 +4319,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let calls = estimate_calls(m).await;
             let names: Vec<Vec<&str>> = calls.iter().map(|ds| ds.iter().map(|d| str_at(d, "name")).collect()).collect();
             ensure!(
-                names == [vec!["a.pdf", "b.pdf"]] && est.documents == 2,
+                names == [vec!["a.pdf", "b.pdf"]] && est.document_count == 2,
                 "calls {names:?}, estimate {est:?}"
             );
             let items = batch.items().list().collect().await.map_err(s)?;
@@ -4365,7 +4365,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             )
             .await?;
             let hints = IngestionHints {
-                pages: Some(3),
+                page_count: Some(3),
                 ..Default::default()
             };
             let files = BatchFiles::by_path([
@@ -4382,7 +4382,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             ensure!(
                 calls
                     == [vec![
-                        json!({"name": "leave-2026.pdf", "contentType": "application/pdf", "byteSize": 11, "hints": {"pages": 3}}),
+                        json!({"name": "leave-2026.pdf", "contentType": "application/pdf", "byteSize": 11, "hints": {"pageCount": 3}}),
                         json!({"name": "pay.docx", "contentType": docx, "byteSize": 7}),
                     ]],
                 "documents {calls:?}"
@@ -4432,7 +4432,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 .map_err(s)?;
             ensure!(batch.result().status.as_str() == "planning", "created {:?}", batch.result().status);
             let est = batch.estimate_upload().await.map_err(s)?;
-            ensure!(est.documents == 1 && estimate_calls(m).await.len() == 1, "estimate {est:?}");
+            ensure!(est.document_count == 1 && estimate_calls(m).await.len() == 1, "estimate {est:?}");
             let now = batch.get().await.map_err(s)?;
             ensure!(now.status.as_str() == "planned", "batch {:?}", now.status);
             Ok(())
@@ -4442,7 +4442,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let batch = hand_batch(&c, vec![remove_item("/policies/policy-3.pdf")], false).await?;
             let est = batch.estimate_upload().await.map_err(s)?;
             ensure!(
-                est.documents == 0 && est.cost.is_none() && est.duration_seconds.high == 0.0 && estimate_calls(m).await.is_empty(),
+                est.document_count == 0 && est.cost.is_none() && est.duration_seconds.high == 0.0 && estimate_calls(m).await.is_empty(),
                 "estimate {est:?}"
             );
             Ok(())
@@ -4477,7 +4477,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let low: f64 = parts.iter().map(|p| p.duration_seconds.low).sum();
             let high: f64 = parts.iter().map(|p| p.duration_seconds.high).sum();
             ensure!(
-                est.documents == 3
+                est.document_count == 3
                     && (est.duration_seconds.low - low).abs() < 1e-9
                     && (est.duration_seconds.high - high).abs() < 1e-9
                     && est.details.is_none(),
@@ -5213,7 +5213,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                     .iter()
                     .filter(|i| i.resolution.as_ref().map(|r| r.as_str()) == Some("unresolved"))
                     .count();
-                *keep.lock().unwrap() = Some((p.estimate.as_ref().map(|e| e.documents), unresolved));
+                *keep.lock().unwrap() = Some((p.estimate.as_ref().map(|e| e.document_count), unresolved));
                 false
             })
             .resolver(move |_: &IngestionBatchItem| {
@@ -5253,7 +5253,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 .map(|ds| ds.iter().map(|d| str_at(d, "name").to_owned()).collect())
                 .collect();
             ensure!(
-                est.documents == 2 && names == [vec!["a.pdf".to_owned(), "b.pdf".to_owned()]],
+                est.document_count == 2 && names == [vec!["a.pdf".to_owned(), "b.pdf".to_owned()]],
                 "estimate_upload priced {names:?}"
             );
             Ok(())

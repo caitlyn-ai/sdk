@@ -69,11 +69,11 @@ func SyncEstimate(ctx context.Context, client *caitlyn.Client, knowledgeBaseID, 
 	if e := plan.Estimate; e != nil && e.Cost != nil { // cost only for callers who may see it
 		switch e.Cost.Unit { // the form the organisation sees its costs in
 		case caitlyn.CostUnitUsd:
-			fmt.Printf("%d documents, US$%.2f–%.2f\n", e.Documents, e.Cost.Low, e.Cost.High)
+			fmt.Printf("%d documents, US$%.2f–%.2f\n", e.DocumentCount, e.Cost.Low, e.Cost.High)
 		case caitlyn.CostUnitPercentOfPlan:
-			fmt.Printf("%d documents, %.1f–%.1f%% of usage\n", e.Documents, e.Cost.Low, e.Cost.High)
+			fmt.Printf("%d documents, %.1f–%.1f%% of usage\n", e.DocumentCount, e.Cost.Low, e.Cost.High)
 		default:
-			fmt.Printf("%d documents, %.2f–%.2f %s\n", e.Documents, e.Cost.Low, e.Cost.High, e.Cost.Unit)
+			fmt.Printf("%d documents, %.2f–%.2f %s\n", e.DocumentCount, e.Cost.Low, e.Cost.High, e.Cost.Unit)
 		}
 	}
 	// #endregion
@@ -208,11 +208,11 @@ func FillInFields(ctx context.Context, client *caitlyn.Client, knowledgeBaseID s
 	if estimate.Cost != nil {
 		switch estimate.Cost.Unit { // the form the organisation sees its costs in
 		case caitlyn.CostUnitUsd:
-			fmt.Printf("%d documents, US$%.2f–%.2f\n", estimate.Documents, estimate.Cost.Low, estimate.Cost.High)
+			fmt.Printf("%d documents, US$%.2f–%.2f\n", estimate.DocumentCount, estimate.Cost.Low, estimate.Cost.High)
 		case caitlyn.CostUnitPercentOfPlan:
-			fmt.Printf("%d documents, %.1f–%.1f%% of usage\n", estimate.Documents, estimate.Cost.Low, estimate.Cost.High)
+			fmt.Printf("%d documents, %.1f–%.1f%% of usage\n", estimate.DocumentCount, estimate.Cost.Low, estimate.Cost.High)
 		default:
-			fmt.Printf("%d documents, %.2f–%.2f %s\n", estimate.Documents, estimate.Cost.Low, estimate.Cost.High, estimate.Cost.Unit)
+			fmt.Printf("%d documents, %.2f–%.2f %s\n", estimate.DocumentCount, estimate.Cost.Low, estimate.Cost.High, estimate.Cost.Unit)
 		}
 	}
 	started, err := fields.FillIn(ctx, keys)
@@ -237,7 +237,7 @@ func Reprocess(ctx context.Context, client *caitlyn.Client, knowledgeBaseID stri
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(estimate.Documents, estimate.DurationSeconds.Low, estimate.DurationSeconds.High)
+	fmt.Println(estimate.DocumentCount, estimate.DurationSeconds.Low, estimate.DurationSeconds.High)
 	started, err := documents.Reprocess(ctx, outOfDate)
 	if err != nil {
 		return nil, err
@@ -254,7 +254,7 @@ func LayoutAwareSearch(ctx context.Context, client *caitlyn.Client, knowledgeBas
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(estimate.Documents, estimate.DurationSeconds.High)
+	fmt.Println(estimate.DocumentCount, estimate.DurationSeconds.High)
 	enabled, err := search.Enable(ctx)
 	if err != nil {
 		return nil, err

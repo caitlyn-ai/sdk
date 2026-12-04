@@ -169,7 +169,7 @@ export interface AgentDraftScope {
   replace(input?: Omit<ReplaceDraftVersionInput, "agentId" | "ifMatch">, options?: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.replaceDraftVersion>;
   /** Resets the draft to another version; `If-Match` is required.
    * 
-   * The draft's configuration becomes the configuration of `from`, which is a version name or `live`.
+   * The draft's configuration becomes the configuration of `from`: a version's ID or name, or `live`.
    * Nothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its
    * new ETag. */
   reset(from: ResetDraftVersionInput["from"], options: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.resetDraftVersion>;
@@ -201,8 +201,8 @@ export interface AgentDraftScope {
   update(input?: Omit<UpdateDraftVersionInput, "agentId" | "ifMatch">, options?: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.updateDraftVersion>;
   /** Gets one version of an agent, with its full configuration and its ETag.
    * 
-   * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-   * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+   * `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+   * version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
    * needs: its configuration is the agent's details. Any other version also needs the agent's grant
    * for it: `history` for a published or archived version, and the draft grant (the one that edits
    * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -225,8 +225,9 @@ export interface AgentDraftScope {
    * points live at that version, which rolls back when live pointed at it before: nothing is copied,
    * and the history entry's `kind` is `rollback`.
    * 
-   * A version's first publish records who published it and when on the version itself, and a
-   * version in `draft` status becomes `published`: it never changes again. An archived version is
+   * A version's first publish records who published it and when on the version itself (`publishedAt`
+   * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
+   * `published` once live moves on, and it never changes again. An archived version is
    * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
    * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
    * 
@@ -235,9 +236,9 @@ export interface AgentDraftScope {
    * That never fails the publish.
    * 
    * Two publishes cannot silently overwrite each other when the caller says what it expects live to
-   * be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
-   * live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
-   * it is. Returns live, the version published, and the history entry the publish wrote. */
+   * be: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or
+   * `If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish
+   * applies to live as it is. Returns live, the version published, and the history entry the publish wrote. */
   publish(input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion>;
   readonly conversations: AgentDraftConversationsNamespace;
   readonly unattendedRuns: AgentDraftUnattendedRunsNamespace;
@@ -246,7 +247,7 @@ export interface AgentDraftScope {
 
 /** `caitlyn.agents(agentId).draft.conversations`. */
 export interface AgentDraftConversationsNamespace {
-  /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
+  /** Starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or name.
    * 
    * `live` on an agent with no live version, because none has been published or chosen yet, is 404
    * `NO_LIVE_VERSION`: name a version instead.
@@ -259,7 +260,7 @@ export interface AgentDraftConversationsNamespace {
 
 /** `caitlyn.agents(agentId).draft.unattendedRuns`. */
 export interface AgentDraftUnattendedRunsNamespace {
-  /** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+  /** Starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or name.
    * 
    * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
    * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
@@ -342,14 +343,14 @@ export interface AgentVersionsCollection {
   (version: string): AgentVersionScope;
   /** Lists an agent's named versions, newest first.
    * 
-   * Each entry says how the version was made, who made it, its status, whether live points at it, and
-   * which members differ from the version it was made from. Versions in `draft` and `published`
-   * status are listed unless `status` says otherwise; archived versions only when `status` names
-   * `archived`. The draft and live are not entries: read them with `draft` and `live`.
+   * Each entry says how the version was made, who made it, its status (`live` on the version live
+   * points at), and which members differ from the version it was made from. Versions in `draft`,
+   * `published` and `live` status are listed unless `status` says otherwise; archived versions only
+   * when `status` names `archived`. The draft and live are not entries of their own: read them with
+   * `draft` and `live`.
    * 
    * Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
-   * in `draft` status needs the agent's draft grant, a published or archived one its `history`
-   * grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+   * in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
    * gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
    * theirs to see. */
   list(input?: Omit<ListAgentVersionsInput, "agentId">, options?: CallOptions): ReturnType<typeof ops.listAgentVersions>;
@@ -361,8 +362,8 @@ export interface AgentVersionScope {
   readonly version: string;
   /** Gets one version of an agent, with its full configuration and its ETag.
    * 
-   * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-   * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+   * `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+   * version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
    * needs: its configuration is the agent's details. Any other version also needs the agent's grant
    * for it: `history` for a published or archived version, and the draft grant (the one that edits
    * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -423,8 +424,9 @@ export interface AgentVersionScope {
    * points live at that version, which rolls back when live pointed at it before: nothing is copied,
    * and the history entry's `kind` is `rollback`.
    * 
-   * A version's first publish records who published it and when on the version itself, and a
-   * version in `draft` status becomes `published`: it never changes again. An archived version is
+   * A version's first publish records who published it and when on the version itself (`publishedAt`
+   * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
+   * `published` once live moves on, and it never changes again. An archived version is
    * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
    * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
    * 
@@ -433,9 +435,9 @@ export interface AgentVersionScope {
    * That never fails the publish.
    * 
    * Two publishes cannot silently overwrite each other when the caller says what it expects live to
-   * be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
-   * live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
-   * it is. Returns live, the version published, and the history entry the publish wrote. */
+   * be: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or
+   * `If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish
+   * applies to live as it is. Returns live, the version published, and the history entry the publish wrote. */
   publish(input?: Omit<PublishAgentVersionInput, "agentId" | "version" | "idempotencyKey" | "ifMatch">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.publishAgentVersion>;
   /** Restores an archived version: it is `published` again, listed by default, and can be published.
    * 
@@ -449,7 +451,7 @@ export interface AgentVersionScope {
 
 /** `caitlyn.agents(agentId).versions(version).conversations`. */
 export interface AgentVersionConversationsNamespace {
-  /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
+  /** Starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or name.
    * 
    * `live` on an agent with no live version, because none has been published or chosen yet, is 404
    * `NO_LIVE_VERSION`: name a version instead.
@@ -462,7 +464,7 @@ export interface AgentVersionConversationsNamespace {
 
 /** `caitlyn.agents(agentId).versions(version).unattendedRuns`. */
 export interface AgentVersionUnattendedRunsNamespace {
-  /** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+  /** Starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or name.
    * 
    * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
    * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
@@ -520,8 +522,8 @@ export interface AgentLiveScope {
   readonly version: "live";
   /** Gets one version of an agent, with its full configuration and its ETag.
    * 
-   * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-   * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+   * `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+   * version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
    * needs: its configuration is the agent's details. Any other version also needs the agent's grant
    * for it: `history` for a published or archived version, and the draft grant (the one that edits
    * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -542,7 +544,7 @@ export interface AgentLiveScope {
 
 /** `caitlyn.agents(agentId).live.conversations`. */
 export interface AgentLiveConversationsNamespace {
-  /** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
+  /** Starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or name.
    * 
    * `live` on an agent with no live version, because none has been published or chosen yet, is 404
    * `NO_LIVE_VERSION`: name a version instead.
@@ -555,7 +557,7 @@ export interface AgentLiveConversationsNamespace {
 
 /** `caitlyn.agents(agentId).live.unattendedRuns`. */
 export interface AgentLiveUnattendedRunsNamespace {
-  /** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+  /** Starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or name.
    * 
    * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
    * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
@@ -972,7 +974,8 @@ export interface KnowledgeBaseDocumentVersionsCollection {
   (version: string): KnowledgeBaseDocumentVersionScope;
   /** Lists a document's versions, newest first.
    * 
-   * Each version says whether it is the current one (the one search uses) and whether it is the
+   * Each version's `status` says where it stands against the one search uses (`current`, `newer` or
+   * `older`), and its `processingStatus` where it is in processing. The first version listed is the
    * latest. A caller who may not add versions sees only the current version. */
   list(input?: Omit<ListDocumentVersionsInput, "knowledgeBaseId" | "documentId">, options?: CallOptions): ReturnType<typeof ops.listDocumentVersions>;
 }
@@ -1479,8 +1482,8 @@ export interface UnattendedRunScope {
   cancel(options?: CallOptions): WorkPromise<Awaited<ReturnType<typeof ops.cancelUnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent>;
   /** Starts a new run with the same message and documents as an earlier one.
    * 
-   * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
-   * or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+   * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`,
+   * or a version's ID or name. It acts as that version's `runAs`, as any run does. The earlier run is left as
    * it was, and the new run's `replayedFrom` names it. */
   replay(input?: Omit<ReplayUnattendedRunInput, "unattendedRunId" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Created<UnattendedRunScope, Out<UnattendedRun>>, UnattendedRunEvent>;
   /** Watches an unattended run: how it stands, the answer being written, and each change of status,

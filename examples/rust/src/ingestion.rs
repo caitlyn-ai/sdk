@@ -32,7 +32,7 @@ pub async fn sync_with_confirm(
                     println!(
                         "{} items, {} to process, up to {:.0} s",
                         plan.items.len(),
-                        estimate.documents,
+                        estimate.document_count,
                         estimate.duration_seconds.high
                     );
                     if let Some(cost) = &estimate.cost {
@@ -46,7 +46,7 @@ pub async fn sync_with_confirm(
                             other => println!("{}-{} {}", cost.low, cost.high, other),
                         }
                     }
-                    estimate.documents < 500
+                    estimate.document_count < 500
                 })
                 // Called once for each item, when its status is final
                 .on_item(|item| println!("{:?} {}", item.path, item.status)),
@@ -117,7 +117,7 @@ pub async fn build_batch(
         (
             "/hr/leave.pdf",
             UploadFile::from(dir.join("leave.pdf")).hints(IngestionHints {
-                pages: Some(12),
+                page_count: Some(12),
                 ..Default::default()
             }),
         ),
@@ -126,7 +126,7 @@ pub async fn build_batch(
     let estimate = batch.estimate_upload().files(files.clone()).await?;
     println!(
         "{} documents, {:?}",
-        estimate.documents, estimate.duration_seconds
+        estimate.document_count, estimate.duration_seconds
     );
     batch.start().await?;
     let done = batch.upload(files).wait().await?; // uploads, then waits until the batch has ended

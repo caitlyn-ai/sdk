@@ -30,8 +30,9 @@ export async function listVersions(caitlyn: Caitlyn, agentId: string) {
   const names: string[] = [];
   // #region list-versions
   for await (const version of caitlyn.agents(agentId).versions.list()) {
-    console.log(version.name, version.matchesLive ? '(live)' : '', version.note ?? '');
-    names.push(version.name);
+    const name = version.name ?? version.versionId!; // a version carried over without a name has only its ID
+    console.log(name, version.status === 'live' ? '(live)' : '', version.note ?? '');
+    names.push(name);
   }
   // #endregion
   return names;

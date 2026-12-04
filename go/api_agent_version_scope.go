@@ -12,9 +12,10 @@ import (
 // AgentVersionScope is one version (caitlyn.agents(agentId).versions(version)): a reference made
 // without sending anything; every call on it fills its identifiers.
 //
-// One version of an agent, addressed by `draft`, `live` or a version name. The resource behind the
-// AgentVersionBody members. In the SDKs, `agent.versions(name)` is a version scope, and `agent.draft`
-// and `agent.live` are the same scope with the name fixed. Live is read-only: it cannot be deleted
+// One version of an agent, addressed by `draft`, `live`, or a version's ID or name. The resource
+// behind the AgentVersionBody members. In the SDKs, `agent.versions(version)` is a version scope, and
+// `agent.draft` and `agent.live` are the same scope with the version fixed. Live is read-only: it
+// cannot be deleted
 // or published, only pointed at another version by publishing that one.
 type AgentVersionScope struct {
 	Conversations         *AgentVersionConversations
@@ -42,8 +43,9 @@ func (s *AgentVersionScope) Version() string { return s.version }
 
 // Get gets one version of an agent, with its full configuration and its ETag.
 //
-// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+// `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+// version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is
+// all `live`
 // needs: its configuration is the agent's details. Any other version also needs the agent's grant
 // for it: `history` for a published or archived version, and the draft grant (the one that edits
 // the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -86,7 +88,7 @@ func (s *AgentVersionScope) Update(ctx context.Context, in *UpdateAgentVersionIn
 		p.Conversation = in.Conversation
 		p.Attachments = in.Attachments
 		p.ContentSafety = in.ContentSafety
-		p.DeniedDocuments = in.DeniedDocuments
+		p.RevealsWithheldDocuments = in.RevealsWithheldDocuments
 		p.Memory = in.Memory
 		p.Voice = in.Voice
 		p.LiveAvatar = in.LiveAvatar
@@ -176,8 +178,9 @@ func (s *AgentVersionScope) Compare(ctx context.Context, in *CompareAgentVersion
 // points live at that version, which rolls back when live pointed at it before: nothing is copied,
 // and the history entry's `kind` is `rollback`.
 //
-// A version's first publish records who published it and when on the version itself, and a
-// version in `draft` status becomes `published`: it never changes again. An archived version is
+// A version's first publish records who published it and when on the version itself (`publishedAt`
+// and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
+// `published` once live moves on, and it never changes again. An archived version is
 // refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
 // database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 //
@@ -186,9 +189,10 @@ func (s *AgentVersionScope) Compare(ctx context.Context, in *CompareAgentVersion
 // That never fails the publish.
 //
 // Two publishes cannot silently overwrite each other when the caller says what it expects live to
-// be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
-// live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
-// it is. Returns live, the version published, and the history entry the publish wrote.
+// be: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or
+// `If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish
+// applies to live as it is. Returns live, the version published, and the history entry the publish
+// wrote.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
 // it, a stale ETag is refused with 412. WithIfMatch("*") (any version) is sent only when you pass it
@@ -418,7 +422,8 @@ type UpdateAgentVersionInput struct {
 	ContentSafety *ContentSafety `json:"contentSafety,omitempty"`
 	// When true, the answer stream tells the caller which documents were withheld from them.
 	// Defaults to false.
-	DeniedDocuments *bool `json:"deniedDocuments,omitempty"`
+	// Since Caitlyn 5.176.0: refused before sending to an older server.
+	RevealsWithheldDocuments *bool `json:"revealsWithheldDocuments,omitempty"`
 	// Whether the agent remembers people between conversations. Absent means it does not.
 	Memory *MemorySettings `json:"memory,omitempty"`
 	// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
@@ -445,26 +450,26 @@ type UpdateAgentVersionInput struct {
 
 // updateAgentVersionParams is every member of UpdateAgentVersion's input: the caller's, and those the scope fills.
 type updateAgentVersionParams struct {
-	Guidance        *AgentGuidance         `json:"guidance,omitempty"`
-	Models          *AgentModels           `json:"models,omitempty"`
-	KnowledgeBases  []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
-	Policies        []PolicyBinding        `json:"policies,omitzero"`
-	Connectors      []ConnectorBinding     `json:"connectors,omitzero"`
-	Workflow        *AgentWorkflow         `json:"workflow,omitempty"`
-	Answers         *AnswerSettings        `json:"answers,omitempty"`
-	Conversation    *ConversationSettings  `json:"conversation,omitempty"`
-	Attachments     *AttachmentSettings    `json:"attachments,omitempty"`
-	ContentSafety   *ContentSafety         `json:"contentSafety,omitempty"`
-	DeniedDocuments *bool                  `json:"deniedDocuments,omitempty"`
-	Memory          *MemorySettings        `json:"memory,omitempty"`
-	Voice           *VoiceSettings         `json:"voice,omitempty"`
-	LiveAvatar      *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
-	Journey         *JourneySettings       `json:"journey,omitempty"`
-	RunAs           *RunAs                 `json:"runAs,omitempty"`
-	Unattended      *UnattendedSettings    `json:"unattended,omitempty"`
-	AgentID         string                 `json:"-"`
-	Version         string                 `json:"-"`
-	Clear           []ClearableDraftField  `json:"clear,omitzero"`
+	Guidance                 *AgentGuidance         `json:"guidance,omitempty"`
+	Models                   *AgentModels           `json:"models,omitempty"`
+	KnowledgeBases           []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
+	Policies                 []PolicyBinding        `json:"policies,omitzero"`
+	Connectors               []ConnectorBinding     `json:"connectors,omitzero"`
+	Workflow                 *AgentWorkflow         `json:"workflow,omitempty"`
+	Answers                  *AnswerSettings        `json:"answers,omitempty"`
+	Conversation             *ConversationSettings  `json:"conversation,omitempty"`
+	Attachments              *AttachmentSettings    `json:"attachments,omitempty"`
+	ContentSafety            *ContentSafety         `json:"contentSafety,omitempty"`
+	RevealsWithheldDocuments *bool                  `json:"revealsWithheldDocuments,omitempty"`
+	Memory                   *MemorySettings        `json:"memory,omitempty"`
+	Voice                    *VoiceSettings         `json:"voice,omitempty"`
+	LiveAvatar               *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
+	Journey                  *JourneySettings       `json:"journey,omitempty"`
+	RunAs                    *RunAs                 `json:"runAs,omitempty"`
+	Unattended               *UnattendedSettings    `json:"unattended,omitempty"`
+	AgentID                  string                 `json:"-"`
+	Version                  string                 `json:"-"`
+	Clear                    []ClearableDraftField  `json:"clear,omitzero"`
 }
 
 var opUpdateAgentVersion = &core.Operation{
@@ -503,7 +508,7 @@ var opUpdateAgentVersion = &core.Operation{
 		{Where: "body", Path: "/models/title/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(512)},
 		{Where: "body", Path: "/models/title/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
 		{Where: "body", Path: "/knowledgeBases/*/maxQueries", Min: core.Bound(1), Max: core.Bound(20)},
-		{Where: "body", Path: "/knowledgeBases/*/numberOfResults", Min: core.Bound(1), Max: core.Bound(50)},
+		{Where: "body", Path: "/knowledgeBases/*/resultsPerSearch", Min: core.Bound(1), Max: core.Bound(50)},
 		{Where: "body", Path: "/knowledgeBases/*/minimumScore", Min: core.Bound(0), Max: core.Bound(1)},
 		{Where: "body", Path: "/knowledgeBases/*/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
 		{Where: "body", Path: "/knowledgeBases/*/evaluation/maxSearchResults", Min: core.Bound(1), Max: core.Bound(100)},
@@ -517,7 +522,7 @@ var opUpdateAgentVersion = &core.Operation{
 		{Where: "body", Path: "/workflow/phases/*/toolCallChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/workflow/phases/*/attributionChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/workflow/phases/*/fields/*/maxByteSize", Min: core.Bound(1)},
-		{Where: "body", Path: "/answers/mediaEmbeds/reservedResults", Min: core.Bound(0), Max: core.Bound(10)},
+		{Where: "body", Path: "/answers/mediaEmbeds/reservedResultCount", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/attachments/maxFiles", Min: core.Bound(1), Max: core.Bound(10)},
 		{Where: "body", Path: "/attachments/maxByteSize", Min: core.Bound(102400), Max: core.Bound(10485760)},
 		{Where: "body", Path: "/memory/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
@@ -541,6 +546,9 @@ func buildUpdateAgentVersion(in *updateAgentVersionParams) (*core.Request, error
 		return nil, core.MissingInput("UpdateAgentVersion", "version")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/" + core.PathLabel(in.Version))
+	if in.RevealsWithheldDocuments != nil {
+		req.Set = append(req.Set, core.Since{Member: "revealsWithheldDocuments", Version: "5.176.0"})
+	}
 	if in.Unattended != nil {
 		req.Set = append(req.Set, core.Since{Member: "unattended", Version: "5.166.0"})
 	}

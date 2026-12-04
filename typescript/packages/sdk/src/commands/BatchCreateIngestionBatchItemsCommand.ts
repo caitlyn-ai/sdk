@@ -94,7 +94,7 @@ export interface BatchCreateIngestionBatchItemsCommandOutput extends BatchCreate
  * //             path: "STRING_VALUE", // required
  * //             version: Number("int"),
  * //             sha256: "STRING_VALUE",
- * //             restoresVersion: Number("int"),
+ * //             sameAsVersion: Number("int"),
  * //           },
  * //         ],
  * //         resolution: "add" || "new_version" || "skip" || "move" || "update_metadata" || "remove" || "overwrite" || "unresolved",

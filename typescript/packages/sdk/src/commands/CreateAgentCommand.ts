@@ -130,7 +130,7 @@ export interface CreateAgentCommandOutput extends CreateAgentOutput, __MetadataB
  *         knowledgeBaseId: "STRING_VALUE", // required
  *         description: "STRING_VALUE",
  *         maxQueries: Number("int"),
- *         numberOfResults: Number("int"),
+ *         resultsPerSearch: Number("int"),
  *         minimumScore: Number("float"),
  *         minimumRelevance: Number("float"),
  *         transcriptPanel: true || false,
@@ -312,11 +312,11 @@ export interface CreateAgentCommandOutput extends CreateAgentOutput, __MetadataB
  *     answers: { // AnswerSettings
  *       followUpQuestions: true || false,
  *       citations: { // CitationSettings
- *         userMessages: true || false,
+ *         citesUserMessages: true || false,
  *       },
  *       mediaEmbeds: { // MediaEmbedSettings
  *         enabled: true || false,
- *         reservedResults: Number("int"),
+ *         reservedResultCount: Number("int"),
  *       },
  *     },
  *     conversation: { // ConversationSettings
@@ -334,14 +334,14 @@ export interface CreateAgentCommandOutput extends CreateAgentOutput, __MetadataB
  *     contentSafety: { // ContentSafety
  *       guardrail: "STRING_VALUE",
  *     },
- *     deniedDocuments: true || false,
+ *     revealsWithheldDocuments: true || false,
  *     memory: { // MemorySettings
  *       enabled: true || false,
  *       memoryStoreId: "STRING_VALUE",
  *       minimumRelevance: Number("float"),
  *       maxResults: Number("int"),
- *       preferences: true || false,
- *       summaries: true || false,
+ *       remembersPreferences: true || false,
+ *       remembersSummaries: true || false,
  *     },
  *     voice: { // VoiceSettings
  *       provider: "browser" || "cloud",
@@ -473,11 +473,11 @@ export interface CreateAgentCommandOutput extends CreateAgentOutput, __MetadataB
  *         },
  *       },
  *       recipients: { // UnattendedRunRecipients
- *         invoker: true || false,
+ *         emailsInvoker: true || false,
  *         addresses: [ // EmailAddressList
  *           "STRING_VALUE",
  *         ],
- *         addressesWhen: "always" || "no_invoker",
+ *         addressesWhen: "always" || "invoker_not_emailed",
  *       },
  *     },
  *   },
@@ -501,6 +501,7 @@ export interface CreateAgentCommandOutput extends CreateAgentOutput, __MetadataB
  * //       },
  * //     },
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     updatedAt: new Date("TIMESTAMP"),
  * //     etag: "STRING_VALUE", // required

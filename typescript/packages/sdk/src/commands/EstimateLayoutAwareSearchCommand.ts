@@ -42,10 +42,10 @@ export interface EstimateLayoutAwareSearchCommandOutput extends EstimateLayoutAw
  * // { // EstimateLayoutAwareSearchOutput
  * //   requestId: "STRING_VALUE",
  * //   apiVersion: "STRING_VALUE",
- * //   documents: Number("long"), // required
- * //   pages: Number("long"),
+ * //   documentCount: Number("long"), // required
+ * //   pageCount: Number("long"),
  * //   mediaSeconds: Number("long"),
- * //   documentsOfUnknownLength: Number("long"),
+ * //   unknownLengthDocumentCount: Number("long"),
  * //   durationSeconds: { // NumberRange
  * //     low: Number("double"), // required
  * //     high: Number("double"), // required
@@ -119,10 +119,10 @@ export interface EstimateLayoutAwareSearchCommandOutput extends EstimateLayoutAw
  *     unit: "usd"
  *   },
  *   details: {
- *     passages: 18350,
+ *     passageCount: 18350,
  *     searchType: "standard"
  *   },
- *   documents: 412,
+ *   documentCount: 412,
  *   durationSeconds: {
  *     high: 1800,
  *     low: 900

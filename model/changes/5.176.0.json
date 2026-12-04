@@ -1,0 +1,1124 @@
+{
+    "model": "caitlyn-v3-model",
+    "version": "5.176.0",
+    "previousVersion": "5.175.0",
+    "date": "2026-12-04",
+    "changes": [
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentConfiguration",
+            "member": "revealsWithheldDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentConfigurationMembers",
+            "member": "revealsWithheldDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "attributionBlockCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "attributionRetryCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "automaticPhaseChangeCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "completionRefusalCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "connectorCallCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "continuationCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "evidenceGateGiveUpCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "evidenceGateRefusalCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "failedToolCallCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "outOfPhaseToolCallCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "permissionRefusalCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "phaseChangeCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "provenanceRefusalCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "stallCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "stepCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "toolCallCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "attachmentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditAllowedCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditAllowedUncheckedCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditBlockCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditRefusalCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "citationCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "deniedDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "deniedKnowledgeBaseCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "CitationSettings",
+            "member": "citesUserMessages",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "DocumentCounts",
+            "member": "failedCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "DocumentCounts",
+            "member": "outOfDateCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "DocumentCounts",
+            "member": "processingCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "DocumentMatch",
+            "member": "sameAsVersion",
+            "target": "Integer",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateDocumentVersionOutput",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateDocumentVersionOutput",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateDocumentVersionOutput",
+            "member": "unknownLengthDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateFillInFieldsOutput",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateFillInFieldsOutput",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateFillInFieldsOutput",
+            "member": "unknownLengthDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateIngestionOutput",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateIngestionOutput",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateIngestionOutput",
+            "member": "unknownLengthDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateLayoutAwareSearchOutput",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateLayoutAwareSearchOutput",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateLayoutAwareSearchOutput",
+            "member": "unknownLengthDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateMembers",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateMembers",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateMembers",
+            "member": "unknownLengthDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateReprocessDocumentsOutput",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateReprocessDocumentsOutput",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "EstimateReprocessDocumentsOutput",
+            "member": "unknownLengthDocumentCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "documentCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "unembeddedCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "unfilledCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "unindexedCount",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "characterCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "graphicPageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "pageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "pictureCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "scannedPageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "textPageCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "KnowledgeBaseBinding",
+            "member": "resultsPerSearch",
+            "target": "Integer",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "KnowledgeBaseEngine",
+            "member": "dimensionCount",
+            "target": "Integer",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "MediaEmbedSettings",
+            "member": "reservedResultCount",
+            "target": "Integer",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "MemorySettings",
+            "member": "remembersPreferences",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "MemorySettings",
+            "member": "remembersSummaries",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "OperationProgress",
+            "member": "failedCount",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "ReplaceDraftVersionInput",
+            "member": "revealsWithheldDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UnattendedRunRecipients",
+            "member": "emailsInvoker",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UpdateAgentVersionInput",
+            "member": "revealsWithheldDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "UpdateDraftVersionInput",
+            "member": "revealsWithheldDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentConfiguration",
+            "member": "deniedDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentConfigurationMembers",
+            "member": "deniedDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "attributionBlocks",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "attributionRetries",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "automaticPhaseChanges",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "completionRefusals",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "connectorCalls",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "continuations",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "evidenceGateGiveUps",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "evidenceGateRefusals",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "failedToolCalls",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "outOfPhaseToolCalls",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "permissionRefusals",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "phaseChanges",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "provenanceRefusals",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "stalls",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "steps",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkActivity",
+            "member": "toolCalls",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "attachments",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditAllowed",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditAllowedUnchecked",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditBlocks",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "auditRefusals",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "citations",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "deniedDocuments",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentWorkGovernance",
+            "member": "deniedKnowledgeBases",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "CitationSettings",
+            "member": "userMessages",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentCounts",
+            "member": "failed",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentCounts",
+            "member": "outOfDate",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentCounts",
+            "member": "processing",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentMatch",
+            "member": "restoresVersion",
+            "target": "Integer",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateDocumentVersionOutput",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateDocumentVersionOutput",
+            "member": "documentsOfUnknownLength",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateDocumentVersionOutput",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateFillInFieldsOutput",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateFillInFieldsOutput",
+            "member": "documentsOfUnknownLength",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateFillInFieldsOutput",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateIngestionOutput",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateIngestionOutput",
+            "member": "documentsOfUnknownLength",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateIngestionOutput",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateLayoutAwareSearchOutput",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateLayoutAwareSearchOutput",
+            "member": "documentsOfUnknownLength",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateLayoutAwareSearchOutput",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateMembers",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateMembers",
+            "member": "documentsOfUnknownLength",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateMembers",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateReprocessDocumentsOutput",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateReprocessDocumentsOutput",
+            "member": "documentsOfUnknownLength",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "EstimateReprocessDocumentsOutput",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "documents",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "embed",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "index",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "FieldWork",
+            "member": "values",
+            "target": "Long",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "characters",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "graphicPages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "pages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "pictures",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "scannedPages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "IngestionHints",
+            "member": "textPages",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "KnowledgeBaseBinding",
+            "member": "numberOfResults",
+            "target": "Integer",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "KnowledgeBaseEngine",
+            "member": "dimensions",
+            "target": "Integer",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "MediaEmbedSettings",
+            "member": "reservedResults",
+            "target": "Integer",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "MemorySettings",
+            "member": "preferences",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "MemorySettings",
+            "member": "summaries",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "OperationProgress",
+            "member": "failed",
+            "target": "Long",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "ReplaceDraftVersionInput",
+            "member": "deniedDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "UnattendedRunRecipients",
+            "member": "invoker",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "UpdateAgentVersionInput",
+            "member": "deniedDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "UpdateDraftVersionInput",
+            "member": "deniedDocuments",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "RecipientAddressesWhen",
+            "value": "invoker_not_emailed"
+        },
+        {
+            "kind": "enumValueRemoved",
+            "surface": "preview",
+            "shape": "RecipientAddressesWhen",
+            "value": "no_invoker"
+        }
+    ]
+}

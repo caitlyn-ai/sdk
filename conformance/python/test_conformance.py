@@ -2028,7 +2028,7 @@ async def test_scope_save_unnamed(mock: Mock, case_id: str) -> None:
     unnamed = await draft.save()
     named = await draft.save("checked")
     first, second = [json.loads(r["body"]) for r in mock.api() if r["method"] == "POST" and r["path"].endswith("/save")]
-    assert "name" not in first and re.fullmatch(r"v[0-9]+", unnamed.name), (first, unnamed.name)
+    assert "name" not in first and re.fullmatch(r"v[0-9]+", unnamed.name or ""), (first, unnamed.name)
     assert second["name"] == "checked" and named.name == "checked"
 
 
@@ -2089,13 +2089,13 @@ async def test_scope_core(mock: Mock, case_id: str) -> None:
 async def test_scope_estimate(mock: Mock, tmp_path: Path, case_id: str) -> None:
     kb = client(mock).knowledge_bases(KB)
     fill_in = await kb.fields.fill_in.estimate(["policyOwner"])
-    assert fill_in.documents >= 0
+    assert fill_in.document_count >= 0
     post = mock.api()[-1]
     assert post["path"] == f"/v3/knowledge-bases/{KB}/fields:estimate-fill-in" and json.loads(post["body"]) == {"keys": ["policyOwner"]}
     f = tmp_path / "leave-policy.pdf"
     f.write_bytes(b"%PDF-1.7 leave policy")
     adding = await kb.documents.create.estimate(f)
-    assert adding.documents == 1
+    assert adding.document_count == 1
     estimate = mock.api()[-1]
     assert estimate["path"] == f"/v3/knowledge-bases/{KB}/ingestions:estimate"
     assert json.loads(estimate["body"]) == {"documents": [{"name": "leave-policy.pdf", "contentType": "application/pdf", "byteSize": f.stat().st_size}]}
@@ -2262,30 +2262,30 @@ async def test_estimate_caller_hints(mock: Mock, case_id: str) -> None:
         raise AssertionError("a file is not read for an estimate")
         yield b""  # pragma: no cover
 
-    hinted = UploadFile.from_stream(unread(), name="annual-report.pdf", size=482113, hints=IngestionHints(pages=40, scanned_pages=3))
+    hinted = UploadFile.from_stream(unread(), name="annual-report.pdf", size=482113, hints=IngestionHints(page_count=40, scanned_page_count=3))
     plain = UploadFile.from_stream(unread(), name="notes.md", size=1200)
     kb = client(mock).knowledge_bases(KB)
     bodies = Bodies()
     kb = client(mock, interceptors=[bodies]).knowledge_bases(KB)
     await kb.documents.create.estimate(hinted)
     await kb.documents.create.estimate(plain)
-    await kb.documents("doc-0001").replace.estimate(UploadFile.from_stream(unread(), name="policy-1.pdf", size=9000, hints={"pages": 12}))
+    await kb.documents("doc-0001").replace.estimate(UploadFile.from_stream(unread(), name="policy-1.pdf", size=9000, hints={"pageCount": 12}))
     await kb.documents("doc-0001").replace.estimate(UploadFile.from_stream(unread(), name="policy-1.pdf", size=9000))
     [with_hints, without] = [b["documents"][0] for b in bodies.of("EstimateIngestion")]
-    assert with_hints == {"name": "annual-report.pdf", "contentType": "application/pdf", "byteSize": 482113, "hints": {"pages": 40, "scannedPages": 3}}
+    assert with_hints == {"name": "annual-report.pdf", "contentType": "application/pdf", "byteSize": 482113, "hints": {"pageCount": 40, "scannedPageCount": 3}}
     assert without == {"name": "notes.md", "contentType": "text/markdown", "byteSize": 1200}
     [replace_hinted, replace_plain] = [b["file"] for b in bodies.of("EstimateDocumentVersion")]
-    assert replace_hinted["hints"] == {"pages": 12} and "hints" not in replace_plain
+    assert replace_hinted["hints"] == {"pageCount": 12} and "hints" not in replace_plain
     # sync.estimate: each document's own hints; batch items carry none.
-    files = [SyncFile("a.pdf", UploadFile.from_bytes(b"%PDF a", name="a.pdf", hints={"pages": 2})), SyncFile("b.md", UploadFile.from_bytes(b"b", name="b.md"))]
+    files = [SyncFile("a.pdf", UploadFile.from_bytes(b"%PDF a", name="a.pdf", hints={"pageCount": 2})), SyncFile("b.md", UploadFile.from_bytes(b"b", name="b.md"))]
     await kb.ingestion.sync.estimate(files, folder="/hints/")
     documents = bodies.of("EstimateIngestion")[-1]["documents"]
-    assert [d.get("hints") for d in documents] == [{"pages": 2}, None]
+    assert [d.get("hints") for d in documents] == [{"pageCount": 2}, None]
     assert all("hints" not in i for i in bodies.of("CreateIngestionBatch")[-1]["items"])
     # The synchronous client the same.
     sync = Caitlyn(workspace="your-company.caitlyn.ai", auth=Token("pat_test"), endpoint=mock.base, interceptors=[bodies])
-    sync.knowledge_bases(KB).documents.create.estimate(UploadFile.from_bytes(b"x", name="x.pdf", hints={"pages": 1}))
-    assert bodies.of("EstimateIngestion")[-1]["documents"][0]["hints"] == {"pages": 1}
+    sync.knowledge_bases(KB).documents.create.estimate(UploadFile.from_bytes(b"x", name="x.pdf", hints={"pageCount": 1}))
+    assert bodies.of("EstimateIngestion")[-1]["documents"][0]["hints"] == {"pageCount": 1}
 
 
 # ------------------------------------------------------------------ watching and waiting (PROTOCOL.md 16)
@@ -3390,7 +3390,7 @@ async def test_sync_many_items(mock: Mock, case_id: str) -> None:
     assert [(len(b["items"]), b.get("last")) for b in bodies.of("BatchCreateIngestionBatchItems")] == [(50, True)]
     assert bodies.of("UpdateIngestionBatch") == [], "the last addItems ends the draft"
     [plan] = plans
-    assert len(plan.items) == 10_050 and plan.estimate is not None and plan.estimate.documents == 10_050
+    assert len(plan.items) == 10_050 and plan.estimate is not None and plan.estimate.document_count == 10_050
     assert [len(b["documents"]) for b in bodies.of("EstimateIngestion")] == [10_000, 50]
 
 
@@ -3724,7 +3724,7 @@ async def test_sync_estimate_many(mock: Mock, tmp_path: Path, case_id: str) -> N
                                     caitlyn_core.CaitlynResult)).raw for b in sent]
     total = cast(Any, plan.estimate)
     assert total is not None
-    assert total.documents == sum(p["documents"] for p in parts) == 5
+    assert total.document_count == sum(p["documentCount"] for p in parts) == 5
     assert total.duration_seconds.low == sum(p["durationSeconds"]["low"] for p in parts)
     assert total.duration_seconds.high == sum(p["durationSeconds"]["high"] for p in parts)
     if all("cost" in p for p in parts):
@@ -3737,7 +3737,7 @@ async def test_sync_estimate_many(mock: Mock, tmp_path: Path, case_id: str) -> N
     seen: list[Any] = []
     declined = await expect_error(core_sync.sync_async(core, api, api.batch, api.item, api.estimate_result, KB, root, folder="/many/",
                                                        confirm=lambda p: seen.append(p) is not None, _estimate_per_call=2))
-    assert declined.code == "CANCELLED" and seen[0].estimate.documents == 5
+    assert declined.code == "CANCELLED" and seen[0].estimate.document_count == 5
     assert seen[0].estimate.duration_seconds.high == total.duration_seconds.high
     assert "_estimate_per_call" not in inspect.signature(c.knowledge_bases(KB).ingestion.sync).parameters, "not part of sync()"
 
@@ -3896,16 +3896,16 @@ async def test_sync_estimate_unresolved(mock: Mock, tmp_path: Path, case_id: str
         assert order == ["confirm", "resolver"], "confirm sees the estimate before the resolver runs"
         [plan] = seen
         assert {str(i.path): str(i.resolution) for i in plan.items} == {"/policies/a.md": "unresolved", "/policies/b.md": "add", "/policies/policy-2.pdf": "skip"}
-        assert plan.estimate is not None and plan.estimate.documents == 2, "the unresolved conflict is priced, the skip is not"
+        assert plan.estimate is not None and plan.estimate.document_count == 2, "the unresolved conflict is priced, the skip is not"
     # batch.upload.estimate prices the same items, on both clients.
     mock.reset()
     mock.faults(planConflicts={"/policies/a.md": "duplicate_path"})
     bodies = Bodies()
     batch = await built_batch(client(mock, interceptors=[bodies]), {"/policies/a.md": b"a", "/policies/b.md": b"b", "/policies/policy-2.pdf": b"doc2"}, start=False)
-    assert (await batch.upload.estimate()).documents == 2
+    assert (await batch.upload.estimate()).document_count == 2
     [sent] = bodies.of("EstimateIngestion")
     assert sorted(d["name"] for d in sent["documents"]) == ["a.md", "b.md"]
-    assert (await asyncio.to_thread(sync.knowledge_bases(KB).ingestion.batches(batch.id).upload.estimate)).documents == 2
+    assert (await asyncio.to_thread(sync.knowledge_bases(KB).ingestion.batches(batch.id).upload.estimate)).document_count == 2
 
 
 @case("batch-estimate.from-items")
@@ -3917,10 +3917,10 @@ async def test_batch_estimate_from_items(mock: Mock, case_id: str) -> None:
     [sent] = bodies.of("EstimateIngestion")
     assert sent["documents"] == [{"name": "a.md", "contentType": "text/markdown", "byteSize": 1},
                                  {"name": "rates.pdf", "contentType": "application/pdf", "byteSize": 10}]
-    assert type(estimate).__name__ == "EstimateIngestionResult" and estimate.documents == 2
+    assert type(estimate).__name__ == "EstimateIngestionResult" and estimate.document_count == 2
     # The synchronous client's.
     sync = Caitlyn(workspace="your-company.caitlyn.ai", auth=Token("pat_test"), endpoint=mock.base)
-    assert (await asyncio.to_thread(sync.knowledge_bases(KB).ingestion.batches(batch.id).upload.estimate)).documents == 2
+    assert (await asyncio.to_thread(sync.knowledge_bases(KB).ingestion.batches(batch.id).upload.estimate)).document_count == 2
 
 
 @case("batch-estimate.from-files")
@@ -3937,10 +3937,10 @@ async def test_batch_estimate_from_files(mock: Mock, monkeypatch: pytest.MonkeyP
         yield b"bb"
 
     files: dict[str, caitlyn_core.FileInput] = {
-        "/hr/a.md": UploadFile.from_bytes(b"a", name="a-local.md", hints=IngestionHints(pages=3, characters=1200)),
+        "/hr/a.md": UploadFile.from_bytes(b"a", name="a-local.md", hints=IngestionHints(page_count=3, character_count=1200)),
         "hr/b.md": UploadFile.from_stream(chunks(), name="b.md", size=2),  # no hints given; its bytes never read
-        "/policies/policy-2.pdf": UploadFile.from_bytes(b"doc2", name="policy-2.pdf", hints={"pages": 9}),  # skipped: not priced
-        "/hr/elsewhere.md": UploadFile.from_bytes(b"e", name="elsewhere.md", hints={"pages": 1}),  # matches no item
+        "/policies/policy-2.pdf": UploadFile.from_bytes(b"doc2", name="policy-2.pdf", hints={"pageCount": 9}),  # skipped: not priced
+        "/hr/elsewhere.md": UploadFile.from_bytes(b"e", name="elsewhere.md", hints={"pageCount": 1}),  # matches no item
     }
 
     def no_hashing(*_: object) -> None:
@@ -3950,7 +3950,7 @@ async def test_batch_estimate_from_files(mock: Mock, monkeypatch: pytest.MonkeyP
     await batch.upload.estimate(files)
     monkeypatch.undo()
     [sent] = bodies.of("EstimateIngestion")
-    assert sent["documents"] == [{"name": "a-local.md", "contentType": "text/markdown", "byteSize": 1, "hints": {"pages": 3, "characters": 1200}},
+    assert sent["documents"] == [{"name": "a-local.md", "contentType": "text/markdown", "byteSize": 1, "hints": {"pageCount": 3, "characterCount": 1200}},
                                  {"name": "b.md", "contentType": "text/markdown", "byteSize": 2}]
     assert read == [], "no content read beyond the size"
 
@@ -3977,7 +3977,7 @@ async def test_batch_estimate_planning(mock: Mock, case_id: str) -> None:
     made = await kb.ingestion.batches.create(start="manual", items=[batch_item("/hr/a.md", b"a"), batch_item("/hr/b.md", b"b")])
     assert str((await made.get()).status) == "planning"
     estimate = await kb.ingestion.batches(made.id).upload.estimate(timeout=10)
-    assert str((await made.get()).status) == "planned" and estimate.documents == 2
+    assert str((await made.get()).status) == "planned" and estimate.document_count == 2
     assert len(bodies.of("EstimateIngestion")) == 1 and watches(mock), "waited through the batch's watch, then priced"
 
 
@@ -3986,7 +3986,7 @@ async def test_batch_estimate_nothing_to_price(mock: Mock, case_id: str) -> None
     bodies = Bodies()
     batch = await built_batch(client(mock, interceptors=[bodies]), {"/policies/policy-2.pdf": b"doc2"}, start=False)
     estimate = await batch.upload.estimate(by_path({"/policies/policy-2.pdf": b"doc2"}))
-    assert (estimate.documents, estimate.cost) == (0, None)
+    assert (estimate.document_count, estimate.cost) == (0, None)
     assert bodies.of("EstimateIngestion") == [], "no call sent"
 
 
@@ -4005,7 +4005,7 @@ async def test_batch_estimate_many(mock: Mock, case_id: str) -> None:
     assert [d["name"] for b in sent for d in b["documents"]] == [f"f{n}.md" for n in range(5)]
     parts = [(await c._core.request(operations.ESTIMATE_INGESTION, {"knowledge_base_id": KB, "documents": b["documents"]},  # pyright: ignore[reportPrivateUsage]
                                     caitlyn_core.CaitlynResult)).raw for b in sent]
-    assert total.documents == 5
+    assert total.document_count == 5
     assert total.duration_seconds.low == sum(p["durationSeconds"]["low"] for p in parts)
     assert total.duration_seconds.high == sum(p["durationSeconds"]["high"] for p in parts)
     assert "details" not in total.raw

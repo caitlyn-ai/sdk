@@ -1518,6 +1518,12 @@
                 "name": "CaitlynFieldNames"
             },
             {
+                "name": "CaitlynMemberNameConsistency"
+            },
+            {
+                "name": "CaitlynCountNames"
+            },
+            {
                 "name": "CaitlynSettableStrings"
             },
             {
@@ -2167,7 +2173,7 @@
                 "SETTING_GATED": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "Only when the setting that controls it is on (for example `deniedDocuments` on a version).",
+                        "smithy.api#documentation": "Only when the setting that controls it is on (for example `revealsWithheldDocuments` on a version).",
                         "smithy.api#enumValue": "setting_gated"
                     }
                 }
@@ -2634,7 +2640,7 @@
                 "versionMember": {
                     "target": "smithy.api#String",
                     "traits": {
-                        "smithy.api#documentation": "The member of the same structure that holds the agent version name.",
+                        "smithy.api#documentation": "The member of the same structure that names the agent version, by reference or by ID.",
                         "smithy.api#required": {}
                     }
                 },
@@ -2949,7 +2955,14 @@
                 "liveVersion": {
                     "target": "ai.caitlyn.v3#AgentVersionName",
                     "traits": {
-                        "smithy.api#documentation": "The version live points at. Absent until the agent's first publish."
+                        "smithy.api#documentation": "The name of the version live points at. Absent until the agent's first publish, and when that\nversion has no name."
+                    }
+                },
+                "liveVersionId": {
+                    "target": "ai.caitlyn.v3#AgentVersionId",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "The identifier of the version live points at. Absent until the agent's first publish."
                     }
                 },
                 "createdAt": {
@@ -3050,9 +3063,10 @@
                         "smithy.api#documentation": "The guardrail that screens documents attached in chat. Exported as a template variable."
                     }
                 },
-                "deniedDocuments": {
+                "revealsWithheldDocuments": {
                     "target": "smithy.api#Boolean",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "When true, the answer stream tells the caller which documents were withheld from them.\nDefaults to false."
                     }
                 },
@@ -3443,14 +3457,27 @@
                 "name": {
                     "target": "ai.caitlyn.v3#AgentVersionName",
                     "traits": {
-                        "smithy.api#documentation": "`draft`, `live` or the version's name.",
-                        "smithy.api#required": {}
+                        "smithy.api#documentation": "`draft` on the draft, `live` on live, and on a named version the name it was given when it was\nsaved or published. Absent on a version that was never given one: some versions carried over\nfrom before v3 have none, and are named by their `versionId`."
+                    }
+                },
+                "versionId": {
+                    "target": "ai.caitlyn.v3#AgentVersionId",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "On a named version: its identifier, which every call that takes a version accepts in place of\nits name. Absent on `draft` and `live`, which stand for other versions rather than being\nversions of their own."
                     }
                 },
                 "liveVersion": {
                     "target": "ai.caitlyn.v3#AgentVersionName",
                     "traits": {
-                        "smithy.api#documentation": "On `live`: the name of the version live points at."
+                        "smithy.api#documentation": "On `live`: the name of the version live points at, when it has one."
+                    }
+                },
+                "liveVersionId": {
+                    "target": "ai.caitlyn.v3#AgentVersionId",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "On `live`: the identifier of the version live points at."
                     }
                 },
                 "source": {
@@ -3460,18 +3487,12 @@
                     }
                 },
                 "basedOn": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version this one was made from, where there is one.",
+                        "smithy.api#documentation": "The version this one was made from, where there is one: `draft`, `live`, or a version's name,\nor its ID when it has no name.",
                         "smithy.api#suppress": [
                             "ShouldHaveUsedTimestamp"
                         ]
-                    }
-                },
-                "matchesLive": {
-                    "target": "smithy.api#Boolean",
-                    "traits": {
-                        "smithy.api#documentation": "True on the version live points at, and on `live` itself. Defaults to false."
                     }
                 },
                 "createdAt": {
@@ -3490,20 +3511,20 @@
                 "publishedAt": {
                     "target": "ai.caitlyn.v3#DateTime",
                     "traits": {
-                        "smithy.api#documentation": "On `live`: when live was pointed at this version. On a published or archived version: when it\nwas first published."
+                        "smithy.api#documentation": "On `live`: when live was pointed at the version it points at now. On a named version: when it\nwas first published. A named version has been published exactly when it has `publishedAt`,\nexcept that some versions carried over from before v3 were published before that was recorded,\nand have neither `publishedAt` nor `publishedBy`."
                     }
                 },
                 "publishedBy": {
                     "target": "ai.caitlyn.v3#Actor",
                     "traits": {
-                        "smithy.api#documentation": "On `live`: who pointed live at this version. On a published or archived version: who first\npublished it."
+                        "smithy.api#documentation": "On `live`: who pointed live at the version it points at now. On a named version: who first\npublished it. Absent on a version carried over from before v3 whose first publish was not\nrecorded."
                     }
                 },
                 "status": {
                     "target": "ai.caitlyn.v3#VersionStatus",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.165.0",
-                        "smithy.api#documentation": "On a named version: `draft` until its first publish, when it can still be edited and deleted;\n`published` from then on, when it never changes; `archived` once archived, when it is left out of\nlists by default but kept, and can be restored. Absent on `draft` and `live` themselves."
+                        "smithy.api#documentation": "On a named version: where it is in its life, which decides whether it can still be edited,\ndeleted, archived or published. Worked out when the version is read, so `live` moves to\nwhichever version live points at. Absent on `draft` and `live` themselves."
                     }
                 },
                 "archivedAt": {
@@ -3587,6 +3608,16 @@
                 }
             }
         },
+        "ai.caitlyn.v3#AgentVersionId": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A named version's identifier, unique within the agent. It never changes, and every version has\none, named or not. Opaque; never parse it.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 128
+                }
+            }
+        },
         "ai.caitlyn.v3#AgentVersionList": {
             "type": "list",
             "member": {
@@ -3599,12 +3630,23 @@
         "ai.caitlyn.v3#AgentVersionName": {
             "type": "string",
             "traits": {
-                "smithy.api#documentation": "A version of an agent: `draft`, `live`, or a version name chosen when the version was saved or\npublished. Version names are unique within the agent and are never `draft`, `live`, `latest` or\n`none`.",
+                "smithy.api#documentation": "A version's name: chosen when the version was saved or published, or given by the server as\n`v<n>` when none was. Names are unique within the agent, never change, and are never `draft`,\n`live`, `latest` or `none`.",
                 "smithy.api#length": {
                     "min": 1,
                     "max": 63
                 },
                 "smithy.api#pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+            }
+        },
+        "ai.caitlyn.v3#AgentVersionReference": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A version of an agent, as a call names it: `draft`, `live`, a version's `versionId`, or its\nname. A version without a name is named by its `versionId`.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 128
+                },
+                "smithy.api#pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
             }
         },
         "ai.caitlyn.v3#AgentWork": {
@@ -3636,99 +3678,115 @@
         "ai.caitlyn.v3#AgentWorkActivity": {
             "type": "structure",
             "members": {
-                "steps": {
+                "stepCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The model calls the agent made: the main measure of how much work the answer took."
                     }
                 },
-                "toolCalls": {
+                "toolCallCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The tools the agent called."
                     }
                 },
-                "failedToolCalls": {
+                "failedToolCallCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls that reported a failure."
                     }
                 },
-                "continuations": {
+                "continuationCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Times the agent was set going again after it stopped before the work was done."
                     }
                 },
-                "phaseChanges": {
+                "phaseChangeCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Times the workflow moved to another phase, whether the agent moved it or it moved by itself."
                     }
                 },
-                "automaticPhaseChanges": {
+                "automaticPhaseChangeCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Phase changes the workflow made by itself through an alternative exit, with no request from\nthe agent. Not known for an answer rebuilt from its record, which keeps no trace of them."
                     }
                 },
-                "evidenceGateRefusals": {
+                "evidenceGateRefusalCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Times a phase's evidence gate refused to let the agent leave it."
                     }
                 },
-                "evidenceGateGiveUps": {
+                "evidenceGateGiveUpCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Phase changes the evidence gate let through without agreeing they were earned: its judge was\nunavailable or failed, or the phase had used up its refusals. Each is also a phase change. More\nthan none means a phase was left without passing on its evidence, which the answer's status\nalone does not show."
                     }
                 },
-                "provenanceRefusals": {
+                "provenanceRefusalCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Field saves refused because the value matched none of the sources the field allows."
                     }
                 },
-                "completionRefusals": {
+                "completionRefusalCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Claims that a phase's work was complete which its own record refused: required fields\nmissing, its action not taken, or policy verdicts still outstanding."
                     }
                 },
-                "attributionRetries": {
+                "attributionRetryCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Field saves the attribution check sent back for the agent to correct."
                     }
                 },
-                "attributionBlocks": {
+                "attributionBlockCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Field saves the attribution check refused outright, because its budget was spent or its judge\nwas unavailable."
                     }
                 },
-                "outOfPhaseToolCalls": {
+                "outOfPhaseToolCallCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls refused because the tool belongs to another phase of the workflow."
                     }
                 },
-                "stalls": {
+                "stallCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Times the agent stopped with neither the work done nor anything handed back."
                     }
                 },
-                "permissionRefusals": {
+                "permissionRefusalCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls refused because the role the agent acted as may not make them."
                     }
                 },
-                "connectorCalls": {
+                "connectorCallCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Calls to the tools of a connected service."
                     }
                 },
@@ -3746,51 +3804,59 @@
         "ai.caitlyn.v3#AgentWorkGovernance": {
             "type": "structure",
             "members": {
-                "deniedDocuments": {
+                "deniedDocumentCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents the agent asked for that knowledge-base access control refused it."
                     }
                 },
-                "deniedKnowledgeBases": {
+                "deniedKnowledgeBaseCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Knowledge bases the agent asked for that access control refused it."
                     }
                 },
-                "citations": {
+                "citationCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The citations the answer carried."
                     }
                 },
-                "attachments": {
+                "attachmentCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The documents attached when the answer began."
                     }
                 },
-                "auditAllowed": {
+                "auditAllowedCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls the tool-call audit allowed."
                     }
                 },
-                "auditAllowedUnchecked": {
+                "auditAllowedUncheckedCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls allowed because the audit itself failed. The audit lets a call through rather than\nstop the work, so these were never checked."
                     }
                 },
-                "auditRefusals": {
+                "auditRefusalCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls the audit refused with a reason, which the agent could correct and try again."
                     }
                 },
-                "auditBlocks": {
+                "auditBlockCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Tool calls the audit blocked once the agent had used up its tries."
                     }
                 }
@@ -3985,10 +4051,10 @@
                                 "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
                                 "agentId": "GHT7YRWXPL",
                                 "name": "october-release",
+                                "versionId": "9B03D6F2",
                                 "source": "publish",
                                 "basedOn": "draft",
                                 "status": "archived",
-                                "matchesLive": false,
                                 "createdAt": "2026-10-01T22:10:00.000Z",
                                 "createdBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -4056,9 +4122,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to archive: the name of a published version.",
+                        "smithy.api#documentation": "The version to archive, by its ID or name: one that has been published.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -5624,9 +5690,10 @@
         "ai.caitlyn.v3#CitationSettings": {
             "type": "structure",
             "members": {
-                "userMessages": {
+                "citesUserMessages": {
                     "target": "smithy.api#Boolean",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Whether the agent may cite the person's own earlier messages. Defaults to false."
                     }
                 }
@@ -6059,17 +6126,17 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version compared from: `draft`, `live` or a version name.",
+                        "smithy.api#documentation": "The version compared from: `draft`, `live`, or a version's ID or name.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
                 },
                 "withVersion": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version compared to: `draft`, `live` or a version name.",
+                        "smithy.api#documentation": "The version compared to: `draft`, `live`, or a version's ID or name.",
                         "smithy.api#httpQuery": "with",
                         "smithy.api#required": {}
                     }
@@ -6551,9 +6618,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version of the agent that answers, as it was asked for: `live`, `draft` or a version name.",
+                        "smithy.api#documentation": "The version of the agent that answers: `live` or `draft`, or the version by its name now, or by\nits ID when it has none, however it was asked for.",
                         "smithy.api#required": {}
                     }
                 },
@@ -6622,9 +6689,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version of the agent that answers.",
+                        "smithy.api#documentation": "The version of the agent that answers, by its name, or by its ID when it has none.",
                         "smithy.api#required": {}
                     }
                 }
@@ -7173,7 +7240,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Starts a conversation with one version of an agent: `live`, `draft` or a version name.\n\n`live` on an agent with no live version, because none has been published or chosen yet, is 404\n`NO_LIVE_VERSION`: name a version instead.\n\nThe version in the path is the one that answers, for the whole conversation. Send messages to it\nwith SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that\ncreated it: the person, or the API client's own credential.",
+                "smithy.api#documentation": "Starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or name.\n\n`live` on an agent with no live version, because none has been published or chosen yet, is 404\n`NO_LIVE_VERSION`: name a version instead.\n\nThe version in the path is the one that answers, for the whole conversation. Send messages to it\nwith SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that\ncreated it: the person, or the API client's own credential.",
                 "smithy.api#examples": [
                     {
                         "title": "Start a conversation with an agent's live version",
@@ -7233,9 +7300,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version of the agent that answers: `live`, `draft` or a version name.",
+                        "smithy.api#documentation": "The version of the agent that answers: `live`, `draft`, or a version's ID or name.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -7591,12 +7658,11 @@
                             "version": {
                                 "number": 3,
                                 "documentId": "doc-3b7f9e21",
-                                "status": "pending",
+                                "status": "newer",
+                                "processingStatus": "pending",
                                 "contentType": "application/pdf",
                                 "byteSize": 501337,
                                 "sha256": "q8r3Hc5nZ1YbV0LwXk2PjT7sFm9gD4eA6uWiOyKlQhE=",
-                                "current": false,
-                                "latest": true,
                                 "note": "2027 edition",
                                 "createdAt": "2026-11-16T01:02:03.000Z"
                             },
@@ -7804,10 +7870,10 @@
                                 ],
                                 "filterable": true,
                                 "needsWork": {
-                                    "values": 412,
-                                    "index": 412,
-                                    "embed": 0,
-                                    "documents": 412
+                                    "unfilledCount": 412,
+                                    "unindexedCount": 412,
+                                    "unembeddedCount": 0,
+                                    "documentCount": 412
                                 }
                             }
                         }
@@ -8630,7 +8696,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.163.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Starts an unattended run of one version of an agent: `live`, `draft` or a version name.\n\nThe run starts at once and carries on with nobody listening: the call answers 202 with the run,\n`pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'\n`run.wait()`), and read what it produced with its artefacts, policy reviews and messages.\n\nThe run acts as the role the version names in `runAs`: that role's permissions and document access,\nnot the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose\nworkflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with\nno live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.\n\nSend the same `Idempotency-Key` again and the run it started is returned, not a second one: pass\nyour own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a\nduplicate run.\n\nDocuments go in `attachments`, each an upload reserved for this agent version\n(CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.\nIf any attachment is refused, nothing starts.",
+                "smithy.api#documentation": "Starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or name.\n\nThe run starts at once and carries on with nobody listening: the call answers 202 with the run,\n`pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'\n`run.wait()`), and read what it produced with its artefacts, policy reviews and messages.\n\nThe run acts as the role the version names in `runAs`: that role's permissions and document access,\nnot the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose\nworkflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with\nno live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.\n\nSend the same `Idempotency-Key` again and the run it started is returned, not a second one: pass\nyour own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a\nduplicate run.\n\nDocuments go in `attachments`, each an upload reserved for this agent version\n(CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.\nIf any attachment is refused, nothing starts.",
                 "smithy.api#examples": [
                     {
                         "title": "Review a contract with the agent's live version",
@@ -8783,9 +8849,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version of the agent that runs: `live`, `draft` or a version name.",
+                        "smithy.api#documentation": "The version of the agent that runs: `live`, `draft`, or a version's ID or name.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -8995,9 +9061,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version it runs: `live`, `draft` or a version name.",
+                        "smithy.api#documentation": "The version it runs: `live`, `draft`, or a version's ID or name.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -9626,9 +9692,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to delete: a version name.",
+                        "smithy.api#documentation": "The version to delete, by its ID or name.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -10562,7 +10628,7 @@
                 "status": {
                     "target": "ai.caitlyn.v3#DocumentStatus",
                     "traits": {
-                        "smithy.api#documentation": "Where the current version is in its lifecycle.",
+                        "smithy.api#documentation": "Where the current version is in processing. A document is not a version: this is the current\nversion's `processingStatus`, never a version's `status` (`current`, `newer` or `older`).",
                         "smithy.api#required": {}
                     }
                 },
@@ -10618,13 +10684,6 @@
                     "traits": {
                         "ai.caitlyn.traits#since": "5.149.0",
                         "smithy.api#documentation": "The newest version, when it is not the current one: uploading, processing or failed. Shown only\nto callers who may add versions."
-                    }
-                },
-                "superseded": {
-                    "target": "smithy.api#Boolean",
-                    "traits": {
-                        "ai.caitlyn.traits#since": "5.149.0",
-                        "smithy.api#documentation": "True when a newer version than the current one exists. Shown only to callers who may add\nversions."
                     }
                 },
                 "sourceUrl": {
@@ -10761,9 +10820,10 @@
         "ai.caitlyn.v3#DocumentCounts": {
             "type": "structure",
             "members": {
-                "processing": {
+                "processingCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents being processed.",
                         "smithy.api#range": {
                             "min": 0
@@ -10771,9 +10831,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "failed": {
+                "failedCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents whose latest attempt failed.",
                         "smithy.api#range": {
                             "min": 0
@@ -10781,10 +10842,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "outOfDate": {
+                "outOfDateCount": {
                     "target": "smithy.api#Long",
                     "traits": {
-                        "ai.caitlyn.traits#since": "5.149.0",
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents processed in an older way than the newest, which `ReprocessDocuments` would update.",
                         "smithy.api#range": {
                             "min": 0
@@ -11029,9 +11090,10 @@
                         "smithy.api#documentation": "The base64-encoded SHA-256 of the document's current bytes."
                     }
                 },
-                "restoresVersion": {
+                "sameAsVersion": {
                     "target": "smithy.api#Integer",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "For `changed`: the earlier version whose bytes the item's equal.",
                         "smithy.api#range": {
                             "min": 1
@@ -11332,7 +11394,7 @@
                 }
             },
             "traits": {
-                "smithy.api#documentation": "Where a document is in its lifecycle. Open: new values may be added. `indexed` and\n`partially_indexed` are final. `failed` is final too, until RetryDocument starts it again."
+                "smithy.api#documentation": "Where a document, or one version of it, is in processing: a document's `status`, a version's\n`processingStatus` (DocumentVersion, and a document's `latestVersion`). Open: new values may be added. `indexed` and\n`partially_indexed` are final. `failed` is final too, until RetryDocument starts it again."
             }
         },
         "ai.caitlyn.v3#DocumentVersion": {
@@ -11368,16 +11430,25 @@
                     }
                 },
                 "status": {
+                    "target": "ai.caitlyn.v3#DocumentVersionStatus",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "Where the version stands against the version search uses: `current`, `newer` or `older`.\nWorked out when it is read, never stored. Not the document's `status`, which is processing.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "processingStatus": {
                     "target": "ai.caitlyn.v3#DocumentStatus",
                     "traits": {
-                        "smithy.api#documentation": "Where the version is in its lifecycle.",
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "Where the version is in processing.",
                         "smithy.api#required": {}
                     }
                 },
                 "stage": {
                     "target": "ai.caitlyn.v3#ProcessingStage",
                     "traits": {
-                        "smithy.api#documentation": "While `processing`, what the server is doing, for display only."
+                        "smithy.api#documentation": "While `processingStatus` is `processing`, what the server is doing, for display only."
                     }
                 },
                 "contentType": {
@@ -11401,20 +11472,6 @@
                         "smithy.api#documentation": "The base64-encoded SHA-256 of the version's bytes."
                     }
                 },
-                "current": {
-                    "target": "smithy.api#Boolean",
-                    "traits": {
-                        "smithy.api#documentation": "True when this is the version search uses.",
-                        "smithy.api#required": {}
-                    }
-                },
-                "latest": {
-                    "target": "smithy.api#Boolean",
-                    "traits": {
-                        "smithy.api#documentation": "True when this is the newest version.",
-                        "smithy.api#required": {}
-                    }
-                },
                 "note": {
                     "target": "ai.caitlyn.v3#Note",
                     "traits": {
@@ -11424,7 +11481,7 @@
                 "failure": {
                     "target": "ai.caitlyn.v3#DocumentFailure",
                     "traits": {
-                        "smithy.api#documentation": "Why the version failed. Present only when `status` is `failed`."
+                        "smithy.api#documentation": "Why the version failed. Present only when `processingStatus` is `failed`."
                     }
                 },
                 "createdAt": {
@@ -11513,6 +11570,36 @@
             },
             "traits": {
                 "smithy.api#documentation": "One version of a document's bytes, addressed by its number, `current` or `latest`. A new version\nis made with CreateDocumentVersion (`doc.replace(file)`)."
+            }
+        },
+        "ai.caitlyn.v3#DocumentVersionStatus": {
+            "type": "enum",
+            "members": {
+                "CURRENT": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The version search uses. A document has at most one; it has none until its first version is\nindexed.",
+                        "smithy.api#enumValue": "current"
+                    }
+                },
+                "NEWER": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Numbered after the current version and not yet indexed: its `processingStatus` is `pending`,\n`processing` or `failed`. Before a document's first version is indexed, every version that is\nnot yet indexed is `newer`.",
+                        "smithy.api#enumValue": "newer"
+                    }
+                },
+                "OLDER": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Any other version: an earlier version, or one replaced when an earlier version was restored. An\nearlier version brought back by CreateDocumentVersion (`result: restored`) stays `older` until\nit is indexed and becomes `current`.",
+                        "smithy.api#enumValue": "older"
+                    }
+                }
+            },
+            "traits": {
+                "ai.caitlyn.traits#since": "5.177.0",
+                "smithy.api#documentation": "Where a document version stands against the version search uses. Every version has exactly one,\nworked out when it is read. Open: new values may be added."
             }
         },
         "ai.caitlyn.v3#Draft": {
@@ -11920,13 +12007,13 @@
                                 "contentType": "application/pdf",
                                 "byteSize": 501337,
                                 "hints": {
-                                    "pages": 15
+                                    "pageCount": 15
                                 }
                             }
                         },
                         "output": {
-                            "documents": 1,
-                            "pages": 15,
+                            "documentCount": 1,
+                            "pageCount": 15,
                             "durationSeconds": {
                                 "low": 65,
                                 "high": 120
@@ -12066,7 +12153,7 @@
                             ]
                         },
                         "output": {
-                            "documents": 40,
+                            "documentCount": 40,
                             "durationSeconds": {
                                 "low": 300,
                                 "high": 600
@@ -12187,15 +12274,15 @@
                                     "contentType": "application/pdf",
                                     "byteSize": 482113,
                                     "hints": {
-                                        "pages": 14,
-                                        "textPages": 14
+                                        "pageCount": 14,
+                                        "textPageCount": 14
                                     }
                                 }
                             ]
                         },
                         "output": {
-                            "documents": 1,
-                            "pages": 14,
+                            "documentCount": 1,
+                            "pageCount": 14,
                             "durationSeconds": {
                                 "low": 60,
                                 "high": 110
@@ -12319,7 +12406,7 @@
                             "knowledgeBaseId": "KB4T7YQ2WL"
                         },
                         "output": {
-                            "documents": 412,
+                            "documentCount": 412,
                             "durationSeconds": {
                                 "low": 900,
                                 "high": 1800
@@ -12331,7 +12418,7 @@
                             },
                             "details": {
                                 "searchType": "standard",
-                                "passages": 18350
+                                "passageCount": 18350
                             }
                         }
                     },
@@ -12394,9 +12481,10 @@
         "ai.caitlyn.v3#EstimateMembers": {
             "type": "structure",
             "members": {
-                "documents": {
+                "documentCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The documents the job would work on.",
                         "smithy.api#range": {
                             "min": 0
@@ -12404,9 +12492,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "pages": {
+                "pageCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The pages in them, where known.",
                         "smithy.api#range": {
                             "min": 0
@@ -12422,9 +12511,10 @@
                         }
                     }
                 },
-                "documentsOfUnknownLength": {
+                "unknownLengthDocumentCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents whose length could not be told, priced as a typical file.",
                         "smithy.api#range": {
                             "min": 0
@@ -12504,8 +12594,8 @@
                             "outOfDate": true
                         },
                         "output": {
-                            "documents": 12,
-                            "pages": 340,
+                            "documentCount": 12,
+                            "pageCount": 340,
                             "durationSeconds": {
                                 "low": 900,
                                 "high": 1500
@@ -13161,9 +13251,10 @@
         "ai.caitlyn.v3#FieldWork": {
             "type": "structure",
             "members": {
-                "values": {
+                "unfilledCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents with no value yet, which a fill-in would fill.",
                         "smithy.api#range": {
                             "min": 0
@@ -13171,9 +13262,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "index": {
+                "unindexedCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents whose value is not yet written to the search index.",
                         "smithy.api#range": {
                             "min": 0
@@ -13181,9 +13273,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "embed": {
+                "unembeddedCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents whose passages need new search vectors for the field.",
                         "smithy.api#range": {
                             "min": 0
@@ -13191,9 +13284,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "documents": {
+                "documentCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Documents needing any of these.",
                         "smithy.api#range": {
                             "min": 0
@@ -13811,6 +13905,7 @@
                                     }
                                 },
                                 "liveVersion": "november-release",
+                                "liveVersionId": "4C1E9A27",
                                 "createdAt": "2026-09-01T22:10:00.000Z",
                                 "updatedAt": "2026-11-14T02:03:04.000Z"
                             }
@@ -13915,7 +14010,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Gets one version of an agent, with its full configuration and its ETag.\n\n`version` is `draft`, `live` or the name of a saved or published version. Live is the version the\nagent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`\nneeds: its configuration is the agent's details. Any other version also needs the agent's grant\nfor it: `history` for a published or archived version, and the draft grant (the one that edits\nthe draft) for the draft or a draft version. The agent's `live` grant is for chatting with live\nand does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or\nchosen yet, answers `live` with 404 `NO_LIVE_VERSION`.",
+                "smithy.api#documentation": "Gets one version of an agent, with its full configuration and its ETag.\n\n`version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the\nversion the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`\nneeds: its configuration is the agent's details. Any other version also needs the agent's grant\nfor it: `history` for a published or archived version, and the draft grant (the one that edits\nthe draft) for the draft or a draft version. The agent's `live` grant is for chatting with live\nand does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or\nchosen yet, answers `live` with 404 `NO_LIVE_VERSION`.",
                 "smithy.api#examples": [
                     {
                         "title": "Read the draft before editing it",
@@ -13930,7 +14025,6 @@
                                 "agentId": "GHT7YRWXPL",
                                 "name": "draft",
                                 "basedOn": "november-release",
-                                "matchesLive": false,
                                 "createdAt": "2026-11-02T03:04:05.000Z",
                                 "changedMembers": [
                                     "guidance.instructions"
@@ -13948,7 +14042,7 @@
                                     "knowledgeBases": [
                                         {
                                             "knowledgeBaseId": "KB4T7YQ2WL",
-                                            "numberOfResults": 8,
+                                            "resultsPerSearch": 8,
                                             "minimumScore": 0.3
                                         }
                                     ]
@@ -13969,9 +14063,9 @@
                                 "agentId": "GHT7YRWXPL",
                                 "name": "live",
                                 "liveVersion": "november-release",
+                                "liveVersionId": "4C1E9A27",
                                 "source": "publish",
                                 "basedOn": "draft",
-                                "matchesLive": true,
                                 "createdAt": "2026-11-14T02:03:04.000Z",
                                 "createdBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -13997,7 +14091,35 @@
                         }
                     },
                     {
-                        "title": "A version name that does not exist, or that the caller may not see",
+                        "title": "Read a version carried over from before v3, which has no name, by its ID",
+                        "input": {
+                            "agentId": "GHT7YRWXPL",
+                            "version": "A41C07D3"
+                        },
+                        "output": {
+                            "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+                            "version": {
+                                "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+                                "agentId": "GHT7YRWXPL",
+                                "versionId": "A41C07D3",
+                                "source": "migration",
+                                "status": "published",
+                                "createdAt": "2026-06-12T04:30:00.000Z",
+                                "configuration": {
+                                    "guidance": {
+                                        "instructions": "Answer leave questions from the HR policy knowledge base."
+                                    },
+                                    "models": {
+                                        "answer": {
+                                            "model": "claude-sonnet-5-5"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "title": "A version that does not exist, or that the caller may not see",
                         "input": {
                             "agentId": "GHT7YRWXPL",
                             "version": "v99"
@@ -14038,9 +14160,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "`draft`, `live` or a version name.",
+                        "smithy.api#documentation": "`draft`, `live`, or a version's ID or name.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -14831,11 +14953,10 @@
                             "version": {
                                 "number": 2,
                                 "documentId": "doc-3b7f9e21",
-                                "status": "indexed",
+                                "status": "current",
+                                "processingStatus": "indexed",
                                 "contentType": "application/pdf",
                                 "byteSize": 482113,
-                                "current": true,
-                                "latest": true,
                                 "createdAt": "2026-10-01T22:10:00.000Z"
                             }
                         }
@@ -14974,10 +15095,10 @@
                                     }
                                 ],
                                 "needsWork": {
-                                    "values": 0,
-                                    "index": 0,
-                                    "embed": 0,
-                                    "documents": 0
+                                    "unfilledCount": 0,
+                                    "unindexedCount": 0,
+                                    "unembeddedCount": 0,
+                                    "documentCount": 0
                                 }
                             }
                         }
@@ -15105,7 +15226,9 @@
                                 "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
                                 "agentId": "GHT7YRWXPL",
                                 "version": "november-release",
+                                "versionId": "4C1E9A27",
                                 "previousVersion": "october-release",
+                                "previousVersionId": "9B03D6F2",
                                 "kind": "publish",
                                 "changedAt": "2026-11-14T02:03:04.000Z",
                                 "changedBy": {
@@ -15533,9 +15656,9 @@
                                 "agentDescription": "Leave, pay, conduct and safety policies for Harbour Freight staff in New Zealand.",
                                 "status": "ready",
                                 "documentCounts": {
-                                    "processing": 0,
-                                    "failed": 0,
-                                    "outOfDate": 12
+                                    "processingCount": 0,
+                                    "failedCount": 0,
+                                    "outOfDateCount": 12
                                 },
                                 "retrieval": {
                                     "resultsPerSearch": 6,
@@ -15554,7 +15677,7 @@
                                 "engine": {
                                     "embeddingModel": "cohere-embed-v4",
                                     "reads": "text_and_images",
-                                    "dimensions": 1024,
+                                    "dimensionCount": 1024,
                                     "region": "ap-southeast-2",
                                     "searchType": "layout_aware"
                                 },
@@ -16584,14 +16707,28 @@
                 "version": {
                     "target": "ai.caitlyn.v3#AgentVersionName",
                     "traits": {
-                        "smithy.api#documentation": "The version live pointed at after the change.",
+                        "smithy.api#documentation": "The name of the version live pointed at after the change, when it has one."
+                    }
+                },
+                "versionId": {
+                    "target": "ai.caitlyn.v3#AgentVersionId",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "The identifier of the version live pointed at after the change.",
                         "smithy.api#required": {}
                     }
                 },
                 "previousVersion": {
                     "target": "ai.caitlyn.v3#AgentVersionName",
                     "traits": {
-                        "smithy.api#documentation": "The version live pointed at before the change. Absent for an agent's first publish."
+                        "smithy.api#documentation": "The name of the version live pointed at before the change, when it has one. Absent for an\nagent's first publish."
+                    }
+                },
+                "previousVersionId": {
+                    "target": "ai.caitlyn.v3#AgentVersionId",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "The identifier of the version live pointed at before the change. Absent for an agent's first\npublish."
                     }
                 },
                 "kind": {
@@ -16624,7 +16761,7 @@
                 "changedMembers": {
                     "target": "ai.caitlyn.v3#ConfigurationPathList",
                     "traits": {
-                        "smithy.api#documentation": "The members that differ between `previousVersion` and `version`, computed when the entry was\nwritten. Lists are compared by their items' keys."
+                        "smithy.api#documentation": "The members that differ between the version before the change and the version after it,\ncomputed when the entry was written. Lists are compared by their items' keys."
                     }
                 }
             },
@@ -16678,10 +16815,10 @@
                     "target": "ai.caitlyn.v3#AgentConfiguration",
                     "traits": {
                         "ai.caitlyn.traits#versionAccessOnly": {
-                            "versionMember": "version",
+                            "versionMember": "versionId",
                             "action": "agents.read"
                         },
-                        "smithy.api#documentation": "The configuration of `version`. Present only when the caller may read that version, as\nGetAgentVersion checks: the agent read grant for the version live points at, and its `history`\ngrant for a published or archived one. Absent otherwise, in a list, and when that version no\nlonger exists."
+                        "smithy.api#documentation": "The configuration of the version live pointed at after the change (`versionId`). Present only\nwhen the caller may read that version, as GetAgentVersion checks: the agent read grant for the\nversion live points at, and its `history` grant for any other. Absent otherwise, in a list, and\nwhen that version no longer exists."
                     }
                 }
             },
@@ -17406,9 +17543,10 @@
         "ai.caitlyn.v3#IngestionHints": {
             "type": "structure",
             "members": {
-                "pages": {
+                "pageCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Pages, for a paged document.",
                         "smithy.api#range": {
                             "min": 0,
@@ -17416,9 +17554,10 @@
                         }
                     }
                 },
-                "textPages": {
+                "textPageCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Pages with a text layer.",
                         "smithy.api#range": {
                             "min": 0,
@@ -17426,9 +17565,10 @@
                         }
                     }
                 },
-                "graphicPages": {
+                "graphicPageCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Pages that are mostly graphics.",
                         "smithy.api#range": {
                             "min": 0,
@@ -17436,9 +17576,10 @@
                         }
                     }
                 },
-                "scannedPages": {
+                "scannedPageCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Pages with no text layer, read from the image.",
                         "smithy.api#range": {
                             "min": 0,
@@ -17446,9 +17587,10 @@
                         }
                     }
                 },
-                "pictures": {
+                "pictureCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Pictures to describe.",
                         "smithy.api#range": {
                             "min": 0,
@@ -17466,9 +17608,10 @@
                         }
                     }
                 },
-                "characters": {
+                "characterCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Characters, for a Markdown or Word document.",
                         "smithy.api#range": {
                             "min": 0,
@@ -17619,7 +17762,7 @@
                 "CHANGED": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "The same document, with different current bytes; `matches[0].restoresVersion` is set when the\nbytes are an earlier version's. Resolved `new_version` by default.",
+                        "smithy.api#documentation": "The same document, with different current bytes; `matches[0].sameAsVersion` is set when the\nbytes are an earlier version's. Resolved `new_version` by default.",
                         "smithy.api#enumValue": "changed"
                     }
                 },
@@ -18335,9 +18478,10 @@
                         }
                     }
                 },
-                "numberOfResults": {
+                "resultsPerSearch": {
                     "target": "smithy.api#Integer",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "How many passages each search retrieves, from 1 to 50. Defaults to 6.",
                         "smithy.api#range": {
                             "min": 1,
@@ -18520,9 +18664,10 @@
                         "smithy.api#required": {}
                     }
                 },
-                "dimensions": {
+                "dimensionCount": {
                     "target": "smithy.api#Integer",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "The size of each search vector.",
                         "smithy.api#range": {
                             "min": 1
@@ -18926,23 +19071,24 @@
                         "smithy.api#required": {}
                     }
                 },
-                "status": {
+                "processingStatus": {
                     "target": "ai.caitlyn.v3#DocumentStatus",
                     "traits": {
-                        "smithy.api#documentation": "Where it is in its lifecycle.",
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "Where it is in processing. It carries no `status` (DocumentVersionStatus), as its standing is\nnot fixed: usually `newer` than the current version, `older` once an earlier version is\nrestored as current, or `current` itself. GetDocumentVersion with `latest` gives it.",
                         "smithy.api#required": {}
                     }
                 },
                 "stage": {
                     "target": "ai.caitlyn.v3#ProcessingStage",
                     "traits": {
-                        "smithy.api#documentation": "While `processing`, what the server is doing, for display only."
+                        "smithy.api#documentation": "While `processingStatus` is `processing`, what the server is doing, for display only."
                     }
                 },
                 "failure": {
                     "target": "ai.caitlyn.v3#DocumentFailure",
                     "traits": {
-                        "smithy.api#documentation": "Why it failed. Present only when `status` is `failed`."
+                        "smithy.api#documentation": "Why it failed. Present only when `processingStatus` is `failed`."
                     }
                 },
                 "createdAt": {
@@ -18985,7 +19131,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status, whether live points at it, and\nwhich members differ from the version it was made from. Versions in `draft` and `published`\nstatus are listed unless `status` says otherwise; archived versions only when `status` names\n`archived`. The draft and live are not entries: read them with `draft` and `live`.\n\nNeeds `agents.read` on the agent. Each row is listed only when the caller may read it: a version\nin `draft` status needs the agent's draft grant, a published or archived one its `history`\ngrant. So a caller with only the draft grant sees only draft versions, and a caller with neither\ngets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is\ntheirs to see.",
+                "smithy.api#documentation": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status (`live` on the version live\npoints at), and which members differ from the version it was made from. Versions in `draft`,\n`published` and `live` status are listed unless `status` says otherwise; archived versions only\nwhen `status` names `archived`. The draft and live are not entries of their own: read them with\n`draft` and `live`.\n\nNeeds `agents.read` on the agent. Each row is listed only when the caller may read it: a version\nin `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither\ngets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is\ntheirs to see.",
                 "smithy.api#examples": [
                     {
                         "title": "The two newest versions of an agent",
@@ -18999,10 +19145,10 @@
                                     "etag": "\"v4-7Kp2Wc9sRm4tLx\"",
                                     "agentId": "GHT7YRWXPL",
                                     "name": "v4",
+                                    "versionId": "E5A27C10",
                                     "source": "save",
                                     "basedOn": "draft",
                                     "status": "draft",
-                                    "matchesLive": false,
                                     "createdAt": "2026-11-20T01:00:00.000Z",
                                     "createdBy": {
                                         "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -19014,10 +19160,10 @@
                                     "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
                                     "agentId": "GHT7YRWXPL",
                                     "name": "november-release",
+                                    "versionId": "4C1E9A27",
                                     "source": "publish",
                                     "basedOn": "draft",
-                                    "status": "published",
-                                    "matchesLive": true,
+                                    "status": "live",
                                     "createdAt": "2026-11-14T02:03:04.000Z",
                                     "createdBy": {
                                         "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -19051,10 +19197,10 @@
                                     "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
                                     "agentId": "GHT7YRWXPL",
                                     "name": "october-release",
+                                    "versionId": "9B03D6F2",
                                     "source": "publish",
                                     "basedOn": "draft",
                                     "status": "archived",
-                                    "matchesLive": false,
                                     "createdAt": "2026-10-01T22:10:00.000Z",
                                     "createdBy": {
                                         "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -19069,6 +19215,18 @@
                                     "archivedBy": {
                                         "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                                         "displayName": "Aroha Ngata"
+                                    }
+                                },
+                                {
+                                    "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+                                    "agentId": "GHT7YRWXPL",
+                                    "versionId": "A41C07D3",
+                                    "source": "migration",
+                                    "status": "archived",
+                                    "createdAt": "2026-06-12T04:30:00.000Z",
+                                    "archivedAt": "2026-11-20T03:00:00.000Z",
+                                    "archivedBy": {
+                                        "displayName": "Caitlyn"
                                     }
                                 }
                             ]
@@ -19139,7 +19297,7 @@
                     "target": "ai.caitlyn.v3#VersionStatusList",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.165.0",
-                        "smithy.api#documentation": "The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or\nlist only, archived versions. A cursor is valid only with the statuses it was made with.",
+                        "smithy.api#documentation": "The statuses to list. Defaults to `draft`, `published` and `live`; name `archived` to include,\nor list only, archived versions. A cursor is valid only with the statuses it was made with.",
                         "smithy.api#httpQuery": "status"
                     }
                 }
@@ -19216,6 +19374,7 @@
                                         }
                                     },
                                     "liveVersion": "november-release",
+                                    "liveVersionId": "4C1E9A27",
                                     "createdAt": "2026-09-01T22:10:00.000Z",
                                     "updatedAt": "2026-11-14T02:03:04.000Z"
                                 }
@@ -19487,7 +19646,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Lists a document's versions, newest first.\n\nEach version says whether it is the current one (the one search uses) and whether it is the\nlatest. A caller who may not add versions sees only the current version.",
+                "smithy.api#documentation": "Lists a document's versions, newest first.\n\nEach version's `status` says where it stands against the one search uses (`current`, `newer` or\n`older`), and its `processingStatus` where it is in processing. The first version listed is the\nlatest. A caller who may not add versions sees only the current version.",
                 "smithy.api#examples": [
                     {
                         "title": "A document's two versions",
@@ -19500,21 +19659,19 @@
                                 {
                                     "number": 2,
                                     "documentId": "doc-3b7f9e21",
-                                    "status": "indexed",
+                                    "status": "current",
+                                    "processingStatus": "indexed",
                                     "contentType": "application/pdf",
                                     "byteSize": 482113,
-                                    "current": true,
-                                    "latest": true,
                                     "createdAt": "2026-10-01T22:10:00.000Z"
                                 },
                                 {
                                     "number": 1,
                                     "documentId": "doc-3b7f9e21",
-                                    "status": "indexed",
+                                    "status": "older",
+                                    "processingStatus": "indexed",
                                     "contentType": "application/pdf",
                                     "byteSize": 479002,
-                                    "current": false,
-                                    "latest": false,
                                     "createdAt": "2026-06-12T03:00:00.000Z"
                                 }
                             ]
@@ -19963,10 +20120,10 @@
                                     "filterable": true,
                                     "givenToAgent": true,
                                     "needsWork": {
-                                        "values": 40,
-                                        "index": 40,
-                                        "embed": 0,
-                                        "documents": 40
+                                        "unfilledCount": 40,
+                                        "unindexedCount": 40,
+                                        "unembeddedCount": 0,
+                                        "documentCount": 40
                                     }
                                 }
                             ]
@@ -20408,7 +20565,9 @@
                                     "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
                                     "agentId": "GHT7YRWXPL",
                                     "version": "november-release",
+                                    "versionId": "4C1E9A27",
                                     "previousVersion": "october-release",
+                                    "previousVersionId": "9B03D6F2",
                                     "kind": "publish",
                                     "changedAt": "2026-11-14T02:03:04.000Z",
                                     "changedBy": {
@@ -20941,8 +21100,8 @@
                                     "description": "Harbour Freight's HR policies, for staff.",
                                     "status": "ready",
                                     "documentCounts": {
-                                        "processing": 3,
-                                        "failed": 2
+                                        "processingCount": 3,
+                                        "failedCount": 2
                                     },
                                     "createdAt": "2026-09-01T22:10:00.000Z",
                                     "updatedAt": "2026-11-10T01:04:31.000Z"
@@ -22800,9 +22959,9 @@
                     }
                 },
                 "agentVersion": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "Only the runs that used this version of the agent `agentId` names: a version name, `draft`,\nor `live` for the version that is live now. Give it with `agentId`; a version other than\nlive needs its version access grant, as reading the version does. `live` on an agent with\nno live version is 404 `NO_LIVE_VERSION`.",
+                        "smithy.api#documentation": "Only the runs that used this version of the agent `agentId` names: a version's ID or name, `draft`,\nor `live` for the version that is live now. Give it with `agentId`; a version other than\nlive needs its version access grant, as reading the version does. `live` on an agent with\nno live version is 404 `NO_LIVE_VERSION`.",
                         "smithy.api#httpQuery": "agentVersion"
                     }
                 },
@@ -23057,9 +23216,9 @@
                     }
                 },
                 "answerVersion": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version of this agent that answers for the avatar: `live`, or a saved version's name.\nAbsent means this version. `live` follows its moving target, so each publish takes effect\nwithout this setting changing; a saved version's name never moves. `draft` is not accepted:\nsaving a configuration that names it is refused with 400 `VALIDATION_FAILED`."
+                        "smithy.api#documentation": "The version of this agent that answers for the avatar: `live`, or a saved version's ID or\nname. Absent means this version. `live` follows its moving target, so each publish takes effect\nwithout this setting changing; a saved version never moves. `draft` is not accepted:\nsaving a configuration that names it is refused with 400 `VALIDATION_FAILED`."
                     }
                 },
                 "triggerPhrases": {
@@ -23153,7 +23312,14 @@
                 "version": {
                     "target": "ai.caitlyn.v3#AgentVersionName",
                     "traits": {
-                        "smithy.api#documentation": "The version live points at.",
+                        "smithy.api#documentation": "The name of the version live points at, when it has one."
+                    }
+                },
+                "versionId": {
+                    "target": "ai.caitlyn.v3#AgentVersionId",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "The identifier of the version live points at.",
                         "smithy.api#required": {}
                     }
                 },
@@ -23205,9 +23371,10 @@
                         "smithy.api#documentation": "Whether answers show images and media from the passages they cite. Defaults to false."
                     }
                 },
-                "reservedResults": {
+                "reservedResultCount": {
                     "target": "smithy.api#Integer",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "How many search results are kept for media, from 0 to 10. Defaults to 2.",
                         "smithy.api#range": {
                             "min": 0,
@@ -23255,15 +23422,17 @@
                         }
                     }
                 },
-                "preferences": {
+                "remembersPreferences": {
                     "target": "smithy.api#Boolean",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Whether the agent remembers what people prefer. Defaults to false."
                     }
                 },
-                "summaries": {
+                "remembersSummaries": {
                     "target": "smithy.api#Boolean",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Whether the agent remembers summaries of earlier conversations. Defaults to false."
                     }
                 }
@@ -23338,9 +23507,9 @@
                     }
                 },
                 "agentVersion": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The agent version that wrote an answer."
+                        "smithy.api#documentation": "The agent version that wrote an answer, by its name, or by its ID when it has none."
                     }
                 },
                 "citations": {
@@ -23530,9 +23699,9 @@
                     }
                 },
                 "agentVersion": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The agent version answering."
+                        "smithy.api#documentation": "The agent version answering, by its name, or by its ID when it has none."
                     }
                 },
                 "phase": {
@@ -23712,7 +23881,10 @@
                         "smithy.api#range": {
                             "min": 0,
                             "max": 250
-                        }
+                        },
+                        "smithy.api#suppress": [
+                            "CaitlynCountNames"
+                        ]
                     }
                 },
                 "maxOutputTokens": {
@@ -24259,7 +24431,10 @@
                         "smithy.api#range": {
                             "min": 0
                         },
-                        "smithy.api#required": {}
+                        "smithy.api#required": {},
+                        "smithy.api#suppress": [
+                            "CaitlynCountNames"
+                        ]
                     }
                 },
                 "total": {
@@ -24268,12 +24443,16 @@
                         "smithy.api#documentation": "Units of work in all, when known.",
                         "smithy.api#range": {
                             "min": 0
-                        }
+                        },
+                        "smithy.api#suppress": [
+                            "CaitlynCountNames"
+                        ]
                     }
                 },
-                "failed": {
+                "failedCount": {
                     "target": "smithy.api#Long",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Units of work that failed.",
                         "smithy.api#range": {
                             "min": 0
@@ -24283,7 +24462,7 @@
                 "unit": {
                     "target": "ai.caitlyn.v3#ProgressUnit",
                     "traits": {
-                        "smithy.api#documentation": "What `completed`, `failed` and `total` count.",
+                        "smithy.api#documentation": "What `completed`, `failedCount` and `total` count.",
                         "smithy.api#required": {}
                     }
                 }
@@ -26169,7 +26348,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself, and a\nversion in `draft` status becomes `published`: it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries\nlive's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as\nit is. Returns live, the version published, and the history entry the publish wrote.",
+                "smithy.api#documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself (`publishedAt`\nand `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and\n`published` once live moves on, and it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or\n`If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish\napplies to live as it is. Returns live, the version published, and the history entry the publish wrote.",
                 "smithy.api#examples": [
                     {
                         "title": "Publish the tested draft as a new version",
@@ -26184,6 +26363,7 @@
                             "etag": "\"live-t-RTXuzzmm5n-5Y7\"",
                             "live": {
                                 "version": "november-release",
+                                "versionId": "4C1E9A27",
                                 "publishedAt": "2026-11-14T02:03:04.000Z",
                                 "publishedBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -26194,9 +26374,10 @@
                                 "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
                                 "agentId": "GHT7YRWXPL",
                                 "name": "november-release",
+                                "versionId": "4C1E9A27",
                                 "source": "publish",
                                 "basedOn": "draft",
-                                "matchesLive": true,
+                                "status": "live",
                                 "createdAt": "2026-11-14T02:03:04.000Z",
                                 "createdBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -26211,7 +26392,9 @@
                                 "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
                                 "agentId": "GHT7YRWXPL",
                                 "version": "november-release",
+                                "versionId": "4C1E9A27",
                                 "previousVersion": "october-release",
+                                "previousVersionId": "9B03D6F2",
                                 "kind": "publish",
                                 "changedAt": "2026-11-14T02:03:04.000Z",
                                 "changedBy": {
@@ -26236,6 +26419,7 @@
                             "etag": "\"live-OX3eglzDNKzdvym8\"",
                             "live": {
                                 "version": "october-release",
+                                "versionId": "9B03D6F2",
                                 "publishedAt": "2026-11-15T21:40:00.000Z",
                                 "publishedBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -26246,16 +26430,20 @@
                                 "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
                                 "agentId": "GHT7YRWXPL",
                                 "name": "october-release",
+                                "versionId": "9B03D6F2",
                                 "source": "publish",
                                 "basedOn": "draft",
-                                "matchesLive": true,
-                                "createdAt": "2026-10-01T22:10:00.000Z"
+                                "status": "live",
+                                "createdAt": "2026-10-01T22:10:00.000Z",
+                                "publishedAt": "2026-10-01T22:10:00.000Z"
                             },
                             "historyEntry": {
                                 "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
                                 "agentId": "GHT7YRWXPL",
                                 "version": "october-release",
+                                "versionId": "9B03D6F2",
                                 "previousVersion": "november-release",
+                                "previousVersionId": "4C1E9A27",
                                 "kind": "rollback",
                                 "changedAt": "2026-11-15T21:40:00.000Z",
                                 "changedBy": {
@@ -26305,9 +26493,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to publish: a version name, or `draft`.",
+                        "smithy.api#documentation": "The version to publish: a version's ID or name, or `draft`.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -26328,9 +26516,9 @@
                     }
                 },
                 "expectedLive": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version the caller expects live to point at now, or `none` before the agent's first\npublish. When live points elsewhere, the publish is refused with 412."
+                        "smithy.api#documentation": "The version the caller expects live to point at now, by its ID or name, or `none` before the\nagent's first publish. When live points elsewhere, the publish is refused with 412."
                     }
                 },
                 "name": {
@@ -26787,11 +26975,11 @@
                         "smithy.api#enumValue": "always"
                     }
                 },
-                "NO_INVOKER": {
+                "INVOKER_NOT_EMAILED": {
                     "target": "smithy.api#Unit",
                     "traits": {
                         "smithy.api#documentation": "Only for a run with no invoker to email: a trigger's, a service token's, or one whose invoker\nis not emailed.",
-                        "smithy.api#enumValue": "no_invoker"
+                        "smithy.api#enumValue": "invoker_not_emailed"
                     }
                 }
             },
@@ -26912,10 +27100,9 @@
                                 "agentId": "GHT7YRWXPL",
                                 "name": "draft",
                                 "basedOn": "november-release",
-                                "matchesLive": false,
                                 "createdAt": "2026-11-02T03:04:05.000Z",
                                 "changedMembers": [
-                                    "knowledgeBases[KB4T7YQ2WL].numberOfResults"
+                                    "knowledgeBases[KB4T7YQ2WL].resultsPerSearch"
                                 ],
                                 "configuration": {
                                     "guidance": {
@@ -27079,7 +27266,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.163.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Starts a new run with the same message and documents as an earlier one.\n\nThe new run uses the version the earlier run used, unless `version` names another: `live`, `draft`\nor a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as\nit was, and the new run's `replayedFrom` names it.",
+                "smithy.api#documentation": "Starts a new run with the same message and documents as an earlier one.\n\nThe new run uses the version the earlier run used, unless `version` names another: `live`, `draft`,\nor a version's ID or name. It acts as that version's `runAs`, as any run does. The earlier run is left as\nit was, and the new run's `replayedFrom` names it.",
                 "smithy.api#examples": [
                     {
                         "title": "Run again after fixing the agent, on its draft",
@@ -27155,9 +27342,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to run: `live`, `draft` or a version name. Absent means the version the earlier\nrun used. Ignored for a run another agent started (one with a `host`): it is started again as\nthat agent started it, for the same conversation."
+                        "smithy.api#documentation": "The version to run: `live`, `draft`, or a version's ID or name. Absent means the version the\nearlier run used. Ignored for a run another agent started (one with a `host`): it is started again as\nthat agent started it, for the same conversation."
                     }
                 },
                 "sendEmail": {
@@ -27402,7 +27589,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Resets the draft to another version; `If-Match` is required.\n\nThe draft's configuration becomes the configuration of `from`, which is a version name or `live`.\nNothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its\nnew ETag.",
+                "smithy.api#documentation": "Resets the draft to another version; `If-Match` is required.\n\nThe draft's configuration becomes the configuration of `from`: a version's ID or name, or `live`.\nNothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its\nnew ETag.",
                 "smithy.api#examples": [
                     {
                         "title": "Discard the draft's changes, starting again from live",
@@ -27417,7 +27604,6 @@
                                 "etag": "\"draft-7EOdoCHrjkjnmFvT\"",
                                 "name": "draft",
                                 "basedOn": "november-release",
-                                "matchesLive": false,
                                 "agentId": "GHT7YRWXPL",
                                 "createdAt": "2026-11-02T03:04:05.000Z",
                                 "changedMembers": [],
@@ -27489,9 +27675,9 @@
                     }
                 },
                 "from": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to reset the draft to: a version name, or `live`.",
+                        "smithy.api#documentation": "The version to reset the draft to: a version's ID or name, or `live`.",
                         "smithy.api#required": {}
                     }
                 }
@@ -27602,10 +27788,10 @@
                                 "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
                                 "agentId": "GHT7YRWXPL",
                                 "name": "october-release",
+                                "versionId": "9B03D6F2",
                                 "source": "publish",
                                 "basedOn": "draft",
                                 "status": "published",
-                                "matchesLive": false,
                                 "createdAt": "2026-10-01T22:10:00.000Z",
                                 "createdBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -27668,9 +27854,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to restore: the name of an archived version.",
+                        "smithy.api#documentation": "The version to restore, by its ID or name: an archived one.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -28299,9 +28485,9 @@
                             "version": {
                                 "etag": "\"november-candidate-4-yC7GRiCWlNW6dT\"",
                                 "name": "november-candidate",
+                                "versionId": "7D2F4B91",
                                 "source": "save",
                                 "basedOn": "draft",
-                                "matchesLive": false,
                                 "note": "Quotes the policy clause it relied on.",
                                 "agentId": "GHT7YRWXPL",
                                 "createdAt": "2026-11-02T03:04:05.000Z",
@@ -29488,9 +29674,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version of this agent whose knowledge bases and search settings the tool uses: `live`, or\na saved version's name. `live` follows its moving target, so each publish takes effect without\nthis setting changing; a saved version's name never moves. `draft` is not accepted: saving a\nconfiguration that names it is refused with 400 `VALIDATION_FAILED`.",
+                        "smithy.api#documentation": "The version of this agent whose knowledge bases and search settings the tool uses: `live`, or\na saved version's ID or name. `live` follows its moving target, so each publish takes effect\nwithout this setting changing; a saved version never moves. `draft` is not accepted: saving a\nconfiguration that names it is refused with 400 `VALIDATION_FAILED`.",
                         "smithy.api#required": {}
                     }
                 }
@@ -29884,15 +30070,15 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's\n`agentVersion` says which version that was when it started.",
+                        "smithy.api#documentation": "The version: `live` or `draft` when it was asked for so. A version asked for by its ID is shown\nby its name now, or by its ID when it has none; one asked for by its name keeps that name. For\n`live`, a run's `agentVersion` says which version that was when it started.",
                         "smithy.api#required": {}
                     }
                 }
             },
             "traits": {
-                "smithy.api#documentation": "The agent a run is of, and its version as it was asked for."
+                "smithy.api#documentation": "The agent a run or trigger is of, and its version."
             }
         },
         "ai.caitlyn.v3#UnattendedRunArtefact": {
@@ -29978,14 +30164,14 @@
                 "agent": {
                     "target": "ai.caitlyn.v3#UnattendedRunAgent",
                     "traits": {
-                        "smithy.api#documentation": "The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.",
+                        "smithy.api#documentation": "The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent).",
                         "smithy.api#required": {}
                     }
                 },
                 "agentVersion": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version the run used: for `live`, the version that was live when the run started."
+                        "smithy.api#documentation": "The version the run used, by its name, or by its ID when it has none: for `live`, the version\nthat was live when the run started."
                     }
                 },
                 "runAs": {
@@ -30542,7 +30728,10 @@
                         "smithy.api#range": {
                             "min": 0
                         },
-                        "smithy.api#required": {}
+                        "smithy.api#required": {},
+                        "smithy.api#suppress": [
+                            "CaitlynCountNames"
+                        ]
                     }
                 },
                 "total": {
@@ -30552,7 +30741,10 @@
                         "smithy.api#range": {
                             "min": 0
                         },
-                        "smithy.api#required": {}
+                        "smithy.api#required": {},
+                        "smithy.api#suppress": [
+                            "CaitlynCountNames"
+                        ]
                     }
                 },
                 "unit": {
@@ -30618,9 +30810,10 @@
         "ai.caitlyn.v3#UnattendedRunRecipients": {
             "type": "structure",
             "members": {
-                "invoker": {
+                "emailsInvoker": {
                     "target": "smithy.api#Boolean",
                     "traits": {
+                        "ai.caitlyn.traits#since": "5.176.0",
                         "smithy.api#documentation": "Email the run's invoker, at the address on their user record. The invoker is the person who\nstarted the run: in the Caitlyn app, with a personal access token, through an application\nacting for them, or through another agent's conversation (the run's `authorisedBy`). A run a\ntrigger or a service token started has no invoker. A person with no address on their record is\nnot emailed. Absent: true."
                     }
                 },
@@ -30633,7 +30826,7 @@
                 "addressesWhen": {
                     "target": "ai.caitlyn.v3#RecipientAddressesWhen",
                     "traits": {
-                        "smithy.api#documentation": "When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a\ntrigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`."
+                        "smithy.api#documentation": "When `addresses` are emailed. Absent: `invoker_not_emailed`, so a person's runs email that person and a\ntrigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`."
                     }
                 }
             },
@@ -30917,7 +31110,7 @@
                 "agent": {
                     "target": "ai.caitlyn.v3#UnattendedRunAgent",
                     "traits": {
-                        "smithy.api#documentation": "The agent the trigger runs, and its version as it was asked for.",
+                        "smithy.api#documentation": "The agent the trigger runs, and its version (UnattendedRunAgent).",
                         "smithy.api#required": {}
                     }
                 },
@@ -31213,9 +31406,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version the run will be started on: `live`, `draft` or a version name.",
+                        "smithy.api#documentation": "The version the run will be started on: `live`, `draft`, or a version's ID or name.",
                         "smithy.api#required": {}
                     }
                 }
@@ -31426,6 +31619,7 @@
                                     }
                                 },
                                 "liveVersion": "november-release",
+                                "liveVersionId": "4C1E9A27",
                                 "createdAt": "2026-09-01T22:10:00.000Z",
                                 "updatedAt": "2026-11-16T01:02:03.000Z"
                             }
@@ -31593,10 +31787,10 @@
                                 "etag": "\"v4-Rb8nQ1vXw3eYtK\"",
                                 "agentId": "GHT7YRWXPL",
                                 "name": "v4",
+                                "versionId": "E5A27C10",
                                 "source": "save",
                                 "basedOn": "draft",
                                 "status": "draft",
-                                "matchesLive": false,
                                 "createdAt": "2026-11-20T01:00:00.000Z",
                                 "createdBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -31665,9 +31859,9 @@
                     }
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
                     "traits": {
-                        "smithy.api#documentation": "The version to edit: the name of a version in `draft` status.",
+                        "smithy.api#documentation": "The version to edit, by its ID or name: one in `draft` status.",
                         "smithy.api#httpLabel": {},
                         "smithy.api#required": {}
                     }
@@ -32043,7 +32237,6 @@
                                 "agentId": "GHT7YRWXPL",
                                 "name": "draft",
                                 "basedOn": "november-release",
-                                "matchesLive": false,
                                 "createdAt": "2026-11-02T03:04:05.000Z",
                                 "changedMembers": [
                                     "guidance.identity",
@@ -32117,7 +32310,6 @@
                                 "agentId": "GHT7YRWXPL",
                                 "name": "draft",
                                 "basedOn": "november-release",
-                                "matchesLive": false,
                                 "createdAt": "2026-11-02T03:04:05.000Z",
                                 "changedMembers": [
                                     "unattended"
@@ -32400,10 +32592,10 @@
                                 "type": "list",
                                 "filterable": true,
                                 "needsWork": {
-                                    "values": 0,
-                                    "index": 412,
-                                    "embed": 0,
-                                    "documents": 412
+                                    "unfilledCount": 0,
+                                    "unindexedCount": 412,
+                                    "unembeddedCount": 0,
+                                    "documentCount": 412
                                 }
                             }
                         }
@@ -33907,7 +34099,7 @@
                     "target": "ai.caitlyn.v3#AgentId"
                 },
                 "version": {
-                    "target": "ai.caitlyn.v3#AgentVersionName"
+                    "target": "ai.caitlyn.v3#AgentVersionReference"
                 }
             },
             "read": {
@@ -33967,7 +34159,7 @@
                         ]
                     }
                 },
-                "smithy.api#documentation": "One version of an agent, addressed by `draft`, `live` or a version name. The resource behind the\nAgentVersionBody members. In the SDKs, `agent.versions(name)` is a version scope, and `agent.draft`\nand `agent.live` are the same scope with the name fixed. Live is read-only: it cannot be deleted\nor published, only pointed at another version by publishing that one."
+                "smithy.api#documentation": "One version of an agent, addressed by `draft`, `live`, or a version's ID or name. The resource\nbehind the AgentVersionBody members. In the SDKs, `agent.versions(version)` is a version scope, and\n`agent.draft` and `agent.live` are the same scope with the version fixed. Live is read-only: it cannot be deleted\nor published, only pointed at another version by publishing that one."
             }
         },
         "ai.caitlyn.v3#VersionResult": {
@@ -34041,15 +34233,23 @@
                 "DRAFT": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "Saved and not yet published: it can be edited (UpdateAgentVersion) and deleted.",
+                        "smithy.api#documentation": "Saved and never published: it can be edited (UpdateAgentVersion) and deleted.",
                         "smithy.api#enumValue": "draft"
                     }
                 },
                 "PUBLISHED": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "Published at least once. It never changes again, and is kept: it can be archived, not deleted.",
+                        "smithy.api#documentation": "Published before, and not the version live points at now. It never changes again, and is kept:\nit can be published again, or archived, but not deleted.",
                         "smithy.api#enumValue": "published"
+                    }
+                },
+                "LIVE": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.177.0",
+                        "smithy.api#documentation": "The version live points at now. It never changes, and cannot be archived or deleted until live\npoints at another version.",
+                        "smithy.api#enumValue": "live"
                     }
                 },
                 "ARCHIVED": {
@@ -34062,7 +34262,7 @@
             },
             "traits": {
                 "ai.caitlyn.traits#since": "5.165.0",
-                "smithy.api#documentation": "Where a named version is in its life. Open: new values may be added."
+                "smithy.api#documentation": "Where a named version is in its life. Every named version has exactly one status. Open: new values\nmay be added."
             }
         },
         "ai.caitlyn.v3#VersionStatusList": {
@@ -34074,7 +34274,7 @@
                 "smithy.api#documentation": "Which version statuses a list includes.",
                 "smithy.api#length": {
                     "min": 1,
-                    "max": 3
+                    "max": 4
                 },
                 "smithy.api#uniqueItems": {}
             }

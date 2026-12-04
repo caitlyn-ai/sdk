@@ -327,8 +327,11 @@ type Agent struct {
 	Description *string `json:"description,omitempty"`
 	// How the agent looks in lists and in the chat. Not versioned.
 	Avatar *AgentAvatar `json:"avatar,omitempty"`
-	// The version live points at. Absent until the agent's first publish.
+	// The name of the version live points at. Absent until the agent's first publish, and when that
+	// version has no name.
 	LiveVersion *string `json:"liveVersion,omitempty"`
+	// The identifier of the version live points at. Absent until the agent's first publish.
+	LiveVersionID *string `json:"liveVersionId,omitempty"`
 	// When the agent was created.
 	CreatedAt time.Time `json:"createdAt"`
 	// When the agent's name, description or avatar last changed.
@@ -423,7 +426,7 @@ func (v *AgentAvatarInput) RawJSON() json.RawMessage { return v.raw.JSON() }
 // CitationSettings: How an agent cites its sources.
 type CitationSettings struct {
 	// Whether the agent may cite the person's own earlier messages. Defaults to false.
-	UserMessages *bool `json:"userMessages,omitempty"`
+	CitesUserMessages *bool `json:"citesUserMessages,omitempty"`
 
 	raw core.Raw
 }
@@ -449,7 +452,7 @@ type MediaEmbedSettings struct {
 	// Whether answers show images and media from the passages they cite. Defaults to false.
 	Enabled *bool `json:"enabled,omitempty"`
 	// How many search results are kept for media, from 0 to 10. Defaults to 2.
-	ReservedResults *int32 `json:"reservedResults,omitempty"`
+	ReservedResultCount *int32 `json:"reservedResultCount,omitempty"`
 
 	raw core.Raw
 }
@@ -889,7 +892,7 @@ type KnowledgeBaseBinding struct {
 	// Defaults to 3.
 	MaxQueries *int32 `json:"maxQueries,omitempty"`
 	// How many passages each search retrieves, from 1 to 50. Defaults to 6.
-	NumberOfResults *int32 `json:"numberOfResults,omitempty"`
+	ResultsPerSearch *int32 `json:"resultsPerSearch,omitempty"`
 	// The lowest similarity score a passage needs before it is evaluated, from 0 to 1. Defaults to
 	// 0.3.
 	MinimumScore *float32 `json:"minimumScore,omitempty"`
@@ -1068,9 +1071,9 @@ type LiveAvatarSettings struct {
 	// belong to this workspace, and the caller must be allowed to update the agent's integrations,
 	// the permission v2 asks for when it stores the key.
 	SecretID string `json:"secretId"`
-	// The version of this agent that answers for the avatar: `live`, or a saved version's name.
-	// Absent means this version. `live` follows its moving target, so each publish takes effect
-	// without this setting changing; a saved version's name never moves. `draft` is not accepted:
+	// The version of this agent that answers for the avatar: `live`, or a saved version's ID or
+	// name. Absent means this version. `live` follows its moving target, so each publish takes effect
+	// without this setting changing; a saved version never moves. `draft` is not accepted:
 	// saving a configuration that names it is refused with 400 `VALIDATION_FAILED`.
 	AnswerVersion *string `json:"answerVersion,omitempty"`
 	// Phrases that hand the conversation to the answering version when the avatar says one, at
@@ -1132,9 +1135,9 @@ type MemorySettings struct {
 	// The most memories recalled for one answer, from 1 to 100. Defaults to 10.
 	MaxResults *int32 `json:"maxResults,omitempty"`
 	// Whether the agent remembers what people prefer. Defaults to false.
-	Preferences *bool `json:"preferences,omitempty"`
+	RemembersPreferences *bool `json:"remembersPreferences,omitempty"`
 	// Whether the agent remembers summaries of earlier conversations. Defaults to false.
-	Summaries *bool `json:"summaries,omitempty"`
+	RemembersSummaries *bool `json:"remembersSummaries,omitempty"`
 
 	raw core.Raw
 }
@@ -1482,14 +1485,14 @@ type RecipientAddressesWhen string
 
 // RecipientAddressesWhen values known to this SDK.
 const (
-	RecipientAddressesWhenAlways    RecipientAddressesWhen = "always"
-	RecipientAddressesWhenNoInvoker RecipientAddressesWhen = "no_invoker"
+	RecipientAddressesWhenAlways            RecipientAddressesWhen = "always"
+	RecipientAddressesWhenInvokerNotEmailed RecipientAddressesWhen = "invoker_not_emailed"
 )
 
 // Known reports whether v is one of the values known to this SDK.
 func (v RecipientAddressesWhen) Known() bool {
 	switch v {
-	case RecipientAddressesWhenAlways, RecipientAddressesWhenNoInvoker:
+	case RecipientAddressesWhenAlways, RecipientAddressesWhenInvokerNotEmailed:
 		return true
 	}
 	return false
@@ -1504,11 +1507,12 @@ type UnattendedRunRecipients struct {
 	// acting for them, or through another agent's conversation (the run's `authorisedBy`). A run a
 	// trigger or a service token started has no invoker. A person with no address on their record is
 	// not emailed. Absent: true.
-	Invoker *bool `json:"invoker,omitempty"`
+	EmailsInvoker *bool `json:"emailsInvoker,omitempty"`
 	// Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
 	// configuration bundle carries no addresses.
 	Addresses []string `json:"addresses,omitzero"`
-	// When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+	// When `addresses` are emailed. Absent: `invoker_not_emailed`, so a person's runs email that person
+	// and a
 	// trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
 	AddressesWhen *RecipientAddressesWhen `json:"addressesWhen,omitempty"`
 
@@ -2161,8 +2165,8 @@ type ToolSearchSettings struct {
 	// The search modes the agent may choose from, at least one.
 	Modes []SearchMode `json:"modes"`
 	// The version of this agent whose knowledge bases and search settings the tool uses: `live`, or
-	// a saved version's name. `live` follows its moving target, so each publish takes effect without
-	// this setting changing; a saved version's name never moves. `draft` is not accepted: saving a
+	// a saved version's ID or name. `live` follows its moving target, so each publish takes effect
+	// without this setting changing; a saved version never moves. `draft` is not accepted: saving a
 	// configuration that names it is refused with 400 `VALIDATION_FAILED`.
 	Version string `json:"version"`
 
@@ -2499,7 +2503,7 @@ type AgentConfiguration struct {
 	ContentSafety *ContentSafety `json:"contentSafety,omitempty"`
 	// When true, the answer stream tells the caller which documents were withheld from them.
 	// Defaults to false.
-	DeniedDocuments *bool `json:"deniedDocuments,omitempty"`
+	RevealsWithheldDocuments *bool `json:"revealsWithheldDocuments,omitempty"`
 	// Whether the agent remembers people between conversations. Absent means it does not.
 	Memory *MemorySettings `json:"memory,omitempty"`
 	// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
@@ -2626,7 +2630,9 @@ func (v VersionSource) Known() bool {
 	return false
 }
 
-// VersionStatus: Where a named version is in its life. Open: new values may be added.
+// VersionStatus: Where a named version is in its life. Every named version has exactly one status.
+// Open: new values
+// may be added.
 //
 // VersionStatus is open: a value this SDK does not know yet is kept as it is.
 type VersionStatus string
@@ -2635,13 +2641,14 @@ type VersionStatus string
 const (
 	VersionStatusDraft     VersionStatus = "draft"
 	VersionStatusPublished VersionStatus = "published"
+	VersionStatusLive      VersionStatus = "live"
 	VersionStatusArchived  VersionStatus = "archived"
 )
 
 // Known reports whether v is one of the values known to this SDK.
 func (v VersionStatus) Known() bool {
 	switch v {
-	case VersionStatusDraft, VersionStatusPublished, VersionStatusArchived:
+	case VersionStatusDraft, VersionStatusPublished, VersionStatusLive, VersionStatusArchived:
 		return true
 	}
 	return false
@@ -2657,29 +2664,39 @@ func (v VersionStatus) Known() bool {
 type AgentVersion struct {
 	// The agent the version belongs to.
 	AgentID string `json:"agentId"`
-	// `draft`, `live` or the version's name.
-	Name string `json:"name"`
-	// On `live`: the name of the version live points at.
+	// `draft` on the draft, `live` on live, and on a named version the name it was given when it was
+	// saved or published. Absent on a version that was never given one: some versions carried over
+	// from before v3 have none, and are named by their `versionId`.
+	Name *string `json:"name,omitempty"`
+	// On a named version: its identifier, which every call that takes a version accepts in place of
+	// its name. Absent on `draft` and `live`, which stand for other versions rather than being
+	// versions of their own.
+	VersionID *string `json:"versionId,omitempty"`
+	// On `live`: the name of the version live points at, when it has one.
 	LiveVersion *string `json:"liveVersion,omitempty"`
+	// On `live`: the identifier of the version live points at.
+	LiveVersionID *string `json:"liveVersionId,omitempty"`
 	// How a named version was made. Absent on the draft.
 	Source *VersionSource `json:"source,omitempty"`
-	// The version this one was made from, where there is one.
+	// The version this one was made from, where there is one: `draft`, `live`, or a version's name,
+	// or its ID when it has no name.
 	BasedOn *string `json:"basedOn,omitempty"`
-	// True on the version live points at, and on `live` itself. Defaults to false.
-	MatchesLive *bool `json:"matchesLive,omitempty"`
 	// When the version was made; for the draft, when it was first created.
 	CreatedAt time.Time `json:"createdAt"`
 	// Who made the version. Absent on the draft and on versions carried over from before v3.
 	CreatedBy *Actor `json:"createdBy,omitempty"`
-	// On `live`: when live was pointed at this version. On a published or archived version: when it
-	// was first published.
+	// On `live`: when live was pointed at the version it points at now. On a named version: when it
+	// was first published. A named version has been published exactly when it has `publishedAt`,
+	// except that some versions carried over from before v3 were published before that was recorded,
+	// and have neither `publishedAt` nor `publishedBy`.
 	PublishedAt *time.Time `json:"publishedAt,omitempty"`
-	// On `live`: who pointed live at this version. On a published or archived version: who first
-	// published it.
+	// On `live`: who pointed live at the version it points at now. On a named version: who first
+	// published it. Absent on a version carried over from before v3 whose first publish was not
+	// recorded.
 	PublishedBy *Actor `json:"publishedBy,omitempty"`
-	// On a named version: `draft` until its first publish, when it can still be edited and deleted;
-	// `published` from then on, when it never changes; `archived` once archived, when it is left out of
-	// lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+	// On a named version: where it is in its life, which decides whether it can still be edited,
+	// deleted, archived or published. Worked out when the version is read, so `live` moves to
+	// whichever version live points at. Absent on `draft` and `live` themselves.
 	Status *VersionStatus `json:"status,omitempty"`
 	// On an archived version: when it was archived.
 	ArchivedAt *time.Time `json:"archivedAt,omitempty"`
@@ -2798,10 +2815,16 @@ type HistoryEntry struct {
 	ID string `json:"id"`
 	// The agent whose live version changed.
 	AgentID string `json:"agentId"`
-	// The version live pointed at after the change.
-	Version string `json:"version"`
-	// The version live pointed at before the change. Absent for an agent's first publish.
+	// The name of the version live pointed at after the change, when it has one.
+	Version *string `json:"version,omitempty"`
+	// The identifier of the version live pointed at after the change.
+	VersionID string `json:"versionId"`
+	// The name of the version live pointed at before the change, when it has one. Absent for an
+	// agent's first publish.
 	PreviousVersion *string `json:"previousVersion,omitempty"`
+	// The identifier of the version live pointed at before the change. Absent for an agent's first
+	// publish.
+	PreviousVersionID *string `json:"previousVersionId,omitempty"`
 	// What kind of change it was.
 	Kind HistoryChangeKind `json:"kind"`
 	// When live changed.
@@ -2810,13 +2833,13 @@ type HistoryEntry struct {
 	ChangedBy Actor `json:"changedBy"`
 	// The note written with the change.
 	Note *string `json:"note,omitempty"`
-	// The members that differ between `previousVersion` and `version`, computed when the entry was
-	// written. Lists are compared by their items' keys.
+	// The members that differ between the version before the change and the version after it,
+	// computed when the entry was written. Lists are compared by their items' keys.
 	ChangedMembers []string `json:"changedMembers,omitzero"`
-	// The configuration of `version`. Present only when the caller may read that version, as
-	// GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
-	// grant for a published or archived one. Absent otherwise, in a list, and when that version no
-	// longer exists.
+	// The configuration of the version live pointed at after the change (`versionId`). Present only
+	// when the caller may read that version, as GetAgentVersion checks: the agent read grant for the
+	// version live points at, and its `history` grant for any other. Absent otherwise, in a list, and
+	// when that version no longer exists.
 	Configuration *AgentConfiguration `json:"configuration,omitempty"`
 
 	metadata core.ResponseMetadata
@@ -2963,43 +2986,43 @@ func (v *ListAgentsPage) NextPage(ctx context.Context) (*ListAgentsPage, error) 
 // AgentWorkActivity is the work an agent did on one answer.
 type AgentWorkActivity struct {
 	// The model calls the agent made: the main measure of how much work the answer took.
-	Steps *int64 `json:"steps,omitempty"`
+	StepCount *int64 `json:"stepCount,omitempty"`
 	// The tools the agent called.
-	ToolCalls *int64 `json:"toolCalls,omitempty"`
+	ToolCallCount *int64 `json:"toolCallCount,omitempty"`
 	// Tool calls that reported a failure.
-	FailedToolCalls *int64 `json:"failedToolCalls,omitempty"`
+	FailedToolCallCount *int64 `json:"failedToolCallCount,omitempty"`
 	// Times the agent was set going again after it stopped before the work was done.
-	Continuations *int64 `json:"continuations,omitempty"`
+	ContinuationCount *int64 `json:"continuationCount,omitempty"`
 	// Times the workflow moved to another phase, whether the agent moved it or it moved by itself.
-	PhaseChanges *int64 `json:"phaseChanges,omitempty"`
+	PhaseChangeCount *int64 `json:"phaseChangeCount,omitempty"`
 	// Phase changes the workflow made by itself through an alternative exit, with no request from
 	// the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
-	AutomaticPhaseChanges *int64 `json:"automaticPhaseChanges,omitempty"`
+	AutomaticPhaseChangeCount *int64 `json:"automaticPhaseChangeCount,omitempty"`
 	// Times a phase's evidence gate refused to let the agent leave it.
-	EvidenceGateRefusals *int64 `json:"evidenceGateRefusals,omitempty"`
+	EvidenceGateRefusalCount *int64 `json:"evidenceGateRefusalCount,omitempty"`
 	// Phase changes the evidence gate let through without agreeing they were earned: its judge was
 	// unavailable or failed, or the phase had used up its refusals. Each is also a phase change. More
 	// than none means a phase was left without passing on its evidence, which the answer's status
 	// alone does not show.
-	EvidenceGateGiveUps *int64 `json:"evidenceGateGiveUps,omitempty"`
+	EvidenceGateGiveUpCount *int64 `json:"evidenceGateGiveUpCount,omitempty"`
 	// Field saves refused because the value matched none of the sources the field allows.
-	ProvenanceRefusals *int64 `json:"provenanceRefusals,omitempty"`
+	ProvenanceRefusalCount *int64 `json:"provenanceRefusalCount,omitempty"`
 	// Claims that a phase's work was complete which its own record refused: required fields
 	// missing, its action not taken, or policy verdicts still outstanding.
-	CompletionRefusals *int64 `json:"completionRefusals,omitempty"`
+	CompletionRefusalCount *int64 `json:"completionRefusalCount,omitempty"`
 	// Field saves the attribution check sent back for the agent to correct.
-	AttributionRetries *int64 `json:"attributionRetries,omitempty"`
+	AttributionRetryCount *int64 `json:"attributionRetryCount,omitempty"`
 	// Field saves the attribution check refused outright, because its budget was spent or its judge
 	// was unavailable.
-	AttributionBlocks *int64 `json:"attributionBlocks,omitempty"`
+	AttributionBlockCount *int64 `json:"attributionBlockCount,omitempty"`
 	// Tool calls refused because the tool belongs to another phase of the workflow.
-	OutOfPhaseToolCalls *int64 `json:"outOfPhaseToolCalls,omitempty"`
+	OutOfPhaseToolCallCount *int64 `json:"outOfPhaseToolCallCount,omitempty"`
 	// Times the agent stopped with neither the work done nor anything handed back.
-	Stalls *int64 `json:"stalls,omitempty"`
+	StallCount *int64 `json:"stallCount,omitempty"`
 	// Tool calls refused because the role the agent acted as may not make them.
-	PermissionRefusals *int64 `json:"permissionRefusals,omitempty"`
+	PermissionRefusalCount *int64 `json:"permissionRefusalCount,omitempty"`
 	// Calls to the tools of a connected service.
-	ConnectorCalls *int64 `json:"connectorCalls,omitempty"`
+	ConnectorCallCount *int64 `json:"connectorCallCount,omitempty"`
 	// Tool calls by tool name: which tools the agent relied on.
 	ToolCallsByName map[string]int64 `json:"toolCallsByName,omitzero"`
 
@@ -3026,22 +3049,22 @@ func (v *AgentWorkActivity) RawJSON() json.RawMessage { return v.raw.JSON() }
 // one answer.
 type AgentWorkGovernance struct {
 	// Documents the agent asked for that knowledge-base access control refused it.
-	DeniedDocuments *int64 `json:"deniedDocuments,omitempty"`
+	DeniedDocumentCount *int64 `json:"deniedDocumentCount,omitempty"`
 	// Knowledge bases the agent asked for that access control refused it.
-	DeniedKnowledgeBases *int64 `json:"deniedKnowledgeBases,omitempty"`
+	DeniedKnowledgeBaseCount *int64 `json:"deniedKnowledgeBaseCount,omitempty"`
 	// The citations the answer carried.
-	Citations *int64 `json:"citations,omitempty"`
+	CitationCount *int64 `json:"citationCount,omitempty"`
 	// The documents attached when the answer began.
-	Attachments *int64 `json:"attachments,omitempty"`
+	AttachmentCount *int64 `json:"attachmentCount,omitempty"`
 	// Tool calls the tool-call audit allowed.
-	AuditAllowed *int64 `json:"auditAllowed,omitempty"`
+	AuditAllowedCount *int64 `json:"auditAllowedCount,omitempty"`
 	// Tool calls allowed because the audit itself failed. The audit lets a call through rather than
 	// stop the work, so these were never checked.
-	AuditAllowedUnchecked *int64 `json:"auditAllowedUnchecked,omitempty"`
+	AuditAllowedUncheckedCount *int64 `json:"auditAllowedUncheckedCount,omitempty"`
 	// Tool calls the audit refused with a reason, which the agent could correct and try again.
-	AuditRefusals *int64 `json:"auditRefusals,omitempty"`
+	AuditRefusalCount *int64 `json:"auditRefusalCount,omitempty"`
 	// Tool calls the audit blocked once the agent had used up its tries.
-	AuditBlocks *int64 `json:"auditBlocks,omitempty"`
+	AuditBlockCount *int64 `json:"auditBlockCount,omitempty"`
 
 	raw core.Raw
 }
@@ -3150,7 +3173,8 @@ type Conversation struct {
 	ID string `json:"id"`
 	// The agent the conversation is with.
 	AgentID string `json:"agentId"`
-	// The version of the agent that answers, as it was asked for: `live`, `draft` or a version name.
+	// The version of the agent that answers: `live` or `draft`, or the version by its name now, or by
+	// its ID when it has none, however it was asked for.
 	Version string `json:"version"`
 	// The conversation's title, when it has one yet.
 	Title *string `json:"title,omitempty"`
@@ -3392,12 +3416,13 @@ func (v *ContextItem) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *ContextItem) RawJSON() json.RawMessage { return v.raw.JSON() }
 
-// UnattendedRunAgent is the agent a run is of, and its version as it was asked for.
+// UnattendedRunAgent is the agent a run or trigger is of, and its version.
 type UnattendedRunAgent struct {
 	// The agent that runs; GetAgent reads it.
 	ID string `json:"id"`
-	// The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
-	// `agentVersion` says which version that was when it started.
+	// The version: `live` or `draft` when it was asked for so. A version asked for by its ID is shown
+	// by its name now, or by its ID when it has none; one asked for by its name keeps that name. For
+	// `live`, a run's `agentVersion` says which version that was when it started.
 	Version string `json:"version"`
 
 	raw core.Raw
@@ -3671,7 +3696,7 @@ type Message struct {
 	Role MessageRole `json:"role"`
 	// What the message says. For an answer, the whole text the deltas built up.
 	Text string `json:"text"`
-	// The agent version that wrote an answer.
+	// The agent version that wrote an answer, by its name, or by its ID when it has none.
 	AgentVersion *string `json:"agentVersion,omitempty"`
 	// The passages an answer cites, in citation number order.
 	Citations []Citation `json:"citations,omitzero"`
@@ -3819,9 +3844,10 @@ func (v *UnattendedRunUsage) RawJSON() json.RawMessage { return v.raw.JSON() }
 type UnattendedRun struct {
 	// The identifier every call about this run takes; it never changes.
 	ID string `json:"id"`
-	// The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.
+	// The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent).
 	Agent UnattendedRunAgent `json:"agent"`
-	// The version the run used: for `live`, the version that was live when the run started.
+	// The version the run used, by its name, or by its ID when it has none: for `live`, the version
+	// that was live when the run started.
 	AgentVersion *string `json:"agentVersion,omitempty"`
 	// The role the run acts as: its permissions and document access. Absent on a run another agent
 	// started for a person whose version names no role: that run acts with the person's own access,
@@ -4128,7 +4154,7 @@ func (v *TriggerWebhookDetails) RawJSON() json.RawMessage { return v.raw.JSON() 
 type UnattendedRunTrigger struct {
 	// The identifier every call about this trigger takes; it never changes.
 	ID string `json:"id"`
-	// The agent the trigger runs, and its version as it was asked for.
+	// The agent the trigger runs, and its version (UnattendedRunAgent).
 	Agent UnattendedRunAgent `json:"agent"`
 	// The trigger's name.
 	Title string `json:"title"`
@@ -4296,8 +4322,10 @@ func (v *ListAgentVersionsPage) NextPage(ctx context.Context) (*ListAgentVersion
 
 // LiveState: Which version live points at, and since when.
 type LiveState struct {
-	// The version live points at.
-	Version string `json:"version"`
+	// The name of the version live points at, when it has one.
+	Version *string `json:"version,omitempty"`
+	// The identifier of the version live points at.
+	VersionID string `json:"versionId"`
 	// When live was pointed at it.
 	PublishedAt time.Time `json:"publishedAt"`
 	// Who pointed live at it.
@@ -4480,7 +4508,7 @@ type DocumentMatch struct {
 	// The base64-encoded SHA-256 of the document's current bytes.
 	SHA256 *string `json:"sha256,omitempty"`
 	// For `changed`: the earlier version whose bytes the item's equal.
-	RestoresVersion *int32 `json:"restoresVersion,omitempty"`
+	SameAsVersion *int32 `json:"sameAsVersion,omitempty"`
 
 	raw core.Raw
 }
@@ -5152,11 +5180,11 @@ func (v *RetrievalDefaults) RawJSON() json.RawMessage { return v.raw.JSON() }
 // DocumentCounts: How many of a knowledge base's documents need attention.
 type DocumentCounts struct {
 	// Documents being processed.
-	Processing int64 `json:"processing"`
+	ProcessingCount int64 `json:"processingCount"`
 	// Documents whose latest attempt failed.
-	Failed int64 `json:"failed"`
+	FailedCount int64 `json:"failedCount"`
 	// Documents processed in an older way than the newest, which `ReprocessDocuments` would update.
-	OutOfDate *int64 `json:"outOfDate,omitempty"`
+	OutOfDateCount *int64 `json:"outOfDateCount,omitempty"`
 
 	raw core.Raw
 }
@@ -5224,7 +5252,7 @@ type KnowledgeBaseEngine struct {
 	// What the embedding model reads from each passage.
 	Reads EngineInput `json:"reads"`
 	// The size of each search vector.
-	Dimensions int32 `json:"dimensions"`
+	DimensionCount int32 `json:"dimensionCount"`
 	// The AWS Region the model runs in, for example `ap-southeast-2`.
 	Region string `json:"region"`
 	// How passages are matched to a search. Layout-aware search is turned on with
@@ -5522,8 +5550,8 @@ type OperationProgress struct {
 	// Units of work in all, when known.
 	Total *int64 `json:"total,omitempty"`
 	// Units of work that failed.
-	Failed *int64 `json:"failed,omitempty"`
-	// What `completed`, `failed` and `total` count.
+	FailedCount *int64 `json:"failedCount,omitempty"`
+	// What `completed`, `failedCount` and `total` count.
 	Unit ProgressUnit `json:"unit"`
 
 	raw core.Raw
@@ -5779,7 +5807,10 @@ func (v *DocumentFailure) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *DocumentFailure) RawJSON() json.RawMessage { return v.raw.JSON() }
 
-// DocumentStatus: Where a document is in its lifecycle. Open: new values may be added. `indexed` and
+// DocumentStatus: Where a document, or one version of it, is in processing: a document's `status`, a
+// version's
+// `processingStatus` (DocumentVersion, and a document's `latestVersion`). Open: new values may be
+// added. `indexed` and
 // `partially_indexed` are final. `failed` is final too, until RetryDocument starts it again.
 //
 // DocumentStatus is open: a value this SDK does not know yet is kept as it is.
@@ -5808,11 +5839,13 @@ func (v DocumentStatus) Known() bool {
 type LatestVersion struct {
 	// The version's number.
 	Number int32 `json:"number"`
-	// Where it is in its lifecycle.
-	Status DocumentStatus `json:"status"`
-	// While `processing`, what the server is doing, for display only.
+	// Where it is in processing. It carries no `status` (DocumentVersionStatus), as its standing is
+	// not fixed: usually `newer` than the current version, `older` once an earlier version is
+	// restored as current, or `current` itself. GetDocumentVersion with `latest` gives it.
+	ProcessingStatus DocumentStatus `json:"processingStatus"`
+	// While `processingStatus` is `processing`, what the server is doing, for display only.
 	Stage *string `json:"stage,omitempty"`
-	// Why it failed. Present only when `status` is `failed`.
+	// Why it failed. Present only when `processingStatus` is `failed`.
 	Failure *DocumentFailure `json:"failure,omitempty"`
 	// When it was added.
 	CreatedAt time.Time `json:"createdAt"`
@@ -5970,7 +6003,8 @@ type Document struct {
 	Name string `json:"name"`
 	// The folder the document is in.
 	Folder string `json:"folder"`
-	// Where the current version is in its lifecycle.
+	// Where the current version is in processing. A document is not a version: this is the current
+	// version's `processingStatus`, never a version's `status` (`current`, `newer` or `older`).
 	Status DocumentStatus `json:"status"`
 	// While `processing`, what the server is doing, for display only.
 	Stage *string `json:"stage,omitempty"`
@@ -5987,9 +6021,6 @@ type Document struct {
 	// The newest version, when it is not the current one: uploading, processing or failed. Shown only
 	// to callers who may add versions.
 	LatestVersion *LatestVersion `json:"latestVersion,omitempty"`
-	// True when a newer version than the current one exists. Shown only to callers who may add
-	// versions.
-	Superseded *bool `json:"superseded,omitempty"`
 	// The address a citation of this document links to.
 	SourceURL *string `json:"sourceUrl,omitempty"`
 	// The caller's own key for the document, unique within the knowledge base.
@@ -6121,6 +6152,29 @@ func (v VersionResult) Known() bool {
 	return false
 }
 
+// DocumentVersionStatus: Where a document version stands against the version search uses. Every
+// version has exactly one,
+// worked out when it is read. Open: new values may be added.
+//
+// DocumentVersionStatus is open: a value this SDK does not know yet is kept as it is.
+type DocumentVersionStatus string
+
+// DocumentVersionStatus values known to this SDK.
+const (
+	DocumentVersionStatusCurrent DocumentVersionStatus = "current"
+	DocumentVersionStatusNewer   DocumentVersionStatus = "newer"
+	DocumentVersionStatusOlder   DocumentVersionStatus = "older"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v DocumentVersionStatus) Known() bool {
+	switch v {
+	case DocumentVersionStatusCurrent, DocumentVersionStatusNewer, DocumentVersionStatusOlder:
+		return true
+	}
+	return false
+}
+
 // DocumentVersion: One version of a document's bytes.
 //
 // Every call that gives a DocumentVersion returns this type, as do lists and watch snapshots. One read from a
@@ -6131,9 +6185,12 @@ type DocumentVersion struct {
 	Number int32 `json:"number"`
 	// The document the version belongs to.
 	DocumentID string `json:"documentId"`
-	// Where the version is in its lifecycle.
-	Status DocumentStatus `json:"status"`
-	// While `processing`, what the server is doing, for display only.
+	// Where the version stands against the version search uses: `current`, `newer` or `older`.
+	// Worked out when it is read, never stored. Not the document's `status`, which is processing.
+	Status DocumentVersionStatus `json:"status"`
+	// Where the version is in processing.
+	ProcessingStatus DocumentStatus `json:"processingStatus"`
+	// While `processingStatus` is `processing`, what the server is doing, for display only.
 	Stage *string `json:"stage,omitempty"`
 	// The media type of the version's bytes.
 	ContentType *string `json:"contentType,omitempty"`
@@ -6141,13 +6198,9 @@ type DocumentVersion struct {
 	ByteSize *int64 `json:"byteSize,omitempty"`
 	// The base64-encoded SHA-256 of the version's bytes.
 	SHA256 *string `json:"sha256,omitempty"`
-	// True when this is the version search uses.
-	Current bool `json:"current"`
-	// True when this is the newest version.
-	Latest bool `json:"latest"`
 	// The note written when the version was added.
 	Note *string `json:"note,omitempty"`
-	// Why the version failed. Present only when `status` is `failed`.
+	// Why the version failed. Present only when `processingStatus` is `failed`.
 	Failure *DocumentFailure `json:"failure,omitempty"`
 	// When the version was added.
 	CreatedAt time.Time `json:"createdAt"`
@@ -6324,19 +6377,19 @@ func (v *ListDocumentVersionsPage) NextPage(ctx context.Context) (*ListDocumentV
 // IngestionHints: What a client read of a file before uploading it.
 type IngestionHints struct {
 	// Pages, for a paged document.
-	Pages *int64 `json:"pages,omitempty"`
+	PageCount *int64 `json:"pageCount,omitempty"`
 	// Pages with a text layer.
-	TextPages *int64 `json:"textPages,omitempty"`
+	TextPageCount *int64 `json:"textPageCount,omitempty"`
 	// Pages that are mostly graphics.
-	GraphicPages *int64 `json:"graphicPages,omitempty"`
+	GraphicPageCount *int64 `json:"graphicPageCount,omitempty"`
 	// Pages with no text layer, read from the image.
-	ScannedPages *int64 `json:"scannedPages,omitempty"`
+	ScannedPageCount *int64 `json:"scannedPageCount,omitempty"`
 	// Pictures to describe.
-	Pictures *int64 `json:"pictures,omitempty"`
+	PictureCount *int64 `json:"pictureCount,omitempty"`
 	// Seconds of audio or video.
 	MediaSeconds *int64 `json:"mediaSeconds,omitempty"`
 	// Characters, for a Markdown or Word document.
-	Characters *int64 `json:"characters,omitempty"`
+	CharacterCount *int64 `json:"characterCount,omitempty"`
 
 	raw core.Raw
 }
@@ -6400,13 +6453,13 @@ type EstimateDocumentVersionResult struct {
 	// From the Caitlyn-Api-Version response header.
 	APIVersion *string `json:"-"`
 	// The documents the job would work on.
-	Documents int64 `json:"documents"`
+	DocumentCount int64 `json:"documentCount"`
 	// The pages in them, where known.
-	Pages *int64 `json:"pages,omitempty"`
+	PageCount *int64 `json:"pageCount,omitempty"`
 	// The seconds of audio and video in them, where known.
 	MediaSeconds *int64 `json:"mediaSeconds,omitempty"`
 	// Documents whose length could not be told, priced as a typical file.
-	DocumentsOfUnknownLength *int64 `json:"documentsOfUnknownLength,omitempty"`
+	UnknownLengthDocumentCount *int64 `json:"unknownLengthDocumentCount,omitempty"`
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
@@ -6454,13 +6507,13 @@ type EstimateReprocessDocumentsResult struct {
 	// From the Caitlyn-Api-Version response header.
 	APIVersion *string `json:"-"`
 	// The documents the job would work on.
-	Documents int64 `json:"documents"`
+	DocumentCount int64 `json:"documentCount"`
 	// The pages in them, where known.
-	Pages *int64 `json:"pages,omitempty"`
+	PageCount *int64 `json:"pageCount,omitempty"`
 	// The seconds of audio and video in them, where known.
 	MediaSeconds *int64 `json:"mediaSeconds,omitempty"`
 	// Documents whose length could not be told, priced as a typical file.
-	DocumentsOfUnknownLength *int64 `json:"documentsOfUnknownLength,omitempty"`
+	UnknownLengthDocumentCount *int64 `json:"unknownLengthDocumentCount,omitempty"`
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
@@ -6911,13 +6964,13 @@ type EstimateIngestionResult struct {
 	// From the Caitlyn-Api-Version response header.
 	APIVersion *string `json:"-"`
 	// The documents the job would work on.
-	Documents int64 `json:"documents"`
+	DocumentCount int64 `json:"documentCount"`
 	// The pages in them, where known.
-	Pages *int64 `json:"pages,omitempty"`
+	PageCount *int64 `json:"pageCount,omitempty"`
 	// The seconds of audio and video in them, where known.
 	MediaSeconds *int64 `json:"mediaSeconds,omitempty"`
 	// Documents whose length could not be told, priced as a typical file.
-	DocumentsOfUnknownLength *int64 `json:"documentsOfUnknownLength,omitempty"`
+	UnknownLengthDocumentCount *int64 `json:"unknownLengthDocumentCount,omitempty"`
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
@@ -6965,13 +7018,13 @@ type EstimateLayoutAwareSearchResult struct {
 	// From the Caitlyn-Api-Version response header.
 	APIVersion *string `json:"-"`
 	// The documents the job would work on.
-	Documents int64 `json:"documents"`
+	DocumentCount int64 `json:"documentCount"`
 	// The pages in them, where known.
-	Pages *int64 `json:"pages,omitempty"`
+	PageCount *int64 `json:"pageCount,omitempty"`
 	// The seconds of audio and video in them, where known.
 	MediaSeconds *int64 `json:"mediaSeconds,omitempty"`
 	// Documents whose length could not be told, priced as a typical file.
-	DocumentsOfUnknownLength *int64 `json:"documentsOfUnknownLength,omitempty"`
+	UnknownLengthDocumentCount *int64 `json:"unknownLengthDocumentCount,omitempty"`
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
@@ -7128,13 +7181,13 @@ func (v FieldType) Known() bool {
 // FieldWork: How many documents still need work for one field.
 type FieldWork struct {
 	// Documents with no value yet, which a fill-in would fill.
-	Values int64 `json:"values"`
+	UnfilledCount int64 `json:"unfilledCount"`
 	// Documents whose value is not yet written to the search index.
-	Index int64 `json:"index"`
+	UnindexedCount int64 `json:"unindexedCount"`
 	// Documents whose passages need new search vectors for the field.
-	Embed int64 `json:"embed"`
+	UnembeddedCount int64 `json:"unembeddedCount"`
 	// Documents needing any of these.
-	Documents int64 `json:"documents"`
+	DocumentCount int64 `json:"documentCount"`
 
 	raw core.Raw
 }
@@ -7267,13 +7320,13 @@ type EstimateFillInFieldsResult struct {
 	// From the Caitlyn-Api-Version response header.
 	APIVersion *string `json:"-"`
 	// The documents the job would work on.
-	Documents int64 `json:"documents"`
+	DocumentCount int64 `json:"documentCount"`
 	// The pages in them, where known.
-	Pages *int64 `json:"pages,omitempty"`
+	PageCount *int64 `json:"pageCount,omitempty"`
 	// The seconds of audio and video in them, where known.
 	MediaSeconds *int64 `json:"mediaSeconds,omitempty"`
 	// Documents whose length could not be told, priced as a typical file.
-	DocumentsOfUnknownLength *int64 `json:"documentsOfUnknownLength,omitempty"`
+	UnknownLengthDocumentCount *int64 `json:"unknownLengthDocumentCount,omitempty"`
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
@@ -9561,7 +9614,7 @@ func (v *ListUnattendedRunTriggersPage) NextPage(ctx context.Context) (*ListUnat
 type UnattendedRunUploadPurpose struct {
 	// The agent the run will be of; its attachment settings decide whether the file is accepted.
 	AgentID string `json:"agentId"`
-	// The version the run will be started on: `live`, `draft` or a version name.
+	// The version the run will be started on: `live`, `draft`, or a version's ID or name.
 	Version string `json:"version"`
 
 	raw core.Raw
@@ -9802,7 +9855,7 @@ type ConversationCreated struct {
 	ID string `json:"id"`
 	// The agent it is with.
 	AgentID string `json:"agentId"`
-	// The version of the agent that answers.
+	// The version of the agent that answers, by its name, or by its ID when it has none.
 	Version string `json:"version"`
 
 	raw core.Raw
@@ -10048,7 +10101,7 @@ func (*MessageFailed) isConversationEvent() {}
 type MessageStarted struct {
 	// The answer message's identifier.
 	MessageID string `json:"messageId"`
-	// The agent version answering.
+	// The agent version answering, by its name, or by its ID when it has none.
 	AgentVersion *string `json:"agentVersion,omitempty"`
 	// The workflow phase the answer starts in, where the agent has phases.
 	Phase *string `json:"phase,omitempty"`

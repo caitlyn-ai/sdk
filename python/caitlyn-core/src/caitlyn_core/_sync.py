@@ -759,7 +759,7 @@ def _add_estimates(parts: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """Estimates of the parts of one job as one: counts summed, the time's low and high ends summed, the cost's low and
     high ends summed in its unit and present only when every part has one, and no details (PROTOCOL.md 15)."""
     out: dict[str, Any] = {}
-    for k in ("documents", "pages", "mediaSeconds", "documentsOfUnknownLength"):
+    for k in ("documentCount", "pageCount", "mediaSeconds", "unknownLengthDocumentCount"):
         if any(k in p for p in parts):
             out[k] = sum(int(p.get(k) or 0) for p in parts)
     durations = [cast(Mapping[str, Any], p["durationSeconds"]) for p in parts if isinstance(p.get("durationSeconds"), dict)]
@@ -1008,7 +1008,7 @@ async def _within[T](timeout: float | None, waiting: Awaitable[T]) -> T:
 
 
 def _empty_estimate[E: CaitlynResult](estimate_type: type[E]) -> E:
-    return estimate_type.from_wire({"documents": 0, "pages": 0, "mediaSeconds": 0, "documentsOfUnknownLength": 0,
+    return estimate_type.from_wire({"documentCount": 0, "pageCount": 0, "mediaSeconds": 0, "unknownLengthDocumentCount": 0,
                                     "durationSeconds": {"low": 0, "high": 0}})
 
 

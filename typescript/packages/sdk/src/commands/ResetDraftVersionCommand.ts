@@ -25,7 +25,7 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
 /**
  * Resets the draft to another version; `If-Match` is required.
  *
- * The draft's configuration becomes the configuration of `from`, which is a version name or `live`.
+ * The draft's configuration becomes the configuration of `from`: a version's ID or name, or `live`.
  * Nothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its
  * new ETag.
  * @example
@@ -50,11 +50,12 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //   etag: "STRING_VALUE", // required
  * //   version: { // AgentVersion
  * //     agentId: "STRING_VALUE", // required
- * //     name: "STRING_VALUE", // required
+ * //     name: "STRING_VALUE",
+ * //     versionId: "STRING_VALUE",
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     source: "save" || "publish" || "migration" || "import",
  * //     basedOn: "STRING_VALUE",
- * //     matchesLive: true || false,
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     createdBy: { // Actor
  * //       userId: "STRING_VALUE",
@@ -67,7 +68,7 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
- * //     status: "draft" || "published" || "archived",
+ * //     status: "draft" || "published" || "live" || "archived",
  * //     archivedAt: new Date("TIMESTAMP"),
  * //     archivedBy: {
  * //       userId: "STRING_VALUE",
@@ -161,7 +162,7 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //           knowledgeBaseId: "STRING_VALUE", // required
  * //           description: "STRING_VALUE",
  * //           maxQueries: Number("int"),
- * //           numberOfResults: Number("int"),
+ * //           resultsPerSearch: Number("int"),
  * //           minimumScore: Number("float"),
  * //           minimumRelevance: Number("float"),
  * //           transcriptPanel: true || false,
@@ -343,11 +344,11 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //       answers: { // AnswerSettings
  * //         followUpQuestions: true || false,
  * //         citations: { // CitationSettings
- * //           userMessages: true || false,
+ * //           citesUserMessages: true || false,
  * //         },
  * //         mediaEmbeds: { // MediaEmbedSettings
  * //           enabled: true || false,
- * //           reservedResults: Number("int"),
+ * //           reservedResultCount: Number("int"),
  * //         },
  * //       },
  * //       conversation: { // ConversationSettings
@@ -365,14 +366,14 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //       contentSafety: { // ContentSafety
  * //         guardrail: "STRING_VALUE",
  * //       },
- * //       deniedDocuments: true || false,
+ * //       revealsWithheldDocuments: true || false,
  * //       memory: { // MemorySettings
  * //         enabled: true || false,
  * //         memoryStoreId: "STRING_VALUE",
  * //         minimumRelevance: Number("float"),
  * //         maxResults: Number("int"),
- * //         preferences: true || false,
- * //         summaries: true || false,
+ * //         remembersPreferences: true || false,
+ * //         remembersSummaries: true || false,
  * //       },
  * //       voice: { // VoiceSettings
  * //         provider: "browser" || "cloud",
@@ -504,11 +505,11 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  * //           },
  * //         },
  * //         recipients: { // UnattendedRunRecipients
- * //           invoker: true || false,
+ * //           emailsInvoker: true || false,
  * //           addresses: [ // EmailAddressList
  * //             "STRING_VALUE",
  * //           ],
- * //           addressesWhen: "always" || "no_invoker",
+ * //           addressesWhen: "always" || "invoker_not_emailed",
  * //         },
  * //       },
  * //     },
@@ -610,7 +611,6 @@ export interface ResetDraftVersionCommandOutput extends ResetDraftVersionOutput,
  *     },
  *     createdAt: "2026-11-02T03:04:05.000Z",
  *     etag: `"draft-7EOdoCHrjkjnmFvT"`,
- *     matchesLive: false,
  *     name: "draft"
  *   }
  * }

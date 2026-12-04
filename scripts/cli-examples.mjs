@@ -102,7 +102,8 @@ export function cleanEnv({ bin, base, home }) {
 /** The commands the CLI has, by name, as `caitlyn commands` lists them (aliases spelt out: kb sync is knowledge-bases
  * sync, and either spelling is accepted). */
 function commandNames(bin) {
-  const r = spawnSync(bin, ['commands', '--json', '--hidden'], { encoding: 'utf8', env: { PATH: process.env.PATH, HOME: os.tmpdir() } });
+  // The listing is over a megabyte, spawnSync's default buffer, so it is given room
+  const r = spawnSync(bin, ['commands', '--json', '--hidden'], { encoding: 'utf8', maxBuffer: 64 << 20, env: { PATH: process.env.PATH, HOME: os.tmpdir() } });
   if (r.status !== 0) throw new Error(`${bin} commands failed: ${r.stderr}`);
   const names = new Set();
   for (const c of JSON.parse(r.stdout).commands) {

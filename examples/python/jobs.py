@@ -46,7 +46,7 @@ def sync_estimate(kb: KnowledgeBaseScope) -> SyncPlan[IngestionBatch, IngestionB
     # What the same sync would do and cost, before anything is uploaded.
     plan = kb.ingestion.sync.estimate("./policies", folder="/policies/", remove_missing=True)
     if plan.estimate is not None:
-        print(plan.estimate.documents, "documents,", plan.estimate.duration_seconds.high, "seconds at most")
+        print(plan.estimate.document_count, "documents,", plan.estimate.duration_seconds.high, "seconds at most")
         if cost := plan.estimate.cost:  # only for callers allowed to see cost, in the form the organisation sees it
             print(f"US${cost.low:.2f}–{cost.high:.2f}" if cost.unit == "usd" else f"{cost.low:.1f}–{cost.high:.1f}% of usage")
     # #endregion
@@ -155,7 +155,7 @@ def fill_in_fields(kb: KnowledgeBaseScope) -> None:
     # #region fill-in-fields
     estimate = kb.fields.fill_in.estimate(["policyOwner"])
     if cost := estimate.cost:  # in the form the organisation sees its costs
-        print(f"{estimate.documents} documents,", f"US${cost.low:.2f}–{cost.high:.2f}" if cost.unit == "usd" else f"{cost.low:.1f}–{cost.high:.1f}% of usage")
+        print(f"{estimate.document_count} documents,", f"US${cost.low:.2f}–{cost.high:.2f}" if cost.unit == "usd" else f"{cost.low:.1f}–{cost.high:.1f}% of usage")
     kb.fields.fill_in(["policyOwner"]).wait()
     # #endregion
 
@@ -163,7 +163,7 @@ def fill_in_fields(kb: KnowledgeBaseScope) -> None:
 def reprocess(kb: KnowledgeBaseScope) -> None:
     # #region reprocess
     # Processes the documents that are out of date again, the newest way; the estimate takes the same arguments.
-    print(kb.documents.reprocess.estimate(out_of_date=True).documents)
+    print(kb.documents.reprocess.estimate(out_of_date=True).document_count)
     kb.documents.reprocess(out_of_date=True).wait()
     # #endregion
 

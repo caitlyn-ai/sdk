@@ -46,8 +46,8 @@ CASES: dict[str, tuple[str, bool]] = {  # (code, is a type error)
         "from caitlyn_core import UploadId\nwith c.conversations('c').send(attachments=[UploadId('up-1')]) as s:\n    s.final_message()",
         False,
     ),
-    "save takes the version's name positionally": ('v: str = c.agents("a").draft.save("v1").name', False),
-    "save names nothing": ('v: str = c.agents("a").draft.save().name', False),
+    "save takes the version's name positionally": ('v: str | None = c.agents("a").draft.save("v1").name', False),
+    "save names nothing": ('v: str | None = c.agents("a").draft.save().name', False),
     "final message is typed": ("with c.conversations('c').send('m') as s:\n    t: str = s.final_message().text", False),
     "text() gives strings": ("for t in c.conversations('c').send('m').text():\n    n: int = len(t)", False),
     "a knowledge base's events narrow by type": (
@@ -100,7 +100,7 @@ CASES: dict[str, tuple[str, bool]] = {  # (code, is a type error)
         'n: int | None = r.wait().version',
         False,
     ),
-    "an estimate takes the job's arguments": ('n: int = c.knowledge_bases("k").fields.fill_in.estimate(["policyOwner"]).documents', False),
+    "an estimate takes the job's arguments": ('n: int = c.knowledge_bases("k").fields.fill_in.estimate(["policyOwner"]).document_count', False),
     "an estimate of a job that takes a file takes the file": ('c.knowledge_bases("k").documents.create.estimate("a.pdf")', False),
     "readers shorthand": (
         'a = c.knowledge_bases("k").folders("/hr/").access\n'
@@ -124,7 +124,7 @@ CASES: dict[str, tuple[str, bool]] = {  # (code, is a type error)
     ),
     "sync.estimate gives the plan and its estimate": (
         'p = c.knowledge_bases("k").ingestion.sync.estimate("./policies")\n'
-        'n: int = p.estimate.documents if p.estimate else 0',
+        'n: int = p.estimate.document_count if p.estimate else 0',
         False,
     ),
     "the async client awaits the call, then the wait": (

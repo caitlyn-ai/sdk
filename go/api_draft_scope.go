@@ -60,7 +60,7 @@ func (s *DraftScope) Replace(ctx context.Context, in *ReplaceDraftVersionInput, 
 		p.Conversation = in.Conversation
 		p.Attachments = in.Attachments
 		p.ContentSafety = in.ContentSafety
-		p.DeniedDocuments = in.DeniedDocuments
+		p.RevealsWithheldDocuments = in.RevealsWithheldDocuments
 		p.Memory = in.Memory
 		p.Voice = in.Voice
 		p.LiveAvatar = in.LiveAvatar
@@ -74,7 +74,7 @@ func (s *DraftScope) Replace(ctx context.Context, in *ReplaceDraftVersionInput, 
 
 // Reset resets the draft to another version; `If-Match` is required.
 //
-// The draft's configuration becomes the configuration of `from`, which is a version name or `live`.
+// The draft's configuration becomes the configuration of `from`: a version's ID or name, or `live`.
 // Nothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its
 // new ETag.
 //
@@ -142,7 +142,7 @@ func (s *DraftScope) Update(ctx context.Context, in *UpdateDraftVersionInput, op
 		p.Conversation = in.Conversation
 		p.Attachments = in.Attachments
 		p.ContentSafety = in.ContentSafety
-		p.DeniedDocuments = in.DeniedDocuments
+		p.RevealsWithheldDocuments = in.RevealsWithheldDocuments
 		p.Memory = in.Memory
 		p.Voice = in.Voice
 		p.LiveAvatar = in.LiveAvatar
@@ -157,8 +157,9 @@ func (s *DraftScope) Update(ctx context.Context, in *UpdateDraftVersionInput, op
 
 // Get gets one version of an agent, with its full configuration and its ETag.
 //
-// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+// `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+// version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is
+// all `live`
 // needs: its configuration is the agent's details. Any other version also needs the agent's grant
 // for it: `history` for a published or archived version, and the draft grant (the one that edits
 // the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -201,8 +202,9 @@ func (s *DraftScope) Compare(ctx context.Context, in *CompareAgentVersionsInput,
 // points live at that version, which rolls back when live pointed at it before: nothing is copied,
 // and the history entry's `kind` is `rollback`.
 //
-// A version's first publish records who published it and when on the version itself, and a
-// version in `draft` status becomes `published`: it never changes again. An archived version is
+// A version's first publish records who published it and when on the version itself (`publishedAt`
+// and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
+// `published` once live moves on, and it never changes again. An archived version is
 // refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
 // database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 //
@@ -211,9 +213,10 @@ func (s *DraftScope) Compare(ctx context.Context, in *CompareAgentVersionsInput,
 // That never fails the publish.
 //
 // Two publishes cannot silently overwrite each other when the caller says what it expects live to
-// be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
-// live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
-// it is. Returns live, the version published, and the history entry the publish wrote.
+// be: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or
+// `If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish
+// applies to live as it is. Returns live, the version published, and the history entry the publish
+// wrote.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
 // it, a stale ETag is refused with 412. WithIfMatch("*") (any version) is sent only when you pass it
@@ -235,7 +238,7 @@ func (s *DraftScope) Publish(ctx context.Context, in *PublishAgentVersionInput, 
 // CompareAgentVersionsInput is what the caller gives CompareAgentVersions; the scope it is called on
 // fills the identifiers.
 type CompareAgentVersionsInput struct {
-	// The version compared to: `draft`, `live` or a version name.
+	// The version compared to: `draft`, `live`, or a version's ID or name.
 	// Sent as the query parameter with.
 	WithVersion string `json:"-"`
 }
@@ -345,8 +348,8 @@ func (c *Client) callGetAgentVersion(ctx context.Context, p *getAgentVersionPara
 // fills the identifiers. If-Match is the call option WithIfMatch (optional). The idempotency key is
 // generated, or set with WithIdempotencyKey.
 type PublishAgentVersionInput struct {
-	// The version the caller expects live to point at now, or `none` before the agent's first
-	// publish. When live points elsewhere, the publish is refused with 412.
+	// The version the caller expects live to point at now, by its ID or name, or `none` before the
+	// agent's first publish. When live points elsewhere, the publish is refused with 412.
 	ExpectedLive *string `json:"expectedLive,omitempty"`
 	// When publishing `draft`: the name of the new version the draft is kept as. Without one,
 	// the server names it `v<n>`, one more than the highest `v` number the agent has used.
@@ -442,7 +445,8 @@ type ReplaceDraftVersionInput struct {
 	ContentSafety *ContentSafety `json:"contentSafety,omitempty"`
 	// When true, the answer stream tells the caller which documents were withheld from them.
 	// Defaults to false.
-	DeniedDocuments *bool `json:"deniedDocuments,omitempty"`
+	// Since Caitlyn 5.176.0: refused before sending to an older server.
+	RevealsWithheldDocuments *bool `json:"revealsWithheldDocuments,omitempty"`
 	// Whether the agent remembers people between conversations. Absent means it does not.
 	Memory *MemorySettings `json:"memory,omitempty"`
 	// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
@@ -467,24 +471,24 @@ type ReplaceDraftVersionInput struct {
 
 // replaceDraftVersionParams is every member of ReplaceDraftVersion's input: the caller's, and those the scope fills.
 type replaceDraftVersionParams struct {
-	Guidance        *AgentGuidance         `json:"guidance,omitempty"`
-	Models          *AgentModels           `json:"models,omitempty"`
-	KnowledgeBases  []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
-	Policies        []PolicyBinding        `json:"policies,omitzero"`
-	Connectors      []ConnectorBinding     `json:"connectors,omitzero"`
-	Workflow        *AgentWorkflow         `json:"workflow,omitempty"`
-	Answers         *AnswerSettings        `json:"answers,omitempty"`
-	Conversation    *ConversationSettings  `json:"conversation,omitempty"`
-	Attachments     *AttachmentSettings    `json:"attachments,omitempty"`
-	ContentSafety   *ContentSafety         `json:"contentSafety,omitempty"`
-	DeniedDocuments *bool                  `json:"deniedDocuments,omitempty"`
-	Memory          *MemorySettings        `json:"memory,omitempty"`
-	Voice           *VoiceSettings         `json:"voice,omitempty"`
-	LiveAvatar      *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
-	Journey         *JourneySettings       `json:"journey,omitempty"`
-	RunAs           *RunAs                 `json:"runAs,omitempty"`
-	Unattended      *UnattendedSettings    `json:"unattended,omitempty"`
-	AgentID         string                 `json:"-"`
+	Guidance                 *AgentGuidance         `json:"guidance,omitempty"`
+	Models                   *AgentModels           `json:"models,omitempty"`
+	KnowledgeBases           []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
+	Policies                 []PolicyBinding        `json:"policies,omitzero"`
+	Connectors               []ConnectorBinding     `json:"connectors,omitzero"`
+	Workflow                 *AgentWorkflow         `json:"workflow,omitempty"`
+	Answers                  *AnswerSettings        `json:"answers,omitempty"`
+	Conversation             *ConversationSettings  `json:"conversation,omitempty"`
+	Attachments              *AttachmentSettings    `json:"attachments,omitempty"`
+	ContentSafety            *ContentSafety         `json:"contentSafety,omitempty"`
+	RevealsWithheldDocuments *bool                  `json:"revealsWithheldDocuments,omitempty"`
+	Memory                   *MemorySettings        `json:"memory,omitempty"`
+	Voice                    *VoiceSettings         `json:"voice,omitempty"`
+	LiveAvatar               *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
+	Journey                  *JourneySettings       `json:"journey,omitempty"`
+	RunAs                    *RunAs                 `json:"runAs,omitempty"`
+	Unattended               *UnattendedSettings    `json:"unattended,omitempty"`
+	AgentID                  string                 `json:"-"`
 }
 
 var opReplaceDraftVersion = &core.Operation{
@@ -523,7 +527,7 @@ var opReplaceDraftVersion = &core.Operation{
 		{Where: "body", Path: "/models/title/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(512)},
 		{Where: "body", Path: "/models/title/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
 		{Where: "body", Path: "/knowledgeBases/*/maxQueries", Min: core.Bound(1), Max: core.Bound(20)},
-		{Where: "body", Path: "/knowledgeBases/*/numberOfResults", Min: core.Bound(1), Max: core.Bound(50)},
+		{Where: "body", Path: "/knowledgeBases/*/resultsPerSearch", Min: core.Bound(1), Max: core.Bound(50)},
 		{Where: "body", Path: "/knowledgeBases/*/minimumScore", Min: core.Bound(0), Max: core.Bound(1)},
 		{Where: "body", Path: "/knowledgeBases/*/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
 		{Where: "body", Path: "/knowledgeBases/*/evaluation/maxSearchResults", Min: core.Bound(1), Max: core.Bound(100)},
@@ -537,7 +541,7 @@ var opReplaceDraftVersion = &core.Operation{
 		{Where: "body", Path: "/workflow/phases/*/toolCallChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/workflow/phases/*/attributionChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/workflow/phases/*/fields/*/maxByteSize", Min: core.Bound(1)},
-		{Where: "body", Path: "/answers/mediaEmbeds/reservedResults", Min: core.Bound(0), Max: core.Bound(10)},
+		{Where: "body", Path: "/answers/mediaEmbeds/reservedResultCount", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/attachments/maxFiles", Min: core.Bound(1), Max: core.Bound(10)},
 		{Where: "body", Path: "/attachments/maxByteSize", Min: core.Bound(102400), Max: core.Bound(10485760)},
 		{Where: "body", Path: "/memory/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
@@ -558,6 +562,9 @@ func buildReplaceDraftVersion(in *replaceDraftVersionParams) (*core.Request, err
 		return nil, core.MissingInput("ReplaceDraftVersion", "agentId")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/draft")
+	if in.RevealsWithheldDocuments != nil {
+		req.Set = append(req.Set, core.Since{Member: "revealsWithheldDocuments", Version: "5.176.0"})
+	}
 	if in.Unattended != nil {
 		req.Set = append(req.Set, core.Since{Member: "unattended", Version: "5.166.0"})
 	}
@@ -595,7 +602,7 @@ func (c *Client) callReplaceDraftVersion(ctx context.Context, p *replaceDraftVer
 // the identifiers. If-Match is the call option WithIfMatch (required). The idempotency key is
 // generated, or set with WithIdempotencyKey.
 type ResetDraftVersionInput struct {
-	// The version to reset the draft to: a version name, or `live`.
+	// The version to reset the draft to: a version's ID or name, or `live`.
 	From string `json:"from"`
 }
 
@@ -743,7 +750,8 @@ type UpdateDraftVersionInput struct {
 	ContentSafety *ContentSafety `json:"contentSafety,omitempty"`
 	// When true, the answer stream tells the caller which documents were withheld from them.
 	// Defaults to false.
-	DeniedDocuments *bool `json:"deniedDocuments,omitempty"`
+	// Since Caitlyn 5.176.0: refused before sending to an older server.
+	RevealsWithheldDocuments *bool `json:"revealsWithheldDocuments,omitempty"`
 	// Whether the agent remembers people between conversations. Absent means it does not.
 	Memory *MemorySettings `json:"memory,omitempty"`
 	// Whether the agent speaks its answers, and in which voice. Absent means the browser's own
@@ -770,25 +778,25 @@ type UpdateDraftVersionInput struct {
 
 // updateDraftVersionParams is every member of UpdateDraftVersion's input: the caller's, and those the scope fills.
 type updateDraftVersionParams struct {
-	Guidance        *AgentGuidance         `json:"guidance,omitempty"`
-	Models          *AgentModels           `json:"models,omitempty"`
-	KnowledgeBases  []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
-	Policies        []PolicyBinding        `json:"policies,omitzero"`
-	Connectors      []ConnectorBinding     `json:"connectors,omitzero"`
-	Workflow        *AgentWorkflow         `json:"workflow,omitempty"`
-	Answers         *AnswerSettings        `json:"answers,omitempty"`
-	Conversation    *ConversationSettings  `json:"conversation,omitempty"`
-	Attachments     *AttachmentSettings    `json:"attachments,omitempty"`
-	ContentSafety   *ContentSafety         `json:"contentSafety,omitempty"`
-	DeniedDocuments *bool                  `json:"deniedDocuments,omitempty"`
-	Memory          *MemorySettings        `json:"memory,omitempty"`
-	Voice           *VoiceSettings         `json:"voice,omitempty"`
-	LiveAvatar      *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
-	Journey         *JourneySettings       `json:"journey,omitempty"`
-	RunAs           *RunAs                 `json:"runAs,omitempty"`
-	Unattended      *UnattendedSettings    `json:"unattended,omitempty"`
-	AgentID         string                 `json:"-"`
-	Clear           []ClearableDraftField  `json:"clear,omitzero"`
+	Guidance                 *AgentGuidance         `json:"guidance,omitempty"`
+	Models                   *AgentModels           `json:"models,omitempty"`
+	KnowledgeBases           []KnowledgeBaseBinding `json:"knowledgeBases,omitzero"`
+	Policies                 []PolicyBinding        `json:"policies,omitzero"`
+	Connectors               []ConnectorBinding     `json:"connectors,omitzero"`
+	Workflow                 *AgentWorkflow         `json:"workflow,omitempty"`
+	Answers                  *AnswerSettings        `json:"answers,omitempty"`
+	Conversation             *ConversationSettings  `json:"conversation,omitempty"`
+	Attachments              *AttachmentSettings    `json:"attachments,omitempty"`
+	ContentSafety            *ContentSafety         `json:"contentSafety,omitempty"`
+	RevealsWithheldDocuments *bool                  `json:"revealsWithheldDocuments,omitempty"`
+	Memory                   *MemorySettings        `json:"memory,omitempty"`
+	Voice                    *VoiceSettings         `json:"voice,omitempty"`
+	LiveAvatar               *LiveAvatarSettings    `json:"liveAvatar,omitempty"`
+	Journey                  *JourneySettings       `json:"journey,omitempty"`
+	RunAs                    *RunAs                 `json:"runAs,omitempty"`
+	Unattended               *UnattendedSettings    `json:"unattended,omitempty"`
+	AgentID                  string                 `json:"-"`
+	Clear                    []ClearableDraftField  `json:"clear,omitzero"`
 }
 
 var opUpdateDraftVersion = &core.Operation{
@@ -827,7 +835,7 @@ var opUpdateDraftVersion = &core.Operation{
 		{Where: "body", Path: "/models/title/maxOutputTokens", Min: core.Bound(1), Max: core.Bound(512)},
 		{Where: "body", Path: "/models/title/maxAttempts", Min: core.Bound(1), Max: core.Bound(10)},
 		{Where: "body", Path: "/knowledgeBases/*/maxQueries", Min: core.Bound(1), Max: core.Bound(20)},
-		{Where: "body", Path: "/knowledgeBases/*/numberOfResults", Min: core.Bound(1), Max: core.Bound(50)},
+		{Where: "body", Path: "/knowledgeBases/*/resultsPerSearch", Min: core.Bound(1), Max: core.Bound(50)},
 		{Where: "body", Path: "/knowledgeBases/*/minimumScore", Min: core.Bound(0), Max: core.Bound(1)},
 		{Where: "body", Path: "/knowledgeBases/*/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
 		{Where: "body", Path: "/knowledgeBases/*/evaluation/maxSearchResults", Min: core.Bound(1), Max: core.Bound(100)},
@@ -841,7 +849,7 @@ var opUpdateDraftVersion = &core.Operation{
 		{Where: "body", Path: "/workflow/phases/*/toolCallChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/workflow/phases/*/attributionChecks/maxRetries", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/workflow/phases/*/fields/*/maxByteSize", Min: core.Bound(1)},
-		{Where: "body", Path: "/answers/mediaEmbeds/reservedResults", Min: core.Bound(0), Max: core.Bound(10)},
+		{Where: "body", Path: "/answers/mediaEmbeds/reservedResultCount", Min: core.Bound(0), Max: core.Bound(10)},
 		{Where: "body", Path: "/attachments/maxFiles", Min: core.Bound(1), Max: core.Bound(10)},
 		{Where: "body", Path: "/attachments/maxByteSize", Min: core.Bound(102400), Max: core.Bound(10485760)},
 		{Where: "body", Path: "/memory/minimumRelevance", Min: core.Bound(0), Max: core.Bound(1)},
@@ -862,6 +870,9 @@ func buildUpdateDraftVersion(in *updateDraftVersionParams) (*core.Request, error
 		return nil, core.MissingInput("UpdateDraftVersion", "agentId")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/draft")
+	if in.RevealsWithheldDocuments != nil {
+		req.Set = append(req.Set, core.Since{Member: "revealsWithheldDocuments", Version: "5.176.0"})
+	}
 	if in.Unattended != nil {
 		req.Set = append(req.Set, core.Since{Member: "unattended", Version: "5.166.0"})
 	}

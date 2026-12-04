@@ -1,0 +1,688 @@
+{
+    "model": "caitlyn-v3-model",
+    "version": "5.177.0",
+    "previousVersion": "5.176.1",
+    "date": "2026-12-04",
+    "changes": [
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "Agent",
+            "member": "liveVersionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentBody",
+            "member": "liveVersionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentVersion",
+            "member": "liveVersionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentVersion",
+            "member": "versionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentVersionBody",
+            "member": "liveVersionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "AgentVersionBody",
+            "member": "versionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "DocumentVersion",
+            "member": "processingStatus",
+            "target": "DocumentStatus",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "DocumentVersionBody",
+            "member": "processingStatus",
+            "target": "DocumentStatus",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "HistoryBody",
+            "member": "previousVersionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "HistoryBody",
+            "member": "versionId",
+            "target": "AgentVersionId",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "HistoryEntry",
+            "member": "previousVersionId",
+            "target": "AgentVersionId",
+            "required": false
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "HistoryEntry",
+            "member": "versionId",
+            "target": "AgentVersionId",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "LatestVersion",
+            "member": "processingStatus",
+            "target": "DocumentStatus",
+            "required": true
+        },
+        {
+            "kind": "memberAdded",
+            "surface": "preview",
+            "shape": "LiveState",
+            "member": "versionId",
+            "target": "AgentVersionId",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentVersion",
+            "member": "matchesLive",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "AgentVersionBody",
+            "member": "matchesLive",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "Document",
+            "member": "superseded",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentBody",
+            "member": "superseded",
+            "target": "Boolean",
+            "required": false
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentVersion",
+            "member": "current",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentVersion",
+            "member": "latest",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentVersionBody",
+            "member": "current",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "DocumentVersionBody",
+            "member": "latest",
+            "target": "Boolean",
+            "required": true
+        },
+        {
+            "kind": "memberRemoved",
+            "surface": "preview",
+            "shape": "LatestVersion",
+            "member": "status",
+            "target": "DocumentStatus",
+            "required": true
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "AgentVersion",
+            "member": "basedOn",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "AgentVersion",
+            "member": "name",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionName",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "AgentVersionBody",
+            "member": "basedOn",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "AgentVersionBody",
+            "member": "name",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionName",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ArchiveAgentVersionInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "CompareAgentVersionsInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "CompareAgentVersionsInput",
+            "member": "withVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "Conversation",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ConversationBody",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ConversationCreated",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "CreateConversationInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "CreateUnattendedRunInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "CreateUnattendedRunTriggerInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "DeleteAgentVersionInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "DocumentVersion",
+            "member": "status",
+            "from": {
+                "target": "DocumentStatus",
+                "required": true
+            },
+            "to": {
+                "target": "DocumentVersionStatus",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "DocumentVersionBody",
+            "member": "status",
+            "from": {
+                "target": "DocumentStatus",
+                "required": true
+            },
+            "to": {
+                "target": "DocumentVersionStatus",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "GetAgentVersionInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "HistoryBody",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionName",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "HistoryEntry",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionName",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ListUnattendedRunsInput",
+            "member": "agentVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "LiveAvatarSettings",
+            "member": "answerVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "LiveState",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionName",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "Message",
+            "member": "agentVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "MessageStarted",
+            "member": "agentVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "PublishAgentVersionInput",
+            "member": "expectedLive",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "PublishAgentVersionInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ReplayUnattendedRunInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ResetDraftVersionInput",
+            "member": "from",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "RestoreAgentVersionInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "ToolSearchSettings",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "UnattendedRun",
+            "member": "agentVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "UnattendedRunAgent",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "UnattendedRunBody",
+            "member": "agentVersion",
+            "from": {
+                "target": "AgentVersionName",
+                "required": false
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": false
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "UnattendedRunUploadPurpose",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "memberChanged",
+            "surface": "preview",
+            "shape": "UpdateAgentVersionInput",
+            "member": "version",
+            "from": {
+                "target": "AgentVersionName",
+                "required": true
+            },
+            "to": {
+                "target": "AgentVersionReference",
+                "required": true
+            }
+        },
+        {
+            "kind": "enumValueAdded",
+            "surface": "preview",
+            "shape": "VersionStatus",
+            "value": "live"
+        }
+    ]
+}

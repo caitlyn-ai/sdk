@@ -262,8 +262,8 @@ var protocol = map[string]func(t *testing.T, m mock){
 	"retry.503-retry-after": func(t *testing.T, m mock) {
 		m.faults(t, status("GetAgentVersion", fault(503, 1)))
 		t0 := time.Now()
-		if v := draft(t, client(t, m)); time.Since(t0) < time.Second || v.Name != "draft" {
-			t.Fatalf("waited %v, name %q", time.Since(t0), v.Name)
+		if v := draft(t, client(t, m)); time.Since(t0) < time.Second || deref(v.Name) != "draft" {
+			t.Fatalf("waited %v, name %q", time.Since(t0), deref(v.Name))
 		}
 	},
 	"retry.long-retry-after": func(t *testing.T, m mock) {
@@ -303,7 +303,7 @@ var protocol = map[string]func(t *testing.T, m mock){
 		m.faults(t, status("GetAgentVersion", fault(503, 0)))
 		draft(t, c) // retried once, then refunded
 		m.faults(t, status("GetAgentVersion", fault(503, 0)))
-		if v := draft(t, c); v.Name != "draft" || len(m.api(t)) != 4 {
+		if v := draft(t, c); deref(v.Name) != "draft" || len(m.api(t)) != 4 {
 			t.Fatalf("requests %d", len(m.api(t)))
 		}
 	},
@@ -1303,8 +1303,8 @@ var protocol = map[string]func(t *testing.T, m mock){
 		m.faults(t, status("GetAgentVersion", fault(503, 0)))
 		v := draft(t, client(t, m))
 		docs, err := listAll(context.Background(), client(t, m), &caitlyn.ListDocumentsInput{Limit: caitlyn.Ptr[int32](3)})
-		if v.Name != "draft" || len(docs) != 7 || err != nil {
-			t.Fatalf("name %q docs %d err %v", v.Name, len(docs), err)
+		if deref(v.Name) != "draft" || len(docs) != 7 || err != nil {
+			t.Fatalf("name %q docs %d err %v", deref(v.Name), len(docs), err)
 		}
 		if n := len(m.matching(t, pathContains("/__aws-trap"))); n != 0 {
 			t.Fatalf("the instance-metadata service was asked %d times", n)

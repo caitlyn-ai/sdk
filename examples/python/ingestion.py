@@ -28,10 +28,10 @@ def sync_with_confirm(kb: KnowledgeBaseScope) -> SyncReport[IngestionBatch, Inge
         estimate = plan.estimate
         if estimate is None:  # nothing needs its bytes
             return True
-        print(len(plan.items), "items,", estimate.documents, "to process, up to", estimate.duration_seconds.high, "s")
+        print(len(plan.items), "items,", estimate.document_count, "to process, up to", estimate.duration_seconds.high, "s")
         if cost := estimate.cost:  # only for callers allowed to see cost, in the form the organisation sees it
             print(f"US${cost.low:.2f}–{cost.high:.2f}" if cost.unit == "usd" else f"{cost.low:.1f}–{cost.high:.1f}% of usage")
-        return estimate.documents < 500
+        return estimate.document_count < 500
 
     report = kb.ingestion.sync(
         "./policies",
@@ -66,7 +66,7 @@ def build_batch(kb: KnowledgeBaseScope) -> IngestionBatch:
                                   content_type="application/pdf", metadata={"region": region})
 
     files = {
-        "/news/2026-11.pdf": UploadFile.from_path("./news/2026-11.pdf", hints=IngestionHints(pages=12)),
+        "/news/2026-11.pdf": UploadFile.from_path("./news/2026-11.pdf", hints=IngestionHints(page_count=12)),
         "/news/2026-10.pdf": UploadFile.from_path("./news/2026-10.pdf"),
     }
     batch = kb.ingestion.batches.create(
@@ -75,7 +75,7 @@ def build_batch(kb: KnowledgeBaseScope) -> IngestionBatch:
     )
     planned = batch.planned()  # every item has an outcome: new, changed, unchanged…
     estimate = batch.upload.estimate(files)  # what uploading them would take and cost, before anything is sent
-    print(planned.counts, estimate.documents, "to process, up to", estimate.duration_seconds.high, "s")
+    print(planned.counts, estimate.document_count, "to process, up to", estimate.duration_seconds.high, "s")
     batch.start()
     sent = batch.upload(files)  # the files of the items awaiting upload, 6 at a time
     print(sent.not_given, sent.unmatched)  # awaiting items with no file given; paths that matched no awaiting item

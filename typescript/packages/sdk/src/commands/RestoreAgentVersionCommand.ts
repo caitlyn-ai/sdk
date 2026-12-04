@@ -47,11 +47,12 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //   etag: "STRING_VALUE", // required
  * //   version: { // AgentVersion
  * //     agentId: "STRING_VALUE", // required
- * //     name: "STRING_VALUE", // required
+ * //     name: "STRING_VALUE",
+ * //     versionId: "STRING_VALUE",
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     source: "save" || "publish" || "migration" || "import",
  * //     basedOn: "STRING_VALUE",
- * //     matchesLive: true || false,
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     createdBy: { // Actor
  * //       userId: "STRING_VALUE",
@@ -64,7 +65,7 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
- * //     status: "draft" || "published" || "archived",
+ * //     status: "draft" || "published" || "live" || "archived",
  * //     archivedAt: new Date("TIMESTAMP"),
  * //     archivedBy: {
  * //       userId: "STRING_VALUE",
@@ -158,7 +159,7 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //           knowledgeBaseId: "STRING_VALUE", // required
  * //           description: "STRING_VALUE",
  * //           maxQueries: Number("int"),
- * //           numberOfResults: Number("int"),
+ * //           resultsPerSearch: Number("int"),
  * //           minimumScore: Number("float"),
  * //           minimumRelevance: Number("float"),
  * //           transcriptPanel: true || false,
@@ -340,11 +341,11 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //       answers: { // AnswerSettings
  * //         followUpQuestions: true || false,
  * //         citations: { // CitationSettings
- * //           userMessages: true || false,
+ * //           citesUserMessages: true || false,
  * //         },
  * //         mediaEmbeds: { // MediaEmbedSettings
  * //           enabled: true || false,
- * //           reservedResults: Number("int"),
+ * //           reservedResultCount: Number("int"),
  * //         },
  * //       },
  * //       conversation: { // ConversationSettings
@@ -362,14 +363,14 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //       contentSafety: { // ContentSafety
  * //         guardrail: "STRING_VALUE",
  * //       },
- * //       deniedDocuments: true || false,
+ * //       revealsWithheldDocuments: true || false,
  * //       memory: { // MemorySettings
  * //         enabled: true || false,
  * //         memoryStoreId: "STRING_VALUE",
  * //         minimumRelevance: Number("float"),
  * //         maxResults: Number("int"),
- * //         preferences: true || false,
- * //         summaries: true || false,
+ * //         remembersPreferences: true || false,
+ * //         remembersSummaries: true || false,
  * //       },
  * //       voice: { // VoiceSettings
  * //         provider: "browser" || "cloud",
@@ -501,11 +502,11 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //           },
  * //         },
  * //         recipients: { // UnattendedRunRecipients
- * //           invoker: true || false,
+ * //           emailsInvoker: true || false,
  * //           addresses: [ // EmailAddressList
  * //             "STRING_VALUE",
  * //           ],
- * //           addressesWhen: "always" || "no_invoker",
+ * //           addressesWhen: "always" || "invoker_not_emailed",
  * //         },
  * //       },
  * //     },
@@ -613,7 +614,6 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  *       userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *     },
  *     etag: `"october-release-1-Hn7cVb3kRd9wYu"`,
- *     matchesLive: false,
  *     name: "october-release",
  *     publishedAt: "2026-10-01T22:10:00.000Z",
  *     publishedBy: {
@@ -621,7 +621,8 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  *       userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *     },
  *     source: "publish",
- *     status: "published"
+ *     status: "published",
+ *     versionId: "9B03D6F2"
  *   }
  * }
  * *\/

@@ -31,11 +31,11 @@ identifiers:
 # Table columns per thing: member paths (dotted into nested members). The first column is the lead value.
 columns:
   Agent: [name, id, liveVersion, updatedAt]
-  AgentVersion: [name, source, basedOn, matchesLive, createdAt]
+  AgentVersion: [name, source, basedOn, status, createdAt]
   HistoryEntry: [changedAt, kind, version, previousVersion, changedBy.displayName]
-  KnowledgeBase: [name, id, status, documentCounts.processing, documentCounts.failed, updatedAt]
+  KnowledgeBase: [name, id, status, documentCounts.processingCount, documentCounts.failedCount, updatedAt]
   Document: [name, id, folder, status, version, updatedAt]
-  DocumentVersion: [number, status, current, createdAt]
+  DocumentVersion: [number, status, processingStatus, createdAt]
   Folder: [path, documentCount, folderCount, updatedAt]
   Field: [key, name, type, scope]
   Conversation: [id, title, agentId, version, status, updatedAt]

@@ -36,7 +36,7 @@ def get_agent_version(caitlyn: Caitlyn, agent_id: str) -> str:
     draft = caitlyn.agents(agent_id).draft.get()
     print(draft.configuration.guidance.instructions if draft.configuration and draft.configuration.guidance else "")
     # #endregion
-    return draft.name
+    return draft.name or ""
 
 
 def create_conversation(caitlyn: Caitlyn, agent_id: str) -> CreatedConversationScope:

@@ -439,10 +439,10 @@ func (c *Client) priceItems(ctx context.Context, kb string, items []IngestionBat
 			allCost = part.Cost != nil
 			continue
 		}
-		total.Documents += part.Documents
-		total.Pages = addCount(total.Pages, part.Pages)
+		total.DocumentCount += part.DocumentCount
+		total.PageCount = addCount(total.PageCount, part.PageCount)
 		total.MediaSeconds = addCount(total.MediaSeconds, part.MediaSeconds)
-		total.DocumentsOfUnknownLength = addCount(total.DocumentsOfUnknownLength, part.DocumentsOfUnknownLength)
+		total.UnknownLengthDocumentCount = addCount(total.UnknownLengthDocumentCount, part.UnknownLengthDocumentCount)
 		total.DurationSeconds.Low += part.DurationSeconds.Low
 		total.DurationSeconds.High += part.DurationSeconds.High
 		if part.Cost == nil || total.Cost == nil {

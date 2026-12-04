@@ -86,10 +86,10 @@ export interface UpdateFieldCommandOutput extends UpdateFieldOutput, __MetadataB
  * //     visibleOnDocuments: true || false,
  * //     key: "STRING_VALUE", // required
  * //     needsWork: { // FieldWork
- * //       values: Number("long"), // required
- * //       index: Number("long"), // required
- * //       embed: Number("long"), // required
- * //       documents: Number("long"), // required
+ * //       unfilledCount: Number("long"), // required
+ * //       unindexedCount: Number("long"), // required
+ * //       unembeddedCount: Number("long"), // required
+ * //       documentCount: Number("long"), // required
  * //     },
  * //     etag: "STRING_VALUE", // required
  * //   },
@@ -162,10 +162,10 @@ export interface UpdateFieldCommandOutput extends UpdateFieldOutput, __MetadataB
  *     key: "policyOwner",
  *     name: "Policy owner",
  *     needsWork: {
- *       documents: 412,
- *       embed: 0,
- *       index: 412,
- *       values: 0
+ *       documentCount: 412,
+ *       unembeddedCount: 0,
+ *       unfilledCount: 0,
+ *       unindexedCount: 412
  *     },
  *     type: "list"
  *   }

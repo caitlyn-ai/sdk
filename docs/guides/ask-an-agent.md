@@ -101,7 +101,7 @@ fmt.Println(draft.Name, draft.ETag) // send the ETag back as WithIfMatch to chan
 ```rust tab="Rust"
 let draft = client.agent(agent_id).draft().get().await?;
 // the ETag is a field: send it back as if_match to change it
-println!("{} {:?}", draft.name, draft.etag);
+println!("{} {:?}", draft.name.unwrap_or_default(), draft.etag);
 ```
 
 ## Start a conversation

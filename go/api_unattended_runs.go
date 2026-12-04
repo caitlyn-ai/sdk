@@ -73,7 +73,7 @@ type ListUnattendedRunsInput struct {
 	// Only the runs this trigger started.
 	// Sent as the query parameter triggerId.
 	TriggerID *string `json:"-"`
-	// Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+	// Only the runs that used this version of the agent `agentId` names: a version's ID or name, `draft`,
 	// or `live` for the version that is live now. Give it with `agentId`; a version other than
 	// live needs its version access grant, as reading the version does. `live` on an agent with
 	// no live version is 404 `NO_LIVE_VERSION`.

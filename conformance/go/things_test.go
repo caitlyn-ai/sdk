@@ -136,7 +136,7 @@ func init() {
 			t.Fatalf("agent %+v, %v", agentThing, err)
 		}
 		var version *caitlyn.AgentVersion = draft(t, c)
-		if version.Name != "draft" {
+		if deref(version.Name) != "draft" {
 			t.Fatalf("draft %+v", version)
 		}
 		var doc *caitlyn.Document
@@ -156,7 +156,7 @@ func init() {
 		var item caitlyn.KnowledgeBase = firstOf(t, c.KnowledgeBases.List(ctx, nil))
 		var agentItem caitlyn.Agent = firstOf(t, c.Agents.List(ctx, nil))
 		var versionItem caitlyn.AgentVersion = firstOf(t, c.Agent(agent).Versions.List(ctx, nil))
-		if item.ID == "" || agentItem.ID == "" || versionItem.Name == "" {
+		if item.ID == "" || agentItem.ID == "" || deref(versionItem.Name) == "" {
 			t.Fatalf("list items %+v %+v %+v", item, agentItem, versionItem)
 		}
 		var entry *caitlyn.KnowledgeBase = kbSnapshot(t, c).KnowledgeBase
@@ -165,7 +165,7 @@ func init() {
 		}
 		// A call whose output is not a thing keeps its named result
 		var est *caitlyn.EstimateIngestionResult
-		if est, err = c.KnowledgeBase(kb).Documents.EstimateCreate(ctx, caitlyn.FileFromBytes("a.pdf", leavePolicy)); err != nil || est.Documents != 1 {
+		if est, err = c.KnowledgeBase(kb).Documents.EstimateCreate(ctx, caitlyn.FileFromBytes("a.pdf", leavePolicy)); err != nil || est.DocumentCount != 1 {
 			t.Fatalf("estimate %+v, %v", est, err)
 		}
 	}
@@ -309,7 +309,7 @@ func init() {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if v.Name == "draft" {
+			if deref(v.Name) == "draft" {
 				draftRow = v
 			}
 		}
@@ -323,13 +323,13 @@ func init() {
 	protocol["estimate.caller-hints"] = func(t *testing.T, m mock) {
 		c := client(t, m)
 		ctx := within(t)
-		hints := &caitlyn.IngestionHints{Pages: caitlyn.Ptr[int64](14)}
+		hints := &caitlyn.IngestionHints{PageCount: caitlyn.Ptr[int64](14)}
 		check := func(where string, docs []map[string]any) {
 			t.Helper()
 			if len(docs) != 2 {
 				t.Fatalf("%s: described %v", where, docs)
 			}
-			if h, ok := docs[0]["hints"].(map[string]any); !ok || h["pages"] != 14.0 || len(h) != 1 {
+			if h, ok := docs[0]["hints"].(map[string]any); !ok || h["pageCount"] != 14.0 || len(h) != 1 {
 				t.Fatalf("%s: the hinted file's hints %v", where, docs[0]["hints"])
 			}
 			if _, ok := docs[1]["hints"]; ok {

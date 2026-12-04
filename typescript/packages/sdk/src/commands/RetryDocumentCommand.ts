@@ -59,7 +59,7 @@ export interface RetryDocumentCommandOutput extends RetryDocumentOutput, __Metad
  * //     versionCount: Number("int"),
  * //     latestVersion: { // LatestVersion
  * //       number: Number("int"), // required
- * //       status: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
+ * //       processingStatus: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
  * //       stage: "STRING_VALUE",
  * //       failure: { // DocumentFailure
  * //         code: "file_unreadable" || "processing_interrupted" || "processing_failed" || "cancelled", // required
@@ -67,7 +67,6 @@ export interface RetryDocumentCommandOutput extends RetryDocumentOutput, __Metad
  * //       },
  * //       createdAt: new Date("TIMESTAMP"), // required
  * //     },
- * //     superseded: true || false,
  * //     sourceUrl: "STRING_VALUE",
  * //     externalId: "STRING_VALUE",
  * //     metadata: { // DocumentMetadata
@@ -141,7 +140,7 @@ export interface RetryDocumentCommandOutput extends RetryDocumentOutput, __Metad
  * //     progress: { // OperationProgress
  * //       completed: Number("long"), // required
  * //       total: Number("long"),
- * //       failed: Number("long"),
+ * //       failedCount: Number("long"),
  * //       unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
  * //     },
  * //     percent: Number("int"),

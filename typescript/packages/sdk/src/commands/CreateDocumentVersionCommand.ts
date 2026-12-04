@@ -57,13 +57,12 @@ export interface CreateDocumentVersionCommandOutput extends CreateDocumentVersio
  * //   version: { // DocumentVersion
  * //     number: Number("int"), // required
  * //     documentId: "STRING_VALUE", // required
- * //     status: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
+ * //     status: "current" || "newer" || "older", // required
+ * //     processingStatus: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
  * //     stage: "STRING_VALUE",
  * //     contentType: "STRING_VALUE",
  * //     byteSize: Number("long"),
  * //     sha256: "STRING_VALUE",
- * //     current: true || false, // required
- * //     latest: true || false, // required
  * //     note: "STRING_VALUE",
  * //     failure: { // DocumentFailure
  * //       code: "file_unreadable" || "processing_interrupted" || "processing_failed" || "cancelled", // required
@@ -83,7 +82,7 @@ export interface CreateDocumentVersionCommandOutput extends CreateDocumentVersio
  * //     progress: { // OperationProgress
  * //       completed: Number("long"), // required
  * //       total: Number("long"),
- * //       failed: Number("long"),
+ * //       failedCount: Number("long"),
  * //       unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
  * //     },
  * //     percent: Number("int"),
@@ -234,13 +233,12 @@ export interface CreateDocumentVersionCommandOutput extends CreateDocumentVersio
  *     byteSize: 501337,
  *     contentType: "application/pdf",
  *     createdAt: "2026-11-16T01:02:03.000Z",
- *     current: false,
  *     documentId: "doc-3b7f9e21",
- *     latest: true,
  *     note: "2027 edition",
  *     number: 3,
+ *     processingStatus: "pending",
  *     sha256: "q8r3Hc5nZ1YbV0LwXk2PjT7sFm9gD4eA6uWiOyKlQhE=",
- *     status: "pending"
+ *     status: "newer"
  *   }
  * }
  * *\/

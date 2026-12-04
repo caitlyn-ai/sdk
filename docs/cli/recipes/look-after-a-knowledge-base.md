@@ -26,9 +26,9 @@ caitlyn kb list
 
 <!-- output: examples/cli/look-after-a-knowledge-base.sh -->
 ```text tab-output="Table"
-NAME         ID          STATUS   PROCESSING  FAILED  UPDATED AT
-────────────────────────────────────────────────────────────────
-HR policies  KB4T7YQ2WL  ✓ ready  0           0       5 days ago
+NAME         ID          STATUS   PROCESSING COUNT  FAILED COUNT  UPDATED AT
+────────────────────────────────────────────────────────────────────────────
+HR policies  KB4T7YQ2WL  ✓ ready  0                 0             5 days ago
 
 1 knowledge base
 ```
@@ -40,9 +40,9 @@ HR policies  KB4T7YQ2WL  ✓ ready  0           0       5 days ago
       "name": "HR policies",
       "status": "ready",
       "documentCounts": {
-        "processing": 0,
-        "failed": 0,
-        "outOfDate": 0
+        "processingCount": 0,
+        "failedCount": 0,
+        "outOfDateCount": 0
       },
       "createdAt": "2026-11-01T00:00:00.000Z",
       "updatedAt": "2026-11-01T00:00:00.000Z",

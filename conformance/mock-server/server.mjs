@@ -316,15 +316,14 @@ function reset() {
           version: {
             agentId: 'GHT7YRWXPL',
             name: 'draft',
-            matchesLive: false,
             createdAt: '2026-11-03T22:14:05.120Z',
             configuration: {
               guidance: { identity: 'You are the HR assistant.', instructions: 'Answer from the HR policies.' },
               models: { answer: { model: 'claude-sonnet-5-5' } },
-              knowledgeBases: [{ knowledgeBaseId: 'KB4T7YQ2WL', numberOfResults: 6, minimumScore: 0.3 }],
+              knowledgeBases: [{ knowledgeBaseId: 'KB4T7YQ2WL', resultsPerSearch: 6, minimumScore: 0.3 }],
               attachments: { enabled: true, maxFiles: 5 },
               contentSafety: { guardrail: 'default' },
-              deniedDocuments: false,
+              revealsWithheldDocuments: false,
             },
           },
         },
@@ -1374,17 +1373,23 @@ async function createDocument(req, res, rid, [kb], url, body) {
   });
 }
 
+// A version's standing against the one search uses (DocumentVersionStatus), worked out when it is read: `current`, `newer`
+// (after the current one, or before any is indexed, and not yet indexed), or `older`.
+function versionStanding(doc, v) {
+  if (doc.version === v.number) return 'current';
+  const unindexed = v.status === 'pending' || v.status === 'processing' || v.status === 'failed';
+  return unindexed && (doc.version === undefined || doc.version === null || v.number > doc.version) ? 'newer' : 'older';
+}
+
 function versionSummary(doc, v) {
-  const all = versionsOf.get(doc) ?? [];
   return {
     number: v.number,
     documentId: doc.id,
-    status: v.status,
+    status: versionStanding(doc, v),
+    processingStatus: v.status,
     ...(v.contentType ? { contentType: v.contentType } : {}),
     ...(v.byteSize !== undefined ? { byteSize: v.byteSize } : {}),
     ...(v.sha256 ? { sha256: v.sha256 } : {}),
-    current: doc.version === v.number,
-    latest: all.at(-1)?.number === v.number,
     ...(v.note ? { note: v.note } : {}),
     createdAt: v.createdAt,
   };
@@ -1524,7 +1529,7 @@ async function createAgent(req, res, rid, _m, url, body) {
       etagN: 1,
       agentEtagN: 1,
       agent: { id, name: input.name, ...(input.description ? { description: input.description } : {}), ...(av.avatar ? { avatar: av.avatar } : {}), createdAt: now },
-      version: { agentId: id, name: 'draft', matchesLive: false, createdAt: now, configuration: { guidance: { instructions: '' } } },
+      version: { agentId: id, name: 'draft', createdAt: now, configuration: { guidance: { instructions: '' } } },
     };
     state.agents.set(id, entry);
     return { status: 201, body: agentBody(entry), entry };
@@ -1591,7 +1596,7 @@ function merge(target, patch) {
 }
 
 // UpdateDraftVersion's writable members, and the paths `clear` takes (the model's ClearableDraftField).
-const DRAFT_FIELDS = ['guidance', 'models', 'knowledgeBases', 'policies', 'connectors', 'workflow', 'answers', 'conversation', 'attachments', 'contentSafety', 'deniedDocuments', 'memory', 'voice', 'liveAvatar', 'journey', 'runAs'];
+const DRAFT_FIELDS = ['guidance', 'models', 'knowledgeBases', 'policies', 'connectors', 'workflow', 'answers', 'conversation', 'attachments', 'contentSafety', 'revealsWithheldDocuments', 'memory', 'voice', 'liveAvatar', 'journey', 'runAs'];
 const CLEARABLE = [
   'guidance.identity', 'guidance.instructions', 'guidance.relevance', 'guidance.definitions', 'guidance.searchTopics', 'guidance.resultEvaluation', 'guidance.limitedEvidence',
   'models.answer', 'models.planning', 'models.summary', 'models.classification', 'models.searchTopics', 'models.title',
@@ -2269,11 +2274,11 @@ function kbBody(rec, withEtag = true) {
     ...(rec.description ? { description: rec.description } : {}),
     status: rec.status,
     documentCounts: {
-      processing: docs.filter((d) => d.status === 'pending' || d.status === 'processing').length,
-      failed: docs.filter((d) => d.status === 'failed').length,
-      outOfDate: docs.filter((d) => d.outOfDate).length,
+      processingCount: docs.filter((d) => d.status === 'pending' || d.status === 'processing').length,
+      failedCount: docs.filter((d) => d.status === 'failed').length,
+      outOfDateCount: docs.filter((d) => d.outOfDate).length,
     },
-    ...(rec.layoutAwareSearch ? { engine: { embeddingModel: 'cohere.embed-v4', reads: 'text_and_images', dimensions: 1536, region: 'ap-southeast-2', searchType: 'layout_aware' } } : {}),
+    ...(rec.layoutAwareSearch ? { engine: { embeddingModel: 'cohere.embed-v4', reads: 'text_and_images', dimensionCount: 1536, region: 'ap-southeast-2', searchType: 'layout_aware' } } : {}),
     createdAt: rec.createdAt,
     updatedAt: rec.updatedAt,
   };
@@ -2593,7 +2598,7 @@ function fieldBody(kb, f, withEtag = true) {
   const { etagN, ...rest } = f;
   const docs = state.knowledgeBases.get(kb) ?? [];
   const missing = docs.filter((d) => d.metadata?.[f.key] === undefined).length;
-  return { ...rest, needsWork: { values: missing, index: 0, embed: 0, documents: missing }, ...(withEtag ? { etag: fieldEtag(kb, f) } : {}) };
+  return { ...rest, needsWork: { unfilledCount: missing, unindexedCount: 0, unembeddedCount: 0, documentCount: missing }, ...(withEtag ? { etag: fieldEtag(kb, f) } : {}) };
 }
 const FIELD_MEMBERS = ['name', 'description', 'type', 'scope', 'choices', 'partialDates', 'instructions', 'filterable', 'givenToAgent', 'visibleOnDocuments'];
 
@@ -2665,10 +2670,10 @@ function estimateBody({ documents, pages, mediaSeconds, unknown = 0, details }) 
   const seconds = 20 * documents + 2 * (pages ?? 0) + 0.5 * (mediaSeconds ?? 0);
   const cents = 0.4 * documents + 0.05 * (pages ?? 0);
   return {
-    documents,
-    ...(pages !== undefined ? { pages } : {}),
+    documentCount: documents,
+    ...(pages !== undefined ? { pageCount: pages } : {}),
     ...(mediaSeconds !== undefined ? { mediaSeconds } : {}),
-    ...(unknown ? { documentsOfUnknownLength: unknown } : {}),
+    ...(unknown ? { unknownLengthDocumentCount: unknown } : {}),
     durationSeconds: { low: Math.round(seconds * 0.7), high: Math.round(seconds * 1.3) },
     cost: { low: Math.round(cents * 0.7) / 100, high: Math.round(cents * 1.3) / 100, unit: 'usd' },
     ...(details ? { details } : {}),
@@ -2686,9 +2691,9 @@ function describedEstimate(descriptions) {
   let unknown = 0;
   for (const d of descriptions) {
     const h = d.hints ?? {};
-    if (h.pages !== undefined) pages = (pages ?? 0) + h.pages;
+    if (h.pageCount !== undefined) pages = (pages ?? 0) + h.pageCount;
     if (h.mediaSeconds !== undefined) mediaSeconds = (mediaSeconds ?? 0) + h.mediaSeconds;
-    if (h.pages === undefined && h.mediaSeconds === undefined && h.characters === undefined) unknown++;
+    if (h.pageCount === undefined && h.mediaSeconds === undefined && h.characterCount === undefined) unknown++;
   }
   return estimateBody({ documents: descriptions.length, pages, mediaSeconds, unknown });
 }
@@ -3238,8 +3243,9 @@ async function cancelOperation(req, res, rid, [kb, id]) {
 // Agents: versions (draft, live and named), publishing, history, and conversations
 // ---------------------------------------------------------------------------
 //
-// An agent keeps its draft (agent.version), its named versions (agent.named: name -> {configuration, note, source,
-// createdAt}), which version live points at (agent.live) and live's history. The seeded agent GHT7YRWXPL has v12
+// An agent keeps its draft (agent.version), its named versions (agent.named: name -> {id, configuration, note, source,
+// createdAt}), which version live points at (agent.live, a name) and live's history. Every call that takes a version
+// takes a named version's id in place of its name (AgentVersionReference); byRef turns either into the name. The seeded agent GHT7YRWXPL has v12
 // and v13, with live on v13.
 
 function seedVersions(entry) {
@@ -3249,10 +3255,10 @@ function seedVersions(entry) {
   entry.liveEtagN = 1;
   if (entry.agent.id === 'GHT7YRWXPL') {
     for (const [name, at] of [['v12', '2026-11-04T00:00:00.000Z'], ['v13', '2026-11-05T00:00:00.000Z']]) {
-      entry.named.set(name, { configuration: structuredClone(entry.version.configuration), source: 'publish', createdAt: at, etagN: 1 });
+      entry.named.set(name, { id: nextVersionId(entry), configuration: structuredClone(entry.version.configuration), source: 'publish', createdAt: at, publishedAt: at, etagN: 1 });
     }
     entry.live = 'v13';
-    entry.history.push({ id: 'lh-0002', agentId: 'GHT7YRWXPL', version: 'v13', previousVersion: 'v12', kind: 'publish', changedAt: '2026-11-05T00:00:00.000Z', changedBy: { displayName: 'Mock caller' } });
+    entry.history.push({ id: 'lh-0002', agentId: 'GHT7YRWXPL', version: 'v13', versionId: entry.named.get('v13').id, previousVersion: 'v12', previousVersionId: entry.named.get('v12').id, kind: 'publish', changedAt: '2026-11-05T00:00:00.000Z', changedBy: { displayName: 'Mock caller' } });
   }
   return entry;
 }
@@ -3263,12 +3269,32 @@ function agentOr404(res, rid, agentId) {
   return seedVersions(a);
 }
 
+/** A new named version's identifier (AgentVersionId), unique within the agent and never reused. */
+function nextVersionId(a) {
+  a.versionIdN = (a.versionIdN ?? 0) + 1;
+  return `av-${a.agent.id}-${String(a.versionIdN).padStart(4, '0')}`;
+}
+
+/** The name of the version a reference names: a named version's id, or anything else (a name, `draft`, `live`) as it is. */
+function byRef(a, ref) {
+  if (typeof ref !== 'string' || a.named.has(ref)) return ref;
+  for (const [name, v] of a.named) if (v.id === ref) return name;
+  return ref;
+}
+
+/** A named version's status (VersionStatus): live, published before, or saved and never published. */
+function namedStatus(a, name) {
+  const v = a.named.get(name);
+  if (a.live === name) return 'live';
+  return v.publishedAt || v.source === 'publish' ? 'published' : 'draft';
+}
+
 const namedEtag = (a, name) => `"version-${a.agent.id}-${name}-${a.named.get(name)?.etagN ?? 0}"`;
 const liveEtag = (a) => `"live-${a.agent.id}-${a.liveEtagN}"`;
 
 function namedBody(a, name) {
   const v = a.named.get(name);
-  return { agentId: a.agent.id, name, source: v.source, matchesLive: a.live === name, createdAt: v.createdAt, createdBy: { displayName: 'Mock caller' }, ...(v.note ? { note: v.note } : {}), configuration: structuredClone(v.configuration) };
+  return { agentId: a.agent.id, name, versionId: v.id, source: v.source, status: namedStatus(a, name), createdAt: v.createdAt, createdBy: { displayName: 'Mock caller' }, ...(v.note ? { note: v.note } : {}), configuration: structuredClone(v.configuration) };
 }
 
 function versionSummaryOf(a, name) {
@@ -3295,12 +3321,14 @@ async function getAgentVersion(req, res, rid, [agentId, version]) {
   if (statusFault('GetAgentVersion', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
-  version = decodeURIComponent(version);
+  version = byRef(a, decodeURIComponent(version));
   if (version === 'draft') return sendJson(res, rid, 200, versionBody(a), { ETag: etagOf(a) });
   if (version === 'live') {
     if (!a.live) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has nothing live yet.`);
     const v = a.named.get(a.live);
-    return sendJson(res, rid, 200, { ...namedBody(a, a.live), name: 'live', liveVersion: a.live, publishedAt: v.publishedAt ?? v.createdAt, publishedBy: { displayName: 'Mock caller' } }, { ETag: liveEtag(a) });
+    // Live stands for the version it points at, so it has no versionId or status of its own
+    const { versionId, status, ...pointedAt } = namedBody(a, a.live);
+    return sendJson(res, rid, 200, { ...pointedAt, name: 'live', liveVersion: a.live, liveVersionId: versionId, publishedAt: v.publishedAt ?? v.createdAt, publishedBy: { displayName: 'Mock caller' } }, { ETag: liveEtag(a) });
   }
   if (!a.named.has(version)) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has no version ${version}.`);
   sendJson(res, rid, 200, namedBody(a, version), { ETag: namedEtag(a, version) });
@@ -3312,7 +3340,7 @@ async function listAgentVersions(req, res, rid, [agentId]) {
   if (!a) return;
   // Each row is the version as reading it gives it, less its configuration, with the same ETag a read gives
   const items = [
-    { agentId: a.agent.id, name: 'draft', matchesLive: false, createdAt: a.version.createdAt, etag: etagOf(a) },
+    { agentId: a.agent.id, name: 'draft', createdAt: a.version.createdAt, etag: etagOf(a) },
     ...[...a.named.keys()].reverse().map((n) => ({ ...versionSummaryOf(a, n), agentId: a.agent.id, etag: namedEtag(a, n) })),
   ];
   sendJson(res, rid, 200, { items });
@@ -3339,7 +3367,7 @@ async function resetDraft(req, res, rid, [agentId], url, body) {
   if (!a) return;
   if (preconditions(req, res, rid, etagOf(a))) return;
   const from = parseJson(body)?.from;
-  const name = from === 'live' ? a.live : from;
+  const name = from === 'live' ? a.live : byRef(a, from);
   if (!name || !a.named.has(name)) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has no version ${from}.`);
   a.version.configuration = structuredClone(a.named.get(name).configuration);
   a.version.basedOn = name;
@@ -3349,7 +3377,7 @@ async function resetDraft(req, res, rid, [agentId], url, body) {
 
 /** Keeps the draft as a named version. */
 function saveDraft(a, name, note, source) {
-  a.named.set(name, { configuration: structuredClone(a.version.configuration), source, createdAt: nowIso(), etagN: 1, ...(note ? { note } : {}) });
+  a.named.set(name, { id: nextVersionId(a), configuration: structuredClone(a.version.configuration), source, createdAt: nowIso(), etagN: 1, ...(note ? { note } : {}) });
 }
 
 const VERSION_NAME = /^[a-z0-9][a-z0-9._-]{0,62}$/;
@@ -3385,11 +3413,11 @@ async function publishAgentVersion(req, res, rid, [agentId, version], url, body)
   if (statusFault('PublishAgentVersion', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
-  version = decodeURIComponent(version);
+  version = byRef(a, decodeURIComponent(version));
   const input = parseJson(body) ?? {};
   const ifMatch = req.headers['if-match'];
   if (ifMatch && ifMatch !== '*' && ifMatch !== liveEtag(a)) return problem(res, rid, 412, 'PRECONDITION_FAILED', 'Live changed since you read it.');
-  if ('expectedLive' in input && (input.expectedLive ?? null) !== (a.live ?? null)) return problem(res, rid, 412, 'PRECONDITION_FAILED', `Live is ${a.live ?? 'not set'}, not ${input.expectedLive}.`);
+  if ('expectedLive' in input && (byRef(a, input.expectedLive) ?? null) !== (a.live ?? null)) return problem(res, rid, 412, 'PRECONDITION_FAILED', `Live is ${a.live ?? 'not set'}, not ${input.expectedLive}.`);
   let target = version;
   if (version === 'draft') {
     if (!VERSION_NAME.test(input.name ?? '') || ['draft', 'live'].includes(input.name)) return problem(res, rid, 400, 'VALIDATION_FAILED', 'Publishing the draft takes a name for the new version', { fieldErrors: [{ pointer: '/name', code: 'VALIDATION_FAILED' }] });
@@ -3403,16 +3431,17 @@ async function publishAgentVersion(req, res, rid, [agentId, version], url, body)
   a.liveEtagN++;
   const now = nowIso();
   a.named.get(target).publishedAt = now;
-  const entry = { id: `lh-${String(a.history.length + 1).padStart(4, '0')}`, agentId: a.agent.id, version: target, ...(previous ? { previousVersion: previous } : {}), kind, changedAt: now, changedBy: { displayName: 'Mock caller' }, ...(input.note ? { note: input.note } : {}) };
+  const ids = { versionId: a.named.get(target).id, ...(previous ? { previousVersionId: a.named.get(previous)?.id } : {}) };
+  const entry = { id: `lh-${String(a.history.length + 1).padStart(4, '0')}`, agentId: a.agent.id, version: target, ...(previous ? { previousVersion: previous } : {}), ...ids, kind, changedAt: now, changedBy: { displayName: 'Mock caller' }, ...(input.note ? { note: input.note } : {}) };
   a.history.push(entry);
-  sendJson(res, rid, 200, { live: { version: target, publishedAt: now, publishedBy: { displayName: 'Mock caller' } }, version: { ...namedBody(a, target), etag: namedEtag(a, target) }, historyEntry: entry }, { ETag: liveEtag(a) });
+  sendJson(res, rid, 200, { live: { version: target, versionId: ids.versionId, publishedAt: now, publishedBy: { displayName: 'Mock caller' } }, version: { ...namedBody(a, target), etag: namedEtag(a, target) }, historyEntry: entry }, { ETag: liveEtag(a) });
 }
 
 async function compareAgentVersions(req, res, rid, [agentId, version], url) {
   if (statusFault('CompareAgentVersions', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
-  const configOf = (n) => (n === 'draft' ? a.version.configuration : a.named.get(n === 'live' ? a.live : n)?.configuration);
+  const configOf = (n) => (n === 'draft' ? a.version.configuration : a.named.get(n === 'live' ? a.live : byRef(a, n))?.configuration);
   const left = configOf(decodeURIComponent(version));
   const right = configOf(url.searchParams.get('with') ?? '');
   if (!left || !right) return problem(res, rid, 404, 'NOT_FOUND', 'No such version.');
@@ -3424,7 +3453,7 @@ async function deleteAgentVersion(req, res, rid, [agentId, version], url) {
   if (statusFault('DeleteAgentVersion', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
-  version = decodeURIComponent(version);
+  version = byRef(a, decodeURIComponent(version));
   if (version === 'draft' || version === 'live') return problem(res, rid, 400, 'VERSION_NOT_DELETABLE', `${version} cannot be deleted.`);
   if (!a.named.has(version)) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has no version ${version}.`);
   if (a.live === version) return problem(res, rid, 409, 'VERSION_IN_USE', `Live points at ${version}.`);
@@ -3459,7 +3488,7 @@ async function createConversation(req, res, rid, [agentId, version], url, body) 
   if (statusFault('CreateConversation', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
-  version = decodeURIComponent(version);
+  version = byRef(a, decodeURIComponent(version));
   if (version === 'live' ? !a.live : version !== 'draft' && !a.named.has(version)) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has no version ${version}.`);
   const input = parseJson(body) ?? {};
   const result = idempotent(key, `CreateConversation:${a.agent.id}`, () => {
@@ -3585,7 +3614,7 @@ async function createUnattendedRun(req, res, rid, [agentId, version], url, body)
   if (statusFault('CreateUnattendedRun', res, rid)) return;
   const a = agentOr404(res, rid, agentId);
   if (!a) return;
-  version = decodeURIComponent(version);
+  version = byRef(a, decodeURIComponent(version));
   if (version === 'live' ? !a.live : version !== 'draft' && !a.named.has(version)) return problem(res, rid, 404, 'NOT_FOUND', `Agent ${a.agent.id} has no version ${version}.`);
   const refusal = faults.unattendedStartErrors?.shift();
   if (refusal) return problem(res, rid, refusal.status, refusal.code, refusal.detail ?? `Refused: ${refusal.code}`);

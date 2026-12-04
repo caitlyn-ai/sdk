@@ -73,7 +73,7 @@ export interface UploadFileOptions {
   /** The media type. Default: from the name's extension (CONTENT_TYPES). */
   contentType?: string;
   /**
-   * What the caller read of the file (pages, seconds of audio or video…: the model's IngestionHints), for an estimate.
+   * What the caller read of the file (page count, seconds of audio or video…: the model's IngestionHints), for an estimate.
    * An estimate sends them as they are and reads nothing itself; sending the file ignores them.
    */
   hints?: Record<string, number>;
@@ -140,7 +140,7 @@ export class UploadFile {
 }
 
 /**
- * A file that carries hints for an estimate: `withHints('./a.pdf', { pages: 12 })`. It is a file like any other, so the
+ * A file that carries hints for an estimate: `withHints('./a.pdf', { pageCount: 12 })`. It is a file like any other, so the
  * same value serves an estimate (which sends the hints and reads nothing) and the upload (which ignores them).
  */
 export function withHints(file: FileInput, hints: Record<string, number>): UploadFile {

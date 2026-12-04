@@ -306,7 +306,7 @@
       "description": [
         "What uploading the files of an ingestion batch you built yourself would take and cost, before you start it: the documents to process, how long that takes, and its cost when you may see costs, in the form your organisation sees it. It is the step [Sync a folder](/reference/helpers/ingestion-sync/) takes before it starts its batch, for a batch you created with `start: 'manual'`. `batch` is `kb.ingestion.batches(batchId)`.",
         "It reads the batch first. A draft batch, whose last items have not been added, is refused before anything is sent; a batch still planning is waited on until it is planned, so you can call it straight after creating the batch. It then prices every item that could need its bytes and has none yet: those resolved to add, to make a new version or to overwrite, and those still unresolved whose outcome could take bytes, so the estimate is the most the batch could cost. With nothing to price, it returns an empty estimate and sends nothing.",
-        "No file is read or hashed. With `files`, each item is described by its file's name, content type and size, plus any hints you gave with the file, such as its page count; without them, by the item's own path, content type and size. A file that matches no priced item is ignored. Where a document has no hints, the estimate prices a typical file of its kind and size, and counts it in `documentsOfUnknownLength`. The same files serve [Upload files](/reference/helpers/batch-upload/), which ignores the hints."
+        "No file is read or hashed. With `files`, each item is described by its file's name, content type and size, plus any hints you gave with the file, such as its page count; without them, by the item's own path, content type and size. A file that matches no priced item is ignored. Where a document has no hints, the estimate prices a typical file of its kind and size, and counts it in `unknownLengthDocumentCount`. The same files serve [Upload files](/reference/helpers/batch-upload/), which ignores the hints."
       ],
       "spellings": {
         "typescript": "kb.ingestion.batches(batchId).upload.estimate(files?, { timeoutMs, signal })",
@@ -318,14 +318,14 @@
         {
           "heading": "What it returns",
           "body": [
-            "The estimate [Estimate adding documents](/reference/estimate-ingestion/) returns, the same one every ingestion estimate gives: `documents`, `pages`, `mediaSeconds`, `documentsOfUnknownLength`, `durationSeconds`, `cost` and `details`. Over 10,000 documents, it is priced in parts and added together."
+            "The estimate [Estimate adding documents](/reference/estimate-ingestion/) returns, the same one every ingestion estimate gives: `documentCount`, `pageCount`, `mediaSeconds`, `unknownLengthDocumentCount`, `durationSeconds`, `cost` and `details`. Over 10,000 documents, it is priced in parts and added together."
           ]
         },
         {
           "heading": "Giving hints with a file",
           "body": [
             "Hints travel on the file itself, so one set of files serves the estimate and the upload:",
-            "| Language | A file with hints |\n| --- | --- |\n| TypeScript | `withHints(file, { pages: 40 })` |\n| Python | `UploadFile.from_path(path, hints=IngestionHints(pages=40))` |\n| Go | `caitlyn.FileFromPath(path, caitlyn.WithHints(&caitlyn.IngestionHints{Pages: caitlyn.Ptr[int64](40)}))` |\n| Rust | `UploadFile::from(path).hints(IngestionHints { pages: Some(40), ..Default::default() })` |"
+            "| Language | A file with hints |\n| --- | --- |\n| TypeScript | `withHints(file, { pageCount: 40 })` |\n| Python | `UploadFile.from_path(path, hints=IngestionHints(page_count=40))` |\n| Go | `caitlyn.FileFromPath(path, caitlyn.WithHints(&caitlyn.IngestionHints{PageCount: caitlyn.Ptr[int64](40)}))` |\n| Rust | `UploadFile::from(path).hints(IngestionHints { page_count: Some(40), ..Default::default() })` |"
           ]
         },
         {

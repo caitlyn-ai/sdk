@@ -136,8 +136,9 @@ func (r *CancelUnattendedRunStarted) Wait(ctx context.Context, opts ...WaitOptio
 
 // Replay starts a new run with the same message and documents as an earlier one.
 //
-// The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
-// or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+// The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`,
+// or a version's ID or name. It acts as that version's `runAs`, as any run does. The earlier run is
+// left as
 // it was, and the new run's `replayedFrom` names it.
 //
 // It returns the new unattended run's scope, with the response as Result. Wait follows the work the
@@ -355,8 +356,9 @@ func (c *Client) callGetUnattendedRun(ctx context.Context, p *getUnattendedRunPa
 // ReplayUnattendedRunInput is what the caller gives ReplayUnattendedRun; the scope it is called on
 // fills the identifiers. The idempotency key is generated, or set with WithIdempotencyKey.
 type ReplayUnattendedRunInput struct {
-	// The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-	// run used. Ignored for a run another agent started (one with a `host`): it is started again as
+	// The version to run: `live`, `draft`, or a version's ID or name. Absent means the version the
+	// earlier run used. Ignored for a run another agent started (one with a `host`): it is started again
+	// as
 	// that agent started it, for the same conversation.
 	Version *string `json:"version,omitempty"`
 	// Whether the new run sends its version's email when it ends and nobody is watching. Absent:

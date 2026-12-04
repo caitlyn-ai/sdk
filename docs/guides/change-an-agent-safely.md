@@ -81,15 +81,15 @@ let agent = client
     .await?;
 // create returns the agent's scope: its draft is there at once.
 let published = agent.draft().publish().name("v1").await?;
-println!("{} live: {}", agent.id(), published.live.version);
+let live = &published.live; // named by its ID when it has no name
+println!("{} live: {}", agent.id(), live.version.as_deref().unwrap_or(&live.version_id));
 
 // Later: put live back on an earlier version
 let published = client.agent(agent_id).version("v13").publish().await?;
 // Live points at v13 again; v13 itself is unchanged, and the history records the move as a rollback.
-println!(
-    "live is {} ({})",
-    published.live.version, published.history_entry.id
-);
+let live = &published.live; // named by its ID when it has no name
+let version = live.version.as_deref().unwrap_or(&live.version_id);
+println!("live is {} ({})", version, published.history_entry.id);
 ```
 
 
@@ -190,7 +190,7 @@ let saved = agent
     .save("checked-2026-11")
     .note("Checked by HR")
     .await?;
-println!("{}", saved.name);
+println!("{}", saved.name.as_deref().unwrap_or_default());
 ```
 
 [ListAgentVersions](/reference/list-agent-versions/) lists the agent's named versions, oldest first, and says
@@ -200,16 +200,18 @@ which one is live. The draft and live are not in the list; read them by name wit
 <!-- example: examples/typescript/agents.ts#list-versions -->
 ```ts tab="TypeScript"
 for await (const version of caitlyn.agents(agentId).versions.list()) {
-  console.log(version.name, version.matchesLive ? '(live)' : '', version.note ?? '');
-  names.push(version.name);
+  const name = version.name ?? version.versionId!; // a version carried over without a name has only its ID
+  console.log(name, version.status === 'live' ? '(live)' : '', version.note ?? '');
+  names.push(name);
 }
 ```
 <!-- example: examples/python/agents.py#list-versions -->
 ```python tab="Python"
 # The agent's named versions (the draft and live are not entries). Pages are fetched as needed.
 for version in agent.versions.list():
-    names.append(version.name)
-    print(version.name, version.matches_live)
+    name = version.name or version.version_id or ""  # a version carried over without a name has only its ID
+    names.append(name)
+    print(name, version.status == "live")
 ```
 <!-- example: examples/go/agents/agents.go#list-versions -->
 ```go tab="Go"
@@ -218,8 +220,12 @@ for version, err := range client.Agent(agentID).Versions.List(ctx, nil) {
 	if err != nil {
 		return nil, err
 	}
-	matches := version.MatchesLive != nil && *version.MatchesLive // the version agents run now
-	fmt.Println(version.Name, version.CreatedAt, matches)
+	name := version.Name // a version carried over without a name has only its ID
+	if name == nil {
+		name = version.VersionID
+	}
+	live := version.Status != nil && *version.Status == caitlyn.VersionStatusLive // the version agents run now
+	fmt.Println(*name, version.CreatedAt, live)
 	versions = append(versions, version)
 }
 ```
@@ -228,7 +234,9 @@ for version, err := range client.Agent(agentID).Versions.List(ctx, nil) {
 let mut versions = agent.versions().list().items();
 while let Some(version) = versions.next().await {
     let version = version?;
-    println!("{} {:?}", version.name, version.created_at);
+    // a version carried over without a name has only its ID
+    let name = version.name.as_deref().or(version.version_id.as_deref());
+    println!("{} {:?}", name.unwrap_or_default(), version.created_at);
 }
 ```
 
@@ -278,10 +286,9 @@ let published = agent
     .publish()
     .note("Back to the checked version")
     .await?;
-println!(
-    "live is {} since {}",
-    published.live.version, published.live.published_at
-);
+let live = &published.live; // named by its ID when it has no name
+let version = live.version.as_deref().unwrap_or(&live.version_id);
+println!("live is {} since {}", version, live.published_at);
 ```
 
 ## See what was live
@@ -321,7 +328,8 @@ for entry, err := range client.Agent(agentID).History.List(ctx, nil) {
 ```rust tab="Rust"
 let history = agent.history().list().collect().await?;
 for entry in &history {
-    println!("{} {} {:?}", entry.id, entry.version, entry.kind);
+    let version = entry.version.as_deref().unwrap_or(&entry.version_id);
+    println!("{} {} {:?}", entry.id, version, entry.kind);
 }
 ```
 <!-- example: examples/typescript/agents.ts#get-history -->

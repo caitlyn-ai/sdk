@@ -25,8 +25,8 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
 /**
  * Gets one version of an agent, with its full configuration and its ETag.
  *
- * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
- * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+ * `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+ * version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
  * needs: its configuration is the agent's details. Any other version also needs the agent's grant
  * for it: `history` for a published or archived version, and the draft grant (the one that edits
  * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -52,11 +52,12 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //   etag: "STRING_VALUE", // required
  * //   version: { // AgentVersion
  * //     agentId: "STRING_VALUE", // required
- * //     name: "STRING_VALUE", // required
+ * //     name: "STRING_VALUE",
+ * //     versionId: "STRING_VALUE",
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     source: "save" || "publish" || "migration" || "import",
  * //     basedOn: "STRING_VALUE",
- * //     matchesLive: true || false,
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     createdBy: { // Actor
  * //       userId: "STRING_VALUE",
@@ -69,7 +70,7 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
- * //     status: "draft" || "published" || "archived",
+ * //     status: "draft" || "published" || "live" || "archived",
  * //     archivedAt: new Date("TIMESTAMP"),
  * //     archivedBy: {
  * //       userId: "STRING_VALUE",
@@ -163,7 +164,7 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //           knowledgeBaseId: "STRING_VALUE", // required
  * //           description: "STRING_VALUE",
  * //           maxQueries: Number("int"),
- * //           numberOfResults: Number("int"),
+ * //           resultsPerSearch: Number("int"),
  * //           minimumScore: Number("float"),
  * //           minimumRelevance: Number("float"),
  * //           transcriptPanel: true || false,
@@ -345,11 +346,11 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //       answers: { // AnswerSettings
  * //         followUpQuestions: true || false,
  * //         citations: { // CitationSettings
- * //           userMessages: true || false,
+ * //           citesUserMessages: true || false,
  * //         },
  * //         mediaEmbeds: { // MediaEmbedSettings
  * //           enabled: true || false,
- * //           reservedResults: Number("int"),
+ * //           reservedResultCount: Number("int"),
  * //         },
  * //       },
  * //       conversation: { // ConversationSettings
@@ -367,14 +368,14 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //       contentSafety: { // ContentSafety
  * //         guardrail: "STRING_VALUE",
  * //       },
- * //       deniedDocuments: true || false,
+ * //       revealsWithheldDocuments: true || false,
  * //       memory: { // MemorySettings
  * //         enabled: true || false,
  * //         memoryStoreId: "STRING_VALUE",
  * //         minimumRelevance: Number("float"),
  * //         maxResults: Number("int"),
- * //         preferences: true || false,
- * //         summaries: true || false,
+ * //         remembersPreferences: true || false,
+ * //         remembersSummaries: true || false,
  * //       },
  * //       voice: { // VoiceSettings
  * //         provider: "browser" || "cloud",
@@ -506,11 +507,11 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //           },
  * //         },
  * //         recipients: { // UnattendedRunRecipients
- * //           invoker: true || false,
+ * //           emailsInvoker: true || false,
  * //           addresses: [ // EmailAddressList
  * //             "STRING_VALUE",
  * //           ],
- * //           addressesWhen: "always" || "no_invoker",
+ * //           addressesWhen: "always" || "invoker_not_emailed",
  * //         },
  * //       },
  * //     },
@@ -590,7 +591,7 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  *         {
  *           knowledgeBaseId: "KB4T7YQ2WL",
  *           minimumScore: 0.3,
- *           numberOfResults: 8
+ *           resultsPerSearch: 8
  *         }
  *       ],
  *       models: {
@@ -601,7 +602,6 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  *     },
  *     createdAt: "2026-11-02T03:04:05.000Z",
  *     etag: `"draft-UyTfLfEiNQC6RTIF"`,
- *     matchesLive: false,
  *     name: "draft"
  *   }
  * }
@@ -640,7 +640,7 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  *     },
  *     etag: `"live-t-RTXuzzmm5n-5Y7"`,
  *     liveVersion: "november-release",
- *     matchesLive: true,
+ *     liveVersionId: "4C1E9A27",
  *     name: "live",
  *     note: "Quotes the policy clause it relied on.",
  *     publishedAt: "2026-11-14T02:03:04.000Z",
@@ -654,7 +654,41 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * *\/
  * ```
  *
- * @example A version name that does not exist, or that the caller may not see
+ * @example Read a version carried over from before v3, which has no name, by its ID
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   version: "A41C07D3"
+ * };
+ * const command = new GetAgentVersionCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   etag: `"A41C07D3-1-Vt6sJq2nKw8yPb"`,
+ *   version: {
+ *     agentId: "GHT7YRWXPL",
+ *     configuration: {
+ *       guidance: {
+ *         instructions: "Answer leave questions from the HR policy knowledge base."
+ *       },
+ *       models: {
+ *         answer: {
+ *           model: "claude-sonnet-5-5"
+ *         }
+ *       }
+ *     },
+ *     createdAt: "2026-06-12T04:30:00.000Z",
+ *     etag: `"A41C07D3-1-Vt6sJq2nKw8yPb"`,
+ *     source: "migration",
+ *     status: "published",
+ *     versionId: "A41C07D3"
+ *   }
+ * }
+ * *\/
+ * ```
+ *
+ * @example A version that does not exist, or that the caller may not see
  * ```javascript
  * //
  * const input = {

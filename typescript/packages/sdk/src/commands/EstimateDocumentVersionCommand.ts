@@ -42,13 +42,13 @@ export interface EstimateDocumentVersionCommandOutput extends EstimateDocumentVe
  *     contentType: "STRING_VALUE", // required
  *     byteSize: Number("long"), // required
  *     hints: { // IngestionHints
- *       pages: Number("long"),
- *       textPages: Number("long"),
- *       graphicPages: Number("long"),
- *       scannedPages: Number("long"),
- *       pictures: Number("long"),
+ *       pageCount: Number("long"),
+ *       textPageCount: Number("long"),
+ *       graphicPageCount: Number("long"),
+ *       scannedPageCount: Number("long"),
+ *       pictureCount: Number("long"),
  *       mediaSeconds: Number("long"),
- *       characters: Number("long"),
+ *       characterCount: Number("long"),
  *     },
  *   },
  *   note: "STRING_VALUE",
@@ -58,10 +58,10 @@ export interface EstimateDocumentVersionCommandOutput extends EstimateDocumentVe
  * // { // EstimateDocumentVersionOutput
  * //   requestId: "STRING_VALUE",
  * //   apiVersion: "STRING_VALUE",
- * //   documents: Number("long"), // required
- * //   pages: Number("long"),
+ * //   documentCount: Number("long"), // required
+ * //   pageCount: Number("long"),
  * //   mediaSeconds: Number("long"),
- * //   documentsOfUnknownLength: Number("long"),
+ * //   unknownLengthDocumentCount: Number("long"),
  * //   durationSeconds: { // NumberRange
  * //     low: Number("double"), // required
  * //     high: Number("double"), // required
@@ -128,7 +128,7 @@ export interface EstimateDocumentVersionCommandOutput extends EstimateDocumentVe
  *     byteSize: 501337,
  *     contentType: "application/pdf",
  *     hints: {
- *       pages: 15
+ *       pageCount: 15
  *     },
  *     name: "leave-policy-2027.pdf"
  *   },
@@ -143,12 +143,12 @@ export interface EstimateDocumentVersionCommandOutput extends EstimateDocumentVe
  *     low: 0.05,
  *     unit: "usd"
  *   },
- *   documents: 1,
+ *   documentCount: 1,
  *   durationSeconds: {
  *     high: 120,
  *     low: 65
  *   },
- *   pages: 15
+ *   pageCount: 15
  * }
  * *\/
  * ```
