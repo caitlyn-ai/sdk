@@ -162,8 +162,9 @@ metric-matched to Euclid keeps text still when they arrive.
 | `remark-lang-tabs.mjs`, `code-theme.mjs` | Language tabs, which are a code block's header bar; a code block outside tabs gets a header bar naming its language. Code sits on `cover-ground` in a rounded frame with a copy button, coloured from the palette: one token for each of keywords, strings, types, numbers, function names, property names, comments and punctuation. |
 | `rehype-landing.mjs` | On the landing page only: a list of "title: description" items becomes a numbered index, and the SDK table becomes cards. |
 
-**The Caitlyn widget** is a placeholder (`docs/site/src/components/CaitlynWidgetPlaceholder.astro`) that renders
-nothing until the v3 widget and embed work is done.
+**The Caitlyn widget** (`docs/site/src/components/CaitlynWidget.astro`) is "Ask Caitlyn", the chat launcher in the
+bottom right corner: the developer-docs agent on ask.caitlyn.ai, answering from these docs as a guest. It loads only
+when the build sets `PUBLIC_DOCS_WIDGET=on` (the live build and merge request builds do).
 
 ## Publishing
 

@@ -696,6 +696,8 @@ docs:build:
     expire_in: 1 week
     paths: [build/docs/]
   rules:
+    # The live build and merge request builds load the "Ask Caitlyn" widget (PUBLIC_DOCS_WIDGET); ask.caitlyn.ai allows
+    # build.caitlyn.ai and the previews as websites, so both can sign in as a guest.
     # Only the default branch's build is the live one (DOCS_LIVE): it alone publishes sitemap.xml and names it in
     # robots.txt, and its pages alone are indexed. A preview publishes no sitemap and every page carries noindex.
     # The live build shows "Was this page useful?" and sends answers to /_feedback (production-demo-infrastructure,
@@ -706,10 +708,12 @@ docs:build:
     - if: $DOCS_ENABLED == "true" && $CI_PIPELINE_SOURCE == "merge_request_event"
       variables:
         PUBLIC_DOCS_FEEDBACK: 'on'
+        PUBLIC_DOCS_WIDGET: 'on'
         DOCS_UNRELEASED: 'on'
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       variables:
         PUBLIC_DOCS_FEEDBACK: 'on'
+        PUBLIC_DOCS_WIDGET: 'on'
         PUBLIC_DOCS_FEEDBACK_ENDPOINT: /_feedback
         DOCS_LIVE: 'on'
     # A release's v* tag builds the live site again: the release commit's CHANGELOG.md has the new release, so the
@@ -718,6 +722,7 @@ docs:build:
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d/
       variables:
         PUBLIC_DOCS_FEEDBACK: 'on'
+        PUBLIC_DOCS_WIDGET: 'on'
         PUBLIC_DOCS_FEEDBACK_ENDPOINT: /_feedback
         DOCS_LIVE: 'on'
 
