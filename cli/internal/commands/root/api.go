@@ -273,7 +273,7 @@ func runAPI(ctx context.Context, f *cmdutil.Factory, a *apiArgs) error {
 		return nil
 	}
 	if op.Paginated != nil && a.paginate {
-		return p.List(ctx, func(ctx context.Context, cur string) (*output.Page, error) {
+		return p.List(ctx, func(ctx context.Context, cur string, _ int) (*output.Page, error) {
 			pin := invoke.NewInput()
 			for _, k := range in.Order {
 				pin.Set(k, in.Values[k])
@@ -626,7 +626,7 @@ func apiPath(ctx context.Context, f *cmdutil.Factory, a *apiArgs, method, path s
 		return resp.StatusCode, resp.Header, b, err
 	}
 	if a.paginate {
-		return p.List(ctx, func(ctx context.Context, cur string) (*output.Page, error) {
+		return p.List(ctx, func(ctx context.Context, cur string, _ int) (*output.Page, error) {
 			_, _, b, err := send(cur)
 			if err != nil {
 				return nil, err

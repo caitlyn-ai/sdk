@@ -20,14 +20,18 @@ type Page struct {
 	Next  string
 }
 
-// Fetch reads the page after cursor ("" for the first).
-type Fetch func(ctx context.Context, cursor string) (*Page, error)
+// Fetch reads the page after cursor ("" for the first). size is the most items to ask for, or 0 for the request's own
+// page size (--limit, or the server's default).
+type Fetch func(ctx context.Context, cursor string, size int) (*Page, error)
 
 // ListOptions are the list flags (4.3).
 type ListOptions struct {
 	All      bool
 	MaxItems int
 	Cursor   string
+	// PageSize is the page size the request asks for: --limit, or the operation's default; 0 when unknown. With it,
+	// --no-pager asks for no more than --max-items leaves, so its --cursor hint starts after the last item printed.
+	PageSize int
 	// Shape is the items' shape, for table columns.
 	Shape string
 	// Noun is what the items are, for the footer and empty state ("documents").
@@ -52,13 +56,17 @@ const SafetyCap = 10000
 //   - JSON (piped, or asked for): the first page as the server sent it, {items, nextCursor}; with --all, every page as
 //     one {"items": [...]} document, or as JSON Lines one item per line when the format is jsonl;
 //   - a terminal with a pager: every page, fetched as the pager reads;
-//   - a terminal without one: the first page, then "more".
+//   - a terminal with --no-pager: one page (--limit, or the server's default), or up to --max-items across pages, with
+//     no question; when there are more, a line says so, with the --all and --cursor hint;
+//   - a terminal without a pager otherwise: the first page, then "more".
+//
+// On a terminal every page is drawn at the first page's column widths, so the columns line up all the way down.
 func (p *Printer) List(ctx context.Context, fetch Fetch, o ListOptions) error {
 	if p.Format == JSONL || (p.Format == JSON && o.All) || (p.Filtered() && o.All) {
 		return p.listStream(ctx, fetch, o)
 	}
 	if p.Format == JSON || p.Format == YAML || p.Filtered() {
-		page, err := fetch(ctx, o.Cursor)
+		page, err := fetch(ctx, o.Cursor, 0)
 		if err != nil {
 			return err
 		}
@@ -75,7 +83,7 @@ func (p *Printer) listStream(ctx context.Context, fetch Fetch, o ListOptions) er
 	var all []json.RawMessage
 	cursor, n := o.Cursor, 0
 	for {
-		page, err := fetch(ctx, cursor)
+		page, err := fetch(ctx, cursor, 0)
 		if err != nil {
 			return err
 		}
@@ -119,11 +127,18 @@ func (p *Printer) listTable(ctx context.Context, fetch Fetch, o ListOptions) err
 	if paged {
 		defer PagerHooks.Stop(p.F)
 	}
+	// --no-pager on a terminal never waits for input: it prints one page, or up to --max-items across pages, and stops
+	noPager := tty && !paged && !o.All && p.F.Globals != nil && p.F.Globals.NoPager
 	cursor, shown := o.Cursor, 0
 	var cols []string
+	var widths []int // the first page's column widths on a terminal: later pages keep them
 	first := true
 	for {
-		page, err := fetch(ctx, cursor)
+		size := 0
+		if noPager && o.MaxItems > 0 && o.PageSize > 0 && o.MaxItems-shown < o.PageSize {
+			size = o.MaxItems - shown // the last page ends at the last item printed, so the cursor misses none
+		}
+		page, err := fetch(ctx, cursor, size)
 		if err != nil {
 			return err
 		}
@@ -140,16 +155,13 @@ func (p *Printer) listTable(ctx context.Context, fetch Fetch, o ListOptions) err
 		}
 		var buf strings.Builder
 		rows := p.Rows(cols, items)
-		if first || !tty {
-			p.U.Table(&buf, tty, Headers(cols), rows, "")
-		} else {
-			// later pages keep the first page's columns: draw without the header
-			var tmp strings.Builder
-			p.U.Table(&tmp, tty, Headers(cols), rows, "")
-			lines := strings.SplitN(tmp.String(), "\n", 3)
-			if len(lines) == 3 {
-				buf.WriteString(lines[2])
-			}
+		switch {
+		case first:
+			widths = p.U.Table(&buf, tty, Headers(cols), rows, "")
+		case tty:
+			p.U.TableRows(&buf, widths, rows)
+		default:
+			p.U.Table(&buf, tty, Headers(cols), rows, "") // tab-separated, no header
 		}
 		if _, err := io.WriteString(p.out(), buf.String()); err != nil {
 			if paged && isClosedPipe(err) {
@@ -159,6 +171,18 @@ func (p *Printer) listTable(ctx context.Context, fetch Fetch, o ListOptions) err
 		}
 		shown += len(items)
 		first = false
+		if noPager {
+			if page.Next == "" {
+				p.footer(shown, o, "")
+				return nil
+			}
+			if o.MaxItems == 0 || shown >= o.MaxItems {
+				p.firstOf(shown, o, page.Next)
+				return nil
+			}
+			cursor = page.Next
+			continue
+		}
 		done := page.Next == "" || (o.MaxItems > 0 && shown >= o.MaxItems)
 		if done {
 			p.footer(shown, o, "")
@@ -199,23 +223,38 @@ func (p *Printer) footer(shown int, o ListOptions, next string) {
 		}
 		return
 	}
+	line := fmt.Sprintf("%d %s", shown, nounFor(shown, o))
+	fmt.Fprintln(p.out())
+	fmt.Fprintln(p.out(), p.U.S(ui.Muted, line))
+	if next != "" {
+		fmt.Fprintln(p.F.IO.ErrOut, p.U.E(ui.Muted, "More: --all, or --cursor "+next))
+	}
+}
+
+// firstOf ends a --no-pager list that stopped with more to come: one line, the count and how to get the rest.
+func (p *Printer) firstOf(shown int, o ListOptions, next string) {
+	first := fmt.Sprintf("The first %d %s", shown, nounFor(shown, o))
+	if shown == 1 {
+		first = "The first " + nounFor(shown, o)
+	}
+	fmt.Fprintln(p.out())
+	fmt.Fprintln(p.out(), p.U.S(ui.Muted, first+". More: --all, or --cursor "+next))
+}
+
+// nounFor is what the items are, singular for one ("1 document").
+func nounFor(n int, o ListOptions) string {
 	noun := o.Noun
 	if noun == "" {
 		noun = "items"
 	}
-	if shown == 1 {
+	if n == 1 {
 		if strings.HasSuffix(noun, "ies") {
 			noun = strings.TrimSuffix(noun, "ies") + "y"
 		} else {
 			noun = strings.TrimSuffix(noun, "s")
 		}
 	}
-	line := fmt.Sprintf("%d %s", shown, noun)
-	fmt.Fprintln(p.out())
-	fmt.Fprintln(p.out(), p.U.S(ui.Muted, line))
-	if next != "" {
-		fmt.Fprintln(p.F.IO.ErrOut, p.U.E(ui.Muted, "More: --all, or --cursor "+next))
-	}
+	return noun
 }
 
 func (p *Printer) empty(o ListOptions) {
