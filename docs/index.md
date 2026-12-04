@@ -11,8 +11,8 @@ operations: []
 Build on Caitlyn from your own code: ask an agent a question and stream its cited answer, load documents into a
 knowledge base, and change an agent safely, through the Caitlyn v3 API and its SDKs.
 
-> **Preview.** The v3 API is being built. The SDKs and this reference describe the whole of it, but Caitlyn
-> workspaces do not serve it yet, and each operation's page says so. Expect changes before version 1.0.
+> **Preview.** What these pages describe is available in Caitlyn workspaces today, and more of Caitlyn is being
+> added to the v3 API over time. Expect changes before version 1.0.
 
 ## Start here
 
@@ -30,7 +30,7 @@ knowledge base, and change an agent safely, through the Caitlyn v3 API and its S
 - [Sign-in options](/sign-in/options/): how people sign in, with single sign-on from Microsoft, Google Workspace or Auth0.
 - [Tools and connectors](/tools/deploy-an-mcp-server/): give agents tools of your own with an MCP server, or
   [connect an MCP client](/tools/connect-an-mcp-client/) to Caitlyn.
-- [Guides still in the app](/guides-in-the-app/): the integration guides that wait on the v3 API.
+- [Guides still in the app](/guides-in-the-app/): the integration guides written for the current REST API.
 
 ## The API reference
 

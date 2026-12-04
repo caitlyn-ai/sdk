@@ -71,8 +71,10 @@ snapshot in `model/`, and the generated code beside it is committed too, so a mo
 reviewable diff of every SDK. See [CONTRIBUTING.md](CONTRIBUTING.md) for pulling a new model and for the
 multi-project pipeline that does it on every app release.
 
-Today the snapshot is an early build of the model (seven operations), which is not published yet; its
-`@since("next")` traits are stamped as `5.115.0` (`stampNext` in the lock file) when the generators read it.
+The snapshot can be a pre-release build of the model, ahead of the latest app release (the lock file says which);
+its `@since("next")` traits are stamped as the lock file's `stampNext` when the generators read it. Which operations
+Caitlyn workspaces serve comes from the latest published model, not the snapshot (docs/README.md, "Since, and Not
+available yet").
 
 ## The protocol
 
