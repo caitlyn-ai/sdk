@@ -49,7 +49,7 @@ export const sitePath = (url) => url.replace(SITE, '');
 export const CLI_SECTIONS = [
   { label: 'Using the CLI', pages: [] },
   { label: 'Recipes', prefix: 'cli/recipes/', pages: [] },
-  { label: 'Automation', pages: ['cli/ai-agents'] },
+  { label: 'Automation', pages: ['cli/ci', 'cli/ai-agents'] },
   { label: 'Reference tables', pages: ['cli/exit-codes', 'cli/errors', 'cli/telemetry'] },
 ];
 

@@ -84,7 +84,7 @@ test('a released operation has no callout, and shows the release it arrived in',
 test('a guide\'s callout names stampNext while its operations are unreleased, and is gone once they are released', () => {
   const marked = readPages().filter((p) => /^<!-- not-available/m.test(p.markdown));
   assert.ok(marked.some((p) => p.slug.startsWith('guides/')), 'no guide has the marker');
-  assert.ok(!readPages().some((p) => /^> \*\*Not available yet/m.test(p.markdown) && !/sign-in|authentication/.test(p.slug)), 'a hand-written callout about operations is left');
+  assert.ok(!readPages().some((p) => /^> \*\*Not available yet/m.test(p.markdown) && !/sign-in|authentication|^cli\/ci$/.test(p.slug)), 'a hand-written callout about operations is left'); // workload sign-in's own callout (authentication, cli/ci) is not about operations
   const unreleased = unreleasedOperations();
   const named = (next) => new RegExp(`> \\*\\*Not available yet: arrives in Caitlyn ${next.replace(/\./g, '\\.')}\\.\\*\\*`);
   for (const p of marked) {
