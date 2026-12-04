@@ -91,7 +91,7 @@ var Keys = []Key{
 	{Name: "editor", Env: []string{"CAITLYN_EDITOR", "VISUAL", "EDITOR"}, Doc: "The editor for draft edit and config edit"},
 	{Name: "browser", Env: []string{"CAITLYN_BROWSER", "BROWSER"}, Doc: "The browser for sign-in"},
 	{Name: "update_notice", Default: "true", Doc: "true, prompt or false"},
-	{Name: "update_channel", Default: "stable", Doc: "stable or beta"},
+	{Name: "update_channel", Default: "stable", Env: []string{"CAITLYN_UPDATE_CHANNEL", "CAITLYN_CHANNEL"}, Doc: "stable or beta. Unset, caitlyn update uses the channel the install script installed from, then beta on a beta build, then stable"},
 	{Name: "telemetry", Default: "false", Doc: "Usage data for Caitlyn: usage data sent to Caitlyn with a random install ID, off until you turn it on (caitlyn telemetry on writes true, off writes false). Not your own traces (traces.otlp_endpoint)"},
 	{Name: "traces.otlp_endpoint", Env: []string{"OTEL_EXPORTER_OTLP_ENDPOINT"}, Doc: "Your own traces: the OTLP/HTTP collector to send OpenTelemetry traces of the CLI's calls to (off when unset). Unrelated to usage data for Caitlyn"},
 	{Name: "agent", Project: true, Profile: true, Env: []string{"CAITLYN_AGENT_ID"}, Doc: "The default agent for commands that take one"},

@@ -476,3 +476,38 @@ func TestStatusShowsAStopAndOnClearsIt(t *testing.T) {
 		t.Fatal("caitlyn telemetry on doesn't clear the stop and the wait")
 	}
 }
+
+// Usage data reports the channel caitlyn update follows: a beta install with no update_channel set is on beta.
+func TestUsageEventCarriesTheUpdateChannel(t *testing.T) {
+	cases := []struct {
+		name, version, receipt string
+		env                    []string
+		want                   string
+	}{
+		{name: "a beta install, no update_channel", version: "0.12.0", receipt: "beta", want: "beta"},
+		{name: "a beta build, no receipt", version: "0.13.0-beta.2", want: "beta"},
+		{name: "update_channel over the receipt", version: "0.12.0", receipt: "beta", env: []string{"CAITLYN_UPDATE_CHANNEL=stable"}, want: "stable"},
+		{name: "CAITLYN_CHANNEL", version: "0.12.0", env: []string{"CAITLYN_CHANNEL=beta"}, want: "beta"},
+		{name: "nothing set", version: "0.12.0", want: "stable"},
+		{name: "not a channel", version: "0.12.0", env: []string{"CAITLYN_CHANNEL=nightly"}, want: "unknown"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			home := t.TempDir()
+			dir := filepath.Join(home, ".caitlyn")
+			if c.receipt != "" {
+				_ = os.MkdirAll(dir, 0o700)
+				// No path: the receipt is for whichever binary reads it, here the test's
+				b, _ := json.Marshal(map[string]string{"method": "script", "channel": c.receipt})
+				if err := os.WriteFile(filepath.Join(dir, "install.json"), b, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			f := &cmdutil.Factory{Version: c.version, Globals: &cmdutil.Globals{}, Now: time.Now,
+				IO: &iostreams.IOStreams{Environ: append([]string{"CAITLYN_CONFIG_DIR=" + dir}, c.env...)}, Home: home, WorkDir: home}
+			if e := telemetry.BuildEvent(f, &cobra.Command{Use: "version"}, 0, time.Second, telemetry.NewUUID(), false); e.Channel != c.want {
+				t.Fatalf("channel %q, want %q", e.Channel, c.want)
+			}
+		})
+	}
+}
