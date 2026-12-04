@@ -11,7 +11,8 @@
 //   integrations  list of options
 //   operations    list of text: the model's operation names (ListDocuments…)
 //   sinceVersion  whole number: the release the content needs, as major×10^12 + minor×10^6 + patch, so that
-//                 "since ≤ the reader's version" is a numeric filter
+//                 "since ≤ the reader's version" is a numeric filter. A hand-written page needs every operation it
+//                 lists, so it is at least the latest release among them (sinceProblems; the docs build checks it)
 export const OPTIONS = {
   pageType: ['guide', 'concept', 'reference', 'error', 'sdk', 'cli', 'migration', 'changelog'],
   resources: [
@@ -51,6 +52,31 @@ export function metadataProblems(m) {
   const since = typeof m.sinceVersion === 'string' && /^\d+$/.test(m.sinceVersion) ? Number(m.sinceVersion) : m.sinceVersion;
   if (!Number.isSafeInteger(since) || since < 0) problems.push(`sinceVersion "${m.sinceVersion}" is not a whole number`);
   return problems;
+}
+
+/** "5.149.0" from 5000149000000. */
+export function releaseOf(n) {
+  return [Math.floor(n / 1e12), Math.floor(n / 1e6) % 1e6, n % 1e6].join('.');
+}
+
+/**
+ * A hand-written page's sinceVersion below the release of an operation it lists (empty when there is none). The page
+ * describes every operation in its `operations`, so a reader whose workspace is older than any of them cannot follow it;
+ * a lower value lets "since ≤ my version" find the page for that reader, and Ask Caitlyn then answers that the
+ * operation works on a release that does not serve it. `releases` maps an operation's name to the release that first
+ * served it ("5.149.0"); an operation it has no release for is left to the other checks.
+ */
+export function sinceProblems(m, releases) {
+  const since = typeof m.sinceVersion === 'string' && /^\d+$/.test(m.sinceVersion) ? Number(m.sinceVersion) : m.sinceVersion;
+  if (!Number.isSafeInteger(since)) return [];
+  const needs = list(m.operations)
+    .filter((op) => /^\d+\.\d+\.\d+$/.test(releases.get(op) ?? ''))
+    .map((op) => ({ op, n: sinceVersion(releases.get(op)) }))
+    .filter(({ n }) => n > since);
+  if (!needs.length) return [];
+  const latest = Math.max(...needs.map(({ n }) => n));
+  const named = needs.map(({ op, n }) => `${op} (${releaseOf(n)})`).join(', ');
+  return [`sinceVersion ${since} (${releaseOf(since)}) is below the release of ${named}; the page needs ${latest} (${releaseOf(latest)}), the latest release among its operations`];
 }
 
 /** YAML front matter for the fields (values are plain keys and numbers, so no quoting is needed). */
