@@ -691,9 +691,11 @@ export function sdkReturns({ ast, ops, tree, typePages, sdkSlug }) {
       ret.rust = text;
     }
 
-    // The error classes, by status (the SDKs choose the class by HTTP status, the base class for any other)
+    // The error classes, by status (the SDKs choose the class by HTTP status, the base class for any other): every
+    // status the model has an error for, and any other the operation documents, which gets the base class
     const byStatus = {};
-    for (const status of [400, 401, 403, 404, 409, 412, 413, 422, 428, 429, 500, 503]) {
+    const statuses = new Set([...errors.map((x) => x.status), ...(op.responses ?? []).map((r) => r.status).filter((s) => s >= 400)]);
+    for (const status of [...statuses].sort((a, b) => a - b)) {
       const e = errors.find((x) => x.status === status);
       const cls = e?.name;
       const has = {
