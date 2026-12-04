@@ -67,7 +67,7 @@ test('a released operation has no callout, and shows the release it arrived in',
   }
   // An operation still "next" with no stampNext says only "Not available yet"
   const other = pages.pages.find((p) => p.operation?.name === 'GetDocument');
-  assert.match(other.body, /^> \*\*Not available yet\.\*\* The SDKs have this operation, but workspaces do not serve it yet\.$/m);
+  assert.match(other.body, /^> \*\*Not available yet\.\*\* The SDKs have this operation, but it is not in Caitlyn workspaces yet\.$/m);
   assert.doesNotMatch(other.body, /arrives in/);
   const { doc: d } = publishedOpenapi(raw, { ops: [...pages.ops, ...pages.apiOnly], tree: pages.tree, sdkSlug: (op) => `sdk/${kebab(op.name)}`, examples: pages.examples });
   const apis = apiPages(d, { ast: released, ops: [...pages.ops, ...pages.apiOnly], sdkPages: new Map(pages.pages.filter((p) => p.operation).map((p) => [p.operation.name, p])), typePages: pages.typePages, tree: pages.tree, unreleased, next });

@@ -112,7 +112,7 @@ export function nextRelease(lock = JSON.parse(fs.readFileSync(path.join(root, 'm
 export function notYetNote(next = nextRelease()) {
   return next
     ? `> **Not available yet: arrives in Caitlyn ${next}.** The SDKs have this operation, but workspaces serve it only from that\n> release.`
-    : '> **Not available yet.** The SDKs have this operation, but workspaces do not serve it yet.';
+    : '> **Not available yet.** The SDKs have this operation, but it is not in Caitlyn workspaces yet.';
 }
 /**
  * A hand-written page's "Not available yet" callout: the line `<!-- not-available -->` (the page's front matter
@@ -127,7 +127,7 @@ export function fillNotAvailable(markdown, { operations = [], unreleased = unrel
     if (!ops.some((op) => unreleased.has(op))) return '';
     const callout = next
       ? `> **Not available yet: arrives in Caitlyn ${next}.** The SDKs have the operations this page describes, but workspaces serve\n> them only from that release.`
-      : '> **Not available yet.** The SDKs have the operations this page describes, but workspaces do not serve them yet.';
+      : '> **Not available yet.** The SDKs have the operations this page describes, but they are not in Caitlyn workspaces\n> yet.';
     return `${callout}\n${gap}`;
   });
 }

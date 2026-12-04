@@ -21,9 +21,6 @@ Caitlyn as the person using it:
 Both use the SDK's `oauth` mode. Personal access tokens (`token` mode) are for scripts and local testing,
 never for a page other people use.
 
-> **Not available yet.** Caitlyn workspaces do not accept browser API clients or cross-origin calls to the v3 API
-> yet, so a browser-only app (pattern 2) cannot reach a workspace. This page describes how it works.
-
 ## Which pattern to use
 
 |  | Sign in on your server | A browser-only app |

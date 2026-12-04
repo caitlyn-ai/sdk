@@ -9,8 +9,9 @@ operations: []
 # Guides still in the app
 
 Some integration guides are written against the current REST API (v2), not the v3 API this site documents. They
-stay in Caitlyn's Help, beside the current API's interactive reference, until v3 serves what they need. Each one
-then moves here, rewritten onto the SDKs.
+stay in Caitlyn's Help, beside the current API's interactive reference. Where v3 already covers the same ground,
+the next section links to the page here; the rest move here, rewritten onto the SDKs, as more of Caitlyn is added
+to the v3 API.
 
 To open one, sign in to your workspace and go to **Help → Developers**, or add the path below to your workspace's
 address, for example `https://your-company.caitlyn.ai/settings/documentation/developers/integration-methods`.
@@ -29,13 +30,13 @@ address, for example `https://your-company.caitlyn.ai/settings/documentation/dev
 - **Your first call.** [Getting started](/getting-started/) installs an SDK and checks your credential, and
   [Authentication](/authentication/), [Errors](/errors/) and [Pagination](/pagination/) replace the
   conventions in API Integration.
-- **Asking an agent a question and reading its cited answer.** [SendMessage](/reference/send-message/) streams
-  the answer with its citations, for a person, an API client or a guest. It answers from the agent's draft for now.
+- **Asking an agent a question and reading its cited answer.** [Ask an agent](/guides/ask-an-agent/) starts a
+  conversation with one version of an agent, and [SendMessage](/reference/send-message/) streams the answer with
+  its citations, for a person, an API client or a guest.
 - **Unattended runs.** [Run an agent unattended](/guides/run-an-agent-unattended/) starts a run with documents,
   follows it, reads what it produced, and starts runs on a schedule or from a webhook. It replaces the Unattended
-  Runs API guide once a release serves it.
-- **Loading documents** is described in [CreateUpload](/reference/create-upload/) and
-  [CreateDocument](/reference/create-document/). They are not served yet, so KB to Citation stays in the app until
-  they are.
-
-The API reference marks each operation that a Caitlyn release does not serve yet.
+  Runs API guide.
+- **From a knowledge base to a cited answer.** [CreateKnowledgeBase](/reference/create-knowledge-base/) and
+  [CreateAgent](/reference/create-agent/) set them up, [Load documents](/guides/load-documents/) loads your files,
+  [Change an agent safely](/guides/change-an-agent-safely/) publishes the version that answers, and
+  [Ask an agent](/guides/ask-an-agent/) reads the cited answer. Together they cover KB to Citation via API.

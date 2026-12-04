@@ -52,8 +52,8 @@ each failure. Anything else can call the HTTP API directly with the same request
 - Reference: the [SDK reference](/sdk/), every call in each language, and the [HTTP API reference](/api/), every
   request with curl.
 
-The v3 API is in preview. For what it doesn't serve yet, the [guides still in the app](/guides-in-the-app/) cover the
-current API.
+The v3 API is in preview, and more of Caitlyn is being added to it over time. For what it doesn't cover yet, the
+[guides still in the app](/guides-in-the-app/) cover the current API.
 
 ## Build your own MCP tools
 

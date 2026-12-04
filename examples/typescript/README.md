@@ -11,10 +11,10 @@ example that no longer matches the SDK fails CI.
 | `task-1-ask-an-agent.ts` | 1. Ask an agent a question and stream a cited, multi-turn answer | `conversations.create` |
 | `task-2-load-documents.ts` | 2. Load documents into a knowledge base and wait until they are searchable | `knowledgeBases.create`, `documents.waitUntilIndexed`, `uploadMany`, `replace`, `delete` |
 | `task-3-change-an-agent.ts` | 3. Change an agent safely: edit the draft, test it, publish it, roll back | `versions.pin`, `publish`, `reset`, `compare`, `list`; `conversations.ask` |
-| `browser-sign-in-server.ts` | Sign in from a browser, on your server (the guide `docs/guides/sign-in-from-a-browser.md`) | Nothing in the model; the guide says what the server is still building |
-| `getting-started.ts`, `sign-in-modes.ts`, `concepts.ts` | The developer docs' Getting started, Authentication, Errors, Retries, Streaming, Pagination and Telemetry pages (`docs/`) | Nothing in the model; the pages say which operations the server does not serve yet |
-| `browser-sign-in-page.ts` | Sign in from a browser, in a browser-only app (the same guide) | Browser API clients and cross-origin calls on the server, being built in caitlyn!2062 |
+| `browser-sign-in-server.ts` | Sign in from a browser, on your server (the guide `docs/guides/sign-in-from-a-browser.md`) | Nothing |
+| `getting-started.ts`, `sign-in-modes.ts`, `concepts.ts` | The developer docs' Getting started, Authentication, Errors, Retries, Streaming, Pagination and Telemetry pages (`docs/`) | Nothing in the model; the Authentication page says which sign-in modes workspaces do not accept yet |
+| `browser-sign-in-page.ts` | Sign in from a browser, in a browser-only app (the same guide) | Nothing |
 
-Tasks 4 to 10 (unattended runs, MCP connectors as code, policy reviews, share links, reporting exports, users
-and roles, the audit log) need operations the model does not have yet; their examples are added with those
-operations.
+Task 4, unattended runs, is in `unattended-runs.ts`. Tasks 5 to 10 (MCP connectors as code, policy reviews, share
+links, reporting exports, users and roles, the audit log) need operations the model does not have yet; their
+examples are added with those operations.
