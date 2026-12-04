@@ -1,6 +1,6 @@
 ---
 type: feat
-summary: an error's own members beyond the problem details are typed fields in every SDK
+summary: every SDK now gives an error's extra details as typed fields (for example, `ConflictError.unattendedRunTriggers`)
 ---
 
 - **Typed error members in Go and Rust:** when an error shape models members beyond the problem-details fields,
