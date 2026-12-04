@@ -276,7 +276,7 @@ against the knowledge base's own fields (`ListFields`) and sends nothing if one 
 | `resources` | list of options | `agent`, `version`, `conversation`, `knowledge-base`, `document`, `upload`, `operation`, `organisation`, `policy-review`, `unattended-run`, `workspace` |
 | `integrations` | list of options | `microsoft-entra-id`, `google-workspace`, `auth0`, `mcp-server`, `mcp-connectors`, `amazon-connect`, `live-avatar`, `embed-widget`, `agentcore`, `workload-identity` |
 | `operations` | list of text | Model operation names, for example `ListDocuments` |
-| `sinceVersion` | whole number | The release the content needs, as major×10^12 + minor×10^6 + patch (5.115.0 is 5000115000000), so "available in my version" is a numeric filter |
+| `sinceVersion` | whole number | The release the content needs, as major×10^12 + minor×10^6 + patch (5.149.0 is 5000149000000), so "available in my version" is a numeric filter. A hand-written page needs every operation it lists, so it is at least the latest release among them; the build fails on a lower one |
 
 Options take the option key, not its label. A number may be written as text, and a list field takes a YAML
 list or a single value. For example:
@@ -284,7 +284,7 @@ list or a single value. For example:
 ```yaml
 ---
 pageType: reference
-sinceVersion: 5000115000000
+sinceVersion: 5000149000000
 resources:
   - document
 integrations: []

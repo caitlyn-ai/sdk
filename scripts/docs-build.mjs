@@ -12,9 +12,9 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { frontMatter, metadataProblems, sinceVersion } from './docs-metadata.mjs';
+import { frontMatter, metadataProblems, sinceProblems, sinceVersion } from './docs-metadata.mjs';
 import { MARKER, readPages } from './docs-guides.mjs';
-import { fillIfMatchOptional, fillNotAvailable, ifMatchOptional, kebab, loadModel, root } from './docs-model.mjs';
+import { fillIfMatchOptional, fillNotAvailable, ifMatchOptional, kebab, loadModel, operations, root } from './docs-model.mjs';
 import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs';
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
@@ -102,8 +102,12 @@ const sectionPages = (s, list) => {
 };
 
 const pages = [];
+// The release each operation first served (the published model's, as the reference pages show it): a hand-written
+// page's sinceVersion is at least the latest among the operations it lists
+const opReleases = new Map(operations(ast).map((o) => [o.name, o.since]));
 for (const p of readPages()) {
   for (const problem of p.problems) fail(p.file, problem);
+  if (p.metadata) for (const problem of sinceProblems(p.metadata, opReleases)) fail(p.file, problem);
   const section = SECTIONS.find((s) => p.slug.startsWith(`${s.dir}/`));
   const isCli = p.slug === 'cli' || p.slug.startsWith('cli/');
   if (isCli && p.metadata && p.metadata.pageType !== 'cli') fail(p.file, `pageType is "${p.metadata.pageType}", not cli`);
