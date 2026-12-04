@@ -13,8 +13,11 @@ import path from 'node:path';
 
 export const LIVE_URL = 'https://build.caitlyn.ai';
 
+/** The site's name: Starlight's title, the first step of every breadcrumb trail and the WebSite JSON-LD's name. */
+export const SITE_TITLE = 'Caitlyn developer docs';
+
 /** The home page's title in a browser tab and a search result (docs/site/src/route-middleware.ts). */
-export const HOME_TITLE = 'Caitlyn developer docs: the v3 API, SDKs and CLI';
+export const HOME_TITLE = `${SITE_TITLE}: the v3 API, SDKs and CLI`;
 
 /** Is this the live build (DOCS_LIVE=on)? */
 export const isLive = (env = process.env) => env.DOCS_LIVE === 'on';

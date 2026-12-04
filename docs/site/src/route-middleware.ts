@@ -1,23 +1,46 @@
-// What two pages tell search engines, on top of the head every page gets (astro.config.mjs).
+// What pages tell search engines, on top of the head every page gets (astro.config.mjs).
 //
 // - The 404 page is never indexed, live build or not: it is served with a 404 status for any address the site does
 //   not have, so it is not a page of its own to list.
 // - The home page's tab and search-result title is HOME_TITLE. Starlight titles a page "<page> | <site>", and the home
 //   page's own title is the site's, which would read "Caitlyn developer docs | Caitlyn developer docs".
+// - Structured data (JSON-LD), the two kinds search results show for docs: the home page names the site (WebSite), so
+//   a result says "Caitlyn developer docs"; every other page has its breadcrumb trail (BreadcrumbList), which a
+//   result shows in place of its address. The trails are scripts/docs-build.mjs's (src/generated/breadcrumbs.json).
 //
-// scripts/docs-build.mjs checks both in the built pages.
+// scripts/docs-build.mjs checks all of these in the built pages.
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
-import { HOME_TITLE } from '../../../scripts/docs-sitemap.mjs';
+import { HOME_TITLE, LIVE_URL, SITE_TITLE } from '../../../scripts/docs-sitemap.mjs';
+import breadcrumbs from './generated/breadcrumbs.json';
+
+type Step = { name: string; url: string };
+
+// JSON in a <script>: "<" escaped, so no text can close the element
+const jsonLd = (data: object) => ({ tag: 'script' as const, attrs: { type: 'application/ld+json' }, content: JSON.stringify(data).replace(/</g, '\\u003c') });
 
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;
+  const slug = context.url.pathname.replace(/^\/|\/$/g, '');
   if (route.id === '404') {
     for (const tag of route.head) if (tag.tag === 'meta' && tag.attrs?.name === 'robots') tag.attrs.content = 'noindex';
+    return;
   }
-  if (route.id === '' || route.id === 'index') {
+  if (slug === '') {
     for (const tag of route.head) {
       if (tag.tag === 'title') tag.content = HOME_TITLE;
       if (tag.tag === 'meta' && (tag.attrs?.property === 'og:title' || tag.attrs?.name === 'twitter:title')) tag.attrs.content = HOME_TITLE;
     }
+    route.head.push(jsonLd({ '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_TITLE, url: `${LIVE_URL}/` }));
+    return;
+  }
+  const trail = (breadcrumbs as Record<string, Step[]>)[slug];
+  if (trail) {
+    route.head.push(
+      jsonLd({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: trail.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.name, item: s.url })),
+      }),
+    );
   }
 });
