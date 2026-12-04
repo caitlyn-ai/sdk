@@ -105,6 +105,10 @@ func (e *Error) Error() string {
 
 func (e *Error) Unwrap() error { return e.Err }
 
+// ErrNotFound is in the chain of a fetch the release server answered with 404: for a channel's pointer, the channel
+// has no release yet.
+var ErrNotFound = errors.New("not found")
+
 func fail(code, msg string, err error) error { return &Error{Code: code, Msg: msg, Err: err} }
 
 // The failure codes.
@@ -193,6 +197,9 @@ func (u *Updater) get(ctx context.Context, rawURL string, limit int64) ([]byte, 
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%s answered %s: %w", rawURL, resp.Status, ErrNotFound)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s answered %s", rawURL, resp.Status)
 	}

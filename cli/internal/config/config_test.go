@@ -396,3 +396,29 @@ func TestBadAgentScopesRefused(t *testing.T) {
 		t.Error("scopeCovers lets api: cover mcp: or an unknown family")
 	}
 }
+
+// update_channel takes the install script's CAITLYN_CHANNEL as well as its own CAITLYN_UPDATE_CHANNEL, which wins; unset,
+// it is the default, not set, so caitlyn update can go on to the install's channel.
+func TestUpdateChannelEnv(t *testing.T) {
+	cases := []struct {
+		name   string
+		env    env
+		want   string
+		source string
+		set    bool
+	}{
+		{"unset", nil, "stable", "", false},
+		{"CAITLYN_UPDATE_CHANNEL", env{"CAITLYN_UPDATE_CHANNEL": "beta"}, "beta", "CAITLYN_UPDATE_CHANNEL", true},
+		{"CAITLYN_CHANNEL", env{"CAITLYN_CHANNEL": "beta"}, "beta", "CAITLYN_CHANNEL", true},
+		{"both", env{"CAITLYN_UPDATE_CHANNEL": "stable", "CAITLYN_CHANNEL": "beta"}, "stable", "CAITLYN_UPDATE_CHANNEL", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := setup(t, "", "", tc.env)
+			v := c.Get("update_channel")
+			if v.Value != tc.want || v.Source != tc.source || v.Set != tc.set {
+				t.Fatalf("got %q from %q (set %v), want %q from %q (set %v)", v.Value, v.Source, v.Set, tc.want, tc.source, tc.set)
+			}
+		})
+	}
+}

@@ -26,6 +26,7 @@ import (
 	"github.com/caitlyn-ai/sdk/cli/internal/commands"
 	"github.com/caitlyn-ai/sdk/cli/internal/commands/root"
 	"github.com/caitlyn-ai/sdk/cli/internal/commands/updatecmd"
+	"github.com/caitlyn-ai/sdk/cli/internal/exitcode"
 	"github.com/caitlyn-ai/sdk/cli/internal/iostreams"
 	"github.com/caitlyn-ai/sdk/cli/internal/update"
 )
@@ -125,6 +126,11 @@ type result struct {
 }
 
 func (e *env) run(home string, vars map[string]string, tty bool, args ...string) result {
+	return e.runAs("0.12.0", home, vars, tty, args...)
+}
+
+// runAs runs the CLI as the given version.
+func (e *env) runAs(version, home string, vars map[string]string, tty bool, args ...string) result {
 	io, out, errOut := iostreams.Test("")
 	if tty {
 		io.SetTTY(true, true, true)
@@ -134,7 +140,7 @@ func (e *env) run(home string, vars map[string]string, tty bool, args ...string)
 		io.Setenv(k, v)
 	}
 	code := root.Run(context.Background(), io, args, func(f *cmdutil.Factory) {
-		f.Home, f.WorkDir, f.Version = home, home, "0.12.0"
+		f.Home, f.WorkDir, f.Version = home, home, version
 	})
 	return result{code, out.String(), errOut.String()}
 }
@@ -360,5 +366,158 @@ func TestVersionJSON(t *testing.T) {
 	r = e.run(t.TempDir(), nil, true, "version")
 	if !strings.HasPrefix(r.stdout, "caitlyn 0.12.0 (Go SDK ") {
 		t.Fatalf("%q", r.stdout)
+	}
+}
+
+// receipt writes the install script's receipt for the test's binary, naming a channel.
+func (e *env) receipt(home, channel string) {
+	e.t.Helper()
+	dir := filepath.Join(home, ".caitlyn")
+	_ = os.MkdirAll(dir, 0o700)
+	b, _ := json.Marshal(update.Receipt{Method: update.MethodScript, Path: e.exe, Channel: channel})
+	if err := os.WriteFile(filepath.Join(dir, "install.json"), b, 0o600); err != nil {
+		e.t.Fatal(err)
+	}
+}
+
+func userConfig(t *testing.T, home, body string) {
+	t.Helper()
+	_ = os.MkdirAll(filepath.Join(home, ".caitlyn"), 0o700)
+	if err := os.WriteFile(filepath.Join(home, ".caitlyn", "config"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestChannelOrder: --channel; then update_channel when set (the file, CAITLYN_UPDATE_CHANNEL or CAITLYN_CHANNEL); then
+// the install receipt's channel; then beta on a beta build; else stable.
+func TestChannelOrder(t *testing.T) {
+	e := setup(t)
+	e.s.publish("0.13.0", "stable")
+	e.s.publish("0.14.0-beta.1", "beta")
+	cases := []struct {
+		name    string
+		version string
+		config  string
+		receipt string
+		vars    map[string]string
+		args    []string
+		want    string
+	}{
+		{name: "--channel over update_channel", config: `update_channel = "stable"`, receipt: "stable", args: []string{"--channel", "beta"}, want: "beta"},
+		{name: "--channel stable over a beta build's receipt", version: "0.13.0-beta.2", config: `update_channel = "beta"`, receipt: "beta", args: []string{"--channel", "stable"}, want: "stable"},
+		{name: "update_channel over the receipt", config: `update_channel = "beta"`, receipt: "stable", want: "beta"},
+		{name: "update_channel = stable over the receipt and a beta build", version: "0.13.0-beta.2", config: `update_channel = "stable"`, receipt: "beta", want: "stable"},
+		{name: "CAITLYN_UPDATE_CHANNEL over the receipt", receipt: "stable", vars: map[string]string{"CAITLYN_UPDATE_CHANNEL": "beta"}, want: "beta"},
+		{name: "CAITLYN_CHANNEL over the receipt", receipt: "stable", vars: map[string]string{"CAITLYN_CHANNEL": "beta"}, want: "beta"},
+		{name: "CAITLYN_CHANNEL over the file", config: `update_channel = "stable"`, vars: map[string]string{"CAITLYN_CHANNEL": "beta"}, want: "beta"},
+		{name: "the receipt", receipt: "beta", want: "beta"},
+		{name: "the receipt over a beta build", version: "0.13.0-beta.2", receipt: "stable", want: "stable"},
+		{name: "a beta build", version: "0.13.0-beta.2", want: "beta"},
+		{name: "a beta build with a receipt naming no channel", version: "0.13.0-beta.2", receipt: "", want: "beta"},
+		{name: "stable", want: "stable"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			home := t.TempDir()
+			if c.config != "" {
+				userConfig(t, home, c.config+"\n")
+			}
+			if c.receipt != "" || strings.Contains(c.name, "receipt naming no channel") {
+				e.receipt(home, c.receipt)
+			}
+			version := c.version
+			if version == "" {
+				version = "0.12.0"
+			}
+			r := e.runAs(version, home, c.vars, false, append([]string{"update", "--check", "-o", "json"}, c.args...)...)
+			var v map[string]any
+			if err := json.Unmarshal([]byte(r.stdout), &v); err != nil || v["channel"] != c.want {
+				t.Fatalf("channel %v, want %s: %v %q %q", v["channel"], c.want, err, r.stdout, r.stderr)
+			}
+		})
+	}
+	// A receipt for another binary says nothing about this one
+	home := t.TempDir()
+	dir := filepath.Join(home, ".caitlyn")
+	_ = os.MkdirAll(dir, 0o700)
+	b, _ := json.Marshal(update.Receipt{Method: update.MethodScript, Path: filepath.Join(t.TempDir(), "caitlyn"), Channel: "beta"})
+	_ = os.WriteFile(filepath.Join(dir, "install.json"), b, 0o600)
+	r := e.run(home, nil, false, "update", "--check", "-o", "json")
+	if !strings.Contains(r.stdout, `"channel": "stable"`) && !strings.Contains(r.stdout, `"channel":"stable"`) {
+		t.Fatalf("another binary's receipt: %q %q", r.stdout, r.stderr)
+	}
+	// An unknown channel from the environment is a usage error, as from the flag
+	if r := e.run(t.TempDir(), map[string]string{"CAITLYN_CHANNEL": "nightly"}, false, "update", "--check"); r.code != 2 {
+		t.Fatalf("CAITLYN_CHANNEL=nightly: %d %s", r.code, r.stderr)
+	}
+}
+
+// The reported case: installed by the script on the beta channel, before any stable release, caitlyn update updates
+// from beta, and leaves update_channel as it was.
+func TestBetaInstallUpdatesBeforeAnyStableRelease(t *testing.T) {
+	e := setup(t)
+	e.s.publish("0.13.0-beta.5", "beta")
+	_ = os.WriteFile(e.exe, []byte("#!caitlyn 0.13.0-beta.2\n"), 0o755)
+	home := t.TempDir()
+	e.receipt(home, "beta")
+	r := e.runAs("0.13.0-beta.2", home, nil, false, "update", "--yes")
+	if r.code != 0 || e.binary() != "0.13.0-beta.5" {
+		t.Fatalf("%d %s", r.code, r.stderr)
+	}
+	if cfg, _ := os.ReadFile(filepath.Join(home, ".caitlyn", "config")); strings.Contains(string(cfg), "update_channel") {
+		t.Fatalf("only --channel is saved: %q", cfg)
+	}
+}
+
+// Before the first stable release, the stable channel's pointer is missing: say so, and point to beta.
+func TestNoStableReleaseYet(t *testing.T) {
+	e := setup(t)
+	e.s.publish("0.13.0-beta.5", "beta")
+	for _, args := range [][]string{{"update", "--yes"}, {"update", "--check"}, {"update", "--channel", "stable", "--yes"}} {
+		r := e.run(t.TempDir(), nil, false, args...)
+		if r.code != exitcode.NotFound || !strings.Contains(r.stderr, "There is no stable release of the CLI yet.") ||
+			!strings.Contains(r.stderr, "caitlyn update --channel beta") || !strings.Contains(r.stderr, update.CodeFetch) {
+			t.Fatalf("%v: %d %s", args, r.code, r.stderr)
+		}
+		if e.binary() != "0.12.0" {
+			t.Fatalf("%v: the binary was replaced", args)
+		}
+	}
+	// Any other failure to read the channel is not reported as a missing release
+	e.s.files["channels/stable.json"] = []byte("not json")
+	r := e.run(t.TempDir(), nil, false, "update", "--yes")
+	if r.code == 0 || strings.Contains(r.stderr, "no stable release") {
+		t.Fatalf("a bad pointer: %d %s", r.code, r.stderr)
+	}
+}
+
+// The day's check in the background reads the same channel caitlyn update would.
+func TestNoticeFollowsTheChannelOrder(t *testing.T) {
+	e := setup(t)
+	e.s.publish("0.13.0-beta.5", "beta")
+	cases := []struct {
+		name, version, receipt string
+		vars                   map[string]string
+	}{
+		{name: "the receipt", version: "0.12.0", receipt: "beta"},
+		{name: "a beta build", version: "0.13.0-beta.2"},
+		{name: "CAITLYN_CHANNEL", version: "0.12.0", vars: map[string]string{"CAITLYN_CHANNEL": "beta"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				home := t.TempDir()
+				if c.receipt != "" {
+					e.receipt(home, c.receipt)
+				}
+				r := e.runAs(c.version, home, c.vars, true, "telemetry", "status")
+				if !strings.Contains(r.stderr, "caitlyn 0.13.0-beta.5 is available (you have "+c.version+")") {
+					t.Fatalf("%q", r.stderr)
+				}
+				if st := update.LoadNotice(filepath.Join(home, ".caitlyn")); st.Channel != "beta" {
+					t.Fatalf("checked %q", st.Channel)
+				}
+			})
+		})
 	}
 }

@@ -109,6 +109,8 @@ caitlyn update --channel beta
 caitlyn update --rollback   # back to the version you had before
 ```
 
+`caitlyn update` reads the channel from `--channel` (which it saves as your default when it updates); else the `update_channel` setting, which `CAITLYN_UPDATE_CHANNEL` or `CAITLYN_CHANNEL` also set; else the channel the install script installed from; else `beta` when you run a beta, and `stable` otherwise. The update notice uses the same channel. Beta is the newest of the betas and stable: a stable release newer than the latest beta is on both. Until there is a stable release, `caitlyn update` on the stable channel says so and suggests `caitlyn update --channel beta`.
+
 `caitlyn update` updates an install made with the script or an archive. It installs a release only after checking the manifest's signature with the key built into the CLI, and the download's checksum, and it keeps the version it replaces so `--rollback` can restore it. An install from Homebrew, Scoop, a deb or rpm package, or the container image is updated by that package manager, and `caitlyn update` tells you the command: `brew upgrade caitlyn`, `scoop update caitlyn`, or a newer image tag.
 
 ## Next

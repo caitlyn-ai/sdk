@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -21,6 +20,7 @@ import (
 	"github.com/caitlyn-ai/sdk/cli/internal/output"
 	"github.com/caitlyn-ai/sdk/cli/internal/prompt"
 	"github.com/caitlyn-ai/sdk/cli/internal/update"
+	"github.com/caitlyn-ai/sdk/cli/internal/updatechannel"
 )
 
 // NewUpdater makes the updater for a run (tests replace it).
@@ -40,40 +40,26 @@ func baseURL(f *cmdutil.Factory) string {
 	return update.BaseURL
 }
 
-func configDir(f *cmdutil.Factory) string {
-	if cfg, err := f.Config(); err == nil && cfg != nil {
-		return cfg.Dir()
-	}
-	if d := f.IO.Getenv("CAITLYN_CONFIG_DIR"); d != "" {
-		return d
-	}
-	home := f.Home
-	if home == "" {
-		home, _ = os.UserHomeDir()
-	}
-	return filepath.Join(home, ".caitlyn")
+func configDir(f *cmdutil.Factory) string { return updatechannel.ConfigDir(f) }
+
+func install(f *cmdutil.Factory, exe string) update.Install { return updatechannel.Install(f, exe) }
+
+// channelFor is updatechannel.Resolve: the order caitlyn update, its background check and usage data share.
+func channelFor(f *cmdutil.Factory, flag string, inst update.Install) (string, error) {
+	return updatechannel.Resolve(f, flag, inst)
 }
 
-func install(f *cmdutil.Factory, exe string) update.Install {
-	return update.DetectInstall(update.Probe{Exe: exe, ConfigDir: configDir(f), Lookup: f.IO.LookupEnv})
-}
-
-func channelFor(f *cmdutil.Factory, flag string) (string, error) {
-	ch := flag
-	if ch == "" {
-		if cfg, err := f.Config(); err == nil && cfg != nil {
-			ch = cfg.String("update_channel")
-		}
+// noRelease is the error for a channel with no release yet: today, stable before the first stable release. Beta is
+// never empty once stable isn't: a stable release also moves beta when beta is older.
+func noRelease(ch string, err error) error {
+	if ch != "stable" || !errors.Is(err, update.ErrNotFound) {
+		return nil
 	}
-	if ch == "" {
-		ch = "stable"
-	}
-	for _, c := range update.Channels {
-		if ch == c {
-			return ch, nil
-		}
-	}
-	return "", cmdutil.Usagef("%q is not a channel: use stable or beta", ch)
+	e := &cmdutil.Error{Exit: exitcode.NotFound, Code: update.CodeFetch, Cause: err,
+		Title:  "There is no stable release of the CLI yet.",
+		Detail: "The stable channel names no release. The installed binary was not changed."}
+	e.AddNext("caitlyn update --channel beta", "update from the beta channel")
+	return e
 }
 
 func asCLIError(err error) error {
@@ -128,6 +114,9 @@ func Add(root *cobra.Command, f *cmdutil.Factory) {
 		Long: "Updates the CLI to the newest release on its channel, after verifying the release's signature and\n" +
 			"checksum and that the new binary starts. The replaced binary is kept, so --rollback can restore it.\n" +
 			"It never installs an older release unless --version names one.\n\n" +
+			"The channel is --channel; else update_channel (CAITLYN_UPDATE_CHANNEL or CAITLYN_CHANNEL); else the\n" +
+			"channel the install script installed from; else beta on a beta build, and stable otherwise. Beta is the\n" +
+			"newest of the betas and stable: a stable release newer than the latest beta is on both.\n\n" +
 			"Installed with Homebrew, Scoop, a deb or rpm package, go install or the container image? It prints\n" +
 			"that tool's command instead of replacing the binary.",
 		Example: "  caitlyn update --check\n  caitlyn update --yes\n  caitlyn update --channel beta\n  caitlyn update --version 0.12.0\n  caitlyn update --rollback",
@@ -158,7 +147,7 @@ func Add(root *cobra.Command, f *cmdutil.Factory) {
 				f.Stderrf("Rolled back to the previous version. caitlyn update --rollback again undoes it.\n")
 				return nil
 			}
-			ch, err := channelFor(f, channel)
+			ch, err := channelFor(f, channel, inst)
 			if err != nil {
 				return err
 			}
@@ -172,6 +161,9 @@ func Add(root *cobra.Command, f *cmdutil.Factory) {
 				rel, err = u.Latest(ctx, ch)
 			}
 			if err != nil {
+				if e := noRelease(ch, err); e != nil && version == "" {
+					return e
+				}
 				return asCLIError(err)
 			}
 			target := rel.Manifest.Version
@@ -220,7 +212,7 @@ func Add(root *cobra.Command, f *cmdutil.Factory) {
 	}
 	fl := cmd.Flags()
 	fl.BoolVar(&check, "check", false, "Only say whether an update is available")
-	fl.StringVar(&channel, "channel", "", "stable or beta (saved as your default when it updates; default: update_channel)")
+	fl.StringVar(&channel, "channel", "", "stable or beta (saved as your default when it updates; default: update_channel, else the install's channel)")
 	fl.StringVar(&version, "version", "", "Install this version, even an older one")
 	fl.BoolVar(&rollback, "rollback", false, "Restore the version this one replaced")
 	_ = cmd.RegisterFlagCompletionFunc("channel", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
@@ -357,16 +349,16 @@ func BeforeRun(f *cmdutil.Factory, cmd *cobra.Command) {
 	if _, ok := noticeAllowed(f, cmd); !ok {
 		return
 	}
-	ch, err := channelFor(f, "")
+	u, err := NewUpdater(f)
+	if err != nil {
+		return
+	}
+	ch, err := channelFor(f, "", install(f, u.Exe))
 	if err != nil {
 		return
 	}
 	st := update.LoadNotice(dir)
 	if !st.Due(f.Now(), ch) {
-		return
-	}
-	u, err := NewUpdater(f)
-	if err != nil {
 		return
 	}
 	p := &pending{done: make(chan struct{})}

@@ -15,6 +15,7 @@ import (
 
 	"github.com/caitlyn-ai/sdk/cli/internal/cmdutil"
 	"github.com/caitlyn-ai/sdk/cli/internal/config"
+	"github.com/caitlyn-ai/sdk/cli/internal/updatechannel"
 )
 
 // FirstRunScreen, when set, draws the first-run screen (the emblem helper's) with the notice in it, and returns
@@ -173,11 +174,9 @@ func CommandName(cmd *cobra.Command) string {
 
 // BuildEvent is the run's event: only the fields in Event, every one from the command tree or the run's facts.
 func BuildEvent(f *cmdutil.Factory, cmd *cobra.Command, code int, took time.Duration, installID string, unknownFlag bool) Event {
-	channel := "stable"
-	if cfg, err := f.Config(); err == nil && cfg != nil {
-		channel = cfg.String("update_channel")
-	}
-	if channel != "stable" && channel != "beta" {
+	// The channel caitlyn update follows (updatechannel.Resolve), or unknown when update_channel names no channel
+	channel, err := updatechannel.Resolve(f, "", updatechannel.Install(f, updatechannel.Running()))
+	if err != nil {
 		channel = "unknown"
 	}
 	e := Event{
