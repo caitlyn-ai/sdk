@@ -727,7 +727,7 @@ var filesCases = map[string]func(t *testing.T, m mock){
 			t.Fatalf("report %+v", declined.Report)
 		}
 		if plan == nil || plan.Batch.Status != caitlyn.IngestionBatchStatusPlanned || len(plan.Items) != 2 || plan.Items[0].Outcome == nil ||
-			plan.Estimate == nil || plan.Estimate.Documents != 2 {
+			plan.Estimate == nil || plan.Estimate.DocumentCount != 2 {
 			t.Fatalf("plan %+v", plan)
 		}
 		if len(m.matching(t, pathHasSuffix("/cancel"))) != 1 || len(m.matching(t, pathHasSuffix("/start"))) != 0 || len(m.matching(t, isForm)) != 0 {
@@ -1119,13 +1119,13 @@ func init() {
 		// One total: counts and ranges summed, details left out.
 		var docs, low, high float64
 		for _, p := range parts {
-			docs += p["documents"].(float64)
+			docs += p["documentCount"].(float64)
 			d := p["durationSeconds"].(map[string]any)
 			low += d["low"].(float64)
 			high += d["high"].(float64)
 		}
 		e := plan.Estimate
-		if e == nil || float64(e.Documents) != docs || e.Documents != 5 || e.DurationSeconds.Low != low || e.DurationSeconds.High != high || e.Details != nil {
+		if e == nil || float64(e.DocumentCount) != docs || e.DocumentCount != 5 || e.DurationSeconds.Low != low || e.DurationSeconds.High != high || e.Details != nil {
 			t.Fatalf("estimate %+v; want the parts %v added together", e, parts)
 		}
 	}

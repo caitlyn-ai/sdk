@@ -11,4 +11,4 @@ const SDKVersion = "0.13.0-beta.5"
 const ModulePath = "github.com/caitlyn-ai/sdk/go"
 
 // ModelVersion is the Caitlyn release the SDK was generated from (the highest @since in the model), sent as Caitlyn-Sdk-Model.
-const ModelVersion = "5.166.0"
+const ModelVersion = "5.177.0"

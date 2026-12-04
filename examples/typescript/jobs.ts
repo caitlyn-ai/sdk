@@ -29,7 +29,7 @@ export async function syncEstimate(caitlyn: Caitlyn, kbId: string) {
   const kb = caitlyn.knowledgeBases(kbId);
   // #region sync-estimate
   const plan = await kb.ingestion.sync.estimate('./policies', { folder: '/policies/', removeMissing: true });
-  console.log(`${plan.items.length} items; ${plan.estimate?.documents ?? 0} to upload, about ${plan.estimate?.durationSeconds.high ?? 0} s`);
+  console.log(`${plan.items.length} items; ${plan.estimate?.documentCount ?? 0} to upload, about ${plan.estimate?.durationSeconds.high ?? 0} s`);
   // #endregion
   return plan;
 }
@@ -153,7 +153,7 @@ export async function fillInFields(caitlyn: Caitlyn, kbId: string) {
   const estimate = await kb.fields.fillIn.estimate(['policyOwner']);
   if (estimate.cost) {
     const { low, high, unit } = estimate.cost; // in the form the organisation sees its costs
-    console.log(`${estimate.documents} documents,`, unit === 'usd' ? `US$${low.toFixed(2)}–${high.toFixed(2)}` : `${low.toFixed(1)}–${high.toFixed(1)}% of usage`);
+    console.log(`${estimate.documentCount} documents,`, unit === 'usd' ? `US$${low.toFixed(2)}–${high.toFixed(2)}` : `${low.toFixed(1)}–${high.toFixed(1)}% of usage`);
   }
   await kb.fields.fillIn(['policyOwner']).wait();
   // #endregion
@@ -164,7 +164,7 @@ export async function reprocess(caitlyn: Caitlyn, kbId: string) {
   const kb = caitlyn.knowledgeBases(kbId);
   // #region reprocess
   const estimate = await kb.documents.reprocess.estimate({ outOfDate: true });
-  console.log(`${estimate.documents} documents, about ${estimate.durationSeconds.high} s`);
+  console.log(`${estimate.documentCount} documents, about ${estimate.durationSeconds.high} s`);
   await kb.documents.reprocess({ outOfDate: true }).wait();
   // #endregion
 }

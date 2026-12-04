@@ -120,7 +120,7 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *       knowledgeBaseId: "STRING_VALUE", // required
  *       description: "STRING_VALUE",
  *       maxQueries: Number("int"),
- *       numberOfResults: Number("int"),
+ *       resultsPerSearch: Number("int"),
  *       minimumScore: Number("float"),
  *       minimumRelevance: Number("float"),
  *       transcriptPanel: true || false,
@@ -302,11 +302,11 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *   answers: { // AnswerSettings
  *     followUpQuestions: true || false,
  *     citations: { // CitationSettings
- *       userMessages: true || false,
+ *       citesUserMessages: true || false,
  *     },
  *     mediaEmbeds: { // MediaEmbedSettings
  *       enabled: true || false,
- *       reservedResults: Number("int"),
+ *       reservedResultCount: Number("int"),
  *     },
  *   },
  *   conversation: { // ConversationSettings
@@ -324,14 +324,14 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *   contentSafety: { // ContentSafety
  *     guardrail: "STRING_VALUE",
  *   },
- *   deniedDocuments: true || false,
+ *   revealsWithheldDocuments: true || false,
  *   memory: { // MemorySettings
  *     enabled: true || false,
  *     memoryStoreId: "STRING_VALUE",
  *     minimumRelevance: Number("float"),
  *     maxResults: Number("int"),
- *     preferences: true || false,
- *     summaries: true || false,
+ *     remembersPreferences: true || false,
+ *     remembersSummaries: true || false,
  *   },
  *   voice: { // VoiceSettings
  *     provider: "browser" || "cloud",
@@ -463,11 +463,11 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *       },
  *     },
  *     recipients: { // UnattendedRunRecipients
- *       invoker: true || false,
+ *       emailsInvoker: true || false,
  *       addresses: [ // EmailAddressList
  *         "STRING_VALUE",
  *       ],
- *       addressesWhen: "always" || "no_invoker",
+ *       addressesWhen: "always" || "invoker_not_emailed",
  *     },
  *   },
  *   agentId: "STRING_VALUE", // required
@@ -481,11 +481,12 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //   etag: "STRING_VALUE", // required
  * //   version: { // AgentVersion
  * //     agentId: "STRING_VALUE", // required
- * //     name: "STRING_VALUE", // required
+ * //     name: "STRING_VALUE",
+ * //     versionId: "STRING_VALUE",
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     source: "save" || "publish" || "migration" || "import",
  * //     basedOn: "STRING_VALUE",
- * //     matchesLive: true || false,
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     createdBy: { // Actor
  * //       userId: "STRING_VALUE",
@@ -498,7 +499,7 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //       apiClientId: "STRING_VALUE",
  * //       displayName: "STRING_VALUE", // required
  * //     },
- * //     status: "draft" || "published" || "archived",
+ * //     status: "draft" || "published" || "live" || "archived",
  * //     archivedAt: new Date("TIMESTAMP"),
  * //     archivedBy: {
  * //       userId: "STRING_VALUE",
@@ -592,7 +593,7 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //           knowledgeBaseId: "STRING_VALUE", // required
  * //           description: "STRING_VALUE",
  * //           maxQueries: Number("int"),
- * //           numberOfResults: Number("int"),
+ * //           resultsPerSearch: Number("int"),
  * //           minimumScore: Number("float"),
  * //           minimumRelevance: Number("float"),
  * //           transcriptPanel: true || false,
@@ -774,11 +775,11 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //       answers: { // AnswerSettings
  * //         followUpQuestions: true || false,
  * //         citations: { // CitationSettings
- * //           userMessages: true || false,
+ * //           citesUserMessages: true || false,
  * //         },
  * //         mediaEmbeds: { // MediaEmbedSettings
  * //           enabled: true || false,
- * //           reservedResults: Number("int"),
+ * //           reservedResultCount: Number("int"),
  * //         },
  * //       },
  * //       conversation: { // ConversationSettings
@@ -796,14 +797,14 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //       contentSafety: { // ContentSafety
  * //         guardrail: "STRING_VALUE",
  * //       },
- * //       deniedDocuments: true || false,
+ * //       revealsWithheldDocuments: true || false,
  * //       memory: { // MemorySettings
  * //         enabled: true || false,
  * //         memoryStoreId: "STRING_VALUE",
  * //         minimumRelevance: Number("float"),
  * //         maxResults: Number("int"),
- * //         preferences: true || false,
- * //         summaries: true || false,
+ * //         remembersPreferences: true || false,
+ * //         remembersSummaries: true || false,
  * //       },
  * //       voice: { // VoiceSettings
  * //         provider: "browser" || "cloud",
@@ -935,11 +936,11 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  * //           },
  * //         },
  * //         recipients: { // UnattendedRunRecipients
- * //           invoker: true || false,
+ * //           emailsInvoker: true || false,
  * //           addresses: [ // EmailAddressList
  * //             "STRING_VALUE",
  * //           ],
- * //           addressesWhen: "always" || "no_invoker",
+ * //           addressesWhen: "always" || "invoker_not_emailed",
  * //         },
  * //       },
  * //     },
@@ -1032,7 +1033,7 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *     agentId: "GHT7YRWXPL",
  *     basedOn: "november-release",
  *     changedMembers: [
- *       "knowledgeBases[KB4T7YQ2WL].numberOfResults"
+ *       "knowledgeBases[KB4T7YQ2WL].resultsPerSearch"
  *     ],
  *     configuration: {
  *       guidance: {
@@ -1060,7 +1061,6 @@ export interface ReplaceDraftVersionCommandOutput extends ReplaceDraftVersionOut
  *     },
  *     createdAt: "2026-11-02T03:04:05.000Z",
  *     etag: `"draft-7EOdoCHrjkjnmFvT"`,
- *     matchesLive: false,
  *     name: "draft"
  *   }
  * }

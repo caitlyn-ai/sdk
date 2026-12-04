@@ -70,6 +70,7 @@ export interface UpdateAgentCommandOutput extends UpdateAgentOutput, __MetadataB
  * //       },
  * //     },
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     updatedAt: new Date("TIMESTAMP"),
  * //     etag: "STRING_VALUE", // required
@@ -151,6 +152,7 @@ export interface UpdateAgentCommandOutput extends UpdateAgentOutput, __MetadataB
  *     etag: `"agent-MPiRWaQqs41HRa9n"`,
  *     id: "GHT7YRWXPL",
  *     liveVersion: "november-release",
+ *     liveVersionId: "4C1E9A27",
  *     name: "People and pay assistant",
  *     updatedAt: "2026-11-16T01:02:03.000Z"
  *   },

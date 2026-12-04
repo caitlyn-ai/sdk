@@ -101,7 +101,7 @@ export interface ConversationCreated {
   id: string;
   /** The agent it is with. */
   agentId: string;
-  /** The version of the agent that answers. */
+  /** The version of the agent that answers, by its name, or by its ID when it has none. */
   version: string;
 }
 
@@ -295,7 +295,7 @@ export interface MessageFailedEvent {
 export interface MessageStarted {
   /** The answer message's identifier. */
   messageId: string;
-  /** The agent version answering. */
+  /** The agent version answering, by its name, or by its ID when it has none. */
   agentVersion?: string;
   /** The workflow phase the answer starts in, where the agent has phases. */
   phase?: string;

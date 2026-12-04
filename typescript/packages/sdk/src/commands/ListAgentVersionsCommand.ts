@@ -25,14 +25,14 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
 /**
  * Lists an agent's named versions, newest first.
  *
- * Each entry says how the version was made, who made it, its status, whether live points at it, and
- * which members differ from the version it was made from. Versions in `draft` and `published`
- * status are listed unless `status` says otherwise; archived versions only when `status` names
- * `archived`. The draft and live are not entries: read them with `draft` and `live`.
+ * Each entry says how the version was made, who made it, its status (`live` on the version live
+ * points at), and which members differ from the version it was made from. Versions in `draft`,
+ * `published` and `live` status are listed unless `status` says otherwise; archived versions only
+ * when `status` names `archived`. The draft and live are not entries of their own: read them with
+ * `draft` and `live`.
  *
  * Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
- * in `draft` status needs the agent's draft grant, a published or archived one its `history`
- * grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+ * in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
  * gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
  * theirs to see.
  * @example
@@ -48,7 +48,7 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *   limit: Number("int"),
  *   cursor: "STRING_VALUE",
  *   status: [ // VersionStatusList
- *     "draft" || "published" || "archived",
+ *     "draft" || "published" || "live" || "archived",
  *   ],
  * };
  * const command = new ListAgentVersionsCommand(input);
@@ -59,11 +59,12 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //   items: [ // AgentVersionList // required
  * //     { // AgentVersion
  * //       agentId: "STRING_VALUE", // required
- * //       name: "STRING_VALUE", // required
+ * //       name: "STRING_VALUE",
+ * //       versionId: "STRING_VALUE",
  * //       liveVersion: "STRING_VALUE",
+ * //       liveVersionId: "STRING_VALUE",
  * //       source: "save" || "publish" || "migration" || "import",
  * //       basedOn: "STRING_VALUE",
- * //       matchesLive: true || false,
  * //       createdAt: new Date("TIMESTAMP"), // required
  * //       createdBy: { // Actor
  * //         userId: "STRING_VALUE",
@@ -76,7 +77,7 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //         apiClientId: "STRING_VALUE",
  * //         displayName: "STRING_VALUE", // required
  * //       },
- * //       status: "draft" || "published" || "archived",
+ * //       status: "draft" || "published" || "live" || "archived",
  * //       archivedAt: new Date("TIMESTAMP"),
  * //       archivedBy: {
  * //         userId: "STRING_VALUE",
@@ -170,7 +171,7 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //             knowledgeBaseId: "STRING_VALUE", // required
  * //             description: "STRING_VALUE",
  * //             maxQueries: Number("int"),
- * //             numberOfResults: Number("int"),
+ * //             resultsPerSearch: Number("int"),
  * //             minimumScore: Number("float"),
  * //             minimumRelevance: Number("float"),
  * //             transcriptPanel: true || false,
@@ -352,11 +353,11 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //         answers: { // AnswerSettings
  * //           followUpQuestions: true || false,
  * //           citations: { // CitationSettings
- * //             userMessages: true || false,
+ * //             citesUserMessages: true || false,
  * //           },
  * //           mediaEmbeds: { // MediaEmbedSettings
  * //             enabled: true || false,
- * //             reservedResults: Number("int"),
+ * //             reservedResultCount: Number("int"),
  * //           },
  * //         },
  * //         conversation: { // ConversationSettings
@@ -374,14 +375,14 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //         contentSafety: { // ContentSafety
  * //           guardrail: "STRING_VALUE",
  * //         },
- * //         deniedDocuments: true || false,
+ * //         revealsWithheldDocuments: true || false,
  * //         memory: { // MemorySettings
  * //           enabled: true || false,
  * //           memoryStoreId: "STRING_VALUE",
  * //           minimumRelevance: Number("float"),
  * //           maxResults: Number("int"),
- * //           preferences: true || false,
- * //           summaries: true || false,
+ * //           remembersPreferences: true || false,
+ * //           remembersSummaries: true || false,
  * //         },
  * //         voice: { // VoiceSettings
  * //           provider: "browser" || "cloud",
@@ -513,11 +514,11 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  * //             },
  * //           },
  * //           recipients: { // UnattendedRunRecipients
- * //             invoker: true || false,
+ * //             emailsInvoker: true || false,
  * //             addresses: [ // EmailAddressList
  * //               "STRING_VALUE",
  * //             ],
- * //             addressesWhen: "always" || "no_invoker",
+ * //             addressesWhen: "always" || "invoker_not_emailed",
  * //           },
  * //         },
  * //       },
@@ -593,11 +594,11 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *       },
  *       etag: `"v4-7Kp2Wc9sRm4tLx"`,
- *       matchesLive: false,
  *       name: "v4",
  *       note: "Trying a shorter answer style.",
  *       source: "save",
- *       status: "draft"
+ *       status: "draft",
+ *       versionId: "E5A27C10"
  *     },
  *     {
  *       agentId: "GHT7YRWXPL",
@@ -611,7 +612,6 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *       },
  *       etag: `"november-release-1-Qp4mLw8sZt2aXe"`,
- *       matchesLive: true,
  *       name: "november-release",
  *       note: "Quotes the policy clause it relied on.",
  *       publishedAt: "2026-11-14T02:03:04.000Z",
@@ -620,7 +620,8 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *       },
  *       source: "publish",
- *       status: "published"
+ *       status: "live",
+ *       versionId: "4C1E9A27"
  *     }
  *   ],
  *   nextCursor: "c1.MEUCIQBv7d"
@@ -656,7 +657,6 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *       },
  *       etag: `"october-release-1-Hn7cVb3kRd9wYu"`,
- *       matchesLive: false,
  *       name: "october-release",
  *       publishedAt: "2026-10-01T22:10:00.000Z",
  *       publishedBy: {
@@ -664,7 +664,20 @@ export interface ListAgentVersionsCommandOutput extends ListAgentVersionsOutput,
  *         userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *       },
  *       source: "publish",
- *       status: "archived"
+ *       status: "archived",
+ *       versionId: "9B03D6F2"
+ *     },
+ *     {
+ *       agentId: "GHT7YRWXPL",
+ *       archivedAt: "2026-11-20T03:00:00.000Z",
+ *       archivedBy: {
+ *         displayName: "Caitlyn"
+ *       },
+ *       createdAt: "2026-06-12T04:30:00.000Z",
+ *       etag: `"A41C07D3-1-Vt6sJq2nKw8yPb"`,
+ *       source: "migration",
+ *       status: "archived",
+ *       versionId: "A41C07D3"
  *     }
  *   ]
  * }

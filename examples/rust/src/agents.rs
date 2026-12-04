@@ -25,7 +25,8 @@ pub async fn publish_agent(client: &Client, instructions: &str) -> Result<AgentS
         .await?;
     // create returns the agent's scope: its draft is there at once.
     let published = agent.draft().publish().name("v1").await?;
-    println!("{} live: {}", agent.id(), published.live.version);
+    let live = &published.live; // named by its ID when it has no name
+    println!("{} live: {}", agent.id(), live.version.as_deref().unwrap_or(&live.version_id));
     // #endregion
     Ok(agent.into_scope())
 }
@@ -38,10 +39,9 @@ pub async fn roll_back(
     // #region roll-back
     let published = client.agent(agent_id).version("v13").publish().await?;
     // Live points at v13 again; v13 itself is unchanged, and the history records the move as a rollback.
-    println!(
-        "live is {} ({})",
-        published.live.version, published.history_entry.id
-    );
+    let live = &published.live; // named by its ID when it has no name
+    let version = live.version.as_deref().unwrap_or(&live.version_id);
+    println!("live is {} ({})", version, published.history_entry.id);
     // #endregion
     Ok(published)
 }
@@ -118,13 +118,15 @@ pub async fn versions_and_history(client: &Client, agent_id: &str) -> Result<(),
         .save("checked-2026-11")
         .note("Checked by HR")
         .await?;
-    println!("{}", saved.name);
+    println!("{}", saved.name.as_deref().unwrap_or_default());
     // #endregion
     // #region list-versions
     let mut versions = agent.versions().list().items();
     while let Some(version) = versions.next().await {
         let version = version?;
-        println!("{} {:?}", version.name, version.created_at);
+        // a version carried over without a name has only its ID
+        let name = version.name.as_deref().or(version.version_id.as_deref());
+        println!("{} {:?}", name.unwrap_or_default(), version.created_at);
     }
     // #endregion
     // #region publish-version
@@ -134,15 +136,15 @@ pub async fn versions_and_history(client: &Client, agent_id: &str) -> Result<(),
         .publish()
         .note("Back to the checked version")
         .await?;
-    println!(
-        "live is {} since {}",
-        published.live.version, published.live.published_at
-    );
+    let live = &published.live; // named by its ID when it has no name
+    let version = live.version.as_deref().unwrap_or(&live.version_id);
+    println!("live is {} since {}", version, live.published_at);
     // #endregion
     // #region list-history
     let history = agent.history().list().collect().await?;
     for entry in &history {
-        println!("{} {} {:?}", entry.id, entry.version, entry.kind);
+        let version = entry.version.as_deref().unwrap_or(&entry.version_id);
+        println!("{} {} {:?}", entry.id, version, entry.kind);
     }
     // #endregion
     if let Some(first) = history.first() {

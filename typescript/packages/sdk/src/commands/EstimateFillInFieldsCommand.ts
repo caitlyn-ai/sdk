@@ -46,10 +46,10 @@ export interface EstimateFillInFieldsCommandOutput extends EstimateFillInFieldsO
  * // { // EstimateFillInFieldsOutput
  * //   requestId: "STRING_VALUE",
  * //   apiVersion: "STRING_VALUE",
- * //   documents: Number("long"), // required
- * //   pages: Number("long"),
+ * //   documentCount: Number("long"), // required
+ * //   pageCount: Number("long"),
  * //   mediaSeconds: Number("long"),
- * //   documentsOfUnknownLength: Number("long"),
+ * //   unknownLengthDocumentCount: Number("long"),
  * //   durationSeconds: { // NumberRange
  * //     low: Number("double"), // required
  * //     high: Number("double"), // required
@@ -125,7 +125,7 @@ export interface EstimateFillInFieldsCommandOutput extends EstimateFillInFieldsO
  *     low: 0.8,
  *     unit: "usd"
  *   },
- *   documents: 40,
+ *   documentCount: 40,
  *   durationSeconds: {
  *     high: 600,
  *     low: 300

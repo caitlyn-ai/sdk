@@ -143,12 +143,12 @@ const report = await kb.ingestion.sync('./policies', {
   removeMissing: true,
   // Called once with the plan, before anything is uploaded: false cancels the batch
   confirm: ({ items, estimate }) => {
-    console.log(`${items.length} items, ${estimate?.documents ?? 0} to process, up to ${estimate?.durationSeconds.high ?? 0} s`);
+    console.log(`${items.length} items, ${estimate?.documentCount ?? 0} to process, up to ${estimate?.durationSeconds.high ?? 0} s`);
     if (estimate?.cost) {
       const { low, high, unit } = estimate.cost; // in the form the organisation sees its costs
       console.log(unit === 'usd' ? `US$${low.toFixed(2)}–${high.toFixed(2)}` : `${low.toFixed(1)}–${high.toFixed(1)}% of usage`);
     }
-    return (estimate?.documents ?? 0) < 500;
+    return (estimate?.documentCount ?? 0) < 500;
   },
   // Called once for each item, when its status is final
   onItem: (item) => console.log(item.path, item.status, item.failureCode ?? ''),
@@ -163,10 +163,10 @@ def confirm(plan: SyncPlan[IngestionBatch, IngestionBatchItem, EstimateIngestion
     estimate = plan.estimate
     if estimate is None:  # nothing needs its bytes
         return True
-    print(len(plan.items), "items,", estimate.documents, "to process, up to", estimate.duration_seconds.high, "s")
+    print(len(plan.items), "items,", estimate.document_count, "to process, up to", estimate.duration_seconds.high, "s")
     if cost := estimate.cost:  # only for callers allowed to see cost, in the form the organisation sees it
         print(f"US${cost.low:.2f}–{cost.high:.2f}" if cost.unit == "usd" else f"{cost.low:.1f}–{cost.high:.1f}% of usage")
-    return estimate.documents < 500
+    return estimate.document_count < 500
 
 report = kb.ingestion.sync(
     "./policies",
@@ -192,7 +192,7 @@ report, err := client.KnowledgeBase(knowledgeBaseID).Ingestion.Sync(ctx, caitlyn
 		if e == nil { // nothing needs its bytes
 			return true, nil
 		}
-		fmt.Println(len(plan.Items), "items,", e.Documents, "to process, up to", e.DurationSeconds.High, "s")
+		fmt.Println(len(plan.Items), "items,", e.DocumentCount, "to process, up to", e.DurationSeconds.High, "s")
 		if e.Cost != nil { // only for callers who may see cost
 			switch e.Cost.Unit { // the form the organisation sees its costs in
 			case caitlyn.CostUnitUsd:
@@ -203,7 +203,7 @@ report, err := client.KnowledgeBase(knowledgeBaseID).Ingestion.Sync(ctx, caitlyn
 				fmt.Printf("%.2f–%.2f %s\n", e.Cost.Low, e.Cost.High, e.Cost.Unit)
 			}
 		}
-		return e.Documents < 500, nil
+		return e.DocumentCount < 500, nil
 	},
 	// Called once for each item, when its status is final
 	OnItem: func(item caitlyn.IngestionBatchItem) { fmt.Println(*item.Path, item.Status) },
@@ -235,7 +235,7 @@ let report = kb
                 println!(
                     "{} items, {} to process, up to {:.0} s",
                     plan.items.len(),
-                    estimate.documents,
+                    estimate.document_count,
                     estimate.duration_seconds.high
                 );
                 if let Some(cost) = &estimate.cost {
@@ -249,7 +249,7 @@ let report = kb
                         other => println!("{}-{} {}", cost.low, cost.high, other),
                     }
                 }
-                estimate.documents < 500
+                estimate.document_count < 500
             })
             // Called once for each item, when its status is final
             .on_item(|item| println!("{:?} {}", item.path, item.status)),
@@ -427,7 +427,7 @@ by each item's path:
 // The files, by the path each has in the knowledge base. A file can carry what you know of it, for the estimate
 const files = {
   '/news/2026-11.pdf': './news/2026-11.pdf',
-  '/news/2026-10.pdf': withHints('./news/2026-10.pdf', { pages: 40 }),
+  '/news/2026-10.pdf': withHints('./news/2026-10.pdf', { pageCount: 40 }),
 };
 const batch = await kb.ingestion.batches.create({
   start: 'manual', // wait for start() rather than starting once planned
@@ -442,7 +442,7 @@ const batch = await kb.ingestion.batches.create({
 });
 // What the upload would take and cost; waits until the batch is planned, and reads no file
 const estimate = await batch.upload.estimate(files);
-console.log(`${estimate.documents} documents, up to ${estimate.durationSeconds.high} s`);
+console.log(`${estimate.documentCount} documents, up to ${estimate.durationSeconds.high} s`);
 if (estimate.cost) {
   const { low, high, unit } = estimate.cost; // in the form the organisation sees its costs
   console.log(unit === 'usd' ? `US$${low.toFixed(2)}–${high.toFixed(2)}` : `${low.toFixed(1)}–${high.toFixed(1)}% of usage`);
@@ -464,7 +464,7 @@ def item(path: str, local: Path, region: str) -> IngestionItemInput:
                               content_type="application/pdf", metadata={"region": region})
 
 files = {
-    "/news/2026-11.pdf": UploadFile.from_path("./news/2026-11.pdf", hints=IngestionHints(pages=12)),
+    "/news/2026-11.pdf": UploadFile.from_path("./news/2026-11.pdf", hints=IngestionHints(page_count=12)),
     "/news/2026-10.pdf": UploadFile.from_path("./news/2026-10.pdf"),
 }
 batch = kb.ingestion.batches.create(
@@ -473,7 +473,7 @@ batch = kb.ingestion.batches.create(
 )
 planned = batch.planned()  # every item has an outcome: new, changed, unchanged…
 estimate = batch.upload.estimate(files)  # what uploading them would take and cost, before anything is sent
-print(planned.counts, estimate.documents, "to process, up to", estimate.duration_seconds.high, "s")
+print(planned.counts, estimate.document_count, "to process, up to", estimate.duration_seconds.high, "s")
 batch.start()
 sent = batch.upload(files)  # the files of the items awaiting upload, 6 at a time
 print(sent.not_given, sent.unmatched)  # awaiting items with no file given; paths that matched no awaiting item
@@ -513,7 +513,7 @@ estimate, err := batch.EstimateUpload(ctx, caitlyn.FilesByPath(upload))
 if err != nil {
 	return nil, err
 }
-fmt.Println(estimate.Documents, estimate.DurationSeconds.High, "seconds at most")
+fmt.Println(estimate.DocumentCount, estimate.DurationSeconds.High, "seconds at most")
 if _, err := batch.Start(ctx); err != nil { // starts the batch as it stands
 	return nil, err
 }
@@ -544,7 +544,7 @@ let files = BatchFiles::by_path([
     (
         "/hr/leave.pdf",
         UploadFile::from(dir.join("leave.pdf")).hints(IngestionHints {
-            pages: Some(12),
+            page_count: Some(12),
             ..Default::default()
         }),
     ),
@@ -553,7 +553,7 @@ let files = BatchFiles::by_path([
 let estimate = batch.estimate_upload().files(files.clone()).await?;
 println!(
     "{} documents, {:?}",
-    estimate.documents, estimate.duration_seconds
+    estimate.document_count, estimate.duration_seconds
 );
 batch.start().await?;
 let done = batch.upload(files).wait().await?; // uploads, then waits until the batch has ended
@@ -923,14 +923,14 @@ started is cleared after 7 days. `confirm` sees the same estimate inside a sync,
 <!-- example: examples/typescript/jobs.ts#sync-estimate -->
 ```ts tab="TypeScript"
 const plan = await kb.ingestion.sync.estimate('./policies', { folder: '/policies/', removeMissing: true });
-console.log(`${plan.items.length} items; ${plan.estimate?.documents ?? 0} to upload, about ${plan.estimate?.durationSeconds.high ?? 0} s`);
+console.log(`${plan.items.length} items; ${plan.estimate?.documentCount ?? 0} to upload, about ${plan.estimate?.durationSeconds.high ?? 0} s`);
 ```
 <!-- example: examples/python/jobs.py#sync-estimate -->
 ```python tab="Python"
 # What the same sync would do and cost, before anything is uploaded.
 plan = kb.ingestion.sync.estimate("./policies", folder="/policies/", remove_missing=True)
 if plan.estimate is not None:
-    print(plan.estimate.documents, "documents,", plan.estimate.duration_seconds.high, "seconds at most")
+    print(plan.estimate.document_count, "documents,", plan.estimate.duration_seconds.high, "seconds at most")
     if cost := plan.estimate.cost:  # only for callers allowed to see cost, in the form the organisation sees it
         print(f"US${cost.low:.2f}–{cost.high:.2f}" if cost.unit == "usd" else f"{cost.low:.1f}–{cost.high:.1f}% of usage")
 ```
@@ -949,11 +949,11 @@ for _, item := range plan.Items {
 if e := plan.Estimate; e != nil && e.Cost != nil { // cost only for callers who may see it
 	switch e.Cost.Unit { // the form the organisation sees its costs in
 	case caitlyn.CostUnitUsd:
-		fmt.Printf("%d documents, US$%.2f–%.2f\n", e.Documents, e.Cost.Low, e.Cost.High)
+		fmt.Printf("%d documents, US$%.2f–%.2f\n", e.DocumentCount, e.Cost.Low, e.Cost.High)
 	case caitlyn.CostUnitPercentOfPlan:
-		fmt.Printf("%d documents, %.1f–%.1f%% of usage\n", e.Documents, e.Cost.Low, e.Cost.High)
+		fmt.Printf("%d documents, %.1f–%.1f%% of usage\n", e.DocumentCount, e.Cost.Low, e.Cost.High)
 	default:
-		fmt.Printf("%d documents, %.2f–%.2f %s\n", e.Documents, e.Cost.Low, e.Cost.High, e.Cost.Unit)
+		fmt.Printf("%d documents, %.2f–%.2f %s\n", e.DocumentCount, e.Cost.Low, e.Cost.High, e.Cost.Unit)
 	}
 }
 ```
@@ -973,7 +973,7 @@ if let Some(estimate) = &plan.estimate {
     let time = &estimate.duration_seconds;
     println!(
         "{} documents, {:.0}-{:.0} s",
-        estimate.documents, time.low, time.high
+        estimate.document_count, time.low, time.high
     );
     if let Some(cost) = &estimate.cost {
         // only for callers who may see cost

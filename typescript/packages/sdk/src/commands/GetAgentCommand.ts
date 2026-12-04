@@ -56,6 +56,7 @@ export interface GetAgentCommandOutput extends GetAgentOutput, __MetadataBearer 
  * //       },
  * //     },
  * //     liveVersion: "STRING_VALUE",
+ * //     liveVersionId: "STRING_VALUE",
  * //     createdAt: new Date("TIMESTAMP"), // required
  * //     updatedAt: new Date("TIMESTAMP"),
  * //     etag: "STRING_VALUE", // required
@@ -129,6 +130,7 @@ export interface GetAgentCommandOutput extends GetAgentOutput, __MetadataBearer 
  *     etag: `"agent-tNdkhRpjnMZRq0KF"`,
  *     id: "GHT7YRWXPL",
  *     liveVersion: "november-release",
+ *     liveVersionId: "4C1E9A27",
  *     name: "HR assistant",
  *     updatedAt: "2026-11-14T02:03:04.000Z"
  *   },

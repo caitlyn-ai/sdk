@@ -69,9 +69,9 @@ export interface CreateKnowledgeBaseCommandOutput extends CreateKnowledgeBaseOut
  * //     agentDescription: "STRING_VALUE",
  * //     status: "creating" || "ready" || "moving" || "failed" || "deleting", // required
  * //     documentCounts: { // DocumentCounts
- * //       processing: Number("long"), // required
- * //       failed: Number("long"), // required
- * //       outOfDate: Number("long"),
+ * //       processingCount: Number("long"), // required
+ * //       failedCount: Number("long"), // required
+ * //       outOfDateCount: Number("long"),
  * //     },
  * //     retrieval: { // RetrievalDefaults
  * //       resultsPerSearch: Number("int"),
@@ -90,7 +90,7 @@ export interface CreateKnowledgeBaseCommandOutput extends CreateKnowledgeBaseOut
  * //     engine: { // KnowledgeBaseEngine
  * //       embeddingModel: "STRING_VALUE", // required
  * //       reads: "text" || "text_and_images", // required
- * //       dimensions: Number("int"), // required
+ * //       dimensionCount: Number("int"), // required
  * //       region: "STRING_VALUE", // required
  * //       searchType: "standard" || "layout_aware", // required
  * //     },

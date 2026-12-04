@@ -57,7 +57,7 @@ export interface DeleteFolderCommandOutput extends DeleteFolderOutput, __Metadat
  * //     progress: { // OperationProgress
  * //       completed: Number("long"), // required
  * //       total: Number("long"),
- * //       failed: Number("long"),
+ * //       failedCount: Number("long"),
  * //       unit: "documents" || "passages" || "stages" || "phases" || "policy_sections", // required
  * //     },
  * //     percent: Number("int"),

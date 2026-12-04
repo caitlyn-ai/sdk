@@ -57,6 +57,7 @@ export interface ListAgentsCommandOutput extends ListAgentsOutput, __MetadataBea
  * //         },
  * //       },
  * //       liveVersion: "STRING_VALUE",
+ * //       liveVersionId: "STRING_VALUE",
  * //       createdAt: new Date("TIMESTAMP"), // required
  * //       updatedAt: new Date("TIMESTAMP"),
  * //       etag: "STRING_VALUE", // required
@@ -127,6 +128,7 @@ export interface ListAgentsCommandOutput extends ListAgentsOutput, __MetadataBea
  *       etag: `"agent-tNdkhRpjnMZRq0KF"`,
  *       id: "GHT7YRWXPL",
  *       liveVersion: "november-release",
+ *       liveVersionId: "4C1E9A27",
  *       name: "HR assistant",
  *       updatedAt: "2026-11-14T02:03:04.000Z"
  *     }

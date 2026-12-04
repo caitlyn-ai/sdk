@@ -597,9 +597,13 @@ pub struct Agent {
     /// How the agent looks in lists and in the chat. Not versioned.
     #[serde(rename = "avatar", skip_serializing_if = "Option::is_none")]
     pub avatar: Option<AgentAvatar>,
-    /// The version live points at. Absent until the agent's first publish.
+    /// The name of the version live points at. Absent until the agent's first publish, and when that
+    /// version has no name.
     #[serde(rename = "liveVersion", skip_serializing_if = "Option::is_none")]
     pub live_version: Option<String>,
+    /// The identifier of the version live points at. Absent until the agent's first publish.
+    #[serde(rename = "liveVersionId", skip_serializing_if = "Option::is_none")]
+    pub live_version_id: Option<String>,
     /// When the agent was created.
     #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
     pub created_at: chrono::DateTime<chrono::Utc>,
@@ -719,8 +723,8 @@ impl<'de> Deserialize<'de> for AgentAvatarInput {
 #[serde(remote = "Self", default)]
 pub struct CitationSettings {
     /// Whether the agent may cite the person's own earlier messages. Defaults to false.
-    #[serde(rename = "userMessages", skip_serializing_if = "Option::is_none")]
-    pub user_messages: Option<bool>,
+    #[serde(rename = "citesUserMessages", skip_serializing_if = "Option::is_none")]
+    pub cites_user_messages: Option<bool>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -748,8 +752,8 @@ pub struct MediaEmbedSettings {
     #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
     /// How many search results are kept for media, from 0 to 10. Defaults to 2.
-    #[serde(rename = "reservedResults", skip_serializing_if = "Option::is_none")]
-    pub reserved_results: Option<i32>,
+    #[serde(rename = "reservedResultCount", skip_serializing_if = "Option::is_none")]
+    pub reserved_result_count: Option<i32>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -1359,8 +1363,8 @@ pub struct KnowledgeBaseBinding {
     #[serde(rename = "maxQueries", skip_serializing_if = "Option::is_none")]
     pub max_queries: Option<i32>,
     /// How many passages each search retrieves, from 1 to 50. Defaults to 6.
-    #[serde(rename = "numberOfResults", skip_serializing_if = "Option::is_none")]
-    pub number_of_results: Option<i32>,
+    #[serde(rename = "resultsPerSearch", skip_serializing_if = "Option::is_none")]
+    pub results_per_search: Option<i32>,
     /// The lowest similarity score a passage needs before it is evaluated, from 0 to 1. Defaults to
     /// 0.3.
     #[serde(rename = "minimumScore", skip_serializing_if = "Option::is_none")]
@@ -1670,9 +1674,9 @@ pub struct LiveAvatarSettings {
     /// the permission v2 asks for when it stores the key.
     #[serde(rename = "secretId")]
     pub secret_id: String,
-    /// The version of this agent that answers for the avatar: `live`, or a saved version's name.
-    /// Absent means this version. `live` follows its moving target, so each publish takes effect
-    /// without this setting changing; a saved version's name never moves. `draft` is not accepted:
+    /// The version of this agent that answers for the avatar: `live`, or a saved version's ID or
+    /// name. Absent means this version. `live` follows its moving target, so each publish takes effect
+    /// without this setting changing; a saved version never moves. `draft` is not accepted:
     /// saving a configuration that names it is refused with 400 `VALIDATION_FAILED`.
     #[serde(rename = "answerVersion", skip_serializing_if = "Option::is_none")]
     pub answer_version: Option<String>,
@@ -1752,11 +1756,11 @@ pub struct MemorySettings {
     #[serde(rename = "maxResults", skip_serializing_if = "Option::is_none")]
     pub max_results: Option<i32>,
     /// Whether the agent remembers what people prefer. Defaults to false.
-    #[serde(rename = "preferences", skip_serializing_if = "Option::is_none")]
-    pub preferences: Option<bool>,
+    #[serde(rename = "remembersPreferences", skip_serializing_if = "Option::is_none")]
+    pub remembers_preferences: Option<bool>,
     /// Whether the agent remembers summaries of earlier conversations. Defaults to false.
-    #[serde(rename = "summaries", skip_serializing_if = "Option::is_none")]
-    pub summaries: Option<bool>,
+    #[serde(rename = "remembersSummaries", skip_serializing_if = "Option::is_none")]
+    pub remembers_summaries: Option<bool>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -2325,8 +2329,8 @@ impl<'de> Deserialize<'de> for UnattendedProgressSource {
 pub enum RecipientAddressesWhen {
     /// `always`
     Always,
-    /// `no_invoker`
-    NoInvoker,
+    /// `invoker_not_emailed`
+    InvokerNotEmailed,
     /// A value this SDK does not know yet, as received.
     Unknown(String),
 }
@@ -2336,7 +2340,7 @@ impl RecipientAddressesWhen {
     pub fn as_str(&self) -> &str {
         match self {
             RecipientAddressesWhen::Always => "always",
-            RecipientAddressesWhen::NoInvoker => "no_invoker",
+            RecipientAddressesWhen::InvokerNotEmailed => "invoker_not_emailed",
             RecipientAddressesWhen::Unknown(s) => s,
         }
     }
@@ -2351,7 +2355,7 @@ impl From<&str> for RecipientAddressesWhen {
     fn from(s: &str) -> Self {
         match s {
             "always" => RecipientAddressesWhen::Always,
-            "no_invoker" => RecipientAddressesWhen::NoInvoker,
+            "invoker_not_emailed" => RecipientAddressesWhen::InvokerNotEmailed,
             other => RecipientAddressesWhen::Unknown(other.to_owned()),
         }
     }
@@ -2397,13 +2401,14 @@ pub struct UnattendedRunRecipients {
     /// acting for them, or through another agent's conversation (the run's `authorisedBy`). A run a
     /// trigger or a service token started has no invoker. A person with no address on their record is
     /// not emailed. Absent: true.
-    #[serde(rename = "invoker", skip_serializing_if = "Option::is_none")]
-    pub invoker: Option<bool>,
+    #[serde(rename = "emailsInvoker", skip_serializing_if = "Option::is_none")]
+    pub emails_invoker: Option<bool>,
     /// Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
     /// configuration bundle carries no addresses.
     #[serde(rename = "addresses", skip_serializing_if = "Option::is_none")]
     pub addresses: Option<Vec<String>>,
-    /// When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+    /// When `addresses` are emailed. Absent: `invoker_not_emailed`, so a person's runs email that person
+    /// and a
     /// trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
     #[serde(rename = "addressesWhen", skip_serializing_if = "Option::is_none")]
     pub addresses_when: Option<RecipientAddressesWhen>,
@@ -3674,8 +3679,8 @@ pub struct ToolSearchSettings {
     #[serde(rename = "modes")]
     pub modes: Vec<SearchMode>,
     /// The version of this agent whose knowledge bases and search settings the tool uses: `live`, or
-    /// a saved version's name. `live` follows its moving target, so each publish takes effect without
-    /// this setting changing; a saved version's name never moves. `draft` is not accepted: saving a
+    /// a saved version's ID or name. `live` follows its moving target, so each publish takes effect
+    /// without this setting changing; a saved version never moves. `draft` is not accepted: saving a
     /// configuration that names it is refused with 400 `VALIDATION_FAILED`.
     #[serde(rename = "version")]
     pub version: String,
@@ -4238,8 +4243,8 @@ pub struct AgentConfiguration {
     pub content_safety: Option<ContentSafety>,
     /// When true, the answer stream tells the caller which documents were withheld from them.
     /// Defaults to false.
-    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
-    pub denied_documents: Option<bool>,
+    #[serde(rename = "revealsWithheldDocuments", skip_serializing_if = "Option::is_none")]
+    pub reveals_withheld_documents: Option<bool>,
     /// Whether the agent remembers people between conversations. Absent means it does not.
     #[serde(rename = "memory", skip_serializing_if = "Option::is_none")]
     pub memory: Option<MemorySettings>,
@@ -4435,7 +4440,8 @@ impl<'de> Deserialize<'de> for VersionSource {
     }
 }
 
-/// Where a named version is in its life. Open: new values may be added.
+/// Where a named version is in its life. Every named version has exactly one status. Open: new values
+/// may be added.
 ///
 /// Open: a value this SDK does not know yet is kept as [`VersionStatus::Unknown`], never an error.
 /// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
@@ -4448,6 +4454,8 @@ pub enum VersionStatus {
     Draft,
     /// `published`
     Published,
+    /// `live`
+    Live,
     /// `archived`
     Archived,
     /// A value this SDK does not know yet, as received.
@@ -4460,6 +4468,7 @@ impl VersionStatus {
         match self {
             VersionStatus::Draft => "draft",
             VersionStatus::Published => "published",
+            VersionStatus::Live => "live",
             VersionStatus::Archived => "archived",
             VersionStatus::Unknown(s) => s,
         }
@@ -4476,6 +4485,7 @@ impl From<&str> for VersionStatus {
         match s {
             "draft" => VersionStatus::Draft,
             "published" => VersionStatus::Published,
+            "live" => VersionStatus::Live,
             "archived" => VersionStatus::Archived,
             other => VersionStatus::Unknown(other.to_owned()),
         }
@@ -4520,42 +4530,53 @@ pub struct AgentVersion {
     /// The agent the version belongs to.
     #[serde(rename = "agentId")]
     pub agent_id: String,
-    /// `draft`, `live` or the version's name.
-    #[serde(rename = "name")]
-    pub name: String,
-    /// On `live`: the name of the version live points at.
+    /// `draft` on the draft, `live` on live, and on a named version the name it was given when it was
+    /// saved or published. Absent on a version that was never given one: some versions carried over
+    /// from before v3 have none, and are named by their `versionId`.
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// On a named version: its identifier, which every call that takes a version accepts in place of
+    /// its name. Absent on `draft` and `live`, which stand for other versions rather than being
+    /// versions of their own.
+    #[serde(rename = "versionId", skip_serializing_if = "Option::is_none")]
+    pub version_id: Option<String>,
+    /// On `live`: the name of the version live points at, when it has one.
     #[serde(rename = "liveVersion", skip_serializing_if = "Option::is_none")]
     pub live_version: Option<String>,
+    /// On `live`: the identifier of the version live points at.
+    #[serde(rename = "liveVersionId", skip_serializing_if = "Option::is_none")]
+    pub live_version_id: Option<String>,
     /// How a named version was made. Absent on the draft.
     #[serde(rename = "source", skip_serializing_if = "Option::is_none")]
     pub source: Option<VersionSource>,
-    /// The version this one was made from, where there is one.
+    /// The version this one was made from, where there is one: `draft`, `live`, or a version's name,
+    /// or its ID when it has no name.
     #[serde(rename = "basedOn", skip_serializing_if = "Option::is_none")]
     pub based_on: Option<String>,
-    /// True on the version live points at, and on `live` itself. Defaults to false.
-    #[serde(rename = "matchesLive", skip_serializing_if = "Option::is_none")]
-    pub matches_live: Option<bool>,
     /// When the version was made; for the draft, when it was first created.
     #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
     pub created_at: chrono::DateTime<chrono::Utc>,
     /// Who made the version. Absent on the draft and on versions carried over from before v3.
     #[serde(rename = "createdBy", skip_serializing_if = "Option::is_none")]
     pub created_by: Option<Actor>,
-    /// On `live`: when live was pointed at this version. On a published or archived version: when it
-    /// was first published.
+    /// On `live`: when live was pointed at the version it points at now. On a named version: when it
+    /// was first published. A named version has been published exactly when it has `publishedAt`,
+    /// except that some versions carried over from before v3 were published before that was recorded,
+    /// and have neither `publishedAt` nor `publishedBy`.
     #[serde(
         rename = "publishedAt",
         with = "::caitlyn_sdk_core::time::rfc3339_option",
         skip_serializing_if = "Option::is_none"
     )]
     pub published_at: Option<chrono::DateTime<chrono::Utc>>,
-    /// On `live`: who pointed live at this version. On a published or archived version: who first
-    /// published it.
+    /// On `live`: who pointed live at the version it points at now. On a named version: who first
+    /// published it. Absent on a version carried over from before v3 whose first publish was not
+    /// recorded.
     #[serde(rename = "publishedBy", skip_serializing_if = "Option::is_none")]
     pub published_by: Option<Actor>,
-    /// On a named version: `draft` until its first publish, when it can still be edited and deleted;
-    /// `published` from then on, when it never changes; `archived` once archived, when it is left out of
-    /// lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+    /// On a named version: where it is in its life, which decides whether it can still be edited,
+    /// deleted, archived or published. Worked out when the version is read, so `live` moves to
+    /// whichever version live points at. Absent on `draft` and `live` themselves.
     #[serde(rename = "status", skip_serializing_if = "Option::is_none")]
     pub status: Option<VersionStatus>,
     /// On an archived version: when it was archived.
@@ -4872,12 +4893,20 @@ pub struct HistoryEntry {
     /// The agent whose live version changed.
     #[serde(rename = "agentId")]
     pub agent_id: String,
-    /// The version live pointed at after the change.
-    #[serde(rename = "version")]
-    pub version: String,
-    /// The version live pointed at before the change. Absent for an agent's first publish.
+    /// The name of the version live pointed at after the change, when it has one.
+    #[serde(rename = "version", skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// The identifier of the version live pointed at after the change.
+    #[serde(rename = "versionId")]
+    pub version_id: String,
+    /// The name of the version live pointed at before the change, when it has one. Absent for an
+    /// agent's first publish.
     #[serde(rename = "previousVersion", skip_serializing_if = "Option::is_none")]
     pub previous_version: Option<String>,
+    /// The identifier of the version live pointed at before the change. Absent for an agent's first
+    /// publish.
+    #[serde(rename = "previousVersionId", skip_serializing_if = "Option::is_none")]
+    pub previous_version_id: Option<String>,
     /// What kind of change it was.
     #[serde(rename = "kind")]
     pub kind: HistoryChangeKind,
@@ -4890,14 +4919,14 @@ pub struct HistoryEntry {
     /// The note written with the change.
     #[serde(rename = "note", skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
-    /// The members that differ between `previousVersion` and `version`, computed when the entry was
-    /// written. Lists are compared by their items' keys.
+    /// The members that differ between the version before the change and the version after it,
+    /// computed when the entry was written. Lists are compared by their items' keys.
     #[serde(rename = "changedMembers", skip_serializing_if = "Option::is_none")]
     pub changed_members: Option<Vec<String>>,
-    /// The configuration of `version`. Present only when the caller may read that version, as
-    /// GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
-    /// grant for a published or archived one. Absent otherwise, in a list, and when that version no
-    /// longer exists.
+    /// The configuration of the version live pointed at after the change (`versionId`). Present only
+    /// when the caller may read that version, as GetAgentVersion checks: the agent read grant for the
+    /// version live points at, and its `history` grant for any other. Absent otherwise, in a list, and
+    /// when that version no longer exists.
     #[serde(rename = "configuration", skip_serializing_if = "Option::is_none")]
     pub configuration: Option<AgentConfiguration>,
     /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
@@ -5075,59 +5104,59 @@ impl ListAgentsPage {
 #[serde(remote = "Self", default)]
 pub struct AgentWorkActivity {
     /// The model calls the agent made: the main measure of how much work the answer took.
-    #[serde(rename = "steps", skip_serializing_if = "Option::is_none")]
-    pub steps: Option<i64>,
+    #[serde(rename = "stepCount", skip_serializing_if = "Option::is_none")]
+    pub step_count: Option<i64>,
     /// The tools the agent called.
-    #[serde(rename = "toolCalls", skip_serializing_if = "Option::is_none")]
-    pub tool_calls: Option<i64>,
+    #[serde(rename = "toolCallCount", skip_serializing_if = "Option::is_none")]
+    pub tool_call_count: Option<i64>,
     /// Tool calls that reported a failure.
-    #[serde(rename = "failedToolCalls", skip_serializing_if = "Option::is_none")]
-    pub failed_tool_calls: Option<i64>,
+    #[serde(rename = "failedToolCallCount", skip_serializing_if = "Option::is_none")]
+    pub failed_tool_call_count: Option<i64>,
     /// Times the agent was set going again after it stopped before the work was done.
-    #[serde(rename = "continuations", skip_serializing_if = "Option::is_none")]
-    pub continuations: Option<i64>,
+    #[serde(rename = "continuationCount", skip_serializing_if = "Option::is_none")]
+    pub continuation_count: Option<i64>,
     /// Times the workflow moved to another phase, whether the agent moved it or it moved by itself.
-    #[serde(rename = "phaseChanges", skip_serializing_if = "Option::is_none")]
-    pub phase_changes: Option<i64>,
+    #[serde(rename = "phaseChangeCount", skip_serializing_if = "Option::is_none")]
+    pub phase_change_count: Option<i64>,
     /// Phase changes the workflow made by itself through an alternative exit, with no request from
     /// the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
-    #[serde(rename = "automaticPhaseChanges", skip_serializing_if = "Option::is_none")]
-    pub automatic_phase_changes: Option<i64>,
+    #[serde(rename = "automaticPhaseChangeCount", skip_serializing_if = "Option::is_none")]
+    pub automatic_phase_change_count: Option<i64>,
     /// Times a phase's evidence gate refused to let the agent leave it.
-    #[serde(rename = "evidenceGateRefusals", skip_serializing_if = "Option::is_none")]
-    pub evidence_gate_refusals: Option<i64>,
+    #[serde(rename = "evidenceGateRefusalCount", skip_serializing_if = "Option::is_none")]
+    pub evidence_gate_refusal_count: Option<i64>,
     /// Phase changes the evidence gate let through without agreeing they were earned: its judge was
     /// unavailable or failed, or the phase had used up its refusals. Each is also a phase change. More
     /// than none means a phase was left without passing on its evidence, which the answer's status
     /// alone does not show.
-    #[serde(rename = "evidenceGateGiveUps", skip_serializing_if = "Option::is_none")]
-    pub evidence_gate_give_ups: Option<i64>,
+    #[serde(rename = "evidenceGateGiveUpCount", skip_serializing_if = "Option::is_none")]
+    pub evidence_gate_give_up_count: Option<i64>,
     /// Field saves refused because the value matched none of the sources the field allows.
-    #[serde(rename = "provenanceRefusals", skip_serializing_if = "Option::is_none")]
-    pub provenance_refusals: Option<i64>,
+    #[serde(rename = "provenanceRefusalCount", skip_serializing_if = "Option::is_none")]
+    pub provenance_refusal_count: Option<i64>,
     /// Claims that a phase's work was complete which its own record refused: required fields
     /// missing, its action not taken, or policy verdicts still outstanding.
-    #[serde(rename = "completionRefusals", skip_serializing_if = "Option::is_none")]
-    pub completion_refusals: Option<i64>,
+    #[serde(rename = "completionRefusalCount", skip_serializing_if = "Option::is_none")]
+    pub completion_refusal_count: Option<i64>,
     /// Field saves the attribution check sent back for the agent to correct.
-    #[serde(rename = "attributionRetries", skip_serializing_if = "Option::is_none")]
-    pub attribution_retries: Option<i64>,
+    #[serde(rename = "attributionRetryCount", skip_serializing_if = "Option::is_none")]
+    pub attribution_retry_count: Option<i64>,
     /// Field saves the attribution check refused outright, because its budget was spent or its judge
     /// was unavailable.
-    #[serde(rename = "attributionBlocks", skip_serializing_if = "Option::is_none")]
-    pub attribution_blocks: Option<i64>,
+    #[serde(rename = "attributionBlockCount", skip_serializing_if = "Option::is_none")]
+    pub attribution_block_count: Option<i64>,
     /// Tool calls refused because the tool belongs to another phase of the workflow.
-    #[serde(rename = "outOfPhaseToolCalls", skip_serializing_if = "Option::is_none")]
-    pub out_of_phase_tool_calls: Option<i64>,
+    #[serde(rename = "outOfPhaseToolCallCount", skip_serializing_if = "Option::is_none")]
+    pub out_of_phase_tool_call_count: Option<i64>,
     /// Times the agent stopped with neither the work done nor anything handed back.
-    #[serde(rename = "stalls", skip_serializing_if = "Option::is_none")]
-    pub stalls: Option<i64>,
+    #[serde(rename = "stallCount", skip_serializing_if = "Option::is_none")]
+    pub stall_count: Option<i64>,
     /// Tool calls refused because the role the agent acted as may not make them.
-    #[serde(rename = "permissionRefusals", skip_serializing_if = "Option::is_none")]
-    pub permission_refusals: Option<i64>,
+    #[serde(rename = "permissionRefusalCount", skip_serializing_if = "Option::is_none")]
+    pub permission_refusal_count: Option<i64>,
     /// Calls to the tools of a connected service.
-    #[serde(rename = "connectorCalls", skip_serializing_if = "Option::is_none")]
-    pub connector_calls: Option<i64>,
+    #[serde(rename = "connectorCallCount", skip_serializing_if = "Option::is_none")]
+    pub connector_call_count: Option<i64>,
     /// Tool calls by tool name: which tools the agent relied on.
     #[serde(rename = "toolCallsByName", skip_serializing_if = "Option::is_none")]
     pub tool_calls_by_name: Option<std::collections::BTreeMap<String, i64>>,
@@ -5155,30 +5184,30 @@ impl<'de> Deserialize<'de> for AgentWorkActivity {
 #[serde(remote = "Self", default)]
 pub struct AgentWorkGovernance {
     /// Documents the agent asked for that knowledge-base access control refused it.
-    #[serde(rename = "deniedDocuments", skip_serializing_if = "Option::is_none")]
-    pub denied_documents: Option<i64>,
+    #[serde(rename = "deniedDocumentCount", skip_serializing_if = "Option::is_none")]
+    pub denied_document_count: Option<i64>,
     /// Knowledge bases the agent asked for that access control refused it.
-    #[serde(rename = "deniedKnowledgeBases", skip_serializing_if = "Option::is_none")]
-    pub denied_knowledge_bases: Option<i64>,
+    #[serde(rename = "deniedKnowledgeBaseCount", skip_serializing_if = "Option::is_none")]
+    pub denied_knowledge_base_count: Option<i64>,
     /// The citations the answer carried.
-    #[serde(rename = "citations", skip_serializing_if = "Option::is_none")]
-    pub citations: Option<i64>,
+    #[serde(rename = "citationCount", skip_serializing_if = "Option::is_none")]
+    pub citation_count: Option<i64>,
     /// The documents attached when the answer began.
-    #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<i64>,
+    #[serde(rename = "attachmentCount", skip_serializing_if = "Option::is_none")]
+    pub attachment_count: Option<i64>,
     /// Tool calls the tool-call audit allowed.
-    #[serde(rename = "auditAllowed", skip_serializing_if = "Option::is_none")]
-    pub audit_allowed: Option<i64>,
+    #[serde(rename = "auditAllowedCount", skip_serializing_if = "Option::is_none")]
+    pub audit_allowed_count: Option<i64>,
     /// Tool calls allowed because the audit itself failed. The audit lets a call through rather than
     /// stop the work, so these were never checked.
-    #[serde(rename = "auditAllowedUnchecked", skip_serializing_if = "Option::is_none")]
-    pub audit_allowed_unchecked: Option<i64>,
+    #[serde(rename = "auditAllowedUncheckedCount", skip_serializing_if = "Option::is_none")]
+    pub audit_allowed_unchecked_count: Option<i64>,
     /// Tool calls the audit refused with a reason, which the agent could correct and try again.
-    #[serde(rename = "auditRefusals", skip_serializing_if = "Option::is_none")]
-    pub audit_refusals: Option<i64>,
+    #[serde(rename = "auditRefusalCount", skip_serializing_if = "Option::is_none")]
+    pub audit_refusal_count: Option<i64>,
     /// Tool calls the audit blocked once the agent had used up its tries.
-    #[serde(rename = "auditBlocks", skip_serializing_if = "Option::is_none")]
-    pub audit_blocks: Option<i64>,
+    #[serde(rename = "auditBlockCount", skip_serializing_if = "Option::is_none")]
+    pub audit_block_count: Option<i64>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -5345,7 +5374,8 @@ pub struct Conversation {
     /// The agent the conversation is with.
     #[serde(rename = "agentId")]
     pub agent_id: String,
-    /// The version of the agent that answers, as it was asked for: `live`, `draft` or a version name.
+    /// The version of the agent that answers: `live` or `draft`, or the version by its name now, or by
+    /// its ID when it has none, however it was asked for.
     #[serde(rename = "version")]
     pub version: String,
     /// The conversation's title, when it has one yet.
@@ -5681,15 +5711,16 @@ impl<'de> Deserialize<'de> for ContextItem {
     }
 }
 
-/// The agent a run is of, and its version as it was asked for.
+/// The agent a run or trigger is of, and its version.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
 pub struct UnattendedRunAgent {
     /// The agent that runs; GetAgent reads it.
     #[serde(rename = "id")]
     pub id: String,
-    /// The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
-    /// `agentVersion` says which version that was when it started.
+    /// The version: `live` or `draft` when it was asked for so. A version asked for by its ID is shown
+    /// by its name now, or by its ID when it has none; one asked for by its name keeps that name. For
+    /// `live`, a run's `agentVersion` says which version that was when it started.
     #[serde(rename = "version")]
     pub version: String,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
@@ -6172,7 +6203,7 @@ pub struct Message {
     /// What the message says. For an answer, the whole text the deltas built up.
     #[serde(rename = "text")]
     pub text: String,
-    /// The agent version that wrote an answer.
+    /// The agent version that wrote an answer, by its name, or by its ID when it has none.
     #[serde(rename = "agentVersion", skip_serializing_if = "Option::is_none")]
     pub agent_version: Option<String>,
     /// The passages an answer cites, in citation number order.
@@ -6461,10 +6492,11 @@ pub struct UnattendedRun {
     /// The identifier every call about this run takes; it never changes.
     #[serde(rename = "id")]
     pub id: String,
-    /// The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.
+    /// The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent).
     #[serde(rename = "agent")]
     pub agent: UnattendedRunAgent,
-    /// The version the run used: for `live`, the version that was live when the run started.
+    /// The version the run used, by its name, or by its ID when it has none: for `live`, the version
+    /// that was live when the run started.
     #[serde(rename = "agentVersion", skip_serializing_if = "Option::is_none")]
     pub agent_version: Option<String>,
     /// The role the run acts as: its permissions and document access. Absent on a run another agent
@@ -6960,7 +6992,7 @@ pub struct UnattendedRunTrigger {
     /// The identifier every call about this trigger takes; it never changes.
     #[serde(rename = "id")]
     pub id: String,
-    /// The agent the trigger runs, and its version as it was asked for.
+    /// The agent the trigger runs, and its version (UnattendedRunAgent).
     #[serde(rename = "agent")]
     pub agent: UnattendedRunAgent,
     /// The trigger's name.
@@ -7188,9 +7220,12 @@ impl ListAgentVersionsPage {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
 pub struct LiveState {
-    /// The version live points at.
-    #[serde(rename = "version")]
-    pub version: String,
+    /// The name of the version live points at, when it has one.
+    #[serde(rename = "version", skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// The identifier of the version live points at.
+    #[serde(rename = "versionId")]
+    pub version_id: String,
     /// When live was pointed at it.
     #[serde(rename = "publishedAt", with = "::caitlyn_sdk_core::time::rfc3339")]
     pub published_at: chrono::DateTime<chrono::Utc>,
@@ -7457,8 +7492,8 @@ pub struct DocumentMatch {
     #[serde(rename = "sha256", skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
     /// For `changed`: the earlier version whose bytes the item's equal.
-    #[serde(rename = "restoresVersion", skip_serializing_if = "Option::is_none")]
-    pub restores_version: Option<i32>,
+    #[serde(rename = "sameAsVersion", skip_serializing_if = "Option::is_none")]
+    pub same_as_version: Option<i32>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -8674,14 +8709,14 @@ impl<'de> Deserialize<'de> for RetrievalDefaults {
 #[serde(remote = "Self", default)]
 pub struct DocumentCounts {
     /// Documents being processed.
-    #[serde(rename = "processing")]
-    pub processing: i64,
+    #[serde(rename = "processingCount")]
+    pub processing_count: i64,
     /// Documents whose latest attempt failed.
-    #[serde(rename = "failed")]
-    pub failed: i64,
+    #[serde(rename = "failedCount")]
+    pub failed_count: i64,
     /// Documents processed in an older way than the newest, which `ReprocessDocuments` would update.
-    #[serde(rename = "outOfDate", skip_serializing_if = "Option::is_none")]
-    pub out_of_date: Option<i64>,
+    #[serde(rename = "outOfDateCount", skip_serializing_if = "Option::is_none")]
+    pub out_of_date_count: Option<i64>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -8858,8 +8893,8 @@ pub struct KnowledgeBaseEngine {
     #[serde(rename = "reads")]
     pub reads: EngineInput,
     /// The size of each search vector.
-    #[serde(rename = "dimensions")]
-    pub dimensions: i32,
+    #[serde(rename = "dimensionCount")]
+    pub dimension_count: i32,
     /// The AWS Region the model runs in, for example `ap-southeast-2`.
     #[serde(rename = "region")]
     pub region: String,
@@ -9382,9 +9417,9 @@ pub struct OperationProgress {
     #[serde(rename = "total", skip_serializing_if = "Option::is_none")]
     pub total: Option<i64>,
     /// Units of work that failed.
-    #[serde(rename = "failed", skip_serializing_if = "Option::is_none")]
-    pub failed: Option<i64>,
-    /// What `completed`, `failed` and `total` count.
+    #[serde(rename = "failedCount", skip_serializing_if = "Option::is_none")]
+    pub failed_count: Option<i64>,
+    /// What `completed`, `failedCount` and `total` count.
     #[serde(rename = "unit")]
     pub unit: ProgressUnit,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
@@ -9864,7 +9899,9 @@ impl<'de> Deserialize<'de> for DocumentFailure {
     }
 }
 
-/// Where a document is in its lifecycle. Open: new values may be added. `indexed` and
+/// Where a document, or one version of it, is in processing: a document's `status`, a version's
+/// `processingStatus` (DocumentVersion, and a document's `latestVersion`). Open: new values may be
+/// added. `indexed` and
 /// `partially_indexed` are final. `failed` is final too, until RetryDocument starts it again.
 ///
 /// Open: a value this SDK does not know yet is kept as [`DocumentStatus::Unknown`], never an error.
@@ -9961,13 +9998,15 @@ pub struct LatestVersion {
     /// The version's number.
     #[serde(rename = "number")]
     pub number: i32,
-    /// Where it is in its lifecycle.
-    #[serde(rename = "status")]
-    pub status: DocumentStatus,
-    /// While `processing`, what the server is doing, for display only.
+    /// Where it is in processing. It carries no `status` (DocumentVersionStatus), as its standing is
+    /// not fixed: usually `newer` than the current version, `older` once an earlier version is
+    /// restored as current, or `current` itself. GetDocumentVersion with `latest` gives it.
+    #[serde(rename = "processingStatus")]
+    pub processing_status: DocumentStatus,
+    /// While `processingStatus` is `processing`, what the server is doing, for display only.
     #[serde(rename = "stage", skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
-    /// Why it failed. Present only when `status` is `failed`.
+    /// Why it failed. Present only when `processingStatus` is `failed`.
     #[serde(rename = "failure", skip_serializing_if = "Option::is_none")]
     pub failure: Option<DocumentFailure>,
     /// When it was added.
@@ -10285,7 +10324,8 @@ pub struct Document {
     /// The folder the document is in.
     #[serde(rename = "folder")]
     pub folder: String,
-    /// Where the current version is in its lifecycle.
+    /// Where the current version is in processing. A document is not a version: this is the current
+    /// version's `processingStatus`, never a version's `status` (`current`, `newer` or `older`).
     #[serde(rename = "status")]
     pub status: DocumentStatus,
     /// While `processing`, what the server is doing, for display only.
@@ -10310,10 +10350,6 @@ pub struct Document {
     /// to callers who may add versions.
     #[serde(rename = "latestVersion", skip_serializing_if = "Option::is_none")]
     pub latest_version: Option<LatestVersion>,
-    /// True when a newer version than the current one exists. Shown only to callers who may add
-    /// versions.
-    #[serde(rename = "superseded", skip_serializing_if = "Option::is_none")]
-    pub superseded: Option<bool>,
     /// The address a citation of this document links to.
     #[serde(rename = "sourceUrl", skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
@@ -10534,6 +10570,84 @@ impl<'de> Deserialize<'de> for VersionResult {
     }
 }
 
+/// Where a document version stands against the version search uses. Every version has exactly one,
+/// worked out when it is read. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`DocumentVersionStatus::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`DocumentVersionStatus::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum DocumentVersionStatus {
+    /// `current`
+    Current,
+    /// `newer`
+    Newer,
+    /// `older`
+    Older,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl DocumentVersionStatus {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            DocumentVersionStatus::Current => "current",
+            DocumentVersionStatus::Newer => "newer",
+            DocumentVersionStatus::Older => "older",
+            DocumentVersionStatus::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, DocumentVersionStatus::Unknown(_))
+    }
+}
+
+impl From<&str> for DocumentVersionStatus {
+    fn from(s: &str) -> Self {
+        match s {
+            "current" => DocumentVersionStatus::Current,
+            "newer" => DocumentVersionStatus::Newer,
+            "older" => DocumentVersionStatus::Older,
+            other => DocumentVersionStatus::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for DocumentVersionStatus {
+    fn from(s: String) -> Self {
+        DocumentVersionStatus::from(s.as_str())
+    }
+}
+
+impl Default for DocumentVersionStatus {
+    fn default() -> Self {
+        DocumentVersionStatus::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for DocumentVersionStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for DocumentVersionStatus {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for DocumentVersionStatus {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(DocumentVersionStatus::from(String::deserialize(d)?))
+    }
+}
+
 /// One version of a document's bytes.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
@@ -10544,10 +10658,14 @@ pub struct DocumentVersion {
     /// The document the version belongs to.
     #[serde(rename = "documentId")]
     pub document_id: String,
-    /// Where the version is in its lifecycle.
+    /// Where the version stands against the version search uses: `current`, `newer` or `older`.
+    /// Worked out when it is read, never stored. Not the document's `status`, which is processing.
     #[serde(rename = "status")]
-    pub status: DocumentStatus,
-    /// While `processing`, what the server is doing, for display only.
+    pub status: DocumentVersionStatus,
+    /// Where the version is in processing.
+    #[serde(rename = "processingStatus")]
+    pub processing_status: DocumentStatus,
+    /// While `processingStatus` is `processing`, what the server is doing, for display only.
     #[serde(rename = "stage", skip_serializing_if = "Option::is_none")]
     pub stage: Option<String>,
     /// The media type of the version's bytes.
@@ -10559,16 +10677,10 @@ pub struct DocumentVersion {
     /// The base64-encoded SHA-256 of the version's bytes.
     #[serde(rename = "sha256", skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
-    /// True when this is the version search uses.
-    #[serde(rename = "current")]
-    pub current: bool,
-    /// True when this is the newest version.
-    #[serde(rename = "latest")]
-    pub latest: bool,
     /// The note written when the version was added.
     #[serde(rename = "note", skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
-    /// Why the version failed. Present only when `status` is `failed`.
+    /// Why the version failed. Present only when `processingStatus` is `failed`.
     #[serde(rename = "failure", skip_serializing_if = "Option::is_none")]
     pub failure: Option<DocumentFailure>,
     /// When the version was added.
@@ -10777,26 +10889,26 @@ impl ListDocumentVersionsPage {
 #[serde(remote = "Self", default)]
 pub struct IngestionHints {
     /// Pages, for a paged document.
-    #[serde(rename = "pages", skip_serializing_if = "Option::is_none")]
-    pub pages: Option<i64>,
+    #[serde(rename = "pageCount", skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<i64>,
     /// Pages with a text layer.
-    #[serde(rename = "textPages", skip_serializing_if = "Option::is_none")]
-    pub text_pages: Option<i64>,
+    #[serde(rename = "textPageCount", skip_serializing_if = "Option::is_none")]
+    pub text_page_count: Option<i64>,
     /// Pages that are mostly graphics.
-    #[serde(rename = "graphicPages", skip_serializing_if = "Option::is_none")]
-    pub graphic_pages: Option<i64>,
+    #[serde(rename = "graphicPageCount", skip_serializing_if = "Option::is_none")]
+    pub graphic_page_count: Option<i64>,
     /// Pages with no text layer, read from the image.
-    #[serde(rename = "scannedPages", skip_serializing_if = "Option::is_none")]
-    pub scanned_pages: Option<i64>,
+    #[serde(rename = "scannedPageCount", skip_serializing_if = "Option::is_none")]
+    pub scanned_page_count: Option<i64>,
     /// Pictures to describe.
-    #[serde(rename = "pictures", skip_serializing_if = "Option::is_none")]
-    pub pictures: Option<i64>,
+    #[serde(rename = "pictureCount", skip_serializing_if = "Option::is_none")]
+    pub picture_count: Option<i64>,
     /// Seconds of audio or video.
     #[serde(rename = "mediaSeconds", skip_serializing_if = "Option::is_none")]
     pub media_seconds: Option<i64>,
     /// Characters, for a Markdown or Word document.
-    #[serde(rename = "characters", skip_serializing_if = "Option::is_none")]
-    pub characters: Option<i64>,
+    #[serde(rename = "characterCount", skip_serializing_if = "Option::is_none")]
+    pub character_count: Option<i64>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -10869,17 +10981,17 @@ pub struct EstimateDocumentVersionResult {
     #[serde(skip)]
     pub api_version: Option<String>,
     /// The documents the job would work on.
-    #[serde(rename = "documents")]
-    pub documents: i64,
+    #[serde(rename = "documentCount")]
+    pub document_count: i64,
     /// The pages in them, where known.
-    #[serde(rename = "pages", skip_serializing_if = "Option::is_none")]
-    pub pages: Option<i64>,
+    #[serde(rename = "pageCount", skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<i64>,
     /// The seconds of audio and video in them, where known.
     #[serde(rename = "mediaSeconds", skip_serializing_if = "Option::is_none")]
     pub media_seconds: Option<i64>,
     /// Documents whose length could not be told, priced as a typical file.
-    #[serde(rename = "documentsOfUnknownLength", skip_serializing_if = "Option::is_none")]
-    pub documents_of_unknown_length: Option<i64>,
+    #[serde(rename = "unknownLengthDocumentCount", skip_serializing_if = "Option::is_none")]
+    pub unknown_length_document_count: Option<i64>,
     /// How long the job would take, in seconds.
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
@@ -10932,17 +11044,17 @@ pub struct EstimateReprocessDocumentsResult {
     #[serde(skip)]
     pub api_version: Option<String>,
     /// The documents the job would work on.
-    #[serde(rename = "documents")]
-    pub documents: i64,
+    #[serde(rename = "documentCount")]
+    pub document_count: i64,
     /// The pages in them, where known.
-    #[serde(rename = "pages", skip_serializing_if = "Option::is_none")]
-    pub pages: Option<i64>,
+    #[serde(rename = "pageCount", skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<i64>,
     /// The seconds of audio and video in them, where known.
     #[serde(rename = "mediaSeconds", skip_serializing_if = "Option::is_none")]
     pub media_seconds: Option<i64>,
     /// Documents whose length could not be told, priced as a typical file.
-    #[serde(rename = "documentsOfUnknownLength", skip_serializing_if = "Option::is_none")]
-    pub documents_of_unknown_length: Option<i64>,
+    #[serde(rename = "unknownLengthDocumentCount", skip_serializing_if = "Option::is_none")]
+    pub unknown_length_document_count: Option<i64>,
     /// How long the job would take, in seconds.
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
@@ -11520,17 +11632,17 @@ pub struct EstimateIngestionResult {
     #[serde(skip)]
     pub api_version: Option<String>,
     /// The documents the job would work on.
-    #[serde(rename = "documents")]
-    pub documents: i64,
+    #[serde(rename = "documentCount")]
+    pub document_count: i64,
     /// The pages in them, where known.
-    #[serde(rename = "pages", skip_serializing_if = "Option::is_none")]
-    pub pages: Option<i64>,
+    #[serde(rename = "pageCount", skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<i64>,
     /// The seconds of audio and video in them, where known.
     #[serde(rename = "mediaSeconds", skip_serializing_if = "Option::is_none")]
     pub media_seconds: Option<i64>,
     /// Documents whose length could not be told, priced as a typical file.
-    #[serde(rename = "documentsOfUnknownLength", skip_serializing_if = "Option::is_none")]
-    pub documents_of_unknown_length: Option<i64>,
+    #[serde(rename = "unknownLengthDocumentCount", skip_serializing_if = "Option::is_none")]
+    pub unknown_length_document_count: Option<i64>,
     /// How long the job would take, in seconds.
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
@@ -11583,17 +11695,17 @@ pub struct EstimateLayoutAwareSearchResult {
     #[serde(skip)]
     pub api_version: Option<String>,
     /// The documents the job would work on.
-    #[serde(rename = "documents")]
-    pub documents: i64,
+    #[serde(rename = "documentCount")]
+    pub document_count: i64,
     /// The pages in them, where known.
-    #[serde(rename = "pages", skip_serializing_if = "Option::is_none")]
-    pub pages: Option<i64>,
+    #[serde(rename = "pageCount", skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<i64>,
     /// The seconds of audio and video in them, where known.
     #[serde(rename = "mediaSeconds", skip_serializing_if = "Option::is_none")]
     pub media_seconds: Option<i64>,
     /// Documents whose length could not be told, priced as a typical file.
-    #[serde(rename = "documentsOfUnknownLength", skip_serializing_if = "Option::is_none")]
-    pub documents_of_unknown_length: Option<i64>,
+    #[serde(rename = "unknownLengthDocumentCount", skip_serializing_if = "Option::is_none")]
+    pub unknown_length_document_count: Option<i64>,
     /// How long the job would take, in seconds.
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
@@ -11924,17 +12036,17 @@ impl<'de> Deserialize<'de> for FieldType {
 #[serde(remote = "Self", default)]
 pub struct FieldWork {
     /// Documents with no value yet, which a fill-in would fill.
-    #[serde(rename = "values")]
-    pub values: i64,
+    #[serde(rename = "unfilledCount")]
+    pub unfilled_count: i64,
     /// Documents whose value is not yet written to the search index.
-    #[serde(rename = "index")]
-    pub index: i64,
+    #[serde(rename = "unindexedCount")]
+    pub unindexed_count: i64,
     /// Documents whose passages need new search vectors for the field.
-    #[serde(rename = "embed")]
-    pub embed: i64,
+    #[serde(rename = "unembeddedCount")]
+    pub unembedded_count: i64,
     /// Documents needing any of these.
-    #[serde(rename = "documents")]
-    pub documents: i64,
+    #[serde(rename = "documentCount")]
+    pub document_count: i64,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -12094,17 +12206,17 @@ pub struct EstimateFillInFieldsResult {
     #[serde(skip)]
     pub api_version: Option<String>,
     /// The documents the job would work on.
-    #[serde(rename = "documents")]
-    pub documents: i64,
+    #[serde(rename = "documentCount")]
+    pub document_count: i64,
     /// The pages in them, where known.
-    #[serde(rename = "pages", skip_serializing_if = "Option::is_none")]
-    pub pages: Option<i64>,
+    #[serde(rename = "pageCount", skip_serializing_if = "Option::is_none")]
+    pub page_count: Option<i64>,
     /// The seconds of audio and video in them, where known.
     #[serde(rename = "mediaSeconds", skip_serializing_if = "Option::is_none")]
     pub media_seconds: Option<i64>,
     /// Documents whose length could not be told, priced as a typical file.
-    #[serde(rename = "documentsOfUnknownLength", skip_serializing_if = "Option::is_none")]
-    pub documents_of_unknown_length: Option<i64>,
+    #[serde(rename = "unknownLengthDocumentCount", skip_serializing_if = "Option::is_none")]
+    pub unknown_length_document_count: Option<i64>,
     /// How long the job would take, in seconds.
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
@@ -15330,7 +15442,7 @@ pub struct UnattendedRunUploadPurpose {
     /// The agent the run will be of; its attachment settings decide whether the file is accepted.
     #[serde(rename = "agentId")]
     pub agent_id: String,
-    /// The version the run will be started on: `live`, `draft` or a version name.
+    /// The version the run will be started on: `live`, `draft`, or a version's ID or name.
     #[serde(rename = "version")]
     pub version: String,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
@@ -15710,7 +15822,7 @@ pub struct ConversationCreated {
     /// The agent it is with.
     #[serde(rename = "agentId")]
     pub agent_id: String,
-    /// The version of the agent that answers.
+    /// The version of the agent that answers, by its name, or by its ID when it has none.
     #[serde(rename = "version")]
     pub version: String,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
@@ -15954,7 +16066,7 @@ pub struct MessageStarted {
     /// The answer message's identifier.
     #[serde(rename = "messageId")]
     pub message_id: String,
-    /// The agent version answering.
+    /// The agent version answering, by its name, or by its ID when it has none.
     #[serde(rename = "agentVersion", skip_serializing_if = "Option::is_none")]
     pub agent_version: Option<String>,
     /// The workflow phase the answer starts in, where the agent has phases.

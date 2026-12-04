@@ -51,8 +51,10 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  * //     { // HistoryEntry
  * //       id: "STRING_VALUE", // required
  * //       agentId: "STRING_VALUE", // required
- * //       version: "STRING_VALUE", // required
+ * //       version: "STRING_VALUE",
+ * //       versionId: "STRING_VALUE", // required
  * //       previousVersion: "STRING_VALUE",
+ * //       previousVersionId: "STRING_VALUE",
  * //       kind: "publish" || "rollback" || "migration", // required
  * //       changedAt: new Date("TIMESTAMP"), // required
  * //       changedBy: { // Actor
@@ -147,7 +149,7 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  * //             knowledgeBaseId: "STRING_VALUE", // required
  * //             description: "STRING_VALUE",
  * //             maxQueries: Number("int"),
- * //             numberOfResults: Number("int"),
+ * //             resultsPerSearch: Number("int"),
  * //             minimumScore: Number("float"),
  * //             minimumRelevance: Number("float"),
  * //             transcriptPanel: true || false,
@@ -329,11 +331,11 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  * //         answers: { // AnswerSettings
  * //           followUpQuestions: true || false,
  * //           citations: { // CitationSettings
- * //             userMessages: true || false,
+ * //             citesUserMessages: true || false,
  * //           },
  * //           mediaEmbeds: { // MediaEmbedSettings
  * //             enabled: true || false,
- * //             reservedResults: Number("int"),
+ * //             reservedResultCount: Number("int"),
  * //           },
  * //         },
  * //         conversation: { // ConversationSettings
@@ -351,14 +353,14 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  * //         contentSafety: { // ContentSafety
  * //           guardrail: "STRING_VALUE",
  * //         },
- * //         deniedDocuments: true || false,
+ * //         revealsWithheldDocuments: true || false,
  * //         memory: { // MemorySettings
  * //           enabled: true || false,
  * //           memoryStoreId: "STRING_VALUE",
  * //           minimumRelevance: Number("float"),
  * //           maxResults: Number("int"),
- * //           preferences: true || false,
- * //           summaries: true || false,
+ * //           remembersPreferences: true || false,
+ * //           remembersSummaries: true || false,
  * //         },
  * //         voice: { // VoiceSettings
  * //           provider: "browser" || "cloud",
@@ -490,11 +492,11 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  * //             },
  * //           },
  * //           recipients: { // UnattendedRunRecipients
- * //             invoker: true || false,
+ * //             emailsInvoker: true || false,
  * //             addresses: [ // EmailAddressList
  * //               "STRING_VALUE",
  * //             ],
- * //             addressesWhen: "always" || "no_invoker",
+ * //             addressesWhen: "always" || "invoker_not_emailed",
  * //           },
  * //         },
  * //       },
@@ -574,7 +576,9 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  *       kind: "publish",
  *       note: "Quotes the policy clause it relied on.",
  *       previousVersion: "october-release",
- *       version: "november-release"
+ *       previousVersionId: "9B03D6F2",
+ *       version: "november-release",
+ *       versionId: "4C1E9A27"
  *     }
  *   ],
  *   nextCursor: "c1.MEUCIQCx9a"

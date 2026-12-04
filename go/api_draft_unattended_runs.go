@@ -23,7 +23,8 @@ func newDraftUnattendedRuns(c *Client, agentID string) *DraftUnattendedRuns {
 	}
 }
 
-// Create starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+// Create starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or
+// name.
 //
 // The run starts at once and carries on with nobody listening: the call answers 202 with the run,
 // `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'

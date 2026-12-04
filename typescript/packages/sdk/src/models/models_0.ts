@@ -18,6 +18,7 @@ import type {
   DocumentDeleteStatus,
   DocumentFailureCode,
   DocumentStatus,
+  DocumentVersionStatus,
   EmailBlockKind,
   EngineInput,
   FieldLevel,
@@ -404,10 +405,17 @@ export interface Agent {
   avatar?: AgentAvatar | undefined;
 
   /**
-   * The version live points at. Absent until the agent's first publish.
+   * The name of the version live points at. Absent until the agent's first publish, and when that
+   * version has no name.
    * @public
    */
   liveVersion?: string | undefined;
+
+  /**
+   * The identifier of the version live points at. Absent until the agent's first publish.
+   * @public
+   */
+  liveVersionId?: string | undefined;
 
   /**
    * When the agent was created.
@@ -475,7 +483,7 @@ export interface CitationSettings {
    * Whether the agent may cite the person's own earlier messages. Defaults to false.
    * @public
    */
-  userMessages?: boolean | undefined;
+  citesUserMessages?: boolean | undefined;
 }
 
 /**
@@ -493,7 +501,7 @@ export interface MediaEmbedSettings {
    * How many search results are kept for media, from 0 to 10. Defaults to 2.
    * @public
    */
-  reservedResults?: number | undefined;
+  reservedResultCount?: number | undefined;
 }
 
 /**
@@ -860,7 +868,7 @@ export interface KnowledgeBaseBinding {
    * How many passages each search retrieves, from 1 to 50. Defaults to 6.
    * @public
    */
-  numberOfResults?: number | undefined;
+  resultsPerSearch?: number | undefined;
 
   /**
    * The lowest similarity score a passage needs before it is evaluated, from 0 to 1. Defaults to
@@ -1011,9 +1019,9 @@ export interface LiveAvatarSettings {
   secretId: string;
 
   /**
-   * The version of this agent that answers for the avatar: `live`, or a saved version's name.
-   * Absent means this version. `live` follows its moving target, so each publish takes effect
-   * without this setting changing; a saved version's name never moves. `draft` is not accepted:
+   * The version of this agent that answers for the avatar: `live`, or a saved version's ID or
+   * name. Absent means this version. `live` follows its moving target, so each publish takes effect
+   * without this setting changing; a saved version never moves. `draft` is not accepted:
    * saving a configuration that names it is refused with 400 `VALIDATION_FAILED`.
    * @public
    */
@@ -1129,13 +1137,13 @@ export interface MemorySettings {
    * Whether the agent remembers what people prefer. Defaults to false.
    * @public
    */
-  preferences?: boolean | undefined;
+  remembersPreferences?: boolean | undefined;
 
   /**
    * Whether the agent remembers summaries of earlier conversations. Defaults to false.
    * @public
    */
-  summaries?: boolean | undefined;
+  remembersSummaries?: boolean | undefined;
 }
 
 /**
@@ -1391,7 +1399,7 @@ export interface UnattendedRunRecipients {
    * not emailed. Absent: true.
    * @public
    */
-  invoker?: boolean | undefined;
+  emailsInvoker?: boolean | undefined;
 
   /**
    * Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
@@ -1401,7 +1409,7 @@ export interface UnattendedRunRecipients {
   addresses?: string[] | undefined;
 
   /**
-   * When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+   * When `addresses` are emailed. Absent: `invoker_not_emailed`, so a person's runs email that person and a
    * trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
    * @public
    */
@@ -1843,8 +1851,8 @@ export interface ToolSearchSettings {
 
   /**
    * The version of this agent whose knowledge bases and search settings the tool uses: `live`, or
-   * a saved version's name. `live` follows its moving target, so each publish takes effect without
-   * this setting changing; a saved version's name never moves. `draft` is not accepted: saving a
+   * a saved version's ID or name. `live` follows its moving target, so each publish takes effect
+   * without this setting changing; a saved version never moves. `draft` is not accepted: saving a
    * configuration that names it is refused with 400 `VALIDATION_FAILED`.
    * @public
    */
@@ -2251,7 +2259,7 @@ export interface AgentConfiguration {
    * Defaults to false.
    * @public
    */
-  deniedDocuments?: boolean | undefined;
+  revealsWithheldDocuments?: boolean | undefined;
 
   /**
    * Whether the agent remembers people between conversations. Absent means it does not.
@@ -2494,7 +2502,7 @@ export interface ReplaceDraftVersionInput {
    * Defaults to false.
    * @public
    */
-  deniedDocuments?: boolean | undefined;
+  revealsWithheldDocuments?: boolean | undefined;
 
   /**
    * Whether the agent remembers people between conversations. Absent means it does not.
@@ -2566,16 +2574,32 @@ export interface AgentVersion {
   agentId: string;
 
   /**
-   * `draft`, `live` or the version's name.
+   * `draft` on the draft, `live` on live, and on a named version the name it was given when it was
+   * saved or published. Absent on a version that was never given one: some versions carried over
+   * from before v3 have none, and are named by their `versionId`.
    * @public
    */
-  name: string;
+  name?: string | undefined;
 
   /**
-   * On `live`: the name of the version live points at.
+   * On a named version: its identifier, which every call that takes a version accepts in place of
+   * its name. Absent on `draft` and `live`, which stand for other versions rather than being
+   * versions of their own.
+   * @public
+   */
+  versionId?: string | undefined;
+
+  /**
+   * On `live`: the name of the version live points at, when it has one.
    * @public
    */
   liveVersion?: string | undefined;
+
+  /**
+   * On `live`: the identifier of the version live points at.
+   * @public
+   */
+  liveVersionId?: string | undefined;
 
   /**
    * How a named version was made. Absent on the draft.
@@ -2584,16 +2608,11 @@ export interface AgentVersion {
   source?: VersionSource | undefined;
 
   /**
-   * The version this one was made from, where there is one.
+   * The version this one was made from, where there is one: `draft`, `live`, or a version's name,
+   * or its ID when it has no name.
    * @public
    */
   basedOn?: string | undefined;
-
-  /**
-   * True on the version live points at, and on `live` itself. Defaults to false.
-   * @public
-   */
-  matchesLive?: boolean | undefined;
 
   /**
    * When the version was made; for the draft, when it was first created.
@@ -2608,23 +2627,26 @@ export interface AgentVersion {
   createdBy?: Actor | undefined;
 
   /**
-   * On `live`: when live was pointed at this version. On a published or archived version: when it
-   * was first published.
+   * On `live`: when live was pointed at the version it points at now. On a named version: when it
+   * was first published. A named version has been published exactly when it has `publishedAt`,
+   * except that some versions carried over from before v3 were published before that was recorded,
+   * and have neither `publishedAt` nor `publishedBy`.
    * @public
    */
   publishedAt?: Date | undefined;
 
   /**
-   * On `live`: who pointed live at this version. On a published or archived version: who first
-   * published it.
+   * On `live`: who pointed live at the version it points at now. On a named version: who first
+   * published it. Absent on a version carried over from before v3 whose first publish was not
+   * recorded.
    * @public
    */
   publishedBy?: Actor | undefined;
 
   /**
-   * On a named version: `draft` until its first publish, when it can still be edited and deleted;
-   * `published` from then on, when it never changes; `archived` once archived, when it is left out of
-   * lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+   * On a named version: where it is in its life, which decides whether it can still be edited,
+   * deleted, archived or published. Worked out when the version is read, so `live` moves to
+   * whichever version live points at. Absent on `draft` and `live` themselves.
    * @public
    */
   status?: VersionStatus | undefined;
@@ -2725,7 +2747,7 @@ export interface ResetDraftVersionInput {
   ifMatch: string;
 
   /**
-   * The version to reset the draft to: a version name, or `live`.
+   * The version to reset the draft to: a version's ID or name, or `live`.
    * @public
    */
   from: string;
@@ -2911,7 +2933,7 @@ export interface UpdateDraftVersionInput {
    * Defaults to false.
    * @public
    */
-  deniedDocuments?: boolean | undefined;
+  revealsWithheldDocuments?: boolean | undefined;
 
   /**
    * Whether the agent remembers people between conversations. Absent means it does not.
@@ -3084,16 +3106,30 @@ export interface HistoryEntry {
   agentId: string;
 
   /**
-   * The version live pointed at after the change.
+   * The name of the version live pointed at after the change, when it has one.
    * @public
    */
-  version: string;
+  version?: string | undefined;
 
   /**
-   * The version live pointed at before the change. Absent for an agent's first publish.
+   * The identifier of the version live pointed at after the change.
+   * @public
+   */
+  versionId: string;
+
+  /**
+   * The name of the version live pointed at before the change, when it has one. Absent for an
+   * agent's first publish.
    * @public
    */
   previousVersion?: string | undefined;
+
+  /**
+   * The identifier of the version live pointed at before the change. Absent for an agent's first
+   * publish.
+   * @public
+   */
+  previousVersionId?: string | undefined;
 
   /**
    * What kind of change it was.
@@ -3120,17 +3156,17 @@ export interface HistoryEntry {
   note?: string | undefined;
 
   /**
-   * The members that differ between `previousVersion` and `version`, computed when the entry was
-   * written. Lists are compared by their items' keys.
+   * The members that differ between the version before the change and the version after it,
+   * computed when the entry was written. Lists are compared by their items' keys.
    * @public
    */
   changedMembers?: string[] | undefined;
 
   /**
-   * The configuration of `version`. Present only when the caller may read that version, as
-   * GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
-   * grant for a published or archived one. Absent otherwise, in a list, and when that version no
-   * longer exists.
+   * The configuration of the version live pointed at after the change (`versionId`). Present only
+   * when the caller may read that version, as GetAgentVersion checks: the agent read grant for the
+   * version live points at, and its `history` grant for any other. Absent otherwise, in a list, and
+   * when that version no longer exists.
    * @public
    */
   configuration?: AgentConfiguration | undefined;
@@ -3296,44 +3332,44 @@ export interface AgentWorkActivity {
    * The model calls the agent made: the main measure of how much work the answer took.
    * @public
    */
-  steps?: number | undefined;
+  stepCount?: number | undefined;
 
   /**
    * The tools the agent called.
    * @public
    */
-  toolCalls?: number | undefined;
+  toolCallCount?: number | undefined;
 
   /**
    * Tool calls that reported a failure.
    * @public
    */
-  failedToolCalls?: number | undefined;
+  failedToolCallCount?: number | undefined;
 
   /**
    * Times the agent was set going again after it stopped before the work was done.
    * @public
    */
-  continuations?: number | undefined;
+  continuationCount?: number | undefined;
 
   /**
    * Times the workflow moved to another phase, whether the agent moved it or it moved by itself.
    * @public
    */
-  phaseChanges?: number | undefined;
+  phaseChangeCount?: number | undefined;
 
   /**
    * Phase changes the workflow made by itself through an alternative exit, with no request from
    * the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
    * @public
    */
-  automaticPhaseChanges?: number | undefined;
+  automaticPhaseChangeCount?: number | undefined;
 
   /**
    * Times a phase's evidence gate refused to let the agent leave it.
    * @public
    */
-  evidenceGateRefusals?: number | undefined;
+  evidenceGateRefusalCount?: number | undefined;
 
   /**
    * Phase changes the evidence gate let through without agreeing they were earned: its judge was
@@ -3342,57 +3378,57 @@ export interface AgentWorkActivity {
    * alone does not show.
    * @public
    */
-  evidenceGateGiveUps?: number | undefined;
+  evidenceGateGiveUpCount?: number | undefined;
 
   /**
    * Field saves refused because the value matched none of the sources the field allows.
    * @public
    */
-  provenanceRefusals?: number | undefined;
+  provenanceRefusalCount?: number | undefined;
 
   /**
    * Claims that a phase's work was complete which its own record refused: required fields
    * missing, its action not taken, or policy verdicts still outstanding.
    * @public
    */
-  completionRefusals?: number | undefined;
+  completionRefusalCount?: number | undefined;
 
   /**
    * Field saves the attribution check sent back for the agent to correct.
    * @public
    */
-  attributionRetries?: number | undefined;
+  attributionRetryCount?: number | undefined;
 
   /**
    * Field saves the attribution check refused outright, because its budget was spent or its judge
    * was unavailable.
    * @public
    */
-  attributionBlocks?: number | undefined;
+  attributionBlockCount?: number | undefined;
 
   /**
    * Tool calls refused because the tool belongs to another phase of the workflow.
    * @public
    */
-  outOfPhaseToolCalls?: number | undefined;
+  outOfPhaseToolCallCount?: number | undefined;
 
   /**
    * Times the agent stopped with neither the work done nor anything handed back.
    * @public
    */
-  stalls?: number | undefined;
+  stallCount?: number | undefined;
 
   /**
    * Tool calls refused because the role the agent acted as may not make them.
    * @public
    */
-  permissionRefusals?: number | undefined;
+  permissionRefusalCount?: number | undefined;
 
   /**
    * Calls to the tools of a connected service.
    * @public
    */
-  connectorCalls?: number | undefined;
+  connectorCallCount?: number | undefined;
 
   /**
    * Tool calls by tool name: which tools the agent relied on.
@@ -3410,50 +3446,50 @@ export interface AgentWorkGovernance {
    * Documents the agent asked for that knowledge-base access control refused it.
    * @public
    */
-  deniedDocuments?: number | undefined;
+  deniedDocumentCount?: number | undefined;
 
   /**
    * Knowledge bases the agent asked for that access control refused it.
    * @public
    */
-  deniedKnowledgeBases?: number | undefined;
+  deniedKnowledgeBaseCount?: number | undefined;
 
   /**
    * The citations the answer carried.
    * @public
    */
-  citations?: number | undefined;
+  citationCount?: number | undefined;
 
   /**
    * The documents attached when the answer began.
    * @public
    */
-  attachments?: number | undefined;
+  attachmentCount?: number | undefined;
 
   /**
    * Tool calls the tool-call audit allowed.
    * @public
    */
-  auditAllowed?: number | undefined;
+  auditAllowedCount?: number | undefined;
 
   /**
    * Tool calls allowed because the audit itself failed. The audit lets a call through rather than
    * stop the work, so these were never checked.
    * @public
    */
-  auditAllowedUnchecked?: number | undefined;
+  auditAllowedUncheckedCount?: number | undefined;
 
   /**
    * Tool calls the audit refused with a reason, which the agent could correct and try again.
    * @public
    */
-  auditRefusals?: number | undefined;
+  auditRefusalCount?: number | undefined;
 
   /**
    * Tool calls the audit blocked once the agent had used up its tries.
    * @public
    */
-  auditBlocks?: number | undefined;
+  auditBlockCount?: number | undefined;
 }
 
 /**
@@ -3519,7 +3555,8 @@ export interface Conversation {
   agentId: string;
 
   /**
-   * The version of the agent that answers, as it was asked for: `live`, `draft` or a version name.
+   * The version of the agent that answers: `live` or `draft`, or the version by its name now, or by
+   * its ID when it has none, however it was asked for.
    * @public
    */
   version: string;
@@ -3672,7 +3709,7 @@ export interface ArchiveAgentVersionInput {
   agentId: string;
 
   /**
-   * The version to archive: the name of a published version.
+   * The version to archive, by its ID or name: one that has been published.
    * @public
    */
   version: string;
@@ -3720,13 +3757,13 @@ export interface CompareAgentVersionsInput {
   agentId: string;
 
   /**
-   * The version compared from: `draft`, `live` or a version name.
+   * The version compared from: `draft`, `live`, or a version's ID or name.
    * @public
    */
   version: string;
 
   /**
-   * The version compared to: `draft`, `live` or a version name.
+   * The version compared to: `draft`, `live`, or a version's ID or name.
    * @public
    */
   withVersion: string;
@@ -3792,7 +3829,7 @@ export interface CreateConversationInput {
   agentId: string;
 
   /**
-   * The version of the agent that answers: `live`, `draft` or a version name.
+   * The version of the agent that answers: `live`, `draft`, or a version's ID or name.
    * @public
    */
   version: string;
@@ -3895,7 +3932,7 @@ export interface CreateUnattendedRunInput {
   agentId: string;
 
   /**
-   * The version of the agent that runs: `live`, `draft` or a version name.
+   * The version of the agent that runs: `live`, `draft`, or a version's ID or name.
    * @public
    */
   version: string;
@@ -3955,7 +3992,7 @@ export interface CreateUnattendedRunInput {
 }
 
 /**
- * The agent a run is of, and its version as it was asked for.
+ * The agent a run or trigger is of, and its version.
  * @public
  */
 export interface UnattendedRunAgent {
@@ -3966,8 +4003,9 @@ export interface UnattendedRunAgent {
   id: string;
 
   /**
-   * The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
-   * `agentVersion` says which version that was when it started.
+   * The version: `live` or `draft` when it was asked for so. A version asked for by its ID is shown
+   * by its name now, or by its ID when it has none; one asked for by its name keeps that name. For
+   * `live`, a run's `agentVersion` says which version that was when it started.
    * @public
    */
   version: string;
@@ -4156,7 +4194,7 @@ export interface Message {
   text: string;
 
   /**
-   * The agent version that wrote an answer.
+   * The agent version that wrote an answer, by its name, or by its ID when it has none.
    * @public
    */
   agentVersion?: string | undefined;
@@ -4254,13 +4292,14 @@ export interface UnattendedRun {
   id: string;
 
   /**
-   * The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.
+   * The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent).
    * @public
    */
   agent: UnattendedRunAgent;
 
   /**
-   * The version the run used: for `live`, the version that was live when the run started.
+   * The version the run used, by its name, or by its ID when it has none: for `live`, the version
+   * that was live when the run started.
    * @public
    */
   agentVersion?: string | undefined;
@@ -4510,7 +4549,7 @@ export interface CreateUnattendedRunTriggerInput {
   agentId: string;
 
   /**
-   * The version it runs: `live`, `draft` or a version name.
+   * The version it runs: `live`, `draft`, or a version's ID or name.
    * @public
    */
   version: string;
@@ -4663,7 +4702,7 @@ export interface UnattendedRunTrigger {
   id: string;
 
   /**
-   * The agent the trigger runs, and its version as it was asked for.
+   * The agent the trigger runs, and its version (UnattendedRunAgent).
    * @public
    */
   agent: UnattendedRunAgent;
@@ -4834,7 +4873,7 @@ export interface DeleteAgentVersionInput {
   agentId: string;
 
   /**
-   * The version to delete: a version name.
+   * The version to delete, by its ID or name.
    * @public
    */
   version: string;
@@ -4882,7 +4921,7 @@ export interface GetAgentVersionInput {
   agentId: string;
 
   /**
-   * `draft`, `live` or a version name.
+   * `draft`, `live`, or a version's ID or name.
    * @public
    */
   version: string;
@@ -4942,8 +4981,8 @@ export interface ListAgentVersionsInput {
   cursor?: string | undefined;
 
   /**
-   * The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or
-   * list only, archived versions. A cursor is valid only with the statuses it was made with.
+   * The statuses to list. Defaults to `draft`, `published` and `live`; name `archived` to include,
+   * or list only, archived versions. A cursor is valid only with the statuses it was made with.
    * @public
    */
   status?: VersionStatus[] | undefined;
@@ -4991,7 +5030,7 @@ export interface PublishAgentVersionInput {
   agentId: string;
 
   /**
-   * The version to publish: a version name, or `draft`.
+   * The version to publish: a version's ID or name, or `draft`.
    * @public
    */
   version: string;
@@ -5012,8 +5051,8 @@ export interface PublishAgentVersionInput {
   ifMatch?: string | undefined;
 
   /**
-   * The version the caller expects live to point at now, or `none` before the agent's first
-   * publish. When live points elsewhere, the publish is refused with 412.
+   * The version the caller expects live to point at now, by its ID or name, or `none` before the
+   * agent's first publish. When live points elsewhere, the publish is refused with 412.
    * @public
    */
   expectedLive?: string | undefined;
@@ -5040,10 +5079,16 @@ export interface PublishAgentVersionInput {
  */
 export interface LiveState {
   /**
-   * The version live points at.
+   * The name of the version live points at, when it has one.
    * @public
    */
-  version: string;
+  version?: string | undefined;
+
+  /**
+   * The identifier of the version live points at.
+   * @public
+   */
+  versionId: string;
 
   /**
    * When live was pointed at it.
@@ -5112,7 +5157,7 @@ export interface RestoreAgentVersionInput {
   agentId: string;
 
   /**
-   * The version to restore: the name of an archived version.
+   * The version to restore, by its ID or name: an archived one.
    * @public
    */
   version: string;
@@ -5223,7 +5268,7 @@ export interface UpdateAgentVersionInput {
    * Defaults to false.
    * @public
    */
-  deniedDocuments?: boolean | undefined;
+  revealsWithheldDocuments?: boolean | undefined;
 
   /**
    * Whether the agent remembers people between conversations. Absent means it does not.
@@ -5275,7 +5320,7 @@ export interface UpdateAgentVersionInput {
   agentId: string;
 
   /**
-   * The version to edit: the name of a version in `draft` status.
+   * The version to edit, by its ID or name: one in `draft` status.
    * @public
    */
   version: string;
@@ -5497,7 +5542,7 @@ export interface DocumentMatch {
    * For `changed`: the earlier version whose bytes the item's equal.
    * @public
    */
-  restoresVersion?: number | undefined;
+  sameAsVersion?: number | undefined;
 }
 
 /**
@@ -6250,19 +6295,19 @@ export interface DocumentCounts {
    * Documents being processed.
    * @public
    */
-  processing: number;
+  processingCount: number;
 
   /**
    * Documents whose latest attempt failed.
    * @public
    */
-  failed: number;
+  failedCount: number;
 
   /**
    * Documents processed in an older way than the newest, which `ReprocessDocuments` would update.
    * @public
    */
-  outOfDate?: number | undefined;
+  outOfDateCount?: number | undefined;
 }
 
 /**
@@ -6286,7 +6331,7 @@ export interface KnowledgeBaseEngine {
    * The size of each search vector.
    * @public
    */
-  dimensions: number;
+  dimensionCount: number;
 
   /**
    * The AWS Region the model runs in, for example `ap-southeast-2`.
@@ -6549,10 +6594,10 @@ export interface OperationProgress {
    * Units of work that failed.
    * @public
    */
-  failed?: number | undefined;
+  failedCount?: number | undefined;
 
   /**
-   * What `completed`, `failed` and `total` count.
+   * What `completed`, `failedCount` and `total` count.
    * @public
    */
   unit: ProgressUnit;
@@ -6760,19 +6805,21 @@ export interface LatestVersion {
   number: number;
 
   /**
-   * Where it is in its lifecycle.
+   * Where it is in processing. It carries no `status` (DocumentVersionStatus), as its standing is
+   * not fixed: usually `newer` than the current version, `older` once an earlier version is
+   * restored as current, or `current` itself. GetDocumentVersion with `latest` gives it.
    * @public
    */
-  status: DocumentStatus;
+  processingStatus: DocumentStatus;
 
   /**
-   * While `processing`, what the server is doing, for display only.
+   * While `processingStatus` is `processing`, what the server is doing, for display only.
    * @public
    */
   stage?: string | undefined;
 
   /**
-   * Why it failed. Present only when `status` is `failed`.
+   * Why it failed. Present only when `processingStatus` is `failed`.
    * @public
    */
   failure?: DocumentFailure | undefined;
@@ -6889,7 +6936,8 @@ export interface Document {
   folder: string;
 
   /**
-   * Where the current version is in its lifecycle.
+   * Where the current version is in processing. A document is not a version: this is the current
+   * version's `processingStatus`, never a version's `status` (`current`, `newer` or `older`).
    * @public
    */
   status: DocumentStatus;
@@ -6936,13 +6984,6 @@ export interface Document {
    * @public
    */
   latestVersion?: LatestVersion | undefined;
-
-  /**
-   * True when a newer version than the current one exists. Shown only to callers who may add
-   * versions.
-   * @public
-   */
-  superseded?: boolean | undefined;
 
   /**
    * The address a citation of this document links to.
@@ -7247,13 +7288,20 @@ export interface DocumentVersion {
   documentId: string;
 
   /**
-   * Where the version is in its lifecycle.
+   * Where the version stands against the version search uses: `current`, `newer` or `older`.
+   * Worked out when it is read, never stored. Not the document's `status`, which is processing.
    * @public
    */
-  status: DocumentStatus;
+  status: DocumentVersionStatus;
 
   /**
-   * While `processing`, what the server is doing, for display only.
+   * Where the version is in processing.
+   * @public
+   */
+  processingStatus: DocumentStatus;
+
+  /**
+   * While `processingStatus` is `processing`, what the server is doing, for display only.
    * @public
    */
   stage?: string | undefined;
@@ -7277,25 +7325,13 @@ export interface DocumentVersion {
   sha256?: string | undefined;
 
   /**
-   * True when this is the version search uses.
-   * @public
-   */
-  current: boolean;
-
-  /**
-   * True when this is the newest version.
-   * @public
-   */
-  latest: boolean;
-
-  /**
    * The note written when the version was added.
    * @public
    */
   note?: string | undefined;
 
   /**
-   * Why the version failed. Present only when `status` is `failed`.
+   * Why the version failed. Present only when `processingStatus` is `failed`.
    * @public
    */
   failure?: DocumentFailure | undefined;
@@ -7558,31 +7594,31 @@ export interface IngestionHints {
    * Pages, for a paged document.
    * @public
    */
-  pages?: number | undefined;
+  pageCount?: number | undefined;
 
   /**
    * Pages with a text layer.
    * @public
    */
-  textPages?: number | undefined;
+  textPageCount?: number | undefined;
 
   /**
    * Pages that are mostly graphics.
    * @public
    */
-  graphicPages?: number | undefined;
+  graphicPageCount?: number | undefined;
 
   /**
    * Pages with no text layer, read from the image.
    * @public
    */
-  scannedPages?: number | undefined;
+  scannedPageCount?: number | undefined;
 
   /**
    * Pictures to describe.
    * @public
    */
-  pictures?: number | undefined;
+  pictureCount?: number | undefined;
 
   /**
    * Seconds of audio or video.
@@ -7594,7 +7630,7 @@ export interface IngestionHints {
    * Characters, for a Markdown or Word document.
    * @public
    */
-  characters?: number | undefined;
+  characterCount?: number | undefined;
 }
 
 /**
@@ -7678,13 +7714,13 @@ export interface EstimateDocumentVersionOutput {
    * The documents the job would work on.
    * @public
    */
-  documents: number;
+  documentCount: number;
 
   /**
    * The pages in them, where known.
    * @public
    */
-  pages?: number | undefined;
+  pageCount?: number | undefined;
 
   /**
    * The seconds of audio and video in them, where known.
@@ -7696,7 +7732,7 @@ export interface EstimateDocumentVersionOutput {
    * Documents whose length could not be told, priced as a typical file.
    * @public
    */
-  documentsOfUnknownLength?: number | undefined;
+  unknownLengthDocumentCount?: number | undefined;
 
   /**
    * How long the job would take, in seconds.
@@ -7764,13 +7800,13 @@ export interface EstimateReprocessDocumentsOutput {
    * The documents the job would work on.
    * @public
    */
-  documents: number;
+  documentCount: number;
 
   /**
    * The pages in them, where known.
    * @public
    */
-  pages?: number | undefined;
+  pageCount?: number | undefined;
 
   /**
    * The seconds of audio and video in them, where known.
@@ -7782,7 +7818,7 @@ export interface EstimateReprocessDocumentsOutput {
    * Documents whose length could not be told, priced as a typical file.
    * @public
    */
-  documentsOfUnknownLength?: number | undefined;
+  unknownLengthDocumentCount?: number | undefined;
 
   /**
    * How long the job would take, in seconds.
@@ -8490,13 +8526,13 @@ export interface EstimateIngestionOutput {
    * The documents the job would work on.
    * @public
    */
-  documents: number;
+  documentCount: number;
 
   /**
    * The pages in them, where known.
    * @public
    */
-  pages?: number | undefined;
+  pageCount?: number | undefined;
 
   /**
    * The seconds of audio and video in them, where known.
@@ -8508,7 +8544,7 @@ export interface EstimateIngestionOutput {
    * Documents whose length could not be told, priced as a typical file.
    * @public
    */
-  documentsOfUnknownLength?: number | undefined;
+  unknownLengthDocumentCount?: number | undefined;
 
   /**
    * How long the job would take, in seconds.
@@ -8564,13 +8600,13 @@ export interface EstimateLayoutAwareSearchOutput {
    * The documents the job would work on.
    * @public
    */
-  documents: number;
+  documentCount: number;
 
   /**
    * The pages in them, where known.
    * @public
    */
-  pages?: number | undefined;
+  pageCount?: number | undefined;
 
   /**
    * The seconds of audio and video in them, where known.
@@ -8582,7 +8618,7 @@ export interface EstimateLayoutAwareSearchOutput {
    * Documents whose length could not be told, priced as a typical file.
    * @public
    */
-  documentsOfUnknownLength?: number | undefined;
+  unknownLengthDocumentCount?: number | undefined;
 
   /**
    * How long the job would take, in seconds.
@@ -8738,25 +8774,25 @@ export interface FieldWork {
    * Documents with no value yet, which a fill-in would fill.
    * @public
    */
-  values: number;
+  unfilledCount: number;
 
   /**
    * Documents whose value is not yet written to the search index.
    * @public
    */
-  index: number;
+  unindexedCount: number;
 
   /**
    * Documents whose passages need new search vectors for the field.
    * @public
    */
-  embed: number;
+  unembeddedCount: number;
 
   /**
    * Documents needing any of these.
    * @public
    */
-  documents: number;
+  documentCount: number;
 }
 
 /**
@@ -8958,13 +8994,13 @@ export interface EstimateFillInFieldsOutput {
    * The documents the job would work on.
    * @public
    */
-  documents: number;
+  documentCount: number;
 
   /**
    * The pages in them, where known.
    * @public
    */
-  pages?: number | undefined;
+  pageCount?: number | undefined;
 
   /**
    * The seconds of audio and video in them, where known.
@@ -8976,7 +9012,7 @@ export interface EstimateFillInFieldsOutput {
    * Documents whose length could not be told, priced as a typical file.
    * @public
    */
-  documentsOfUnknownLength?: number | undefined;
+  unknownLengthDocumentCount?: number | undefined;
 
   /**
    * How long the job would take, in seconds.

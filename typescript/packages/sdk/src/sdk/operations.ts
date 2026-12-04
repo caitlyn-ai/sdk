@@ -310,7 +310,7 @@ export async function createAgent(client: CaitlynClient, input: Omit<Omit<Create
   return client.send(new CreateAgentCommand({ ...(resolved as Omit<CreateAgentInput, "idempotencyKey">), ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<Agent & __MetadataBearer>>(out, "agent")) as Promise<WithRaw<Agent & __MetadataBearer>>;
 }
 
-/** Starts a conversation with one version of an agent: `live`, `draft` or a version name.
+/** Starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or name.
  * 
  * `live` on an agent with no live version, because none has been published or chosen yet, is 404
  * `NO_LIVE_VERSION`: name a version instead.
@@ -412,7 +412,7 @@ export function createKnowledgeBase(client: CaitlynClient, input: Omit<CreateKno
   return client.send(new CreateKnowledgeBaseCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<KnowledgeBase & __MetadataBearer>>(out, "knowledgeBase")) as Promise<WithRaw<KnowledgeBase & __MetadataBearer>>;
 }
 
-/** Starts an unattended run of one version of an agent: `live`, `draft` or a version name.
+/** Starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or name.
  * 
  * The run starts at once and carries on with nobody listening: the call answers 202 with the run,
  * `pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'
@@ -686,8 +686,8 @@ export function getAgent(client: CaitlynClient, input: GetAgentInput, options: C
 
 /** Gets one version of an agent, with its full configuration and its ETag.
  * 
- * `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
- * agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+ * `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+ * version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
  * needs: its configuration is the agent's details. Any other version also needs the agent's grant
  * for it: `history` for a published or archived version, and the draft grant (the one that edits
  * the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
@@ -857,14 +857,14 @@ export function getUpload(client: CaitlynClient, input: GetUploadInput, options:
 
 /** Lists an agent's named versions, newest first.
  * 
- * Each entry says how the version was made, who made it, its status, whether live points at it, and
- * which members differ from the version it was made from. Versions in `draft` and `published`
- * status are listed unless `status` says otherwise; archived versions only when `status` names
- * `archived`. The draft and live are not entries: read them with `draft` and `live`.
+ * Each entry says how the version was made, who made it, its status (`live` on the version live
+ * points at), and which members differ from the version it was made from. Versions in `draft`,
+ * `published` and `live` status are listed unless `status` says otherwise; archived versions only
+ * when `status` names `archived`. The draft and live are not entries of their own: read them with
+ * `draft` and `live`.
  * 
  * Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
- * in `draft` status needs the agent's draft grant, a published or archived one its `history`
- * grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+ * in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
  * gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
  * theirs to see. */
 export function listAgentVersions(client: CaitlynClient, input: ListAgentVersionsInput, options: CallOptions = {}): Paginated<WithRaw<ListAgentVersionsOutput & __MetadataBearer>, WithRaw<AgentVersion>> {
@@ -904,7 +904,8 @@ export function listConversations(client: CaitlynClient, input: ListConversation
 
 /** Lists a document's versions, newest first.
  * 
- * Each version says whether it is the current one (the one search uses) and whether it is the
+ * Each version's `status` says where it stands against the one search uses (`current`, `newer` or
+ * `older`), and its `processingStatus` where it is in processing. The first version listed is the
  * latest. A caller who may not add versions sees only the current version. */
 export function listDocumentVersions(client: CaitlynClient, input: ListDocumentVersionsInput, options: CallOptions = {}): Paginated<WithRaw<ListDocumentVersionsOutput & __MetadataBearer>, WithRaw<DocumentVersion>> {
   const { signal, ...rest } = options;
@@ -1181,8 +1182,9 @@ export function listVoices(client: CaitlynClient, input: ListVoicesInput, option
  * points live at that version, which rolls back when live pointed at it before: nothing is copied,
  * and the history entry's `kind` is `rollback`.
  * 
- * A version's first publish records who published it and when on the version itself, and a
- * version in `draft` status becomes `published`: it never changes again. An archived version is
+ * A version's first publish records who published it and when on the version itself (`publishedAt`
+ * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
+ * `published` once live moves on, and it never changes again. An archived version is
  * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
  * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
  * 
@@ -1191,9 +1193,9 @@ export function listVoices(client: CaitlynClient, input: ListVoicesInput, option
  * That never fails the publish.
  * 
  * Two publishes cannot silently overwrite each other when the caller says what it expects live to
- * be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
- * live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
- * it is. Returns live, the version published, and the history entry the publish wrote. */
+ * be: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or
+ * `If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish
+ * applies to live as it is. Returns live, the version published, and the history entry the publish wrote. */
 export function publishAgentVersion(client: CaitlynClient, input: Omit<PublishAgentVersionInput, "idempotencyKey" | "ifMatch">, options: CallOptions & { idempotencyKey?: string; ifMatch?: string } = {}): Promise<WithRaw<PublishAgentVersionResult & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new PublishAgentVersionCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<PublishAgentVersionResult & __MetadataBearer>>;
@@ -1238,8 +1240,8 @@ export function replaceDraftVersion(client: CaitlynClient, input: Omit<ReplaceDr
 
 /** Starts a new run with the same message and documents as an earlier one.
  * 
- * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
- * or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+ * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`,
+ * or a version's ID or name. It acts as that version's `runAs`, as any run does. The earlier run is left as
  * it was, and the new run's `replayedFrom` names it. */
 export function replayUnattendedRun(client: CaitlynClient, input: Omit<ReplayUnattendedRunInput, "idempotencyKey">, options: CallOptions & { idempotencyKey?: string } = {}): Promise<WithRaw<UnattendedRun & __MetadataBearer>> {
   const { signal, ...rest } = options;
@@ -1260,7 +1262,7 @@ export function reprocessDocuments(client: CaitlynClient, input: Omit<ReprocessD
 
 /** Resets the draft to another version; `If-Match` is required.
  * 
- * The draft's configuration becomes the configuration of `from`, which is a version name or `live`.
+ * The draft's configuration becomes the configuration of `from`: a version's ID or name, or `live`.
  * Nothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its
  * new ETag. */
 export function resetDraftVersion(client: CaitlynClient, input: Omit<ResetDraftVersionInput, "idempotencyKey" | "ifMatch">, options: CallOptions & { idempotencyKey?: string; ifMatch: string }): Promise<WithRaw<AgentVersion & __MetadataBearer>> {

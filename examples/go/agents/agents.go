@@ -104,8 +104,12 @@ func ListVersions(ctx context.Context, client *caitlyn.Client, agentID string) (
 		if err != nil {
 			return nil, err
 		}
-		matches := version.MatchesLive != nil && *version.MatchesLive // the version agents run now
-		fmt.Println(version.Name, version.CreatedAt, matches)
+		name := version.Name // a version carried over without a name has only its ID
+		if name == nil {
+			name = version.VersionID
+		}
+		live := version.Status != nil && *version.Status == caitlyn.VersionStatusLive // the version agents run now
+		fmt.Println(*name, version.CreatedAt, live)
 		versions = append(versions, version)
 	}
 	// #endregion

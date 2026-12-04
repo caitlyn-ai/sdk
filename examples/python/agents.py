@@ -64,8 +64,9 @@ def list_versions(agent: AgentScope) -> list[str]:
     # #region list-versions
     # The agent's named versions (the draft and live are not entries). Pages are fetched as needed.
     for version in agent.versions.list():
-        names.append(version.name)
-        print(version.name, version.matches_live)
+        name = version.name or version.version_id or ""  # a version carried over without a name has only its ID
+        names.append(name)
+        print(name, version.status == "live")
     # #endregion
     return names
 

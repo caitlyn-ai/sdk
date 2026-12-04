@@ -48,8 +48,9 @@ caitlyn agents draft save GHT7YRWXPL --name november-candidate --note "Quotes th
 {
   "agentId": "GHT7YRWXPL",
   "name": "november-candidate",
+  "versionId": "av-GHT7YRWXPL-0003",
   "source": "save",
-  "matchesLive": false,
+  "status": "draft",
   "createdAt": "2026-11-06T08:58:00.000Z",
   "createdBy": {
     "displayName": "Mock caller"
@@ -68,7 +69,7 @@ caitlyn agents draft save GHT7YRWXPL --name november-candidate --note "Quotes th
     "knowledgeBases": [
       {
         "knowledgeBaseId": "KB4T7YQ2WL",
-        "numberOfResults": 6,
+        "resultsPerSearch": 6,
         "minimumScore": 0.3
       }
     ],
@@ -79,7 +80,7 @@ caitlyn agents draft save GHT7YRWXPL --name november-candidate --note "Quotes th
     "contentSafety": {
       "guardrail": "default"
     },
-    "deniedDocuments": false
+    "revealsWithheldDocuments": false
   },
   "etag": "\"version-GHT7YRWXPL-november-candidate-1\""
 }
@@ -136,6 +137,7 @@ caitlyn agents versions publish GHT7YRWXPL@november-candidate --expected-live v1
 {
   "live": {
     "version": "november-candidate",
+    "versionId": "av-GHT7YRWXPL-0003",
     "publishedAt": "2026-11-06T08:58:00.000Z",
     "publishedBy": {
       "displayName": "Mock caller"
@@ -144,8 +146,9 @@ caitlyn agents versions publish GHT7YRWXPL@november-candidate --expected-live v1
   "version": {
     "agentId": "GHT7YRWXPL",
     "name": "november-candidate",
+    "versionId": "av-GHT7YRWXPL-0003",
     "source": "save",
-    "matchesLive": true,
+    "status": "live",
     "createdAt": "2026-11-06T08:58:00.000Z",
     "createdBy": {
       "displayName": "Mock caller"
@@ -164,7 +167,7 @@ caitlyn agents versions publish GHT7YRWXPL@november-candidate --expected-live v1
       "knowledgeBases": [
         {
           "knowledgeBaseId": "KB4T7YQ2WL",
-          "numberOfResults": 6,
+          "resultsPerSearch": 6,
           "minimumScore": 0.3
         }
       ],
@@ -175,7 +178,7 @@ caitlyn agents versions publish GHT7YRWXPL@november-candidate --expected-live v1
       "contentSafety": {
         "guardrail": "default"
       },
-      "deniedDocuments": false
+      "revealsWithheldDocuments": false
     },
     "etag": "\"version-GHT7YRWXPL-november-candidate-1\""
   },
@@ -184,6 +187,8 @@ caitlyn agents versions publish GHT7YRWXPL@november-candidate --expected-live v1
     "agentId": "GHT7YRWXPL",
     "version": "november-candidate",
     "previousVersion": "v13",
+    "versionId": "av-GHT7YRWXPL-0003",
+    "previousVersionId": "av-GHT7YRWXPL-0002",
     "kind": "publish",
     "changedAt": "2026-11-06T08:58:00.000Z",
     "changedBy": {
@@ -212,6 +217,7 @@ caitlyn agents versions publish GHT7YRWXPL@v13 --expected-live november-candidat
 {
   "live": {
     "version": "v13",
+    "versionId": "av-GHT7YRWXPL-0002",
     "publishedAt": "2026-11-06T08:58:00.000Z",
     "publishedBy": {
       "displayName": "Mock caller"
@@ -220,8 +226,9 @@ caitlyn agents versions publish GHT7YRWXPL@v13 --expected-live november-candidat
   "version": {
     "agentId": "GHT7YRWXPL",
     "name": "v13",
+    "versionId": "av-GHT7YRWXPL-0002",
     "source": "publish",
-    "matchesLive": true,
+    "status": "live",
     "createdAt": "2026-11-05T00:00:00.000Z",
     "createdBy": {
       "displayName": "Mock caller"
@@ -239,7 +246,7 @@ caitlyn agents versions publish GHT7YRWXPL@v13 --expected-live november-candidat
       "knowledgeBases": [
         {
           "knowledgeBaseId": "KB4T7YQ2WL",
-          "numberOfResults": 6,
+          "resultsPerSearch": 6,
           "minimumScore": 0.3
         }
       ],
@@ -250,7 +257,7 @@ caitlyn agents versions publish GHT7YRWXPL@v13 --expected-live november-candidat
       "contentSafety": {
         "guardrail": "default"
       },
-      "deniedDocuments": false
+      "revealsWithheldDocuments": false
     },
     "etag": "\"version-GHT7YRWXPL-v13-1\""
   },
@@ -259,6 +266,8 @@ caitlyn agents versions publish GHT7YRWXPL@v13 --expected-live november-candidat
     "agentId": "GHT7YRWXPL",
     "version": "v13",
     "previousVersion": "november-candidate",
+    "versionId": "av-GHT7YRWXPL-0002",
+    "previousVersionId": "av-GHT7YRWXPL-0003",
     "kind": "rollback",
     "changedAt": "2026-11-06T08:58:00.000Z",
     "changedBy": {
@@ -294,6 +303,8 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "agentId": "GHT7YRWXPL",
       "version": "v13",
       "previousVersion": "november-candidate",
+      "versionId": "av-GHT7YRWXPL-0002",
+      "previousVersionId": "av-GHT7YRWXPL-0003",
       "kind": "rollback",
       "changedAt": "2026-11-06T08:58:00.000Z",
       "changedBy": {
@@ -306,6 +317,8 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "agentId": "GHT7YRWXPL",
       "version": "november-candidate",
       "previousVersion": "v13",
+      "versionId": "av-GHT7YRWXPL-0003",
+      "previousVersionId": "av-GHT7YRWXPL-0002",
       "kind": "publish",
       "changedAt": "2026-11-06T08:58:00.000Z",
       "changedBy": {
@@ -317,7 +330,9 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "id": "lh-0002",
       "agentId": "GHT7YRWXPL",
       "version": "v13",
+      "versionId": "av-GHT7YRWXPL-0002",
       "previousVersion": "v12",
+      "previousVersionId": "av-GHT7YRWXPL-0001",
       "kind": "publish",
       "changedAt": "2026-11-05T00:00:00.000Z",
       "changedBy": {

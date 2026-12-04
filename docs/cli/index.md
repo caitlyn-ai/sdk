@@ -77,24 +77,22 @@ caitlyn agents draft get GHT7YRWXPL
 ```text tab-output="Table"
 draft
 
-  agent id           GHT7YRWXPL
-  matches live       false
-  created at         2 days ago
-  etag               "draft-1"
+  agent id                     GHT7YRWXPL
+  created at                   2 days ago
+  etag                         "draft-1"
 
   configuration
-  guidance           2 members
-  models             1 member
-  knowledge bases    1 item
-  attachments        2 members
-  content safety     1 member
-  denied documents   false
+  guidance                     2 members
+  models                       1 member
+  knowledge bases              1 item
+  attachments                  2 members
+  content safety               1 member
+  reveals withheld documents   false
 ```
 ```json tab-output="JSON"
 {
   "agentId": "GHT7YRWXPL",
   "name": "draft",
-  "matchesLive": false,
   "createdAt": "2026-11-03T22:14:05.120Z",
   "configuration": {
     "guidance": {
@@ -109,7 +107,7 @@ draft
     "knowledgeBases": [
       {
         "knowledgeBaseId": "KB4T7YQ2WL",
-        "numberOfResults": 6,
+        "resultsPerSearch": 6,
         "minimumScore": 0.3
       }
     ],
@@ -120,7 +118,7 @@ draft
     "contentSafety": {
       "guardrail": "default"
     },
-    "deniedDocuments": false
+    "revealsWithheldDocuments": false
   },
   "etag": "\"draft-1\""
 }
@@ -128,7 +126,6 @@ draft
 ```yaml tab-output="YAML"
 agentId: GHT7YRWXPL
 name: draft
-matchesLive: false
 createdAt: "2026-11-03T22:14:05.120Z"
 configuration:
   guidance:
@@ -139,14 +136,14 @@ configuration:
       model: claude-sonnet-5-5
   knowledgeBases:
     - knowledgeBaseId: KB4T7YQ2WL
-      numberOfResults: 6
+      resultsPerSearch: 6
       minimumScore: 0.3
   attachments:
     enabled: true
     maxFiles: 5
   contentSafety:
     guardrail: default
-  deniedDocuments: false
+  revealsWithheldDocuments: false
 etag: '"draft-1"'
 ```
 

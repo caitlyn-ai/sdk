@@ -164,9 +164,12 @@ func plan(ctx context.Context, f *cmdutil.Factory, dir string, override bool) ([
 		have, _ := draft["configuration"].(map[string]any)
 		e := &planEntry{Agent: a, Changes: Diff(have, want), ETag: etag, config: want, Live: "none", Publishable: true}
 		if live, _, _, err := readVersion(ctx, f, a, "live"); err == nil {
-			// read as live, the version's name is "live" and liveVersion is the version it points at
+			// read as live, the version's name is "live" and liveVersion is the version it points at; a version
+			// without a name is named by its ID, liveVersionId
 			if n, _ := live["liveVersion"].(string); n != "" {
 				e.Live = n
+			} else if id, _ := live["liveVersionId"].(string); id != "" {
+				e.Live = id
 			} else if n, _ := live["name"].(string); n != "" && n != "live" {
 				e.Live = n
 			}
@@ -656,6 +659,7 @@ func rolledBack(ctx context.Context, f *cmdutil.Factory, agentID string) (string
 	var page struct {
 		Items []struct {
 			Version   string `json:"version"`
+			VersionID string `json:"versionId"`
 			Kind      string `json:"kind"`
 			ChangedAt string `json:"changedAt"`
 			ChangedBy struct {
@@ -671,6 +675,9 @@ func rolledBack(ctx context.Context, f *cmdutil.Factory, agentID string) (string
 	}
 	h := page.Items[0]
 	out := h.Version
+	if out == "" { // a version without a name is named by its ID
+		out = h.VersionID
+	}
 	if len(h.ChangedAt) >= 10 {
 		out += " on " + h.ChangedAt[:10]
 	}
@@ -702,7 +709,8 @@ func publishedWithContent(ctx context.Context, f *cmdutil.Factory, agentID strin
 		}
 		var page struct {
 			Items []struct {
-				Version string `json:"version"`
+				Version   string `json:"version"`
+				VersionID string `json:"versionId"`
 			} `json:"items"`
 			Next string `json:"nextCursor"`
 		}
@@ -710,11 +718,15 @@ func publishedWithContent(ctx context.Context, f *cmdutil.Factory, agentID strin
 			return "", err
 		}
 		for _, h := range page.Items {
-			if h.Version == "" || seen[h.Version] {
+			ref := h.Version
+			if ref == "" { // a version without a name is named by its ID
+				ref = h.VersionID
+			}
+			if ref == "" || seen[ref] {
 				continue
 			}
-			seen[h.Version] = true
-			v, _, _, err := readVersion(ctx, f, agentID, h.Version)
+			seen[ref] = true
+			v, _, _, err := readVersion(ctx, f, agentID, ref)
 			if err != nil {
 				if isNotFound(err) {
 					continue
@@ -723,7 +735,7 @@ func publishedWithContent(ctx context.Context, f *cmdutil.Factory, agentID strin
 			}
 			vc, _ := v["configuration"].(map[string]any)
 			if len(Diff(vc, config)) == 0 {
-				return h.Version, nil
+				return ref, nil
 			}
 		}
 		if page.Next == "" {

@@ -163,7 +163,11 @@ class Agent(CaitlynModel):
     avatar: AgentAvatar | None = None
     """How the agent looks in lists and in the chat. Not versioned."""
     live_version: str | None = None
-    """The version live points at. Absent until the agent's first publish."""
+    """The name of the version live points at. Absent until the agent's first publish, and when that
+    version has no name.
+    """
+    live_version_id: str | None = None
+    """The identifier of the version live points at. Absent until the agent's first publish. Added in Caitlyn 5.177.0."""
     created_at: datetime
     """When the agent was created."""
     updated_at: datetime | None = None
@@ -197,8 +201,8 @@ class AgentAvatarInput(CaitlynModel):
 class CitationSettings(CaitlynModel):
     """How an agent cites its sources."""
 
-    user_messages: bool | None = None
-    """Whether the agent may cite the person's own earlier messages. Defaults to false."""
+    cites_user_messages: bool | None = None
+    """Whether the agent may cite the person's own earlier messages. Defaults to false. Added in Caitlyn 5.176.0."""
 
 
 class MediaEmbedSettings(CaitlynModel):
@@ -206,8 +210,8 @@ class MediaEmbedSettings(CaitlynModel):
 
     enabled: bool | None = None
     """Whether answers show images and media from the passages they cite. Defaults to false."""
-    reserved_results: int | None = None
-    """How many search results are kept for media, from 0 to 10. Defaults to 2."""
+    reserved_result_count: int | None = None
+    """How many search results are kept for media, from 0 to 10. Defaults to 2. Added in Caitlyn 5.176.0."""
 
 
 class AnswerSettings(CaitlynModel):
@@ -427,8 +431,8 @@ class KnowledgeBaseBinding(CaitlynModel):
     """The most searches the agent may write for this knowledge base per question, from 1 to 20.
     Defaults to 3.
     """
-    number_of_results: int | None = None
-    """How many passages each search retrieves, from 1 to 50. Defaults to 6."""
+    results_per_search: int | None = None
+    """How many passages each search retrieves, from 1 to 50. Defaults to 6. Added in Caitlyn 5.176.0."""
     minimum_score: float | None = None
     """The lowest similarity score a passage needs before it is evaluated, from 0 to 1. Defaults to
     0.3.
@@ -533,9 +537,9 @@ class LiveAvatarSettings(CaitlynModel):
     the permission v2 asks for when it stores the key.
     """
     answer_version: str | None = None
-    """The version of this agent that answers for the avatar: `live`, or a saved version's name.
-    Absent means this version. `live` follows its moving target, so each publish takes effect
-    without this setting changing; a saved version's name never moves. `draft` is not accepted:
+    """The version of this agent that answers for the avatar: `live`, or a saved version's ID or
+    name. Absent means this version. `live` follows its moving target, so each publish takes effect
+    without this setting changing; a saved version never moves. `draft` is not accepted:
     saving a configuration that names it is refused with 400 `VALIDATION_FAILED`.
     """
     trigger_phrases: list[str]
@@ -583,10 +587,10 @@ class MemorySettings(CaitlynModel):
     """The lowest relevance a memory needs to be recalled, from 0 to 1. Defaults to 0.4."""
     max_results: int | None = None
     """The most memories recalled for one answer, from 1 to 100. Defaults to 10."""
-    preferences: bool | None = None
-    """Whether the agent remembers what people prefer. Defaults to false."""
-    summaries: bool | None = None
-    """Whether the agent remembers summaries of earlier conversations. Defaults to false."""
+    remembers_preferences: bool | None = None
+    """Whether the agent remembers what people prefer. Defaults to false. Added in Caitlyn 5.176.0."""
+    remembers_summaries: bool | None = None
+    """Whether the agent remembers summaries of earlier conversations. Defaults to false. Added in Caitlyn 5.176.0."""
 
 
 class AnswerModelSettings(CaitlynModel):
@@ -771,7 +775,7 @@ class RecipientAddressesWhen(OpenEnum):
 
     ALWAYS = "always"
     """For every run, as well as the invoker."""
-    NO_INVOKER = "no_invoker"
+    INVOKER_NOT_EMAILED = "invoker_not_emailed"
     """Only for a run with no invoker to email: a trigger's, a service token's, or one whose invoker
     is not emailed.
     """
@@ -782,19 +786,21 @@ class UnattendedRunRecipients(CaitlynModel):
     addresses, or both. An address is never taken from the run's own input.
     """
 
-    invoker: bool | None = None
+    emails_invoker: bool | None = None
     """Email the run's invoker, at the address on their user record. The invoker is the person who
     started the run: in the Caitlyn app, with a personal access token, through an application
     acting for them, or through another agent's conversation (the run's `authorisedBy`). A run a
     trigger or a service token started has no invoker. A person with no address on their record is
     not emailed. Absent: true.
+
+    Added in Caitlyn 5.176.0.
     """
     addresses: list[str] | None = None
     """Fixed addresses to email, at most 20, each once. Exported as a template variable, so a
     configuration bundle carries no addresses.
     """
     addresses_when: RecipientAddressesWhen | None = None
-    """When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a
+    """When `addresses` are emailed. Absent: `invoker_not_emailed`, so a person's runs email that person and a
     trigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.
     """
 
@@ -1152,8 +1158,8 @@ class ToolSearchSettings(CaitlynModel):
     """The search modes the agent may choose from, at least one."""
     version: str
     """The version of this agent whose knowledge bases and search settings the tool uses: `live`, or
-    a saved version's name. `live` follows its moving target, so each publish takes effect without
-    this setting changing; a saved version's name never moves. `draft` is not accepted: saving a
+    a saved version's ID or name. `live` follows its moving target, so each publish takes effect
+    without this setting changing; a saved version never moves. `draft` is not accepted: saving a
     configuration that names it is refused with 400 `VALIDATION_FAILED`.
     """
 
@@ -1381,9 +1387,11 @@ class AgentConfiguration(CaitlynModel):
     """Whether people may attach documents in chat, how many and which kinds."""
     content_safety: ContentSafety | None = None
     """The guardrail that screens documents attached in chat. Exported as a template variable."""
-    denied_documents: bool | None = None
+    reveals_withheld_documents: bool | None = None
     """When true, the answer stream tells the caller which documents were withheld from them.
     Defaults to false.
+
+    Added in Caitlyn 5.176.0.
     """
     memory: MemorySettings | None = None
     """Whether the agent remembers people between conversations. Absent means it does not."""
@@ -1461,15 +1469,22 @@ class VersionSource(OpenEnum):
 
 
 class VersionStatus(OpenEnum):
-    """Where a named version is in its life. Open: new values may be added.
+    """Where a named version is in its life. Every named version has exactly one status. Open: new values
+    may be added.
 
     Open enum: a value this SDK version does not know is kept (its `is_known` is False).
     """
 
     DRAFT = "draft"
-    """Saved and not yet published: it can be edited (UpdateAgentVersion) and deleted."""
+    """Saved and never published: it can be edited (UpdateAgentVersion) and deleted."""
     PUBLISHED = "published"
-    """Published at least once. It never changes again, and is kept: it can be archived, not deleted."""
+    """Published before, and not the version live points at now. It never changes again, and is kept:
+    it can be published again, or archived, but not deleted.
+    """
+    LIVE = "live"
+    """The version live points at now. It never changes, and cannot be archived or deleted until live
+    points at another version.
+    """
     ARCHIVED = "archived"
     """A published version put away, by ArchiveAgentVersion or because the agent has more than 20
     published versions: left out of ListAgentVersions unless asked for, never published until
@@ -1484,32 +1499,47 @@ class AgentVersion(CaitlynModel):
 
     agent_id: str
     """The agent the version belongs to."""
-    name: str
-    """`draft`, `live` or the version's name."""
+    name: str | None = None
+    """`draft` on the draft, `live` on live, and on a named version the name it was given when it was
+    saved or published. Absent on a version that was never given one: some versions carried over
+    from before v3 have none, and are named by their `versionId`.
+    """
+    version_id: str | None = None
+    """On a named version: its identifier, which every call that takes a version accepts in place of
+    its name. Absent on `draft` and `live`, which stand for other versions rather than being
+    versions of their own.
+
+    Added in Caitlyn 5.177.0.
+    """
     live_version: str | None = None
-    """On `live`: the name of the version live points at."""
+    """On `live`: the name of the version live points at, when it has one."""
+    live_version_id: str | None = None
+    """On `live`: the identifier of the version live points at. Added in Caitlyn 5.177.0."""
     source: VersionSource | None = None
     """How a named version was made. Absent on the draft."""
     based_on: str | None = None
-    """The version this one was made from, where there is one."""
-    matches_live: bool | None = None
-    """True on the version live points at, and on `live` itself. Defaults to false."""
+    """The version this one was made from, where there is one: `draft`, `live`, or a version's name,
+    or its ID when it has no name.
+    """
     created_at: datetime
     """When the version was made; for the draft, when it was first created."""
     created_by: Actor | None = None
     """Who made the version. Absent on the draft and on versions carried over from before v3."""
     published_at: datetime | None = None
-    """On `live`: when live was pointed at this version. On a published or archived version: when it
-    was first published.
+    """On `live`: when live was pointed at the version it points at now. On a named version: when it
+    was first published. A named version has been published exactly when it has `publishedAt`,
+    except that some versions carried over from before v3 were published before that was recorded,
+    and have neither `publishedAt` nor `publishedBy`.
     """
     published_by: Actor | None = None
-    """On `live`: who pointed live at this version. On a published or archived version: who first
-    published it.
+    """On `live`: who pointed live at the version it points at now. On a named version: who first
+    published it. Absent on a version carried over from before v3 whose first publish was not
+    recorded.
     """
     status: VersionStatus | None = None
-    """On a named version: `draft` until its first publish, when it can still be edited and deleted;
-    `published` from then on, when it never changes; `archived` once archived, when it is left out of
-    lists by default but kept, and can be restored. Absent on `draft` and `live` themselves.
+    """On a named version: where it is in its life, which decides whether it can still be edited,
+    deleted, archived or published. Worked out when the version is read, so `live` moves to
+    whichever version live points at. Absent on `draft` and `live` themselves.
 
     Added in Caitlyn 5.165.0.
     """
@@ -1613,10 +1643,20 @@ class HistoryEntry(CaitlynModel):
     """The identifier GetHistoryEntry takes to read this entry with its configuration."""
     agent_id: str
     """The agent whose live version changed."""
-    version: str
-    """The version live pointed at after the change."""
+    version: str | None = None
+    """The name of the version live pointed at after the change, when it has one."""
+    version_id: str
+    """The identifier of the version live pointed at after the change. Added in Caitlyn 5.177.0."""
     previous_version: str | None = None
-    """The version live pointed at before the change. Absent for an agent's first publish."""
+    """The name of the version live pointed at before the change, when it has one. Absent for an
+    agent's first publish.
+    """
+    previous_version_id: str | None = None
+    """The identifier of the version live pointed at before the change. Absent for an agent's first
+    publish.
+
+    Added in Caitlyn 5.177.0.
+    """
     kind: HistoryChangeKind
     """What kind of change it was."""
     changed_at: datetime
@@ -1626,14 +1666,14 @@ class HistoryEntry(CaitlynModel):
     note: str | None = None
     """The note written with the change."""
     changed_members: list[str] | None = None
-    """The members that differ between `previousVersion` and `version`, computed when the entry was
-    written. Lists are compared by their items' keys.
+    """The members that differ between the version before the change and the version after it,
+    computed when the entry was written. Lists are compared by their items' keys.
     """
     configuration: AgentConfiguration | None = None
-    """The configuration of `version`. Present only when the caller may read that version, as
-    GetAgentVersion checks: the agent read grant for the version live points at, and its `history`
-    grant for a published or archived one. Absent otherwise, in a list, and when that version no
-    longer exists.
+    """The configuration of the version live pointed at after the change (`versionId`). Present only
+    when the caller may read that version, as GetAgentVersion checks: the agent read grant for the
+    version live points at, and its `history` grant for any other. Absent otherwise, in a list, and
+    when that version no longer exists.
     """
 
 
@@ -1692,48 +1732,56 @@ class ListAgentsPage(CaitlynPage):
 class AgentWorkActivity(CaitlynModel):
     """The work an agent did on one answer."""
 
-    steps: int | None = None
-    """The model calls the agent made: the main measure of how much work the answer took."""
-    tool_calls: int | None = None
-    """The tools the agent called."""
-    failed_tool_calls: int | None = None
-    """Tool calls that reported a failure."""
-    continuations: int | None = None
-    """Times the agent was set going again after it stopped before the work was done."""
-    phase_changes: int | None = None
-    """Times the workflow moved to another phase, whether the agent moved it or it moved by itself."""
-    automatic_phase_changes: int | None = None
+    step_count: int | None = None
+    """The model calls the agent made: the main measure of how much work the answer took. Added in Caitlyn 5.176.0."""
+    tool_call_count: int | None = None
+    """The tools the agent called. Added in Caitlyn 5.176.0."""
+    failed_tool_call_count: int | None = None
+    """Tool calls that reported a failure. Added in Caitlyn 5.176.0."""
+    continuation_count: int | None = None
+    """Times the agent was set going again after it stopped before the work was done. Added in Caitlyn 5.176.0."""
+    phase_change_count: int | None = None
+    """Times the workflow moved to another phase, whether the agent moved it or it moved by itself. Added in Caitlyn 5.176.0."""
+    automatic_phase_change_count: int | None = None
     """Phase changes the workflow made by itself through an alternative exit, with no request from
     the agent. Not known for an answer rebuilt from its record, which keeps no trace of them.
+
+    Added in Caitlyn 5.176.0.
     """
-    evidence_gate_refusals: int | None = None
-    """Times a phase's evidence gate refused to let the agent leave it."""
-    evidence_gate_give_ups: int | None = None
+    evidence_gate_refusal_count: int | None = None
+    """Times a phase's evidence gate refused to let the agent leave it. Added in Caitlyn 5.176.0."""
+    evidence_gate_give_up_count: int | None = None
     """Phase changes the evidence gate let through without agreeing they were earned: its judge was
     unavailable or failed, or the phase had used up its refusals. Each is also a phase change. More
     than none means a phase was left without passing on its evidence, which the answer's status
     alone does not show.
+
+    Added in Caitlyn 5.176.0.
     """
-    provenance_refusals: int | None = None
-    """Field saves refused because the value matched none of the sources the field allows."""
-    completion_refusals: int | None = None
+    provenance_refusal_count: int | None = None
+    """Field saves refused because the value matched none of the sources the field allows. Added in Caitlyn 5.176.0."""
+    completion_refusal_count: int | None = None
     """Claims that a phase's work was complete which its own record refused: required fields
     missing, its action not taken, or policy verdicts still outstanding.
+
+    Added in Caitlyn 5.176.0.
     """
-    attribution_retries: int | None = None
-    """Field saves the attribution check sent back for the agent to correct."""
-    attribution_blocks: int | None = None
+    attribution_retry_count: int | None = None
+    """Field saves the attribution check sent back for the agent to correct. Added in Caitlyn 5.176.0."""
+    attribution_block_count: int | None = None
     """Field saves the attribution check refused outright, because its budget was spent or its judge
     was unavailable.
+
+    Added in Caitlyn 5.176.0.
     """
-    out_of_phase_tool_calls: int | None = None
-    """Tool calls refused because the tool belongs to another phase of the workflow."""
-    stalls: int | None = None
-    """Times the agent stopped with neither the work done nor anything handed back."""
-    permission_refusals: int | None = None
-    """Tool calls refused because the role the agent acted as may not make them."""
-    connector_calls: int | None = None
-    """Calls to the tools of a connected service."""
+    out_of_phase_tool_call_count: int | None = None
+    """Tool calls refused because the tool belongs to another phase of the workflow. Added in Caitlyn 5.176.0."""
+    stall_count: int | None = None
+    """Times the agent stopped with neither the work done nor anything handed back. Added in Caitlyn 5.176.0."""
+    permission_refusal_count: int | None = None
+    """Tool calls refused because the role the agent acted as may not make them. Added in Caitlyn 5.176.0."""
+    connector_call_count: int | None = None
+    """Calls to the tools of a connected service. Added in Caitlyn 5.176.0."""
     tool_calls_by_name: dict[str, int] | None = None
     """Tool calls by tool name: which tools the agent relied on."""
 
@@ -1741,24 +1789,26 @@ class AgentWorkActivity(CaitlynModel):
 class AgentWorkGovernance(CaitlynModel):
     """What access control, the answer's sources and the tool-call audit came to on one answer."""
 
-    denied_documents: int | None = None
-    """Documents the agent asked for that knowledge-base access control refused it."""
-    denied_knowledge_bases: int | None = None
-    """Knowledge bases the agent asked for that access control refused it."""
-    citations: int | None = None
-    """The citations the answer carried."""
-    attachments: int | None = None
-    """The documents attached when the answer began."""
-    audit_allowed: int | None = None
-    """Tool calls the tool-call audit allowed."""
-    audit_allowed_unchecked: int | None = None
+    denied_document_count: int | None = None
+    """Documents the agent asked for that knowledge-base access control refused it. Added in Caitlyn 5.176.0."""
+    denied_knowledge_base_count: int | None = None
+    """Knowledge bases the agent asked for that access control refused it. Added in Caitlyn 5.176.0."""
+    citation_count: int | None = None
+    """The citations the answer carried. Added in Caitlyn 5.176.0."""
+    attachment_count: int | None = None
+    """The documents attached when the answer began. Added in Caitlyn 5.176.0."""
+    audit_allowed_count: int | None = None
+    """Tool calls the tool-call audit allowed. Added in Caitlyn 5.176.0."""
+    audit_allowed_unchecked_count: int | None = None
     """Tool calls allowed because the audit itself failed. The audit lets a call through rather than
     stop the work, so these were never checked.
+
+    Added in Caitlyn 5.176.0.
     """
-    audit_refusals: int | None = None
-    """Tool calls the audit refused with a reason, which the agent could correct and try again."""
-    audit_blocks: int | None = None
-    """Tool calls the audit blocked once the agent had used up its tries."""
+    audit_refusal_count: int | None = None
+    """Tool calls the audit refused with a reason, which the agent could correct and try again. Added in Caitlyn 5.176.0."""
+    audit_block_count: int | None = None
+    """Tool calls the audit blocked once the agent had used up its tries. Added in Caitlyn 5.176.0."""
 
 
 class AgentWorkLatency(CaitlynModel):
@@ -1806,7 +1856,9 @@ class Conversation(CaitlynModel):
     agent_id: str
     """The agent the conversation is with."""
     version: str
-    """The version of the agent that answers, as it was asked for: `live`, `draft` or a version name."""
+    """The version of the agent that answers: `live` or `draft`, or the version by its name now, or by
+    its ID when it has none, however it was asked for.
+    """
     title: str | None = None
     """The conversation's title, when it has one yet."""
     status: ConversationStatus
@@ -1918,13 +1970,14 @@ class ContextItem(CaitlynModel):
 
 
 class UnattendedRunAgent(CaitlynModel):
-    """The agent a run is of, and its version as it was asked for."""
+    """The agent a run or trigger is of, and its version."""
 
     id: str
     """The agent that runs; GetAgent reads it."""
     version: str
-    """The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's
-    `agentVersion` says which version that was when it started.
+    """The version: `live` or `draft` when it was asked for so. A version asked for by its ID is shown
+    by its name now, or by its ID when it has none; one asked for by its name keeps that name. For
+    `live`, a run's `agentVersion` says which version that was when it started.
     """
 
 
@@ -2074,7 +2127,7 @@ class Message(CaitlynModel):
     text: str
     """What the message says. For an answer, the whole text the deltas built up."""
     agent_version: str | None = None
-    """The agent version that wrote an answer."""
+    """The agent version that wrote an answer, by its name, or by its ID when it has none."""
     citations: list[Citation] | None = None
     """The passages an answer cites, in citation number order."""
     attachments: list[MessageAttachment] | None = None
@@ -2165,9 +2218,11 @@ class UnattendedRun(CaitlynModel):
     id: str
     """The identifier every call about this run takes; it never changes."""
     agent: UnattendedRunAgent
-    """The agent that runs, and the version as it was asked for: `live`, `draft` or a version name."""
+    """The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent)."""
     agent_version: str | None = None
-    """The version the run used: for `live`, the version that was live when the run started."""
+    """The version the run used, by its name, or by its ID when it has none: for `live`, the version
+    that was live when the run started.
+    """
     run_as: RunAs | None = None
     """The role the run acts as: its permissions and document access. Absent on a run another agent
     started for a person whose version names no role: that run acts with the person's own access,
@@ -2359,7 +2414,7 @@ class UnattendedRunTrigger(CaitlynModel):
     id: str
     """The identifier every call about this trigger takes; it never changes."""
     agent: UnattendedRunAgent
-    """The agent the trigger runs, and its version as it was asked for."""
+    """The agent the trigger runs, and its version (UnattendedRunAgent)."""
     title: str
     """The trigger's name."""
     message: str
@@ -2446,14 +2501,14 @@ class DeleteAgentVersionResult(CaitlynResult):
 class ListAgentVersionsPage(CaitlynPage):
     """One page of results. Lists an agent's named versions, newest first.
 
-    Each entry says how the version was made, who made it, its status, whether live points at it, and
-    which members differ from the version it was made from. Versions in `draft` and `published`
-    status are listed unless `status` says otherwise; archived versions only when `status` names
-    `archived`. The draft and live are not entries: read them with `draft` and `live`.
+    Each entry says how the version was made, who made it, its status (`live` on the version live
+    points at), and which members differ from the version it was made from. Versions in `draft`,
+    `published` and `live` status are listed unless `status` says otherwise; archived versions only
+    when `status` names `archived`. The draft and live are not entries of their own: read them with
+    `draft` and `live`.
 
     Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
-    in `draft` status needs the agent's draft grant, a published or archived one its `history`
-    grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+    in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
     gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
     theirs to see.
     """
@@ -2479,8 +2534,10 @@ class ListAgentVersionsPage(CaitlynPage):
 class LiveState(CaitlynModel):
     """Which version live points at, and since when."""
 
-    version: str
-    """The version live points at."""
+    version: str | None = None
+    """The name of the version live points at, when it has one."""
+    version_id: str
+    """The identifier of the version live points at. Added in Caitlyn 5.177.0."""
     published_at: datetime
     """When live was pointed at it."""
     published_by: Actor
@@ -2497,8 +2554,9 @@ class PublishAgentVersionResult(CaitlynResult):
     points live at that version, which rolls back when live pointed at it before: nothing is copied,
     and the history entry's `kind` is `rollback`.
 
-    A version's first publish records who published it and when on the version itself, and a
-    version in `draft` status becomes `published`: it never changes again. An archived version is
+    A version's first publish records who published it and when on the version itself (`publishedAt`
+    and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
+    `published` once live moves on, and it never changes again. An archived version is
     refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
     database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 
@@ -2507,9 +2565,9 @@ class PublishAgentVersionResult(CaitlynResult):
     That never fails the publish.
 
     Two publishes cannot silently overwrite each other when the caller says what it expects live to
-    be: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries
-    live's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as
-    it is. Returns live, the version published, and the history entry the publish wrote.
+    be: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or
+    `If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish
+    applies to live as it is. Returns live, the version published, and the history entry the publish wrote.
     """
 
     live: LiveState
@@ -2608,8 +2666,8 @@ class DocumentMatch(CaitlynModel):
     """The document's current version number."""
     sha256: str | None = None
     """The base64-encoded SHA-256 of the document's current bytes."""
-    restores_version: int | None = None
-    """For `changed`: the earlier version whose bytes the item's equal."""
+    same_as_version: int | None = None
+    """For `changed`: the earlier version whose bytes the item's equal. Added in Caitlyn 5.176.0."""
 
 
 class IngestionItemOutcome(OpenEnum):
@@ -2623,7 +2681,7 @@ class IngestionItemOutcome(OpenEnum):
     UNCHANGED = "unchanged"
     """The same document, with the same current bytes."""
     CHANGED = "changed"
-    """The same document, with different current bytes; `matches[0].restoresVersion` is set when the
+    """The same document, with different current bytes; `matches[0].sameAsVersion` is set when the
     bytes are an earlier version's. Resolved `new_version` by default.
     """
     MOVED = "moved"
@@ -3054,12 +3112,12 @@ class RetrievalDefaults(CaitlynModel):
 class DocumentCounts(CaitlynModel):
     """How many of a knowledge base's documents need attention."""
 
-    processing: int
-    """Documents being processed."""
-    failed: int
-    """Documents whose latest attempt failed."""
-    out_of_date: int | None = None
-    """Documents processed in an older way than the newest, which `ReprocessDocuments` would update. Added in Caitlyn 5.149.0."""
+    processing_count: int
+    """Documents being processed. Added in Caitlyn 5.176.0."""
+    failed_count: int
+    """Documents whose latest attempt failed. Added in Caitlyn 5.176.0."""
+    out_of_date_count: int | None = None
+    """Documents processed in an older way than the newest, which `ReprocessDocuments` would update. Added in Caitlyn 5.176.0."""
 
 
 class EngineInput(OpenEnum):
@@ -3093,8 +3151,8 @@ class KnowledgeBaseEngine(CaitlynModel):
     """The model that turns passages into search vectors."""
     reads: EngineInput
     """What the embedding model reads from each passage."""
-    dimensions: int
-    """The size of each search vector."""
+    dimension_count: int
+    """The size of each search vector. Added in Caitlyn 5.176.0."""
     region: str
     """The AWS Region the model runs in, for example `ap-southeast-2`."""
     search_type: SearchType
@@ -3250,10 +3308,10 @@ class OperationProgress(CaitlynModel):
     """Units of work done."""
     total: int | None = None
     """Units of work in all, when known."""
-    failed: int | None = None
-    """Units of work that failed."""
+    failed_count: int | None = None
+    """Units of work that failed. Added in Caitlyn 5.176.0."""
     unit: ProgressUnit
-    """What `completed`, `failed` and `total` count."""
+    """What `completed`, `failedCount` and `total` count."""
 
 
 class OperationStatus(OpenEnum):
@@ -3405,7 +3463,8 @@ class DocumentFailure(CaitlynModel):
 
 
 class DocumentStatus(OpenEnum):
-    """Where a document is in its lifecycle. Open: new values may be added. `indexed` and
+    """Where a document, or one version of it, is in processing: a document's `status`, a version's
+    `processingStatus` (DocumentVersion, and a document's `latestVersion`). Open: new values may be added. `indexed` and
     `partially_indexed` are final. `failed` is final too, until RetryDocument starts it again.
 
     Open enum: a value this SDK version does not know is kept (its `is_known` is False).
@@ -3430,12 +3489,17 @@ class LatestVersion(CaitlynModel):
 
     number: int
     """The version's number."""
-    status: DocumentStatus
-    """Where it is in its lifecycle."""
+    processing_status: DocumentStatus
+    """Where it is in processing. It carries no `status` (DocumentVersionStatus), as its standing is
+    not fixed: usually `newer` than the current version, `older` once an earlier version is
+    restored as current, or `current` itself. GetDocumentVersion with `latest` gives it.
+
+    Added in Caitlyn 5.177.0.
+    """
     stage: str | None = None
-    """While `processing`, what the server is doing, for display only."""
+    """While `processingStatus` is `processing`, what the server is doing, for display only."""
     failure: DocumentFailure | None = None
-    """Why it failed. Present only when `status` is `failed`."""
+    """Why it failed. Present only when `processingStatus` is `failed`."""
     created_at: datetime
     """When it was added."""
 
@@ -3537,7 +3601,9 @@ class Document(CaitlynModel):
     folder: str
     """The folder the document is in."""
     status: DocumentStatus
-    """Where the current version is in its lifecycle."""
+    """Where the current version is in processing. A document is not a version: this is the current
+    version's `processingStatus`, never a version's `status` (`current`, `newer` or `older`).
+    """
     stage: str | None = None
     """While `processing`, what the server is doing, for display only."""
     content_type: str | None = None
@@ -3553,12 +3619,6 @@ class Document(CaitlynModel):
     latest_version: LatestVersion | None = None
     """The newest version, when it is not the current one: uploading, processing or failed. Shown only
     to callers who may add versions.
-
-    Added in Caitlyn 5.149.0.
-    """
-    superseded: bool | None = None
-    """True when a newer version than the current one exists. Shown only to callers who may add
-    versions.
 
     Added in Caitlyn 5.149.0.
     """
@@ -3663,6 +3723,29 @@ class VersionResult(OpenEnum):
     """The bytes were an earlier version's, which becomes current again once indexed."""
 
 
+class DocumentVersionStatus(OpenEnum):
+    """Where a document version stands against the version search uses. Every version has exactly one,
+    worked out when it is read. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    CURRENT = "current"
+    """The version search uses. A document has at most one; it has none until its first version is
+    indexed.
+    """
+    NEWER = "newer"
+    """Numbered after the current version and not yet indexed: its `processingStatus` is `pending`,
+    `processing` or `failed`. Before a document's first version is indexed, every version that is
+    not yet indexed is `newer`.
+    """
+    OLDER = "older"
+    """Any other version: an earlier version, or one replaced when an earlier version was restored. An
+    earlier version brought back by CreateDocumentVersion (`result: restored`) stays `older` until
+    it is indexed and becomes `current`.
+    """
+
+
 class DocumentVersion(CaitlynModel):
     """One version of a document's bytes."""
 
@@ -3670,24 +3753,26 @@ class DocumentVersion(CaitlynModel):
     """The version's number: `1` is the first."""
     document_id: str
     """The document the version belongs to."""
-    status: DocumentStatus
-    """Where the version is in its lifecycle."""
+    status: DocumentVersionStatus
+    """Where the version stands against the version search uses: `current`, `newer` or `older`.
+    Worked out when it is read, never stored. Not the document's `status`, which is processing.
+
+    Added in Caitlyn 5.177.0.
+    """
+    processing_status: DocumentStatus
+    """Where the version is in processing. Added in Caitlyn 5.177.0."""
     stage: str | None = None
-    """While `processing`, what the server is doing, for display only."""
+    """While `processingStatus` is `processing`, what the server is doing, for display only."""
     content_type: str | None = None
     """The media type of the version's bytes."""
     byte_size: int | None = None
     """The size of the version's bytes, in bytes."""
     sha256: str | None = None
     """The base64-encoded SHA-256 of the version's bytes."""
-    current: bool
-    """True when this is the version search uses."""
-    latest: bool
-    """True when this is the newest version."""
     note: str | None = None
     """The note written when the version was added."""
     failure: DocumentFailure | None = None
-    """Why the version failed. Present only when `status` is `failed`."""
+    """Why the version failed. Present only when `processingStatus` is `failed`."""
     created_at: datetime
     """When the version was added."""
 
@@ -3759,7 +3844,8 @@ class DeleteDocumentVersionResult(CaitlynResult):
 class ListDocumentVersionsPage(CaitlynPage):
     """One page of results. Lists a document's versions, newest first.
 
-    Each version says whether it is the current one (the one search uses) and whether it is the
+    Each version's `status` says where it stands against the one search uses (`current`, `newer` or
+    `older`), and its `processingStatus` where it is in processing. The first version listed is the
     latest. A caller who may not add versions sees only the current version.
     """
 
@@ -3784,20 +3870,20 @@ class ListDocumentVersionsPage(CaitlynPage):
 class IngestionHints(CaitlynModel):
     """What a client read of a file before uploading it."""
 
-    pages: int | None = None
-    """Pages, for a paged document."""
-    text_pages: int | None = None
-    """Pages with a text layer."""
-    graphic_pages: int | None = None
-    """Pages that are mostly graphics."""
-    scanned_pages: int | None = None
-    """Pages with no text layer, read from the image."""
-    pictures: int | None = None
-    """Pictures to describe."""
+    page_count: int | None = None
+    """Pages, for a paged document. Added in Caitlyn 5.176.0."""
+    text_page_count: int | None = None
+    """Pages with a text layer. Added in Caitlyn 5.176.0."""
+    graphic_page_count: int | None = None
+    """Pages that are mostly graphics. Added in Caitlyn 5.176.0."""
+    scanned_page_count: int | None = None
+    """Pages with no text layer, read from the image. Added in Caitlyn 5.176.0."""
+    picture_count: int | None = None
+    """Pictures to describe. Added in Caitlyn 5.176.0."""
     media_seconds: int | None = None
     """Seconds of audio or video."""
-    characters: int | None = None
-    """Characters, for a Markdown or Word document."""
+    character_count: int | None = None
+    """Characters, for a Markdown or Word document. Added in Caitlyn 5.176.0."""
 
 
 class UploadDescription(CaitlynModel):
@@ -3819,14 +3905,14 @@ class EstimateDocumentVersionResult(CaitlynResult):
     Takes CreateDocumentVersion's arguments, with the file described in place of the upload.
     """
 
-    documents: int
-    """The documents the job would work on."""
-    pages: int | None = None
-    """The pages in them, where known."""
+    document_count: int
+    """The documents the job would work on. Added in Caitlyn 5.176.0."""
+    page_count: int | None = None
+    """The pages in them, where known. Added in Caitlyn 5.176.0."""
     media_seconds: int | None = None
     """The seconds of audio and video in them, where known."""
-    documents_of_unknown_length: int | None = None
-    """Documents whose length could not be told, priced as a typical file."""
+    unknown_length_document_count: int | None = None
+    """Documents whose length could not be told, priced as a typical file. Added in Caitlyn 5.176.0."""
     duration_seconds: NumberRange
     """How long the job would take, in seconds."""
     cost: Cost | None = None
@@ -3858,14 +3944,14 @@ class EstimateReprocessDocumentsResult(CaitlynResult):
     processing brings.
     """
 
-    documents: int
-    """The documents the job would work on."""
-    pages: int | None = None
-    """The pages in them, where known."""
+    document_count: int
+    """The documents the job would work on. Added in Caitlyn 5.176.0."""
+    page_count: int | None = None
+    """The pages in them, where known. Added in Caitlyn 5.176.0."""
     media_seconds: int | None = None
     """The seconds of audio and video in them, where known."""
-    documents_of_unknown_length: int | None = None
-    """Documents whose length could not be told, priced as a typical file."""
+    unknown_length_document_count: int | None = None
+    """Documents whose length could not be told, priced as a typical file. Added in Caitlyn 5.176.0."""
     duration_seconds: NumberRange
     """How long the job would take, in seconds."""
     cost: Cost | None = None
@@ -4155,14 +4241,14 @@ class EstimateIngestionResult(CaitlynResult):
     this for `kb.documents.create.estimate(file)` and `kb.ingestion.sync.estimate(…)`.
     """
 
-    documents: int
-    """The documents the job would work on."""
-    pages: int | None = None
-    """The pages in them, where known."""
+    document_count: int
+    """The documents the job would work on. Added in Caitlyn 5.176.0."""
+    page_count: int | None = None
+    """The pages in them, where known. Added in Caitlyn 5.176.0."""
     media_seconds: int | None = None
     """The seconds of audio and video in them, where known."""
-    documents_of_unknown_length: int | None = None
-    """Documents whose length could not be told, priced as a typical file."""
+    unknown_length_document_count: int | None = None
+    """Documents whose length could not be told, priced as a typical file. Added in Caitlyn 5.176.0."""
     duration_seconds: NumberRange
     """How long the job would take, in seconds."""
     cost: Cost | None = None
@@ -4193,14 +4279,14 @@ class EstimateLayoutAwareSearchResult(CaitlynResult):
     `details.searchType` says how the knowledge base searches now.
     """
 
-    documents: int
-    """The documents the job would work on."""
-    pages: int | None = None
-    """The pages in them, where known."""
+    document_count: int
+    """The documents the job would work on. Added in Caitlyn 5.176.0."""
+    page_count: int | None = None
+    """The pages in them, where known. Added in Caitlyn 5.176.0."""
     media_seconds: int | None = None
     """The seconds of audio and video in them, where known."""
-    documents_of_unknown_length: int | None = None
-    """Documents whose length could not be told, priced as a typical file."""
+    unknown_length_document_count: int | None = None
+    """Documents whose length could not be told, priced as a typical file. Added in Caitlyn 5.176.0."""
     duration_seconds: NumberRange
     """How long the job would take, in seconds."""
     cost: Cost | None = None
@@ -4290,14 +4376,14 @@ class FieldType(OpenEnum):
 class FieldWork(CaitlynModel):
     """How many documents still need work for one field."""
 
-    values: int
-    """Documents with no value yet, which a fill-in would fill."""
-    index: int
-    """Documents whose value is not yet written to the search index."""
-    embed: int
-    """Documents whose passages need new search vectors for the field."""
-    documents: int
-    """Documents needing any of these."""
+    unfilled_count: int
+    """Documents with no value yet, which a fill-in would fill. Added in Caitlyn 5.176.0."""
+    unindexed_count: int
+    """Documents whose value is not yet written to the search index. Added in Caitlyn 5.176.0."""
+    unembedded_count: int
+    """Documents whose passages need new search vectors for the field. Added in Caitlyn 5.176.0."""
+    document_count: int
+    """Documents needing any of these. Added in Caitlyn 5.176.0."""
 
 
 class Field(CaitlynModel):
@@ -4364,14 +4450,14 @@ class EstimateFillInFieldsResult(CaitlynResult):
     many search vectors made again.
     """
 
-    documents: int
-    """The documents the job would work on."""
-    pages: int | None = None
-    """The pages in them, where known."""
+    document_count: int
+    """The documents the job would work on. Added in Caitlyn 5.176.0."""
+    page_count: int | None = None
+    """The pages in them, where known. Added in Caitlyn 5.176.0."""
     media_seconds: int | None = None
     """The seconds of audio and video in them, where known."""
-    documents_of_unknown_length: int | None = None
-    """Documents whose length could not be told, priced as a typical file."""
+    unknown_length_document_count: int | None = None
+    """Documents whose length could not be told, priced as a typical file. Added in Caitlyn 5.176.0."""
     duration_seconds: NumberRange
     """How long the job would take, in seconds."""
     cost: Cost | None = None
@@ -5584,7 +5670,7 @@ class UnattendedRunUploadPurpose(CaitlynModel):
     agent_id: str
     """The agent the run will be of; its attachment settings decide whether the file is accepted."""
     version: str
-    """The version the run will be started on: `live`, `draft` or a version name."""
+    """The version the run will be started on: `live`, `draft`, or a version's ID or name."""
 
 
 class UploadPurpose(CaitlynModel):
@@ -5710,7 +5796,7 @@ class ConversationCreated(CaitlynModel):
     agent_id: str
     """The agent it is with."""
     version: str
-    """The version of the agent that answers."""
+    """The version of the agent that answers, by its name, or by its ID when it has none."""
 
 
 class EventActor(CaitlynModel):

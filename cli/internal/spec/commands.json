@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "0.13.0-beta.5",
-  "modelVersion": "5.166.0",
+  "modelVersion": "5.177.0",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -3176,15 +3176,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version to archive: the name of a published version.",
+          "documentation": "The version to archive, by its ID or name: one that has been published.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ],
       "output": [
@@ -3352,10 +3352,10 @@
               "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
               "agentId": "GHT7YRWXPL",
               "name": "october-release",
+              "versionId": "9B03D6F2",
               "source": "publish",
               "basedOn": "draft",
               "status": "archived",
-              "matchesLive": false,
               "createdAt": "2026-10-01T22:10:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -5114,30 +5114,30 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version compared from: `draft`, `live` or a version name.",
+          "documentation": "The version compared from: `draft`, `live`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "withVersion",
           "location": "query",
           "wire": "with",
           "required": true,
-          "documentation": "The version compared to: `draft`, `live` or a version name.",
+          "documentation": "The version compared to: `draft`, `live`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ],
       "output": [
@@ -5844,7 +5844,7 @@
       "code": 201,
       "stability": "preview",
       "title": "Start a conversation",
-      "documentation": "Starts a conversation with one version of an agent: `live`, `draft` or a version name.\n\n`live` on an agent with no live version, because none has been published or chosen yet, is 404\n`NO_LIVE_VERSION`: name a version instead.\n\nThe version in the path is the one that answers, for the whole conversation. Send messages to it\nwith SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that\ncreated it: the person, or the API client's own credential.",
+      "documentation": "Starts a conversation with one version of an agent: `live`, `draft`, or a version's ID or name.\n\n`live` on an agent with no live version, because none has been published or chosen yet, is 404\n`NO_LIVE_VERSION`: name a version instead.\n\nThe version in the path is the one that answers, for the whole conversation. Send messages to it\nwith SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that\ncreated it: the person, or the API client's own credential.",
       "since": "5.149.0",
       "idempotencyHeader": "Idempotency-Key",
       "retrySafe": true,
@@ -5868,15 +5868,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version of the agent that answers: `live`, `draft` or a version name.",
+          "documentation": "The version of the agent that answers: `live`, `draft`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "idempotencyKey",
@@ -6871,12 +6871,11 @@
             "version": {
               "number": 3,
               "documentId": "doc-3b7f9e21",
-              "status": "pending",
+              "status": "newer",
+              "processingStatus": "pending",
               "contentType": "application/pdf",
               "byteSize": 501337,
               "sha256": "q8r3Hc5nZ1YbV0LwXk2PjT7sFm9gD4eA6uWiOyKlQhE=",
-              "current": false,
-              "latest": true,
               "note": "2027 edition",
               "createdAt": "2026-11-16T01:02:03.000Z"
             },
@@ -7310,10 +7309,10 @@
               ],
               "filterable": true,
               "needsWork": {
-                "values": 412,
-                "index": 412,
-                "embed": 0,
-                "documents": 412
+                "unfilledCount": 412,
+                "unindexedCount": 412,
+                "unembeddedCount": 0,
+                "documentCount": 412
               }
             }
           }
@@ -8552,7 +8551,7 @@
       "code": 202,
       "stability": "preview",
       "title": "Start an unattended run",
-      "documentation": "Starts an unattended run of one version of an agent: `live`, `draft` or a version name.\n\nThe run starts at once and carries on with nobody listening: the call answers 202 with the run,\n`pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'\n`run.wait()`), and read what it produced with its artefacts, policy reviews and messages.\n\nThe run acts as the role the version names in `runAs`: that role's permissions and document access,\nnot the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose\nworkflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with\nno live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.\n\nSend the same `Idempotency-Key` again and the run it started is returned, not a second one: pass\nyour own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a\nduplicate run.\n\nDocuments go in `attachments`, each an upload reserved for this agent version\n(CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.\nIf any attachment is refused, nothing starts.",
+      "documentation": "Starts an unattended run of one version of an agent: `live`, `draft`, or a version's ID or name.\n\nThe run starts at once and carries on with nobody listening: the call answers 202 with the run,\n`pending` or already `running`. Follow it with WatchUnattendedRun, or wait for it (the SDKs'\n`run.wait()`), and read what it produced with its artefacts, policy reviews and messages.\n\nThe run acts as the role the version names in `runAs`: that role's permissions and document access,\nnot the caller's. A version with no `runAs` is refused with 403 `RUN_AS_REQUIRED`, and one whose\nworkflow has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`. `live` on an agent with\nno live version, because none has been published or chosen yet, is 404 `NO_LIVE_VERSION`.\n\nSend the same `Idempotency-Key` again and the run it started is returned, not a second one: pass\nyour own business key (`contract-42`, a webhook's delivery ID) so a retried call never starts a\nduplicate run.\n\nDocuments go in `attachments`, each an upload reserved for this agent version\n(CreateUpload with `purpose.unattendedRun`). The SDKs also take files there, and upload them first.\nIf any attachment is refused, nothing starts.",
       "since": "5.163.0",
       "idempotencyHeader": "Idempotency-Key",
       "retrySafe": true,
@@ -8576,15 +8575,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version of the agent that runs: `live`, `draft` or a version name.",
+          "documentation": "The version of the agent that runs: `live`, `draft`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "idempotencyKey",
@@ -9025,15 +9024,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version it runs: `live`, `draft` or a version name.",
+          "documentation": "The version it runs: `live`, `draft`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "idempotencyKey",
@@ -10004,15 +10003,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version to delete: a version name.",
+          "documentation": "The version to delete, by its ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "deleteTriggers",
@@ -11967,9 +11966,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
         },
         {
-          "name": "documents",
+          "name": "documentCount",
           "location": "body",
-          "wire": "documents",
+          "wire": "documentCount",
           "required": true,
           "documentation": "The documents the job would work on.",
           "type": {
@@ -11977,19 +11976,21 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "pages",
+          "name": "pageCount",
           "location": "body",
-          "wire": "pages",
+          "wire": "pageCount",
           "documentation": "The pages in them, where known.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "mediaSeconds",
@@ -12004,16 +12005,17 @@
           }
         },
         {
-          "name": "documentsOfUnknownLength",
+          "name": "unknownLengthDocumentCount",
           "location": "body",
-          "wire": "documentsOfUnknownLength",
+          "wire": "unknownLengthDocumentCount",
           "documentation": "Documents whose length could not be told, priced as a typical file.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "durationSeconds",
@@ -12135,13 +12137,13 @@
               "contentType": "application/pdf",
               "byteSize": 501337,
               "hints": {
-                "pages": 15
+                "pageCount": 15
               }
             }
           },
           "output": {
-            "documents": 1,
-            "pages": 15,
+            "documentCount": 1,
+            "pageCount": 15,
             "durationSeconds": {
               "low": 65,
               "high": 120
@@ -12250,9 +12252,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
         },
         {
-          "name": "documents",
+          "name": "documentCount",
           "location": "body",
-          "wire": "documents",
+          "wire": "documentCount",
           "required": true,
           "documentation": "The documents the job would work on.",
           "type": {
@@ -12260,19 +12262,21 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "pages",
+          "name": "pageCount",
           "location": "body",
-          "wire": "pages",
+          "wire": "pageCount",
           "documentation": "The pages in them, where known.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "mediaSeconds",
@@ -12287,16 +12291,17 @@
           }
         },
         {
-          "name": "documentsOfUnknownLength",
+          "name": "unknownLengthDocumentCount",
           "location": "body",
-          "wire": "documentsOfUnknownLength",
+          "wire": "unknownLengthDocumentCount",
           "documentation": "Documents whose length could not be told, priced as a typical file.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "durationSeconds",
@@ -12422,7 +12427,7 @@
             ]
           },
           "output": {
-            "documents": 40,
+            "documentCount": 40,
             "durationSeconds": {
               "low": 300,
               "high": 600
@@ -12529,9 +12534,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
         },
         {
-          "name": "documents",
+          "name": "documentCount",
           "location": "body",
-          "wire": "documents",
+          "wire": "documentCount",
           "required": true,
           "documentation": "The documents the job would work on.",
           "type": {
@@ -12539,19 +12544,21 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "pages",
+          "name": "pageCount",
           "location": "body",
-          "wire": "pages",
+          "wire": "pageCount",
           "documentation": "The pages in them, where known.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "mediaSeconds",
@@ -12566,16 +12573,17 @@
           }
         },
         {
-          "name": "documentsOfUnknownLength",
+          "name": "unknownLengthDocumentCount",
           "location": "body",
-          "wire": "documentsOfUnknownLength",
+          "wire": "unknownLengthDocumentCount",
           "documentation": "Documents whose length could not be told, priced as a typical file.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "durationSeconds",
@@ -12696,15 +12704,15 @@
                 "contentType": "application/pdf",
                 "byteSize": 482113,
                 "hints": {
-                  "pages": 14,
-                  "textPages": 14
+                  "pageCount": 14,
+                  "textPageCount": 14
                 }
               }
             ]
           },
           "output": {
-            "documents": 1,
-            "pages": 14,
+            "documentCount": 1,
+            "pageCount": 14,
             "durationSeconds": {
               "low": 60,
               "high": 110
@@ -12797,9 +12805,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
         },
         {
-          "name": "documents",
+          "name": "documentCount",
           "location": "body",
-          "wire": "documents",
+          "wire": "documentCount",
           "required": true,
           "documentation": "The documents the job would work on.",
           "type": {
@@ -12807,19 +12815,21 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "pages",
+          "name": "pageCount",
           "location": "body",
-          "wire": "pages",
+          "wire": "pageCount",
           "documentation": "The pages in them, where known.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "mediaSeconds",
@@ -12834,16 +12844,17 @@
           }
         },
         {
-          "name": "documentsOfUnknownLength",
+          "name": "unknownLengthDocumentCount",
           "location": "body",
-          "wire": "documentsOfUnknownLength",
+          "wire": "unknownLengthDocumentCount",
           "documentation": "Documents whose length could not be told, priced as a typical file.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "durationSeconds",
@@ -12966,7 +12977,7 @@
             "knowledgeBaseId": "KB4T7YQ2WL"
           },
           "output": {
-            "documents": 412,
+            "documentCount": 412,
             "durationSeconds": {
               "low": 900,
               "high": 1800
@@ -12978,7 +12989,7 @@
             },
             "details": {
               "searchType": "standard",
-              "passages": 18350
+              "passageCount": 18350
             }
           }
         },
@@ -13081,9 +13092,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
         },
         {
-          "name": "documents",
+          "name": "documentCount",
           "location": "body",
-          "wire": "documents",
+          "wire": "documentCount",
           "required": true,
           "documentation": "The documents the job would work on.",
           "type": {
@@ -13091,19 +13102,21 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "pages",
+          "name": "pageCount",
           "location": "body",
-          "wire": "pages",
+          "wire": "pageCount",
           "documentation": "The pages in them, where known.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "mediaSeconds",
@@ -13118,16 +13131,17 @@
           }
         },
         {
-          "name": "documentsOfUnknownLength",
+          "name": "unknownLengthDocumentCount",
           "location": "body",
-          "wire": "documentsOfUnknownLength",
+          "wire": "unknownLengthDocumentCount",
           "documentation": "Documents whose length could not be told, priced as a typical file.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "durationSeconds",
@@ -13252,8 +13266,8 @@
             "outOfDate": true
           },
           "output": {
-            "documents": 12,
-            "pages": 340,
+            "documentCount": 12,
+            "pageCount": 340,
             "durationSeconds": {
               "low": 900,
               "high": 1500
@@ -13999,6 +14013,7 @@
                 }
               },
               "liveVersion": "november-release",
+              "liveVersionId": "4C1E9A27",
               "createdAt": "2026-09-01T22:10:00.000Z",
               "updatedAt": "2026-11-14T02:03:04.000Z"
             }
@@ -14029,7 +14044,7 @@
       "code": 200,
       "stability": "preview",
       "title": "Get a version",
-      "documentation": "Gets one version of an agent, with its full configuration and its ETag.\n\n`version` is `draft`, `live` or the name of a saved or published version. Live is the version the\nagent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`\nneeds: its configuration is the agent's details. Any other version also needs the agent's grant\nfor it: `history` for a published or archived version, and the draft grant (the one that edits\nthe draft) for the draft or a draft version. The agent's `live` grant is for chatting with live\nand does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or\nchosen yet, answers `live` with 404 `NO_LIVE_VERSION`.",
+      "documentation": "Gets one version of an agent, with its full configuration and its ETag.\n\n`version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the\nversion the agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`\nneeds: its configuration is the agent's details. Any other version also needs the agent's grant\nfor it: `history` for a published or archived version, and the draft grant (the one that edits\nthe draft) for the draft or a draft version. The agent's `live` grant is for chatting with live\nand does not read its configuration. Anyone without them gets 404. An agent with no live version, because none has been published or\nchosen yet, answers `live` with 404 `NO_LIVE_VERSION`.",
       "since": "5.149.0",
       "readonly": true,
       "retrySafe": true,
@@ -14053,15 +14068,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "`draft`, `live` or a version name.",
+          "documentation": "`draft`, `live`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ],
       "output": [
@@ -14209,7 +14224,6 @@
               "agentId": "GHT7YRWXPL",
               "name": "draft",
               "basedOn": "november-release",
-              "matchesLive": false,
               "createdAt": "2026-11-02T03:04:05.000Z",
               "changedMembers": [
                 "guidance.instructions"
@@ -14227,7 +14241,7 @@
                 "knowledgeBases": [
                   {
                     "knowledgeBaseId": "KB4T7YQ2WL",
-                    "numberOfResults": 8,
+                    "resultsPerSearch": 8,
                     "minimumScore": 0.3
                   }
                 ]
@@ -14248,9 +14262,9 @@
               "agentId": "GHT7YRWXPL",
               "name": "live",
               "liveVersion": "november-release",
+              "liveVersionId": "4C1E9A27",
               "source": "publish",
               "basedOn": "draft",
-              "matchesLive": true,
               "createdAt": "2026-11-14T02:03:04.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -14276,7 +14290,35 @@
           }
         },
         {
-          "title": "A version name that does not exist, or that the caller may not see",
+          "title": "Read a version carried over from before v3, which has no name, by its ID",
+          "input": {
+            "agentId": "GHT7YRWXPL",
+            "version": "A41C07D3"
+          },
+          "output": {
+            "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+            "version": {
+              "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+              "agentId": "GHT7YRWXPL",
+              "versionId": "A41C07D3",
+              "source": "migration",
+              "status": "published",
+              "createdAt": "2026-06-12T04:30:00.000Z",
+              "configuration": {
+                "guidance": {
+                  "instructions": "Answer leave questions from the HR policy knowledge base."
+                },
+                "models": {
+                  "answer": {
+                    "model": "claude-sonnet-5-5"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "A version that does not exist, or that the caller may not see",
           "input": {
             "agentId": "GHT7YRWXPL",
             "version": "v99"
@@ -15595,11 +15637,10 @@
             "version": {
               "number": 2,
               "documentId": "doc-3b7f9e21",
-              "status": "indexed",
+              "status": "current",
+              "processingStatus": "indexed",
               "contentType": "application/pdf",
               "byteSize": 482113,
-              "current": true,
-              "latest": true,
               "createdAt": "2026-10-01T22:10:00.000Z"
             }
           }
@@ -15821,10 +15862,10 @@
                 }
               ],
               "needsWork": {
-                "values": 0,
-                "index": 0,
-                "embed": 0,
-                "documents": 0
+                "unfilledCount": 0,
+                "unindexedCount": 0,
+                "unembeddedCount": 0,
+                "documentCount": 0
               }
             }
           }
@@ -16017,7 +16058,9 @@
               "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
               "agentId": "GHT7YRWXPL",
               "version": "november-release",
+              "versionId": "4C1E9A27",
               "previousVersion": "october-release",
+              "previousVersionId": "9B03D6F2",
               "kind": "publish",
               "changedAt": "2026-11-14T02:03:04.000Z",
               "changedBy": {
@@ -16685,9 +16728,9 @@
               "agentDescription": "Leave, pay, conduct and safety policies for Harbour Freight staff in New Zealand.",
               "status": "ready",
               "documentCounts": {
-                "processing": 0,
-                "failed": 0,
-                "outOfDate": 12
+                "processingCount": 0,
+                "failedCount": 0,
+                "outOfDateCount": 12
               },
               "retrieval": {
                 "resultsPerSearch": 6,
@@ -16706,7 +16749,7 @@
               "engine": {
                 "embeddingModel": "cohere-embed-v4",
                 "reads": "text_and_images",
-                "dimensions": 1024,
+                "dimensionCount": 1024,
                 "region": "ap-southeast-2",
                 "searchType": "layout_aware"
               },
@@ -18013,7 +18056,7 @@
       "code": 200,
       "stability": "preview",
       "title": "List versions",
-      "documentation": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status, whether live points at it, and\nwhich members differ from the version it was made from. Versions in `draft` and `published`\nstatus are listed unless `status` says otherwise; archived versions only when `status` names\n`archived`. The draft and live are not entries: read them with `draft` and `live`.\n\nNeeds `agents.read` on the agent. Each row is listed only when the caller may read it: a version\nin `draft` status needs the agent's draft grant, a published or archived one its `history`\ngrant. So a caller with only the draft grant sees only draft versions, and a caller with neither\ngets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is\ntheirs to see.",
+      "documentation": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status (`live` on the version live\npoints at), and which members differ from the version it was made from. Versions in `draft`,\n`published` and `live` status are listed unless `status` says otherwise; archived versions only\nwhen `status` names `archived`. The draft and live are not entries of their own: read them with\n`draft` and `live`.\n\nNeeds `agents.read` on the agent. Each row is listed only when the caller may read it: a version\nin `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither\ngets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is\ntheirs to see.",
       "since": "5.149.0",
       "readonly": true,
       "retrySafe": true,
@@ -18063,7 +18106,7 @@
           "name": "status",
           "location": "query",
           "wire": "status",
-          "documentation": "The statuses to list. Defaults to `draft` and `published`; name `archived` to include, or\nlist only, archived versions. A cursor is valid only with the statuses it was made with.",
+          "documentation": "The statuses to list. Defaults to `draft`, `published` and `live`; name `archived` to include,\nor list only, archived versions. A cursor is valid only with the statuses it was made with.",
           "type": {
             "type": "list",
             "member": {
@@ -18071,13 +18114,14 @@
               "values": [
                 "draft",
                 "published",
+                "live",
                 "archived"
               ]
             }
           },
           "length": {
             "min": 1,
-            "max": 3
+            "max": 4
           },
           "since": "5.165.0"
         }
@@ -18233,10 +18277,10 @@
                 "etag": "\"v4-7Kp2Wc9sRm4tLx\"",
                 "agentId": "GHT7YRWXPL",
                 "name": "v4",
+                "versionId": "E5A27C10",
                 "source": "save",
                 "basedOn": "draft",
                 "status": "draft",
-                "matchesLive": false,
                 "createdAt": "2026-11-20T01:00:00.000Z",
                 "createdBy": {
                   "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -18248,10 +18292,10 @@
                 "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
                 "agentId": "GHT7YRWXPL",
                 "name": "november-release",
+                "versionId": "4C1E9A27",
                 "source": "publish",
                 "basedOn": "draft",
-                "status": "published",
-                "matchesLive": true,
+                "status": "live",
                 "createdAt": "2026-11-14T02:03:04.000Z",
                 "createdBy": {
                   "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -18285,10 +18329,10 @@
                 "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
                 "agentId": "GHT7YRWXPL",
                 "name": "october-release",
+                "versionId": "9B03D6F2",
                 "source": "publish",
                 "basedOn": "draft",
                 "status": "archived",
-                "matchesLive": false,
                 "createdAt": "2026-10-01T22:10:00.000Z",
                 "createdBy": {
                   "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -18303,6 +18347,18 @@
                 "archivedBy": {
                   "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                   "displayName": "Aroha Ngata"
+                }
+              },
+              {
+                "etag": "\"A41C07D3-1-Vt6sJq2nKw8yPb\"",
+                "agentId": "GHT7YRWXPL",
+                "versionId": "A41C07D3",
+                "source": "migration",
+                "status": "archived",
+                "createdAt": "2026-06-12T04:30:00.000Z",
+                "archivedAt": "2026-11-20T03:00:00.000Z",
+                "archivedBy": {
+                  "displayName": "Caitlyn"
                 }
               }
             ]
@@ -18514,6 +18570,7 @@
                   }
                 },
                 "liveVersion": "november-release",
+                "liveVersionId": "4C1E9A27",
                 "createdAt": "2026-09-01T22:10:00.000Z",
                 "updatedAt": "2026-11-14T02:03:04.000Z"
               }
@@ -18779,7 +18836,7 @@
       "code": 200,
       "stability": "preview",
       "title": "List a document's versions",
-      "documentation": "Lists a document's versions, newest first.\n\nEach version says whether it is the current one (the one search uses) and whether it is the\nlatest. A caller who may not add versions sees only the current version.",
+      "documentation": "Lists a document's versions, newest first.\n\nEach version's `status` says where it stands against the one search uses (`current`, `newer` or\n`older`), and its `processingStatus` where it is in processing. The first version listed is the\nlatest. A caller who may not add versions sees only the current version.",
       "since": "5.149.0",
       "readonly": true,
       "retrySafe": true,
@@ -18994,21 +19051,19 @@
               {
                 "number": 2,
                 "documentId": "doc-3b7f9e21",
-                "status": "indexed",
+                "status": "current",
+                "processingStatus": "indexed",
                 "contentType": "application/pdf",
                 "byteSize": 482113,
-                "current": true,
-                "latest": true,
                 "createdAt": "2026-10-01T22:10:00.000Z"
               },
               {
                 "number": 1,
                 "documentId": "doc-3b7f9e21",
-                "status": "indexed",
+                "status": "older",
+                "processingStatus": "indexed",
                 "contentType": "application/pdf",
                 "byteSize": 479002,
-                "current": false,
-                "latest": false,
                 "createdAt": "2026-06-12T03:00:00.000Z"
               }
             ]
@@ -19682,10 +19737,10 @@
                 "filterable": true,
                 "givenToAgent": true,
                 "needsWork": {
-                  "values": 40,
-                  "index": 40,
-                  "embed": 0,
-                  "documents": 40
+                  "unfilledCount": 40,
+                  "unindexedCount": 40,
+                  "unembeddedCount": 0,
+                  "documentCount": 40
                 }
               }
             ]
@@ -20396,7 +20451,9 @@
                 "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
                 "agentId": "GHT7YRWXPL",
                 "version": "november-release",
+                "versionId": "4C1E9A27",
                 "previousVersion": "october-release",
+                "previousVersionId": "9B03D6F2",
                 "kind": "publish",
                 "changedAt": "2026-11-14T02:03:04.000Z",
                 "changedBy": {
@@ -21257,8 +21314,8 @@
                 "description": "Harbour Freight's HR policies, for staff.",
                 "status": "ready",
                 "documentCounts": {
-                  "processing": 3,
-                  "failed": 2
+                  "processingCount": 3,
+                  "failedCount": 2
                 },
                 "createdAt": "2026-09-01T22:10:00.000Z",
                 "updatedAt": "2026-11-10T01:04:31.000Z"
@@ -23723,15 +23780,15 @@
           "name": "agentVersion",
           "location": "query",
           "wire": "agentVersion",
-          "documentation": "Only the runs that used this version of the agent `agentId` names: a version name, `draft`,\nor `live` for the version that is live now. Give it with `agentId`; a version other than\nlive needs its version access grant, as reading the version does. `live` on an agent with\nno live version is 404 `NO_LIVE_VERSION`.",
+          "documentation": "Only the runs that used this version of the agent `agentId` names: a version's ID or name, `draft`,\nor `live` for the version that is live now. Give it with `agentId`; a version other than\nlive needs its version access grant, as reading the version does. `live` on an agent with\nno live version is 404 `NO_LIVE_VERSION`.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "startedByTrigger",
@@ -24356,7 +24413,7 @@
       "code": 200,
       "stability": "preview",
       "title": "Publish a version",
-      "documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself, and a\nversion in `draft` status becomes `published`: it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version (or `none` before the first publish), or `If-Match` carries\nlive's ETag. Either, when stale, is refused with 412; with neither, the publish applies to live as\nit is. Returns live, the version published, and the history entry the publish wrote.",
+      "documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself (`publishedAt`\nand `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and\n`published` once live moves on, and it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or\n`If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish\napplies to live as it is. Returns live, the version published, and the history entry the publish wrote.",
       "since": "5.149.0",
       "idempotencyHeader": "Idempotency-Key",
       "ifMatch": {
@@ -24386,15 +24443,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version to publish: a version name, or `draft`.",
+          "documentation": "The version to publish: a version's ID or name, or `draft`.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "idempotencyKey",
@@ -24427,15 +24484,15 @@
           "name": "expectedLive",
           "location": "body",
           "wire": "expectedLive",
-          "documentation": "The version the caller expects live to point at now, or `none` before the agent's first\npublish. When live points elsewhere, the publish is refused with 412.",
+          "documentation": "The version the caller expects live to point at now, by its ID or name, or `none` before the\nagent's first publish. When live points elsewhere, the publish is refused with 412.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "name",
@@ -24677,6 +24734,7 @@
             "etag": "\"live-t-RTXuzzmm5n-5Y7\"",
             "live": {
               "version": "november-release",
+              "versionId": "4C1E9A27",
               "publishedAt": "2026-11-14T02:03:04.000Z",
               "publishedBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -24687,9 +24745,10 @@
               "etag": "\"november-release-1-Qp4mLw8sZt2aXe\"",
               "agentId": "GHT7YRWXPL",
               "name": "november-release",
+              "versionId": "4C1E9A27",
               "source": "publish",
               "basedOn": "draft",
-              "matchesLive": true,
+              "status": "live",
               "createdAt": "2026-11-14T02:03:04.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -24704,7 +24763,9 @@
               "id": "0193a6f4-5a6b-7c8d-9e0f-102132435465",
               "agentId": "GHT7YRWXPL",
               "version": "november-release",
+              "versionId": "4C1E9A27",
               "previousVersion": "october-release",
+              "previousVersionId": "9B03D6F2",
               "kind": "publish",
               "changedAt": "2026-11-14T02:03:04.000Z",
               "changedBy": {
@@ -24729,6 +24790,7 @@
             "etag": "\"live-OX3eglzDNKzdvym8\"",
             "live": {
               "version": "october-release",
+              "versionId": "9B03D6F2",
               "publishedAt": "2026-11-15T21:40:00.000Z",
               "publishedBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -24739,16 +24801,20 @@
               "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
               "agentId": "GHT7YRWXPL",
               "name": "october-release",
+              "versionId": "9B03D6F2",
               "source": "publish",
               "basedOn": "draft",
-              "matchesLive": true,
-              "createdAt": "2026-10-01T22:10:00.000Z"
+              "status": "live",
+              "createdAt": "2026-10-01T22:10:00.000Z",
+              "publishedAt": "2026-10-01T22:10:00.000Z"
             },
             "historyEntry": {
               "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
               "agentId": "GHT7YRWXPL",
               "version": "october-release",
+              "versionId": "9B03D6F2",
               "previousVersion": "november-release",
+              "previousVersionId": "4C1E9A27",
               "kind": "rollback",
               "changedAt": "2026-11-15T21:40:00.000Z",
               "changedBy": {
@@ -25290,13 +25356,14 @@
           }
         },
         {
-          "name": "deniedDocuments",
+          "name": "revealsWithheldDocuments",
           "location": "body",
-          "wire": "deniedDocuments",
+          "wire": "revealsWithheldDocuments",
           "documentation": "When true, the answer stream tells the caller which documents were withheld from them.\nDefaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "memory",
@@ -25560,10 +25627,9 @@
               "agentId": "GHT7YRWXPL",
               "name": "draft",
               "basedOn": "november-release",
-              "matchesLive": false,
               "createdAt": "2026-11-02T03:04:05.000Z",
               "changedMembers": [
-                "knowledgeBases[KB4T7YQ2WL].numberOfResults"
+                "knowledgeBases[KB4T7YQ2WL].resultsPerSearch"
               ],
               "configuration": {
                 "guidance": {
@@ -25622,7 +25688,7 @@
       "code": 202,
       "stability": "preview",
       "title": "Run an unattended run again",
-      "documentation": "Starts a new run with the same message and documents as an earlier one.\n\nThe new run uses the version the earlier run used, unless `version` names another: `live`, `draft`\nor a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as\nit was, and the new run's `replayedFrom` names it.",
+      "documentation": "Starts a new run with the same message and documents as an earlier one.\n\nThe new run uses the version the earlier run used, unless `version` names another: `live`, `draft`,\nor a version's ID or name. It acts as that version's `runAs`, as any run does. The earlier run is left as\nit was, and the new run's `replayedFrom` names it.",
       "since": "5.163.0",
       "idempotencyHeader": "Idempotency-Key",
       "retrySafe": true,
@@ -25659,15 +25725,15 @@
           "name": "version",
           "location": "body",
           "wire": "version",
-          "documentation": "The version to run: `live`, `draft` or a version name. Absent means the version the earlier\nrun used. Ignored for a run another agent started (one with a `host`): it is started again as\nthat agent started it, for the same conversation.",
+          "documentation": "The version to run: `live`, `draft`, or a version's ID or name. Absent means the version the\nearlier run used. Ignored for a run another agent started (one with a `host`): it is started again as\nthat agent started it, for the same conversation.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "sendEmail",
@@ -26170,7 +26236,7 @@
       "code": 200,
       "stability": "preview",
       "title": "Reset the draft",
-      "documentation": "Resets the draft to another version; `If-Match` is required.\n\nThe draft's configuration becomes the configuration of `from`, which is a version name or `live`.\nNothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its\nnew ETag.",
+      "documentation": "Resets the draft to another version; `If-Match` is required.\n\nThe draft's configuration becomes the configuration of `from`: a version's ID or name, or `live`.\nNothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its\nnew ETag.",
       "since": "5.149.0",
       "idempotencyHeader": "Idempotency-Key",
       "ifMatch": {
@@ -26226,15 +26292,15 @@
           "location": "body",
           "wire": "from",
           "required": true,
-          "documentation": "The version to reset the draft to: a version name, or `live`.",
+          "documentation": "The version to reset the draft to: a version's ID or name, or `live`.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ],
       "output": [
@@ -26413,7 +26479,6 @@
               "etag": "\"draft-7EOdoCHrjkjnmFvT\"",
               "name": "draft",
               "basedOn": "november-release",
-              "matchesLive": false,
               "agentId": "GHT7YRWXPL",
               "createdAt": "2026-11-02T03:04:05.000Z",
               "changedMembers": [],
@@ -26482,15 +26547,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version to restore: the name of an archived version.",
+          "documentation": "The version to restore, by its ID or name: an archived one.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ],
       "output": [
@@ -26658,10 +26723,10 @@
               "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
               "agentId": "GHT7YRWXPL",
               "name": "october-release",
+              "versionId": "9B03D6F2",
               "source": "publish",
               "basedOn": "draft",
               "status": "published",
-              "matchesLive": false,
               "createdAt": "2026-10-01T22:10:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -27484,9 +27549,9 @@
             "version": {
               "etag": "\"november-candidate-4-yC7GRiCWlNW6dT\"",
               "name": "november-candidate",
+              "versionId": "7D2F4B91",
               "source": "save",
               "basedOn": "draft",
-              "matchesLive": false,
               "note": "Quotes the policy clause it relied on.",
               "agentId": "GHT7YRWXPL",
               "createdAt": "2026-11-02T03:04:05.000Z",
@@ -28702,6 +28767,7 @@
                 }
               },
               "liveVersion": "november-release",
+              "liveVersionId": "4C1E9A27",
               "createdAt": "2026-09-01T22:10:00.000Z",
               "updatedAt": "2026-11-16T01:02:03.000Z"
             }
@@ -28861,13 +28927,14 @@
           }
         },
         {
-          "name": "deniedDocuments",
+          "name": "revealsWithheldDocuments",
           "location": "body",
-          "wire": "deniedDocuments",
+          "wire": "revealsWithheldDocuments",
           "documentation": "When true, the answer stream tells the caller which documents were withheld from them.\nDefaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "memory",
@@ -28955,15 +29022,15 @@
           "location": "label",
           "wire": "version",
           "required": true,
-          "documentation": "The version to edit: the name of a version in `draft` status.",
+          "documentation": "The version to edit, by its ID or name: one in `draft` status.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "ifMatch",
@@ -29202,10 +29269,10 @@
               "etag": "\"v4-Rb8nQ1vXw3eYtK\"",
               "agentId": "GHT7YRWXPL",
               "name": "v4",
+              "versionId": "E5A27C10",
               "source": "save",
               "basedOn": "draft",
               "status": "draft",
-              "matchesLive": false,
               "createdAt": "2026-11-20T01:00:00.000Z",
               "createdBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -29812,13 +29879,14 @@
           }
         },
         {
-          "name": "deniedDocuments",
+          "name": "revealsWithheldDocuments",
           "location": "body",
-          "wire": "deniedDocuments",
+          "wire": "revealsWithheldDocuments",
           "documentation": "When true, the answer stream tells the caller which documents were withheld from them.\nDefaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "memory",
@@ -30112,7 +30180,6 @@
               "agentId": "GHT7YRWXPL",
               "name": "draft",
               "basedOn": "november-release",
-              "matchesLive": false,
               "createdAt": "2026-11-02T03:04:05.000Z",
               "changedMembers": [
                 "guidance.identity",
@@ -30186,7 +30253,6 @@
               "agentId": "GHT7YRWXPL",
               "name": "draft",
               "basedOn": "november-release",
-              "matchesLive": false,
               "createdAt": "2026-11-02T03:04:05.000Z",
               "changedMembers": [
                 "unattended"
@@ -30647,10 +30713,10 @@
               "type": "list",
               "filterable": true,
               "needsWork": {
-                "values": 0,
-                "index": 412,
-                "embed": 0,
-                "documents": 412
+                "unfilledCount": 0,
+                "unindexedCount": 412,
+                "unembeddedCount": 0,
+                "documentCount": 412
               }
             }
           }
@@ -33886,7 +33952,7 @@
           "name": "liveVersion",
           "location": "body",
           "wire": "liveVersion",
-          "documentation": "The version live points at. Absent until the agent's first publish.",
+          "documentation": "The name of the version live points at. Absent until the agent's first publish, and when that\nversion has no name.",
           "type": {
             "type": "string"
           },
@@ -33895,6 +33961,20 @@
             "max": 63
           },
           "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+        },
+        {
+          "name": "liveVersionId",
+          "location": "body",
+          "wire": "liveVersionId",
+          "documentation": "The identifier of the version live points at. Absent until the agent's first publish.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "since": "5.177.0"
         },
         {
           "name": "createdAt",
@@ -34114,13 +34194,14 @@
           }
         },
         {
-          "name": "deniedDocuments",
+          "name": "revealsWithheldDocuments",
           "location": "body",
-          "wire": "deniedDocuments",
+          "wire": "revealsWithheldDocuments",
           "documentation": "When true, the answer stream tells the caller which documents were withheld from them.\nDefaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "memory",
@@ -34455,8 +34536,7 @@
           "name": "name",
           "location": "body",
           "wire": "name",
-          "required": true,
-          "documentation": "`draft`, `live` or the version's name.",
+          "documentation": "`draft` on the draft, `live` on live, and on a named version the name it was given when it was\nsaved or published. Absent on a version that was never given one: some versions carried over\nfrom before v3 have none, and are named by their `versionId`.",
           "type": {
             "type": "string"
           },
@@ -34467,10 +34547,24 @@
           "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
         },
         {
+          "name": "versionId",
+          "location": "body",
+          "wire": "versionId",
+          "documentation": "On a named version: its identifier, which every call that takes a version accepts in place of\nits name. Absent on `draft` and `live`, which stand for other versions rather than being\nversions of their own.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "since": "5.177.0"
+        },
+        {
           "name": "liveVersion",
           "location": "body",
           "wire": "liveVersion",
-          "documentation": "On `live`: the name of the version live points at.",
+          "documentation": "On `live`: the name of the version live points at, when it has one.",
           "type": {
             "type": "string"
           },
@@ -34479,6 +34573,20 @@
             "max": 63
           },
           "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+        },
+        {
+          "name": "liveVersionId",
+          "location": "body",
+          "wire": "liveVersionId",
+          "documentation": "On `live`: the identifier of the version live points at.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "since": "5.177.0"
         },
         {
           "name": "source",
@@ -34499,24 +34607,15 @@
           "name": "basedOn",
           "location": "body",
           "wire": "basedOn",
-          "documentation": "The version this one was made from, where there is one.",
+          "documentation": "The version this one was made from, where there is one: `draft`, `live`, or a version's name,\nor its ID when it has no name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
-        },
-        {
-          "name": "matchesLive",
-          "location": "body",
-          "wire": "matchesLive",
-          "documentation": "True on the version live points at, and on `live` itself. Defaults to false.",
-          "type": {
-            "type": "boolean"
-          }
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "createdAt",
@@ -34542,7 +34641,7 @@
           "name": "publishedAt",
           "location": "body",
           "wire": "publishedAt",
-          "documentation": "On `live`: when live was pointed at this version. On a published or archived version: when it\nwas first published.",
+          "documentation": "On `live`: when live was pointed at the version it points at now. On a named version: when it\nwas first published. A named version has been published exactly when it has `publishedAt`,\nexcept that some versions carried over from before v3 were published before that was recorded,\nand have neither `publishedAt` nor `publishedBy`.",
           "type": {
             "type": "timestamp"
           }
@@ -34551,7 +34650,7 @@
           "name": "publishedBy",
           "location": "body",
           "wire": "publishedBy",
-          "documentation": "On `live`: who pointed live at this version. On a published or archived version: who first\npublished it.",
+          "documentation": "On `live`: who pointed live at the version it points at now. On a named version: who first\npublished it. Absent on a version carried over from before v3 whose first publish was not\nrecorded.",
           "type": {
             "type": "ref",
             "ref": "Actor"
@@ -34561,12 +34660,13 @@
           "name": "status",
           "location": "body",
           "wire": "status",
-          "documentation": "On a named version: `draft` until its first publish, when it can still be edited and deleted;\n`published` from then on, when it never changes; `archived` once archived, when it is left out of\nlists by default but kept, and can be restored. Absent on `draft` and `live` themselves.",
+          "documentation": "On a named version: where it is in its life, which decides whether it can still be edited,\ndeleted, archived or published. Worked out when the version is read, so `live` moves to\nwhichever version live points at. Absent on `draft` and `live` themselves.",
           "type": {
             "type": "enum",
             "values": [
               "draft",
               "published",
+              "live",
               "archived"
             ]
           },
@@ -34726,148 +34826,164 @@
       "documentation": "The work an agent did on one answer.",
       "members": [
         {
-          "name": "steps",
+          "name": "stepCount",
           "location": "body",
-          "wire": "steps",
+          "wire": "stepCount",
           "documentation": "The model calls the agent made: the main measure of how much work the answer took.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "toolCalls",
+          "name": "toolCallCount",
           "location": "body",
-          "wire": "toolCalls",
+          "wire": "toolCallCount",
           "documentation": "The tools the agent called.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "failedToolCalls",
+          "name": "failedToolCallCount",
           "location": "body",
-          "wire": "failedToolCalls",
+          "wire": "failedToolCallCount",
           "documentation": "Tool calls that reported a failure.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "continuations",
+          "name": "continuationCount",
           "location": "body",
-          "wire": "continuations",
+          "wire": "continuationCount",
           "documentation": "Times the agent was set going again after it stopped before the work was done.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "phaseChanges",
+          "name": "phaseChangeCount",
           "location": "body",
-          "wire": "phaseChanges",
+          "wire": "phaseChangeCount",
           "documentation": "Times the workflow moved to another phase, whether the agent moved it or it moved by itself.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "automaticPhaseChanges",
+          "name": "automaticPhaseChangeCount",
           "location": "body",
-          "wire": "automaticPhaseChanges",
+          "wire": "automaticPhaseChangeCount",
           "documentation": "Phase changes the workflow made by itself through an alternative exit, with no request from\nthe agent. Not known for an answer rebuilt from its record, which keeps no trace of them.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "evidenceGateRefusals",
+          "name": "evidenceGateRefusalCount",
           "location": "body",
-          "wire": "evidenceGateRefusals",
+          "wire": "evidenceGateRefusalCount",
           "documentation": "Times a phase's evidence gate refused to let the agent leave it.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "evidenceGateGiveUps",
+          "name": "evidenceGateGiveUpCount",
           "location": "body",
-          "wire": "evidenceGateGiveUps",
+          "wire": "evidenceGateGiveUpCount",
           "documentation": "Phase changes the evidence gate let through without agreeing they were earned: its judge was\nunavailable or failed, or the phase had used up its refusals. Each is also a phase change. More\nthan none means a phase was left without passing on its evidence, which the answer's status\nalone does not show.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "provenanceRefusals",
+          "name": "provenanceRefusalCount",
           "location": "body",
-          "wire": "provenanceRefusals",
+          "wire": "provenanceRefusalCount",
           "documentation": "Field saves refused because the value matched none of the sources the field allows.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "completionRefusals",
+          "name": "completionRefusalCount",
           "location": "body",
-          "wire": "completionRefusals",
+          "wire": "completionRefusalCount",
           "documentation": "Claims that a phase's work was complete which its own record refused: required fields\nmissing, its action not taken, or policy verdicts still outstanding.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "attributionRetries",
+          "name": "attributionRetryCount",
           "location": "body",
-          "wire": "attributionRetries",
+          "wire": "attributionRetryCount",
           "documentation": "Field saves the attribution check sent back for the agent to correct.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "attributionBlocks",
+          "name": "attributionBlockCount",
           "location": "body",
-          "wire": "attributionBlocks",
+          "wire": "attributionBlockCount",
           "documentation": "Field saves the attribution check refused outright, because its budget was spent or its judge\nwas unavailable.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "outOfPhaseToolCalls",
+          "name": "outOfPhaseToolCallCount",
           "location": "body",
-          "wire": "outOfPhaseToolCalls",
+          "wire": "outOfPhaseToolCallCount",
           "documentation": "Tool calls refused because the tool belongs to another phase of the workflow.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "stalls",
+          "name": "stallCount",
           "location": "body",
-          "wire": "stalls",
+          "wire": "stallCount",
           "documentation": "Times the agent stopped with neither the work done nor anything handed back.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "permissionRefusals",
+          "name": "permissionRefusalCount",
           "location": "body",
-          "wire": "permissionRefusals",
+          "wire": "permissionRefusalCount",
           "documentation": "Tool calls refused because the role the agent acted as may not make them.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "connectorCalls",
+          "name": "connectorCallCount",
           "location": "body",
-          "wire": "connectorCalls",
+          "wire": "connectorCallCount",
           "documentation": "Calls to the tools of a connected service.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "toolCallsByName",
@@ -34888,76 +35004,84 @@
       "documentation": "What access control, the answer's sources and the tool-call audit came to on one answer.",
       "members": [
         {
-          "name": "deniedDocuments",
+          "name": "deniedDocumentCount",
           "location": "body",
-          "wire": "deniedDocuments",
+          "wire": "deniedDocumentCount",
           "documentation": "Documents the agent asked for that knowledge-base access control refused it.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "deniedKnowledgeBases",
+          "name": "deniedKnowledgeBaseCount",
           "location": "body",
-          "wire": "deniedKnowledgeBases",
+          "wire": "deniedKnowledgeBaseCount",
           "documentation": "Knowledge bases the agent asked for that access control refused it.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "citations",
+          "name": "citationCount",
           "location": "body",
-          "wire": "citations",
+          "wire": "citationCount",
           "documentation": "The citations the answer carried.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "attachments",
+          "name": "attachmentCount",
           "location": "body",
-          "wire": "attachments",
+          "wire": "attachmentCount",
           "documentation": "The documents attached when the answer began.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "auditAllowed",
+          "name": "auditAllowedCount",
           "location": "body",
-          "wire": "auditAllowed",
+          "wire": "auditAllowedCount",
           "documentation": "Tool calls the tool-call audit allowed.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "auditAllowedUnchecked",
+          "name": "auditAllowedUncheckedCount",
           "location": "body",
-          "wire": "auditAllowedUnchecked",
+          "wire": "auditAllowedUncheckedCount",
           "documentation": "Tool calls allowed because the audit itself failed. The audit lets a call through rather than\nstop the work, so these were never checked.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "auditRefusals",
+          "name": "auditRefusalCount",
           "location": "body",
-          "wire": "auditRefusals",
+          "wire": "auditRefusalCount",
           "documentation": "Tool calls the audit refused with a reason, which the agent could correct and try again.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "auditBlocks",
+          "name": "auditBlockCount",
           "location": "body",
-          "wire": "auditBlocks",
+          "wire": "auditBlockCount",
           "documentation": "Tool calls the audit blocked once the agent had used up its tries.",
           "type": {
             "type": "integer"
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -35606,13 +35730,14 @@
       "documentation": "How an agent cites its sources.",
       "members": [
         {
-          "name": "userMessages",
+          "name": "citesUserMessages",
           "location": "body",
-          "wire": "userMessages",
+          "wire": "citesUserMessages",
           "documentation": "Whether the agent may cite the person's own earlier messages. Defaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -35900,15 +36025,15 @@
           "location": "body",
           "wire": "version",
           "required": true,
-          "documentation": "The version of the agent that answers, as it was asked for: `live`, `draft` or a version name.",
+          "documentation": "The version of the agent that answers: `live` or `draft`, or the version by its name now, or by\nits ID when it has none, however it was asked for.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "title",
@@ -36006,15 +36131,15 @@
           "location": "body",
           "wire": "version",
           "required": true,
-          "documentation": "The version of the agent that answers.",
+          "documentation": "The version of the agent that answers, by its name, or by its ID when it has none.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ]
     },
@@ -36357,7 +36482,7 @@
           "location": "body",
           "wire": "status",
           "required": true,
-          "documentation": "Where the current version is in its lifecycle.",
+          "documentation": "Where the current version is in processing. A document is not a version: this is the current\nversion's `processingStatus`, never a version's `status` (`current`, `newer` or `older`).",
           "type": {
             "type": "enum",
             "values": [
@@ -36456,16 +36581,6 @@
           "type": {
             "type": "ref",
             "ref": "LatestVersion"
-          },
-          "since": "5.149.0"
-        },
-        {
-          "name": "superseded",
-          "location": "body",
-          "wire": "superseded",
-          "documentation": "True when a newer version than the current one exists. Shown only to callers who may add\nversions.",
-          "type": {
-            "type": "boolean"
           },
           "since": "5.149.0"
         },
@@ -36688,9 +36803,9 @@
       "documentation": "How many of a knowledge base's documents need attention.",
       "members": [
         {
-          "name": "processing",
+          "name": "processingCount",
           "location": "body",
-          "wire": "processing",
+          "wire": "processingCount",
           "required": true,
           "documentation": "Documents being processed.",
           "type": {
@@ -36698,12 +36813,13 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "failed",
+          "name": "failedCount",
           "location": "body",
-          "wire": "failed",
+          "wire": "failedCount",
           "required": true,
           "documentation": "Documents whose latest attempt failed.",
           "type": {
@@ -36711,12 +36827,13 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "outOfDate",
+          "name": "outOfDateCount",
           "location": "body",
-          "wire": "outOfDate",
+          "wire": "outOfDateCount",
           "documentation": "Documents processed in an older way than the newest, which `ReprocessDocuments` would update.",
           "type": {
             "type": "integer"
@@ -36724,7 +36841,7 @@
           "range": {
             "min": 0
           },
-          "since": "5.149.0"
+          "since": "5.176.0"
         }
       ]
     },
@@ -36901,16 +37018,17 @@
           "pattern": "^[A-Za-z0-9+/]{43}=$"
         },
         {
-          "name": "restoresVersion",
+          "name": "sameAsVersion",
           "location": "body",
-          "wire": "restoresVersion",
+          "wire": "sameAsVersion",
           "documentation": "For `changed`: the earlier version whose bytes the item's equal.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 1
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -37081,7 +37199,23 @@
           "location": "body",
           "wire": "status",
           "required": true,
-          "documentation": "Where the version is in its lifecycle.",
+          "documentation": "Where the version stands against the version search uses: `current`, `newer` or `older`.\nWorked out when it is read, never stored. Not the document's `status`, which is processing.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "current",
+              "newer",
+              "older"
+            ]
+          },
+          "since": "5.177.0"
+        },
+        {
+          "name": "processingStatus",
+          "location": "body",
+          "wire": "processingStatus",
+          "required": true,
+          "documentation": "Where the version is in processing.",
           "type": {
             "type": "enum",
             "values": [
@@ -37092,13 +37226,14 @@
               "failed",
               "deleting"
             ]
-          }
+          },
+          "since": "5.177.0"
         },
         {
           "name": "stage",
           "location": "body",
           "wire": "stage",
-          "documentation": "While `processing`, what the server is doing, for display only.",
+          "documentation": "While `processingStatus` is `processing`, what the server is doing, for display only.",
           "type": {
             "type": "string"
           },
@@ -37147,26 +37282,6 @@
           "pattern": "^[A-Za-z0-9+/]{43}=$"
         },
         {
-          "name": "current",
-          "location": "body",
-          "wire": "current",
-          "required": true,
-          "documentation": "True when this is the version search uses.",
-          "type": {
-            "type": "boolean"
-          }
-        },
-        {
-          "name": "latest",
-          "location": "body",
-          "wire": "latest",
-          "required": true,
-          "documentation": "True when this is the newest version.",
-          "type": {
-            "type": "boolean"
-          }
-        },
-        {
           "name": "note",
           "location": "body",
           "wire": "note",
@@ -37183,7 +37298,7 @@
           "name": "failure",
           "location": "body",
           "wire": "failure",
-          "documentation": "Why the version failed. Present only when `status` is `failed`.",
+          "documentation": "Why the version failed. Present only when `processingStatus` is `failed`.",
           "type": {
             "type": "ref",
             "ref": "DocumentFailure"
@@ -37755,9 +37870,9 @@
       "documentation": "How many documents still need work for one field.",
       "members": [
         {
-          "name": "values",
+          "name": "unfilledCount",
           "location": "body",
-          "wire": "values",
+          "wire": "unfilledCount",
           "required": true,
           "documentation": "Documents with no value yet, which a fill-in would fill.",
           "type": {
@@ -37765,12 +37880,13 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "index",
+          "name": "unindexedCount",
           "location": "body",
-          "wire": "index",
+          "wire": "unindexedCount",
           "required": true,
           "documentation": "Documents whose value is not yet written to the search index.",
           "type": {
@@ -37778,12 +37894,13 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "embed",
+          "name": "unembeddedCount",
           "location": "body",
-          "wire": "embed",
+          "wire": "unembeddedCount",
           "required": true,
           "documentation": "Documents whose passages need new search vectors for the field.",
           "type": {
@@ -37791,12 +37908,13 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "documents",
+          "name": "documentCount",
           "location": "body",
-          "wire": "documents",
+          "wire": "documentCount",
           "required": true,
           "documentation": "Documents needing any of these.",
           "type": {
@@ -37804,7 +37922,8 @@
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -38056,8 +38175,7 @@
           "name": "version",
           "location": "body",
           "wire": "version",
-          "required": true,
-          "documentation": "The version live pointed at after the change.",
+          "documentation": "The name of the version live pointed at after the change, when it has one.",
           "type": {
             "type": "string"
           },
@@ -38068,10 +38186,25 @@
           "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
         },
         {
+          "name": "versionId",
+          "location": "body",
+          "wire": "versionId",
+          "required": true,
+          "documentation": "The identifier of the version live pointed at after the change.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "since": "5.177.0"
+        },
+        {
           "name": "previousVersion",
           "location": "body",
           "wire": "previousVersion",
-          "documentation": "The version live pointed at before the change. Absent for an agent's first publish.",
+          "documentation": "The name of the version live pointed at before the change, when it has one. Absent for an\nagent's first publish.",
           "type": {
             "type": "string"
           },
@@ -38080,6 +38213,20 @@
             "max": 63
           },
           "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+        },
+        {
+          "name": "previousVersionId",
+          "location": "body",
+          "wire": "previousVersionId",
+          "documentation": "The identifier of the version live pointed at before the change. Absent for an agent's first\npublish.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "since": "5.177.0"
         },
         {
           "name": "kind",
@@ -38134,7 +38281,7 @@
           "name": "changedMembers",
           "location": "body",
           "wire": "changedMembers",
-          "documentation": "The members that differ between `previousVersion` and `version`, computed when the entry was\nwritten. Lists are compared by their items' keys.",
+          "documentation": "The members that differ between the version before the change and the version after it,\ncomputed when the entry was written. Lists are compared by their items' keys.",
           "type": {
             "type": "list",
             "member": {
@@ -38149,7 +38296,7 @@
           "name": "configuration",
           "location": "body",
           "wire": "configuration",
-          "documentation": "The configuration of `version`. Present only when the caller may read that version, as\nGetAgentVersion checks: the agent read grant for the version live points at, and its `history`\ngrant for a published or archived one. Absent otherwise, in a list, and when that version no\nlonger exists.",
+          "documentation": "The configuration of the version live pointed at after the change (`versionId`). Present only\nwhen the caller may read that version, as GetAgentVersion checks: the agent read grant for the\nversion live points at, and its `history` grant for any other. Absent otherwise, in a list, and\nwhen that version no longer exists.",
           "type": {
             "type": "ref",
             "ref": "AgentConfiguration"
@@ -38932,9 +39079,9 @@
       "documentation": "What a client read of a file before uploading it.",
       "members": [
         {
-          "name": "pages",
+          "name": "pageCount",
           "location": "body",
-          "wire": "pages",
+          "wire": "pageCount",
           "documentation": "Pages, for a paged document.",
           "type": {
             "type": "integer"
@@ -38942,12 +39089,13 @@
           "range": {
             "min": 0,
             "max": 1000000
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "textPages",
+          "name": "textPageCount",
           "location": "body",
-          "wire": "textPages",
+          "wire": "textPageCount",
           "documentation": "Pages with a text layer.",
           "type": {
             "type": "integer"
@@ -38955,12 +39103,13 @@
           "range": {
             "min": 0,
             "max": 1000000
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "graphicPages",
+          "name": "graphicPageCount",
           "location": "body",
-          "wire": "graphicPages",
+          "wire": "graphicPageCount",
           "documentation": "Pages that are mostly graphics.",
           "type": {
             "type": "integer"
@@ -38968,12 +39117,13 @@
           "range": {
             "min": 0,
             "max": 1000000
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "scannedPages",
+          "name": "scannedPageCount",
           "location": "body",
-          "wire": "scannedPages",
+          "wire": "scannedPageCount",
           "documentation": "Pages with no text layer, read from the image.",
           "type": {
             "type": "integer"
@@ -38981,12 +39131,13 @@
           "range": {
             "min": 0,
             "max": 1000000
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "pictures",
+          "name": "pictureCount",
           "location": "body",
-          "wire": "pictures",
+          "wire": "pictureCount",
           "documentation": "Pictures to describe.",
           "type": {
             "type": "integer"
@@ -38994,7 +39145,8 @@
           "range": {
             "min": 0,
             "max": 10000000
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "mediaSeconds",
@@ -39010,9 +39162,9 @@
           }
         },
         {
-          "name": "characters",
+          "name": "characterCount",
           "location": "body",
-          "wire": "characters",
+          "wire": "characterCount",
           "documentation": "Characters, for a Markdown or Word document.",
           "type": {
             "type": "integer"
@@ -39020,7 +39172,8 @@
           "range": {
             "min": 0,
             "max": 1000000000
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -39968,9 +40121,9 @@
           }
         },
         {
-          "name": "numberOfResults",
+          "name": "resultsPerSearch",
           "location": "body",
-          "wire": "numberOfResults",
+          "wire": "resultsPerSearch",
           "documentation": "How many passages each search retrieves, from 1 to 50. Defaults to 6.",
           "type": {
             "type": "integer"
@@ -39978,7 +40131,8 @@
           "range": {
             "min": 1,
             "max": 50
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "minimumScore",
@@ -40077,9 +40231,9 @@
           }
         },
         {
-          "name": "dimensions",
+          "name": "dimensionCount",
           "location": "body",
-          "wire": "dimensions",
+          "wire": "dimensionCount",
           "required": true,
           "documentation": "The size of each search vector.",
           "type": {
@@ -40087,7 +40241,8 @@
           },
           "range": {
             "min": 1
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "region",
@@ -40369,11 +40524,11 @@
           }
         },
         {
-          "name": "status",
+          "name": "processingStatus",
           "location": "body",
-          "wire": "status",
+          "wire": "processingStatus",
           "required": true,
-          "documentation": "Where it is in its lifecycle.",
+          "documentation": "Where it is in processing. It carries no `status` (DocumentVersionStatus), as its standing is\nnot fixed: usually `newer` than the current version, `older` once an earlier version is\nrestored as current, or `current` itself. GetDocumentVersion with `latest` gives it.",
           "type": {
             "type": "enum",
             "values": [
@@ -40384,13 +40539,14 @@
               "failed",
               "deleting"
             ]
-          }
+          },
+          "since": "5.177.0"
         },
         {
           "name": "stage",
           "location": "body",
           "wire": "stage",
-          "documentation": "While `processing`, what the server is doing, for display only.",
+          "documentation": "While `processingStatus` is `processing`, what the server is doing, for display only.",
           "type": {
             "type": "string"
           },
@@ -40403,7 +40559,7 @@
           "name": "failure",
           "location": "body",
           "wire": "failure",
-          "documentation": "Why it failed. Present only when `status` is `failed`.",
+          "documentation": "Why it failed. Present only when `processingStatus` is `failed`.",
           "type": {
             "type": "ref",
             "ref": "DocumentFailure"
@@ -40455,15 +40611,15 @@
           "name": "answerVersion",
           "location": "body",
           "wire": "answerVersion",
-          "documentation": "The version of this agent that answers for the avatar: `live`, or a saved version's name.\nAbsent means this version. `live` follows its moving target, so each publish takes effect\nwithout this setting changing; a saved version's name never moves. `draft` is not accepted:\nsaving a configuration that names it is refused with 400 `VALIDATION_FAILED`.",
+          "documentation": "The version of this agent that answers for the avatar: `live`, or a saved version's ID or\nname. Absent means this version. `live` follows its moving target, so each publish takes effect\nwithout this setting changing; a saved version never moves. `draft` is not accepted:\nsaving a configuration that names it is refused with 400 `VALIDATION_FAILED`.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "triggerPhrases",
@@ -40628,8 +40784,7 @@
           "name": "version",
           "location": "body",
           "wire": "version",
-          "required": true,
-          "documentation": "The version live points at.",
+          "documentation": "The name of the version live points at, when it has one.",
           "type": {
             "type": "string"
           },
@@ -40638,6 +40793,21 @@
             "max": 63
           },
           "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+        },
+        {
+          "name": "versionId",
+          "location": "body",
+          "wire": "versionId",
+          "required": true,
+          "documentation": "The identifier of the version live points at.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "since": "5.177.0"
         },
         {
           "name": "publishedAt",
@@ -40676,9 +40846,9 @@
           }
         },
         {
-          "name": "reservedResults",
+          "name": "reservedResultCount",
           "location": "body",
-          "wire": "reservedResults",
+          "wire": "reservedResultCount",
           "documentation": "How many search results are kept for media, from 0 to 10. Defaults to 2.",
           "type": {
             "type": "integer"
@@ -40686,7 +40856,8 @@
           "range": {
             "min": 0,
             "max": 10
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -40743,22 +40914,24 @@
           }
         },
         {
-          "name": "preferences",
+          "name": "remembersPreferences",
           "location": "body",
-          "wire": "preferences",
+          "wire": "remembersPreferences",
           "documentation": "Whether the agent remembers what people prefer. Defaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         },
         {
-          "name": "summaries",
+          "name": "remembersSummaries",
           "location": "body",
-          "wire": "summaries",
+          "wire": "remembersSummaries",
           "documentation": "Whether the agent remembers summaries of earlier conversations. Defaults to false.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         }
       ]
     },
@@ -40842,15 +41015,15 @@
           "name": "agentVersion",
           "location": "body",
           "wire": "agentVersion",
-          "documentation": "The agent version that wrote an answer.",
+          "documentation": "The agent version that wrote an answer, by its name, or by its ID when it has none.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "citations",
@@ -41228,15 +41401,15 @@
           "name": "agentVersion",
           "location": "body",
           "wire": "agentVersion",
-          "documentation": "The agent version answering.",
+          "documentation": "The agent version answering, by its name, or by its ID when it has none.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "phase",
@@ -41849,23 +42022,24 @@
           }
         },
         {
-          "name": "failed",
+          "name": "failedCount",
           "location": "body",
-          "wire": "failed",
+          "wire": "failedCount",
           "documentation": "Units of work that failed.",
           "type": {
             "type": "integer"
           },
           "range": {
             "min": 0
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "unit",
           "location": "body",
           "wire": "unit",
           "required": true,
-          "documentation": "What `completed`, `failed` and `total` count.",
+          "documentation": "What `completed`, `failedCount` and `total` count.",
           "type": {
             "type": "enum",
             "values": [
@@ -43887,15 +44061,15 @@
           "location": "body",
           "wire": "version",
           "required": true,
-          "documentation": "The version of this agent whose knowledge bases and search settings the tool uses: `live`, or\na saved version's name. `live` follows its moving target, so each publish takes effect without\nthis setting changing; a saved version's name never moves. `draft` is not accepted: saving a\nconfiguration that names it is refused with 400 `VALIDATION_FAILED`.",
+          "documentation": "The version of this agent whose knowledge bases and search settings the tool uses: `live`, or\na saved version's ID or name. `live` follows its moving target, so each publish takes effect\nwithout this setting changing; a saved version never moves. `draft` is not accepted: saving a\nconfiguration that names it is refused with 400 `VALIDATION_FAILED`.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ]
     },
@@ -44204,7 +44378,7 @@
           "location": "body",
           "wire": "agent",
           "required": true,
-          "documentation": "The agent that runs, and the version as it was asked for: `live`, `draft` or a version name.",
+          "documentation": "The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent).",
           "type": {
             "type": "ref",
             "ref": "UnattendedRunAgent"
@@ -44214,15 +44388,15 @@
           "name": "agentVersion",
           "location": "body",
           "wire": "agentVersion",
-          "documentation": "The version the run used: for `live`, the version that was live when the run started.",
+          "documentation": "The version the run used, by its name, or by its ID when it has none: for `live`, the version\nthat was live when the run started.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         },
         {
           "name": "runAs",
@@ -44463,7 +44637,7 @@
     },
     "UnattendedRunAgent": {
       "type": "structure",
-      "documentation": "The agent a run is of, and its version as it was asked for.",
+      "documentation": "The agent a run or trigger is of, and its version.",
       "members": [
         {
           "name": "id",
@@ -44484,15 +44658,15 @@
           "location": "body",
           "wire": "version",
           "required": true,
-          "documentation": "The version, as it was asked for: `live`, `draft` or a version name. For `live`, the run's\n`agentVersion` says which version that was when it started.",
+          "documentation": "The version: `live` or `draft` when it was asked for so. A version asked for by its ID is shown\nby its name now, or by its ID when it has none; one asked for by its name keeps that name. For\n`live`, a run's `agentVersion` says which version that was when it started.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ]
     },
@@ -45006,13 +45180,14 @@
       "documentation": "Who receives an unattended run's email: the person who started the run, a fixed list of\naddresses, or both. An address is never taken from the run's own input.",
       "members": [
         {
-          "name": "invoker",
+          "name": "emailsInvoker",
           "location": "body",
-          "wire": "invoker",
+          "wire": "emailsInvoker",
           "documentation": "Email the run's invoker, at the address on their user record. The invoker is the person who\nstarted the run: in the Caitlyn app, with a personal access token, through an application\nacting for them, or through another agent's conversation (the run's `authorisedBy`). A run a\ntrigger or a service token started has no invoker. A person with no address on their record is\nnot emailed. Absent: true.",
           "type": {
             "type": "boolean"
-          }
+          },
+          "since": "5.176.0"
         },
         {
           "name": "addresses",
@@ -45034,12 +45209,12 @@
           "name": "addressesWhen",
           "location": "body",
           "wire": "addressesWhen",
-          "documentation": "When `addresses` are emailed. Absent: `no_invoker`, so a person's runs email that person and a\ntrigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.",
+          "documentation": "When `addresses` are emailed. Absent: `invoker_not_emailed`, so a person's runs email that person and a\ntrigger's runs email the list. Refused with 400 `VALIDATION_FAILED` without `addresses`.",
           "type": {
             "type": "enum",
             "values": [
               "always",
-              "no_invoker"
+              "invoker_not_emailed"
             ]
           }
         }
@@ -45229,7 +45404,7 @@
           "location": "body",
           "wire": "agent",
           "required": true,
-          "documentation": "The agent the trigger runs, and its version as it was asked for.",
+          "documentation": "The agent the trigger runs, and its version (UnattendedRunAgent).",
           "type": {
             "type": "ref",
             "ref": "UnattendedRunAgent"
@@ -45491,15 +45666,15 @@
           "location": "body",
           "wire": "version",
           "required": true,
-          "documentation": "The version the run will be started on: `live`, `draft` or a version name.",
+          "documentation": "The version the run will be started on: `live`, `draft`, or a version's ID or name.",
           "type": {
             "type": "string"
           },
           "length": {
             "min": 1,
-            "max": 63
+            "max": 128
           },
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ]
     },

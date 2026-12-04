@@ -311,7 +311,7 @@ export const RecipientAddressesWhen = {
    * Only for a run with no invoker to email: a trigger's, a service token's, or one whose invoker
    * is not emailed.
    */
-  NO_INVOKER: "no_invoker",
+  INVOKER_NOT_EMAILED: "invoker_not_emailed",
 } as const;
 /**
  * @public
@@ -641,11 +641,17 @@ export const VersionStatus = {
    */
   ARCHIVED: "archived",
   /**
-   * Saved and not yet published: it can be edited (UpdateAgentVersion) and deleted.
+   * Saved and never published: it can be edited (UpdateAgentVersion) and deleted.
    */
   DRAFT: "draft",
   /**
-   * Published at least once. It never changes again, and is kept: it can be archived, not deleted.
+   * The version live points at now. It never changes, and cannot be archived or deleted until live
+   * points at another version.
+   */
+  LIVE: "live",
+  /**
+   * Published before, and not the version live points at now. It never changes again, and is kept:
+   * it can be published again, or archived, but not deleted.
    */
   PUBLISHED: "published",
 } as const;
@@ -1081,7 +1087,7 @@ export type IngestionItemAction = (typeof IngestionItemAction)[keyof typeof Inge
  */
 export const IngestionItemOutcome = {
   /**
-   * The same document, with different current bytes; `matches[0].restoresVersion` is set when the
+   * The same document, with different current bytes; `matches[0].sameAsVersion` is set when the
    * bytes are an earlier version's. Resolved `new_version` by default.
    */
   CHANGED: "changed",
@@ -1722,6 +1728,34 @@ export const VersionResult = {
  * @public
  */
 export type VersionResult = (typeof VersionResult)[keyof typeof VersionResult] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const DocumentVersionStatus = {
+  /**
+   * The version search uses. A document has at most one; it has none until its first version is
+   * indexed.
+   */
+  CURRENT: "current",
+  /**
+   * Numbered after the current version and not yet indexed: its `processingStatus` is `pending`,
+   * `processing` or `failed`. Before a document's first version is indexed, every version that is
+   * not yet indexed is `newer`.
+   */
+  NEWER: "newer",
+  /**
+   * Any other version: an earlier version, or one replaced when an earlier version was restored. An
+   * earlier version brought back by CreateDocumentVersion (`result: restored`) stays `older` until
+   * it is indexed and becomes `current`.
+   */
+  OLDER: "older",
+} as const;
+/**
+ * @public
+ */
+export type DocumentVersionStatus = (typeof DocumentVersionStatus)[keyof typeof DocumentVersionStatus] | (string & {});
 
 /**
  * @public

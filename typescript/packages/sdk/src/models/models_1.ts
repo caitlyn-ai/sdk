@@ -738,7 +738,7 @@ export interface ListUnattendedRunsInput {
   triggerId?: string | undefined;
 
   /**
-   * Only the runs that used this version of the agent `agentId` names: a version name, `draft`,
+   * Only the runs that used this version of the agent `agentId` names: a version's ID or name, `draft`,
    * or `live` for the version that is live now. Give it with `agentId`; a version other than
    * live needs its version access grant, as reading the version does. `live` on an agent with
    * no live version is 404 `NO_LIVE_VERSION`.
@@ -841,8 +841,8 @@ export interface ReplayUnattendedRunInput {
   idempotencyKey?: string | undefined;
 
   /**
-   * The version to run: `live`, `draft` or a version name. Absent means the version the earlier
-   * run used. Ignored for a run another agent started (one with a `host`): it is started again as
+   * The version to run: `live`, `draft`, or a version's ID or name. Absent means the version the
+   * earlier run used. Ignored for a run another agent started (one with a `host`): it is started again as
    * that agent started it, for the same conversation.
    * @public
    */
@@ -1586,7 +1586,7 @@ export interface UnattendedRunUploadPurpose {
   agentId: string;
 
   /**
-   * The version the run will be started on: `live`, `draft` or a version name.
+   * The version the run will be started on: `live`, `draft`, or a version's ID or name.
    * @public
    */
   version: string;

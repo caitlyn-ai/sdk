@@ -12,12 +12,12 @@ export async function syncWithConfirm(caitlyn: Caitlyn, kbId: string) {
     removeMissing: true,
     // Called once with the plan, before anything is uploaded: false cancels the batch
     confirm: ({ items, estimate }) => {
-      console.log(`${items.length} items, ${estimate?.documents ?? 0} to process, up to ${estimate?.durationSeconds.high ?? 0} s`);
+      console.log(`${items.length} items, ${estimate?.documentCount ?? 0} to process, up to ${estimate?.durationSeconds.high ?? 0} s`);
       if (estimate?.cost) {
         const { low, high, unit } = estimate.cost; // in the form the organisation sees its costs
         console.log(unit === 'usd' ? `US$${low.toFixed(2)}–${high.toFixed(2)}` : `${low.toFixed(1)}–${high.toFixed(1)}% of usage`);
       }
-      return (estimate?.documents ?? 0) < 500;
+      return (estimate?.documentCount ?? 0) < 500;
     },
     // Called once for each item, when its status is final
     onItem: (item) => console.log(item.path, item.status, item.failureCode ?? ''),
@@ -45,7 +45,7 @@ export async function buildBatch(caitlyn: Caitlyn, kbId: string, sha256Of: (path
   // The files, by the path each has in the knowledge base. A file can carry what you know of it, for the estimate
   const files = {
     '/news/2026-11.pdf': './news/2026-11.pdf',
-    '/news/2026-10.pdf': withHints('./news/2026-10.pdf', { pages: 40 }),
+    '/news/2026-10.pdf': withHints('./news/2026-10.pdf', { pageCount: 40 }),
   };
   const batch = await kb.ingestion.batches.create({
     start: 'manual', // wait for start() rather than starting once planned
@@ -60,7 +60,7 @@ export async function buildBatch(caitlyn: Caitlyn, kbId: string, sha256Of: (path
   });
   // What the upload would take and cost; waits until the batch is planned, and reads no file
   const estimate = await batch.upload.estimate(files);
-  console.log(`${estimate.documents} documents, up to ${estimate.durationSeconds.high} s`);
+  console.log(`${estimate.documentCount} documents, up to ${estimate.durationSeconds.high} s`);
   if (estimate.cost) {
     const { low, high, unit } = estimate.cost; // in the form the organisation sees its costs
     console.log(unit === 'usd' ? `US$${low.toFixed(2)}–${high.toFixed(2)}` : `${low.toFixed(1)}–${high.toFixed(1)}% of usage`);

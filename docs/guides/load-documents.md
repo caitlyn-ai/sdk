@@ -405,7 +405,7 @@ report = kb.ingestion.sync(
     exclude=["*.tmp"],
     remove_missing=True,
     policy=IngestionPolicy.model_validate({"onConflict": {"default": "new_version"}, "onRemove": "remove"}),
-    confirm=lambda plan: plan.estimate is None or plan.estimate.documents < 1000,  # before anything is uploaded
+    confirm=lambda plan: plan.estimate is None or plan.estimate.document_count < 1000,  # before anything is uploaded
     on_progress=progress,
 )
 print(report.batch.status, report.batch.counts)

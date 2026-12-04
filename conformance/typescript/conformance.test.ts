@@ -1185,7 +1185,7 @@ test('[scope.save-unnamed] draft.save() sends no name and returns the version th
   const sent = (await api()).filter((r) => r.method === 'POST' && r.path.endsWith('/save')).map((r) => JSON.parse(r.body));
   assert.equal(sent.length, 2);
   assert.ok(!('name' in sent[0]!), 'no name sent');
-  assert.match(unnamed.name, /^v\d+$/);
+  assert.match(unnamed.name ?? '', /^v\d+$/);
   assert.equal(sent[1]!.name, 'checked');
   assert.equal(named.name, 'checked');
 });
@@ -1257,14 +1257,14 @@ test('[scope.core] the building blocks are under core and take their identifiers
 test("[scope.estimate] an estimate sits beside its job and takes the job's arguments; a file's estimate sends only its description", async () => {
   const kb = client().knowledgeBases(KB);
   const fill = await kb.fields.fillIn.estimate(['policyOwner']);
-  assert.equal(typeof fill.documents, 'number');
+  assert.equal(typeof fill.documentCount, 'number');
   assert.ok(fill.durationSeconds.high >= fill.durationSeconds.low);
   // A file job's estimate takes the file and the estimate's own members only: not the job's folder.
   const add = await kb.documents.create.estimate(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }));
-  assert.equal(add.documents, 1);
+  assert.equal(add.documentCount, 1);
   assert.equal(add.cost?.unit, 'usd');
   const reprocess = await kb.documents.reprocess.estimate({ outOfDate: true });
-  assert.equal(typeof reprocess.documents, 'number');
+  assert.equal(typeof reprocess.documentCount, 'number');
   await kb.layoutAwareSearch.enable.estimate();
   const sent = await api();
   assert.deepEqual(sent.map(pathOf), [
@@ -1623,7 +1623,7 @@ test('[estimate.caller-hints] hints a caller gives a file reach EstimateIngestio
     override slice(): never { throw new Error('read'); }
   }
   const unread = () => UploadFile.fromBlob(new Unreadable([PDF], { type: 'application/pdf' }), { name: 'plain.pdf' });
-  const hints = { pages: 12 };
+  const hints = { pageCount: 12 };
   const bodies = async (suffix: string) => (await api()).filter((r) => r.path.endsWith(suffix)).map((r) => JSON.parse(r.body));
 
   // documents.create.estimate: withHints, UploadFileOptions.hints, the description object, and a file with none.
@@ -1656,7 +1656,7 @@ test('[estimate.caller-hints] hints a caller gives a file reach EstimateIngestio
     { path: 'hinted.pdf', file: withHints(UploadFile.fromBytes(enc('%PDF hinted'), { name: 'hinted.pdf' }), hints) },
     { path: 'plain.pdf', file: UploadFile.fromBytes(enc('%PDF plain'), { name: 'plain.pdf' }) },
   ], { folder: '/hints/' });
-  assert.equal(plan.estimate?.documents, 2);
+  assert.equal(plan.estimate?.documentCount, 2);
   const described = Object.fromEntries((await bodies('/ingestions:estimate'))[0].documents.map((d: { name: string }) => [d.name, d]));
   assert.deepEqual(described['hinted.pdf'].hints, hints);
   assert.ok(!('hints' in described['plain.pdf']), 'no hints member');
@@ -3337,7 +3337,7 @@ test('[sync.confirm] confirm is called with the plan and its estimate, and false
   assert.equal(seen?.batch.status, 'planned');
   assert.equal(seen?.items.length, 3);
   assert.ok(seen?.items.every((i) => i.outcome === 'new'));
-  assert.equal(seen?.estimate?.documents, 3, 'the plan carries its estimate');
+  assert.equal(seen?.estimate?.documentCount, 3, 'the plan carries its estimate');
   assert.ok(seen?.estimate?.durationSeconds);
   const sent = await opsSent();
   assert.ok(sent.includes(`POST ${BATCHES}/{id}/cancel`));
@@ -3353,7 +3353,7 @@ test('[sync.confirm] confirm is called with the plan and its estimate, and false
   await fetch(`${BASE}/__mock/reset`, { method: 'POST' });
   const plan = await kbScope().ingestion.sync.estimate(await syncSource(someFiles(2)), { folder: '/hr/' });
   assert.equal(plan.batch.status, 'planned');
-  assert.equal(plan.estimate?.documents, 2);
+  assert.equal(plan.estimate?.documentCount, 2);
   assert.ok(!(await opsSent()).some((s) => s.endsWith('/start')));
   assert.deepEqual(await forms(), []);
 });
@@ -3497,7 +3497,7 @@ test('[sync.estimate-many] more items to price than one EstimateIngestion takes 
     return { deps, sent };
   };
   const part = (documents: number, cost?: [number, number]) => ({
-    documents, pages: documents * 3, documentsOfUnknownLength: documents,
+    documentCount: documents, pageCount: documents * 3, unknownLengthDocumentCount: documents,
     durationSeconds: { low: 10 * documents, high: 20 * documents },
     ...(cost ? { cost: { low: cost[0], high: cost[1], unit: 'usd' } } : {}),
     details: { passages: documents },
@@ -3511,7 +3511,7 @@ test('[sync.estimate-many] more items to price than one EstimateIngestion takes 
     assert.deepEqual(Object.keys(d).sort(), ['byteSize', 'contentType', 'name'], 'name, content type and size only: nothing hashed');
   }
   assert.deepEqual(plan.estimate, {
-    documents: 5, pages: 15, documentsOfUnknownLength: 5,
+    documentCount: 5, pageCount: 15, unknownLengthDocumentCount: 5,
     durationSeconds: { low: 50, high: 100 },
     cost: { low: 0.25, high: 0.5, unit: 'usd' },
   }, 'summed; details left out');
@@ -3521,7 +3521,7 @@ test('[sync.estimate-many] more items to price than one EstimateIngestion takes 
   let seen: SyncPlan | undefined;
   const err = await coreSync(second.deps, 'KB4T7YQ2WL', source, { folder: '/hr/', estimatePerCall: 2, confirm: (p: SyncPlan) => ((seen = p), false) } as never).catch((e) => e);
   assert.equal(err.code, 'CANCELLED');
-  assert.equal(seen?.estimate?.documents, 5);
+  assert.equal(seen?.estimate?.documentCount, 5);
   assert.deepEqual(seen?.estimate?.durationSeconds, { low: 50, high: 100 });
   assert.ok(!('cost' in (seen?.estimate ?? {})), 'no cost when a part has none');
   assert.ok(!('details' in (seen?.estimate ?? {})));
@@ -3566,7 +3566,7 @@ test('[batch-estimate.priced-items] upload.estimate() on a planned batch sends o
   const sent = await estimatesSent();
   assert.equal(sent.length, 1, 'one EstimateIngestion');
   assert.deepEqual(sent[0].map((d) => d.name), ['file-1.pdf', 'file-2.pdf'], 'the two to add; not the skipped one');
-  assert.equal(estimate.documents, 2);
+  assert.equal(estimate.documentCount, 2);
   assert.ok(estimate.durationSeconds.high >= estimate.durationSeconds.low);
 });
 
@@ -3586,20 +3586,20 @@ test('[batch-estimate.from-files] with files, each document is its matched fileâ
   const unread = (name: string, size: number) => UploadFile.fromBlob(new UnreadBlob([new Uint8Array(size)], { type: 'application/pdf' }), { name });
   const before = (await api()).length;
   await batch.upload.estimate({
-    [a]: withHints(unread('a-local.pdf', 11), { pages: 12 }),
+    [a]: withHints(unread('a-local.pdf', 11), { pageCount: 12 }),
     [b.slice(1)]: unread('b-local.pdf', 22), // a key without its leading /
-    [c]: { name: 'c-described.pdf', contentType: 'application/pdf', byteSize: 33, hints: { pages: 3 } },
+    [c]: { name: 'c-described.pdf', contentType: 'application/pdf', byteSize: 33, hints: { pageCount: 3 } },
     '/hand/not-an-item.pdf': unread('ghost.pdf', 44),
   });
   assert.deepEqual((await estimatesSent())[0], [
-    { name: 'a-local.pdf', contentType: 'application/pdf', byteSize: 11, hints: { pages: 12 } },
+    { name: 'a-local.pdf', contentType: 'application/pdf', byteSize: 11, hints: { pageCount: 12 } },
     { name: 'b-local.pdf', contentType: 'application/pdf', byteSize: 22 },
-    { name: 'c-described.pdf', contentType: 'application/pdf', byteSize: 33, hints: { pages: 3 } },
+    { name: 'c-described.pdf', contentType: 'application/pdf', byteSize: 33, hints: { pageCount: 3 } },
     { name: 'file-4.pdf', contentType: 'application/pdf', byteSize: files[d].length },
   ], 'the file matching no item is left out; an item with no file is described by itself');
   // A function of the item serves as well as a map.
-  await batch.upload.estimate((item) => (item.path === a ? withHints(unread('fn.pdf', 5), { pages: 1 }) : undefined));
-  assert.deepEqual((await estimatesSent())[1][0], { name: 'fn.pdf', contentType: 'application/pdf', byteSize: 5, hints: { pages: 1 } });
+  await batch.upload.estimate((item) => (item.path === a ? withHints(unread('fn.pdf', 5), { pageCount: 1 }) : undefined));
+  assert.deepEqual((await estimatesSent())[1][0], { name: 'fn.pdf', contentType: 'application/pdf', byteSize: 5, hints: { pageCount: 1 } });
   assert.ok((await api()).slice(before).every((r) => !r.path.startsWith('/v3/uploads')), 'nothing uploaded');
 });
 
@@ -3620,7 +3620,7 @@ test('[batch-estimate.planning] a planning batch is waited on until it is planne
   const batch = await handBatch(handFiles(2));
   assert.equal(batch.status, 'planning');
   const estimate = await batch.upload.estimate();
-  assert.equal(estimate.documents, 2);
+  assert.equal(estimate.documentCount, 2);
   assert.equal((await estimatesSent()).length, 1);
   assert.ok((await watches()).length >= 1, 'through the batchâ€™s watch');
 });
@@ -3629,7 +3629,7 @@ test('[batch-estimate.nothing-to-price] a batch with no item that needs bytes re
   const batch = await handBatch(UNCHANGED);
   await batch.planned();
   const estimate = await batch.upload.estimate();
-  assert.equal(estimate.documents, 0);
+  assert.equal(estimate.documentCount, 0);
   assert.equal(estimate.cost, undefined);
   assert.equal((await estimatesSent()).length, 0);
 });
@@ -3648,8 +3648,8 @@ test('[batch-estimate.many] more items than one EstimateIngestion takes are pric
     parts.push(await res.json());
   }
   const sum = (get: (p: any) => number) => parts.reduce((n: number, p: any) => n + get(p), 0);
-  assert.equal(estimate.documents, 5);
-  assert.equal(estimate.documentsOfUnknownLength, 5);
+  assert.equal(estimate.documentCount, 5);
+  assert.equal(estimate.unknownLengthDocumentCount, 5);
   assert.deepEqual(estimate.durationSeconds, { low: sum((p) => p.durationSeconds.low), high: sum((p) => p.durationSeconds.high) });
   assert.equal(estimate.cost?.unit, 'usd');
   assert.ok(Math.abs(estimate.cost!.high - sum((p) => p.cost.high)) < 1e-9);
@@ -3970,7 +3970,7 @@ test('[sync.estimate-unresolved] an estimate prices every item that could need i
   assert.equal(confirmed?.items.find((i) => i.path === '/policies/policy-0001.pdf')?.resolution, 'unresolved');
   const priced = (await estimatesSent())[0].map((d) => d.name).sort();
   assert.deepEqual(priced, ['policy-0001.pdf', 'policy-0002.pdf'], 'the unresolved conflict and the item to add; not the skipped one');
-  assert.equal(confirmed?.estimate?.documents, 2, 'the most the batch could cost');
+  assert.equal(confirmed?.estimate?.documentCount, 2, 'the most the batch could cost');
   assert.equal(report.batch.status, 'succeeded');
   // batch.upload.estimate prices the same items.
   await fetch(`${BASE}/__mock/reset`, { method: 'POST' });
@@ -3980,7 +3980,7 @@ test('[sync.estimate-unresolved] an estimate prices every item that could need i
   await batch.planned();
   const estimate = await batch.upload.estimate();
   assert.deepEqual((await estimatesSent())[0].map((d) => d.name).sort(), ['file-1.pdf', 'file-2.pdf']);
-  assert.equal(estimate.documents, 2);
+  assert.equal(estimate.documentCount, 2);
 });
 
 test('[sync.report-shape] the report is the batch as reading it gives it and every item as listing gives it, on success, cancellation and a declined confirm', async () => {

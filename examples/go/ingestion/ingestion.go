@@ -27,7 +27,7 @@ func SyncWithConfirm(ctx context.Context, client *caitlyn.Client, knowledgeBaseI
 			if e == nil { // nothing needs its bytes
 				return true, nil
 			}
-			fmt.Println(len(plan.Items), "items,", e.Documents, "to process, up to", e.DurationSeconds.High, "s")
+			fmt.Println(len(plan.Items), "items,", e.DocumentCount, "to process, up to", e.DurationSeconds.High, "s")
 			if e.Cost != nil { // only for callers who may see cost
 				switch e.Cost.Unit { // the form the organisation sees its costs in
 				case caitlyn.CostUnitUsd:
@@ -38,7 +38,7 @@ func SyncWithConfirm(ctx context.Context, client *caitlyn.Client, knowledgeBaseI
 					fmt.Printf("%.2f–%.2f %s\n", e.Cost.Low, e.Cost.High, e.Cost.Unit)
 				}
 			}
-			return e.Documents < 500, nil
+			return e.DocumentCount < 500, nil
 		},
 		// Called once for each item, when its status is final
 		OnItem: func(item caitlyn.IngestionBatchItem) { fmt.Println(*item.Path, item.Status) },
@@ -106,7 +106,7 @@ func BuildBatch(ctx context.Context, client *caitlyn.Client, knowledgeBaseID str
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(estimate.Documents, estimate.DurationSeconds.High, "seconds at most")
+	fmt.Println(estimate.DocumentCount, estimate.DurationSeconds.High, "seconds at most")
 	if _, err := batch.Start(ctx); err != nil { // starts the batch as it stands
 		return nil, err
 	}

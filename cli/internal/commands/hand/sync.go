@@ -339,9 +339,9 @@ func describePlan(f *cmdutil.Factory, u *ui.UI, plan *caitlyn.SyncPlan) {
 
 // estimateLine says what a sync is expected to take, for people: "2 documents, 28 seconds to 1 minute, US$0.01".
 func estimateLine(e *caitlyn.EstimateIngestionResult) string {
-	parts := []string{fmt.Sprintf("%d document%s", e.Documents, map[bool]string{true: "", false: "s"}[e.Documents == 1])}
-	if e.Pages != nil && *e.Pages > 0 {
-		parts = append(parts, fmt.Sprintf("%d pages", *e.Pages))
+	parts := []string{fmt.Sprintf("%d document%s", e.DocumentCount, map[bool]string{true: "", false: "s"}[e.DocumentCount == 1])}
+	if e.PageCount != nil && *e.PageCount > 0 {
+		parts = append(parts, fmt.Sprintf("%d pages", *e.PageCount))
 	}
 	dur := func(sec float64) string {
 		if sec < 90 {

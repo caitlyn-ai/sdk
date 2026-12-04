@@ -59,7 +59,7 @@ if errors.As(err, &notFound) {
 ```rust tab="Rust"
 // The variant follows the HTTP status: a 404 is Error::NotFound, whichever call made it
 match client.agent("GHT7YRWXPL").version("v99").get().await {
-    Ok(version) => println!("{}", version.name),
+    Ok(version) => println!("{}", version.name.unwrap_or_default()),
     Err(Error::NotFound(_)) => println!("No such version"),
     Err(err) => return Err(err),
 }

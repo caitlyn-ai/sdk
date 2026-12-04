@@ -40,7 +40,7 @@ class MessageStartedEvent(CaitlynEvent):
     message_id: str
     """The answer message's identifier."""
     agent_version: str | None = None
-    """The agent version answering."""
+    """The agent version answering, by its name, or by its ID when it has none."""
     phase: str | None = None
     """The workflow phase the answer starts in, where the agent has phases."""
 

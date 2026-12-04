@@ -43,6 +43,8 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "agentId": "GHT7YRWXPL",
       "version": "v13",
       "previousVersion": "november-candidate",
+      "versionId": "av-GHT7YRWXPL-0002",
+      "previousVersionId": "av-GHT7YRWXPL-0003",
       "kind": "rollback",
       "changedAt": "2026-11-06T08:58:00.000Z",
       "changedBy": {
@@ -55,6 +57,8 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "agentId": "GHT7YRWXPL",
       "version": "november-candidate",
       "previousVersion": "v13",
+      "versionId": "av-GHT7YRWXPL-0003",
+      "previousVersionId": "av-GHT7YRWXPL-0002",
       "kind": "publish",
       "changedAt": "2026-11-06T08:58:00.000Z",
       "changedBy": {
@@ -66,7 +70,9 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "id": "lh-0002",
       "agentId": "GHT7YRWXPL",
       "version": "v13",
+      "versionId": "av-GHT7YRWXPL-0002",
       "previousVersion": "v12",
+      "previousVersionId": "av-GHT7YRWXPL-0001",
       "kind": "publish",
       "changedAt": "2026-11-05T00:00:00.000Z",
       "changedBy": {
@@ -79,8 +85,9 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
 {
   "agentId": "GHT7YRWXPL",
   "name": "november-candidate",
+  "versionId": "av-GHT7YRWXPL-0003",
   "source": "save",
-  "matchesLive": false,
+  "status": "draft",
   "createdAt": "2026-11-06T08:58:00.000Z",
   "createdBy": {
     "displayName": "Mock caller"
@@ -99,7 +106,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
     "knowledgeBases": [
       {
         "knowledgeBaseId": "KB4T7YQ2WL",
-        "numberOfResults": 6,
+        "resultsPerSearch": 6,
         "minimumScore": 0.3
       }
     ],
@@ -110,7 +117,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
     "contentSafety": {
       "guardrail": "default"
     },
-    "deniedDocuments": false
+    "revealsWithheldDocuments": false
   },
   "etag": "\"version-GHT7YRWXPL-november-candidate-1\""
 }
@@ -118,6 +125,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
 {
   "live": {
     "version": "november-candidate",
+    "versionId": "av-GHT7YRWXPL-0003",
     "publishedAt": "2026-11-06T08:58:00.000Z",
     "publishedBy": {
       "displayName": "Mock caller"
@@ -126,8 +134,9 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
   "version": {
     "agentId": "GHT7YRWXPL",
     "name": "november-candidate",
+    "versionId": "av-GHT7YRWXPL-0003",
     "source": "save",
-    "matchesLive": true,
+    "status": "live",
     "createdAt": "2026-11-06T08:58:00.000Z",
     "createdBy": {
       "displayName": "Mock caller"
@@ -146,7 +155,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "knowledgeBases": [
         {
           "knowledgeBaseId": "KB4T7YQ2WL",
-          "numberOfResults": 6,
+          "resultsPerSearch": 6,
           "minimumScore": 0.3
         }
       ],
@@ -157,7 +166,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "contentSafety": {
         "guardrail": "default"
       },
-      "deniedDocuments": false
+      "revealsWithheldDocuments": false
     },
     "etag": "\"version-GHT7YRWXPL-november-candidate-1\""
   },
@@ -166,6 +175,8 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
     "agentId": "GHT7YRWXPL",
     "version": "november-candidate",
     "previousVersion": "v13",
+    "versionId": "av-GHT7YRWXPL-0003",
+    "previousVersionId": "av-GHT7YRWXPL-0002",
     "kind": "publish",
     "changedAt": "2026-11-06T08:58:00.000Z",
     "changedBy": {
@@ -178,6 +189,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
 {
   "live": {
     "version": "v13",
+    "versionId": "av-GHT7YRWXPL-0002",
     "publishedAt": "2026-11-06T08:58:00.000Z",
     "publishedBy": {
       "displayName": "Mock caller"
@@ -186,8 +198,9 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
   "version": {
     "agentId": "GHT7YRWXPL",
     "name": "v13",
+    "versionId": "av-GHT7YRWXPL-0002",
     "source": "publish",
-    "matchesLive": true,
+    "status": "live",
     "createdAt": "2026-11-05T00:00:00.000Z",
     "createdBy": {
       "displayName": "Mock caller"
@@ -205,7 +218,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "knowledgeBases": [
         {
           "knowledgeBaseId": "KB4T7YQ2WL",
-          "numberOfResults": 6,
+          "resultsPerSearch": 6,
           "minimumScore": 0.3
         }
       ],
@@ -216,7 +229,7 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
       "contentSafety": {
         "guardrail": "default"
       },
-      "deniedDocuments": false
+      "revealsWithheldDocuments": false
     },
     "etag": "\"version-GHT7YRWXPL-v13-1\""
   },
@@ -225,6 +238,8 @@ CHANGED AT     KIND      VERSION             PREVIOUS VERSION    CHANGED BY
     "agentId": "GHT7YRWXPL",
     "version": "v13",
     "previousVersion": "november-candidate",
+    "versionId": "av-GHT7YRWXPL-0002",
+    "previousVersionId": "av-GHT7YRWXPL-0003",
     "kind": "rollback",
     "changedAt": "2026-11-06T08:58:00.000Z",
     "changedBy": {

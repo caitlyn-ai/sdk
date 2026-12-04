@@ -43,13 +43,13 @@ export interface EstimateIngestionCommandOutput extends EstimateIngestionOutput,
  *       contentType: "STRING_VALUE", // required
  *       byteSize: Number("long"), // required
  *       hints: { // IngestionHints
- *         pages: Number("long"),
- *         textPages: Number("long"),
- *         graphicPages: Number("long"),
- *         scannedPages: Number("long"),
- *         pictures: Number("long"),
+ *         pageCount: Number("long"),
+ *         textPageCount: Number("long"),
+ *         graphicPageCount: Number("long"),
+ *         scannedPageCount: Number("long"),
+ *         pictureCount: Number("long"),
  *         mediaSeconds: Number("long"),
- *         characters: Number("long"),
+ *         characterCount: Number("long"),
  *       },
  *     },
  *   ],
@@ -59,10 +59,10 @@ export interface EstimateIngestionCommandOutput extends EstimateIngestionOutput,
  * // { // EstimateIngestionOutput
  * //   requestId: "STRING_VALUE",
  * //   apiVersion: "STRING_VALUE",
- * //   documents: Number("long"), // required
- * //   pages: Number("long"),
+ * //   documentCount: Number("long"), // required
+ * //   pageCount: Number("long"),
  * //   mediaSeconds: Number("long"),
- * //   documentsOfUnknownLength: Number("long"),
+ * //   unknownLengthDocumentCount: Number("long"),
  * //   durationSeconds: { // NumberRange
  * //     low: Number("double"), // required
  * //     high: Number("double"), // required
@@ -129,8 +129,8 @@ export interface EstimateIngestionCommandOutput extends EstimateIngestionOutput,
  *       byteSize: 482113,
  *       contentType: "application/pdf",
  *       hints: {
- *         pages: 14,
- *         textPages: 14
+ *         pageCount: 14,
+ *         textPageCount: 14
  *       },
  *       name: "leave-policy.pdf"
  *     }
@@ -146,12 +146,12 @@ export interface EstimateIngestionCommandOutput extends EstimateIngestionOutput,
  *     low: 0.05,
  *     unit: "usd"
  *   },
- *   documents: 1,
+ *   documentCount: 1,
  *   durationSeconds: {
  *     high: 110,
  *     low: 60
  *   },
- *   pages: 14
+ *   pageCount: 14
  * }
  * *\/
  * ```

@@ -4,7 +4,7 @@
 // through to count it (unless its size is given).
 //
 // A caller may give the description itself in place of the file. The SDK's own carries the name, content type and size, and no `hints`: the server prices a file it knows
-// only by its size as a typical one and says so (`documentsOfUnknownLength`). Reading hints as the Caitlyn app does
+// only by its size as a typical one and says so (`unknownLengthDocumentCount`). Reading hints as the Caitlyn app does
 // (its PDF, Word and Markdown readers) would add about 8.4 KB gzipped to every browser bundle that includes the client.
 import { UploadFile, contentTypeFor, isFileInput, measureStream, unreadable, type FileInput, type PreparedFile, type ToError } from './files.js';
 import { pathFile } from './files-node.js';
@@ -14,7 +14,7 @@ export interface UploadDescription {
   name: string;
   contentType: string;
   byteSize: number;
-  /** What a caller read of the file (pages, seconds of audio or video…): the model's IngestionHints. */
+  /** What a caller read of the file (page count, seconds of audio or video…): the model's IngestionHints. */
   hints?: Record<string, number>;
 }
 

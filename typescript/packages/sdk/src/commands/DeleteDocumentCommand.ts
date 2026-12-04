@@ -66,7 +66,7 @@ export interface DeleteDocumentCommandOutput extends DeleteDocumentOutput, __Met
  * //     versionCount: Number("int"),
  * //     latestVersion: { // LatestVersion
  * //       number: Number("int"), // required
- * //       status: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
+ * //       processingStatus: "pending" || "processing" || "indexed" || "partially_indexed" || "failed" || "deleting", // required
  * //       stage: "STRING_VALUE",
  * //       failure: { // DocumentFailure
  * //         code: "file_unreadable" || "processing_interrupted" || "processing_failed" || "cancelled", // required
@@ -74,7 +74,6 @@ export interface DeleteDocumentCommandOutput extends DeleteDocumentOutput, __Met
  * //       },
  * //       createdAt: new Date("TIMESTAMP"), // required
  * //     },
- * //     superseded: true || false,
  * //     sourceUrl: "STRING_VALUE",
  * //     externalId: "STRING_VALUE",
  * //     metadata: { // DocumentMetadata

@@ -25,8 +25,8 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
 /**
  * Starts a new run with the same message and documents as an earlier one.
  *
- * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`
- * or a version name. It acts as that version's `runAs`, as any run does. The earlier run is left as
+ * The new run uses the version the earlier run used, unless `version` names another: `live`, `draft`,
+ * or a version's ID or name. It acts as that version's `runAs`, as any run does. The earlier run is left as
  * it was, and the new run's `replayedFrom` names it.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
@@ -129,35 +129,35 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * //         totalMs: Number("long"),
  * //       },
  * //       activity: { // AgentWorkActivity
- * //         steps: Number("long"),
- * //         toolCalls: Number("long"),
- * //         failedToolCalls: Number("long"),
- * //         continuations: Number("long"),
- * //         phaseChanges: Number("long"),
- * //         automaticPhaseChanges: Number("long"),
- * //         evidenceGateRefusals: Number("long"),
- * //         evidenceGateGiveUps: Number("long"),
- * //         provenanceRefusals: Number("long"),
- * //         completionRefusals: Number("long"),
- * //         attributionRetries: Number("long"),
- * //         attributionBlocks: Number("long"),
- * //         outOfPhaseToolCalls: Number("long"),
- * //         stalls: Number("long"),
- * //         permissionRefusals: Number("long"),
- * //         connectorCalls: Number("long"),
+ * //         stepCount: Number("long"),
+ * //         toolCallCount: Number("long"),
+ * //         failedToolCallCount: Number("long"),
+ * //         continuationCount: Number("long"),
+ * //         phaseChangeCount: Number("long"),
+ * //         automaticPhaseChangeCount: Number("long"),
+ * //         evidenceGateRefusalCount: Number("long"),
+ * //         evidenceGateGiveUpCount: Number("long"),
+ * //         provenanceRefusalCount: Number("long"),
+ * //         completionRefusalCount: Number("long"),
+ * //         attributionRetryCount: Number("long"),
+ * //         attributionBlockCount: Number("long"),
+ * //         outOfPhaseToolCallCount: Number("long"),
+ * //         stallCount: Number("long"),
+ * //         permissionRefusalCount: Number("long"),
+ * //         connectorCallCount: Number("long"),
  * //         toolCallsByName: { // ToolCallCounts
  * //           "<keys>": Number("long"),
  * //         },
  * //       },
  * //       governance: { // AgentWorkGovernance
- * //         deniedDocuments: Number("long"),
- * //         deniedKnowledgeBases: Number("long"),
- * //         citations: Number("long"),
- * //         attachments: Number("long"),
- * //         auditAllowed: Number("long"),
- * //         auditAllowedUnchecked: Number("long"),
- * //         auditRefusals: Number("long"),
- * //         auditBlocks: Number("long"),
+ * //         deniedDocumentCount: Number("long"),
+ * //         deniedKnowledgeBaseCount: Number("long"),
+ * //         citationCount: Number("long"),
+ * //         attachmentCount: Number("long"),
+ * //         auditAllowedCount: Number("long"),
+ * //         auditAllowedUncheckedCount: Number("long"),
+ * //         auditRefusalCount: Number("long"),
+ * //         auditBlockCount: Number("long"),
  * //       },
  * //     },
  * //     replayedFrom: "STRING_VALUE",

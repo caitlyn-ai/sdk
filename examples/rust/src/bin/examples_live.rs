@@ -429,7 +429,7 @@ async fn main() {
         let versions = agent.versions().list().collect().await.map_err(why)?;
         versions
             .iter()
-            .any(|v| v.name == saved_name)
+            .any(|v| v.name.as_deref() == Some(saved_name.as_str()))
             .then_some(())
             .ok_or_else(|| "the saved version is not listed".into())
     })
@@ -480,9 +480,10 @@ async fn main() {
                     .name(format!("examples-{run}"))
                     .await
                     .map_err(why)?;
-                (published.live.version == format!("examples-{run}"))
+                let live = published.live.version.unwrap_or(published.live.version_id);
+                (live == format!("examples-{run}"))
                     .then_some(())
-                    .ok_or_else(|| format!("live is {}", published.live.version).into())
+                    .ok_or_else(|| format!("live is {live}").into())
             })
             .await;
             let history = publisher.history().list().collect().await;

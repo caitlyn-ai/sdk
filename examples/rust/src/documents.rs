@@ -100,7 +100,7 @@ pub async fn sync_estimate(
         let time = &estimate.duration_seconds;
         println!(
             "{} documents, {:.0}-{:.0} s",
-            estimate.documents, time.low, time.high
+            estimate.document_count, time.low, time.high
         );
         if let Some(cost) = &estimate.cost {
             // only for callers who may see cost
@@ -260,15 +260,15 @@ pub async fn fill_in_fields(
             // the form the organisation sees its costs in
             CostUnit::Usd => println!(
                 "{} documents, US${:.2}-{:.2}",
-                estimate.documents, cost.low, cost.high
+                estimate.document_count, cost.low, cost.high
             ),
             CostUnit::PercentOfPlan => println!(
                 "{} documents, {:.1}-{:.1}% of usage",
-                estimate.documents, cost.low, cost.high
+                estimate.document_count, cost.low, cost.high
             ),
             other => println!(
                 "{} documents, {}-{} {}",
-                estimate.documents, cost.low, cost.high, other
+                estimate.document_count, cost.low, cost.high, other
             ),
         }
     }
@@ -288,7 +288,7 @@ pub async fn reprocess(client: &Client, knowledge_base_id: &str) -> Result<Knowl
         .await?;
     println!(
         "{} documents, what it brings: {:?}",
-        estimate.documents, estimate.details
+        estimate.document_count, estimate.details
     );
     let kb_after = kb.documents().reprocess().out_of_date(true).wait().await?;
     // #endregion
@@ -305,7 +305,7 @@ pub async fn layout_aware_search(
     let estimate = kb.layout_aware_search().estimate_enable().await?;
     println!(
         "{} documents, {:.0}-{:.0} s",
-        estimate.documents, estimate.duration_seconds.low, estimate.duration_seconds.high
+        estimate.document_count, estimate.duration_seconds.low, estimate.duration_seconds.high
     );
     let kb_after = kb.layout_aware_search().enable().wait().await?;
     // #endregion

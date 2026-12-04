@@ -99,8 +99,8 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		if err != nil {
 			t.Fatal(err)
 		}
-		if r := lastAPI(t, m); r.Path != "/v3/agents/"+agent+"/versions/live" || live.Name != "live" {
-			t.Fatalf("live: %s, name %q", r.Path, live.Name)
+		if r := lastAPI(t, m); r.Path != "/v3/agents/"+agent+"/versions/live" || deref(live.Name) != "live" {
+			t.Fatalf("live: %s, name %q", r.Path, deref(live.Name))
 		}
 		if _, err := a.Draft().Get(context.Background()); err != nil {
 			t.Fatal(err)
@@ -141,15 +141,15 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, has := jsonBody(t, saves()[0])["name"]; has || !regexp.MustCompile(`^v[0-9]+$`).MatchString(unnamed.Name) {
-			t.Fatalf("sent %v, got version %q: want no name sent and the server's v<n>", jsonBody(t, saves()[0]), unnamed.Name)
+		if _, has := jsonBody(t, saves()[0])["name"]; has || !regexp.MustCompile(`^v[0-9]+$`).MatchString(deref(unnamed.Name)) {
+			t.Fatalf("sent %v, got version %q: want no name sent and the server's v<n>", jsonBody(t, saves()[0]), deref(unnamed.Name))
 		}
 		named, err := draft.Save(ctx, &caitlyn.SaveDraftVersionInput{Name: caitlyn.Ptr("checked")})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if jsonBody(t, saves()[1])["name"] != "checked" || named.Name != "checked" {
-			t.Fatalf("sent %v, got version %q", jsonBody(t, saves()[1]), named.Name)
+		if jsonBody(t, saves()[1])["name"] != "checked" || deref(named.Name) != "checked" {
+			t.Fatalf("sent %v, got version %q", jsonBody(t, saves()[1]), deref(named.Name))
 		}
 	},
 
@@ -261,7 +261,7 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		}
 		r := lastAPI(t, m)
 		if r.Method != "POST" || r.Path != "/v3/knowledge-bases/"+kb+"/fields:estimate-fill-in" ||
-			!reflect.DeepEqual(jsonBody(t, r), map[string]any{"keys": []any{"policyOwner"}}) || est.Documents == 0 {
+			!reflect.DeepEqual(jsonBody(t, r), map[string]any{"keys": []any{"policyOwner"}}) || est.DocumentCount == 0 {
 			t.Fatalf("EstimateFillIn sent %s %s %s, got %+v", r.Method, r.Path, r.Body, est)
 		}
 		pdf := []byte("%PDF-1.7\nLeave policy.\n")

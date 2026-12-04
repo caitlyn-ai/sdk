@@ -29,7 +29,8 @@ func newDocumentVersions(c *Client, knowledgeBaseID, documentID string) *Documen
 
 // List lists a document's versions, newest first.
 //
-// Each version says whether it is the current one (the one search uses) and whether it is the
+// Each version's `status` says where it stands against the one search uses (`current`, `newer` or
+// `older`), and its `processingStatus` where it is in processing. The first version listed is the
 // latest. A caller who may not add versions sees only the current version.
 //
 // It yields every item, fetching pages as needed; ListPages yields whole pages, and ListPage reads

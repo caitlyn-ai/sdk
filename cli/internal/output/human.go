@@ -289,7 +289,7 @@ func (p *Printer) Rows(cols []string, items []json.RawMessage) [][]ui.Cell {
 func Headers(cols []string) []string {
 	out := make([]string, len(cols))
 	for i, c := range cols {
-		// A member of a member is headed by its own name (documentCounts.processing gives PROCESSING), unless it only
+		// A member of a member is headed by its own name (documentCounts.processingCount gives PROCESSING COUNT), unless it only
 		// names its parent (changedBy.displayName gives CHANGED BY)
 		if j := strings.LastIndex(c, "."); j > 0 {
 			switch leaf := c[j+1:]; leaf {

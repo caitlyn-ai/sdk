@@ -9,9 +9,10 @@ import (
 // LiveScope is one live (caitlyn.agents(agentId).live): a reference made without sending anything;
 // every call on it fills its identifiers.
 //
-// One version of an agent, addressed by `draft`, `live` or a version name. The resource behind the
-// AgentVersionBody members. In the SDKs, `agent.versions(name)` is a version scope, and `agent.draft`
-// and `agent.live` are the same scope with the name fixed. Live is read-only: it cannot be deleted
+// One version of an agent, addressed by `draft`, `live`, or a version's ID or name. The resource
+// behind the AgentVersionBody members. In the SDKs, `agent.versions(version)` is a version scope, and
+// `agent.draft` and `agent.live` are the same scope with the version fixed. Live is read-only: it
+// cannot be deleted
 // or published, only pointed at another version by publishing that one.
 type LiveScope struct {
 	Conversations         *LiveConversations
@@ -36,8 +37,9 @@ func newLiveScope(c *Client, agentID string) *LiveScope {
 
 // Get gets one version of an agent, with its full configuration and its ETag.
 //
-// `version` is `draft`, `live` or the name of a saved or published version. Live is the version the
-// agent's live pointer names, read as `live`. Each needs the agent read grant, which is all `live`
+// `version` is `draft`, `live`, or the ID or name of a saved or published version. Live is the
+// version the agent's live pointer names, read as `live`. Each needs the agent read grant, which is
+// all `live`
 // needs: its configuration is the agent's details. Any other version also needs the agent's grant
 // for it: `history` for a published or archived version, and the draft grant (the one that edits
 // the draft) for the draft or a draft version. The agent's `live` grant is for chatting with live
