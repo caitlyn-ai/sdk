@@ -107,6 +107,8 @@ export default defineConfig({
       // data-zoom-off.
       plugins: [starlightSidebarTopics(topics), starlightImageZoom({ showCaptions: true })],
       lastUpdated: false,
+      // The 404 page's noindex and the home page's title (src/route-middleware.ts)
+      routeMiddleware: './src/route-middleware.ts',
       pagination: true,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       head: [
