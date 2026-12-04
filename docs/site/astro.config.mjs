@@ -15,7 +15,7 @@ import rehypeLanding from './src/plugins/rehype-landing.mjs';
 import rehypeChannels from './src/plugins/rehype-channels.mjs';
 import { CHANNEL_HEAD } from './src/channel-head.mjs';
 import { caitlynCodeTheme } from './src/code-theme.mjs';
-import { isLive, robotsMeta } from '../../scripts/docs-sitemap.mjs';
+import { SITE_TITLE, isLive, robotsMeta } from '../../scripts/docs-sitemap.mjs';
 
 // The site's sections, each with its own sidebar (starlight-sidebar-topics), as scripts/docs-build.mjs writes them
 const topics = JSON.parse(fs.readFileSync(new URL('./src/generated/sidebar.json', import.meta.url), 'utf8'));
@@ -41,7 +41,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: 'Caitlyn developer docs',
+      title: SITE_TITLE,
       description: 'The Caitlyn v3 API and its SDKs.',
       // The approved Caitlyn lockup, as supplied by the design system (the PNGs, which share one tight crop): black
       // on light grounds, white on dark
