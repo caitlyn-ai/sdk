@@ -65,6 +65,8 @@ export const ErrorCode = {
   RATE_LIMITED: "RATE_LIMITED",
   /** `RBAC_NOT_GUEST_SAFE`: raised as UnprocessableContentError (422). */
   RBAC_NOT_GUEST_SAFE: "RBAC_NOT_GUEST_SAFE",
+  /** `RETIRED`: raised as GoneError (410). */
+  RETIRED: "RETIRED",
   /** `RUN_AS_REQUIRED`: raised as PermissionDeniedError (403). */
   RUN_AS_REQUIRED: "RUN_AS_REQUIRED",
   /** `RUN_STILL_WRITING`: raised as ConflictError (409). */

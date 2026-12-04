@@ -7,6 +7,18 @@ from caitlyn_core import CaitlynError, OpenEnum
 
 from caitlyn.models import VersionTrigger
 
+class GoneError(CaitlynError):
+    """The operation, or a member the request used, has passed its sunset day and no longer works:
+    use what its deprecation named instead. Before that day, a call to a deprecated operation, or one
+    that sets a deprecated member of its input, still works, and its response carries `Deprecation`,
+    `Sunset` and `Link` headers that say so.
+
+    Raised for HTTP 410.
+    """
+
+    http_status: ClassVar[int | None] = 410
+
+
 class InternalError(CaitlynError):
     """An unexpected server failure. Not retried by the SDKs.
 
@@ -225,6 +237,8 @@ class ErrorCode(OpenEnum):
     """Raised as TooManyRequestsError (429)."""
     RBAC_NOT_GUEST_SAFE = "RBAC_NOT_GUEST_SAFE"
     """Raised as UnprocessableContentError (422)."""
+    RETIRED = "RETIRED"
+    """Raised as GoneError (410)."""
     RUN_AS_REQUIRED = "RUN_AS_REQUIRED"
     """Raised as PermissionDeniedError (403)."""
     RUN_STILL_WRITING = "RUN_STILL_WRITING"

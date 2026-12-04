@@ -134,10 +134,10 @@ impl Client {
     /// credential before doing anything else. It only describes the credential that made the request;
     /// it never reads another person's or client's record.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn me(&self) -> GetCallerRequest {
@@ -251,10 +251,10 @@ impl Agents {
     /// Each agent says which version live points at; read a version's configuration with
     /// GetAgentVersion.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListAgentsRequest {
@@ -270,11 +270,11 @@ impl Agents {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::UnprocessableContent`] (422); another status the API
-    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
-    /// [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::UnprocessableContent`]
+    /// (422); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
+    /// other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self, name: impl Into<String>) -> CreateAgentRequest {
@@ -303,10 +303,10 @@ impl AgentsOptions {
     /// `contentSafety.guardrail` names one of these by its `id`, or says `default` or `none`. Guardrails
     /// are created and changed outside Caitlyn.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn guardrails(&self) -> ListGuardrailsRequest {
@@ -318,10 +318,10 @@ impl AgentsOptions {
     ///
     /// An agent's `memory.memoryStoreId` names one of these.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn memory_stores(&self) -> ListMemoryStoresRequest {
@@ -336,10 +336,10 @@ impl AgentsOptions {
     /// apply. An agent configuration that names a model or setting this list does not offer is refused
     /// with 400 `VALIDATION_FAILED`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn models(&self) -> ListModelsRequest {
@@ -351,10 +351,10 @@ impl AgentsOptions {
     ///
     /// A phase names one of these tools with `tools[].name`. Tools on an MCP server are not in this list.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn tools(&self) -> ListToolsRequest {
@@ -366,10 +366,10 @@ impl AgentsOptions {
     ///
     /// An agent's `voice.voiceId` names one of these when `voice.provider` is `cloud`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn voices(&self) -> ListVoicesRequest {
@@ -445,10 +445,10 @@ impl AgentScope {
     /// An agent the caller may not see is 404, as one that does not exist is. Its configuration is in
     /// its versions: read them with GetAgentVersion.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAgentRequest {
@@ -463,9 +463,9 @@ impl AgentScope {
     /// no new version. Members that are absent stay unchanged; name `description` or `avatar` in `clear`
     /// to remove it.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
@@ -481,10 +481,10 @@ impl AgentScope {
     /// Conversations with the agent are kept. Caitlyn's built-in agents (`native`) are defined by the
     /// platform and refused with 403 `PERMISSION_DENIED`. Deleting cannot be undone, and is audited.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteAgentRequest {
@@ -516,10 +516,10 @@ impl AgentConversations {
     /// Each says which version it is with. Only the caller's own conversations, and those shared with
     /// it, are listed.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListConversationsRequest {
@@ -580,10 +580,11 @@ impl AgentDraftScope {
     /// it, and a configuration over 256 KiB is refused with 400 `CONFIGURATION_TOO_LARGE`. Returns the
     /// draft and its new ETag.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412); another status the API models
-    /// has its own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn replace(&self) -> ReplaceDraftVersionRequest {
@@ -598,9 +599,9 @@ impl AgentDraftScope {
     /// Nothing else changes: `from` is kept as it is, and live is untouched. Returns the draft and its
     /// new ETag.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::PreconditionRequired`] (428), [`Error::UnprocessableContent`] (422); another status the API
     /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
     /// [`Error::Api`].
@@ -622,11 +623,12 @@ impl AgentDraftScope {
     /// `v<n>`. A draft too large to copy in one database transaction is refused with 422
     /// `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn save(&self, name: impl rt::OptionalText) -> SaveDraftVersionRequest {
@@ -644,10 +646,11 @@ impl AgentDraftScope {
     /// refused with 400 `VALIDATION_FAILED`. A draft whose configuration would pass 256 KiB is refused
     /// with 400 `CONFIGURATION_TOO_LARGE`. Returns the whole draft and its new ETag.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412); another status the API models
-    /// has its own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn update(&self) -> UpdateDraftVersionRequest {
@@ -668,10 +671,10 @@ impl AgentDraftScope {
     /// because none has been published or
     /// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAgentVersionRequest {
@@ -688,10 +691,10 @@ impl AgentDraftScope {
     /// compared by their items' keys, so a path reads `workflow.phases[intake].transitions`. Both versions
     /// need the same access as reading them.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn compare(&self, with_version: impl Into<String>) -> CompareAgentVersionsRequest {
@@ -727,11 +730,12 @@ impl AgentDraftScope {
     /// applies to live as it is. Returns live, the version published, and the history entry the publish
     /// wrote.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn publish(&self) -> PublishAgentVersionRequest {
@@ -772,11 +776,11 @@ impl AgentDraftConversations {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self) -> CreateConversationRequest {
@@ -828,11 +832,12 @@ impl AgentDraftUnattendedRuns {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PayloadTooLarge`] (413), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn create(&self, message: impl Into<String>) -> CreateUnattendedRunRequest {
@@ -893,11 +898,11 @@ impl AgentDraftUnattendedRunTriggers {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn create(&self, title: impl Into<String>, message: impl Into<String>) -> CreateUnattendedRunTriggerRequest {
@@ -934,10 +939,10 @@ impl AgentHistory {
     /// configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
     /// agent's `history` grant.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListHistoryEntriesRequest {
@@ -990,10 +995,10 @@ impl HistoryEntryScope {
     /// without it. It is also absent when that version was
     /// deleted through an older API that does not protect versions named in live history.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetHistoryEntryRequest {
@@ -1035,10 +1040,10 @@ impl AgentVersions {
     /// gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
     /// theirs to see.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListAgentVersionsRequest {
@@ -1110,10 +1115,10 @@ impl AgentVersionScope {
     /// because none has been published or
     /// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAgentVersionRequest {
@@ -1132,11 +1137,12 @@ impl AgentVersionScope {
     /// it instead. The working draft itself is edited with UpdateDraftVersion. Returns the version and
     /// its new ETag.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::PreconditionRequired`] (428); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.165.0; preview.
     pub fn update(&self) -> UpdateAgentVersionRequest {
@@ -1165,10 +1171,11 @@ impl AgentVersionScope {
     /// version moves to the new one: a run, a trigger or a conversation keeps the version it was made on,
     /// and one whose version has been deleted is refused with 404 rather than run on another.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteAgentVersionRequest {
@@ -1188,10 +1195,11 @@ impl AgentVersionScope {
     /// whose detail names what uses it. Archiving an archived version changes nothing and answers with
     /// it. Returns the version.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.165.0; preview.
     pub fn archive(&self) -> ArchiveAgentVersionRequest {
@@ -1208,10 +1216,10 @@ impl AgentVersionScope {
     /// compared by their items' keys, so a path reads `workflow.phases[intake].transitions`. Both versions
     /// need the same access as reading them.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn compare(&self, with_version: impl Into<String>) -> CompareAgentVersionsRequest {
@@ -1247,11 +1255,12 @@ impl AgentVersionScope {
     /// applies to live as it is. Returns live, the version published, and the history entry the publish
     /// wrote.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn publish(&self) -> PublishAgentVersionRequest {
@@ -1266,10 +1275,11 @@ impl AgentVersionScope {
     /// `draft` and `live` are refused with 400 `VERSION_NOT_ARCHIVABLE`. Restoring a version that is not
     /// archived changes nothing and answers with it. Returns the version.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.165.0; preview.
     pub fn restore(&self) -> RestoreAgentVersionRequest {
@@ -1310,11 +1320,11 @@ impl AgentVersionConversations {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self) -> CreateConversationRequest {
@@ -1366,11 +1376,12 @@ impl AgentVersionUnattendedRuns {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PayloadTooLarge`] (413), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn create(&self, message: impl Into<String>) -> CreateUnattendedRunRequest {
@@ -1431,11 +1442,11 @@ impl AgentVersionUnattendedRunTriggers {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn create(&self, title: impl Into<String>, message: impl Into<String>) -> CreateUnattendedRunTriggerRequest {
@@ -1504,10 +1515,10 @@ impl AgentLiveScope {
     /// because none has been published or
     /// chosen yet, answers `live` with 404 `NO_LIVE_VERSION`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAgentVersionRequest {
@@ -1524,10 +1535,10 @@ impl AgentLiveScope {
     /// compared by their items' keys, so a path reads `workflow.phases[intake].transitions`. Both versions
     /// need the same access as reading them.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn compare(&self, with_version: impl Into<String>) -> CompareAgentVersionsRequest {
@@ -1569,11 +1580,11 @@ impl AgentLiveConversations {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self) -> CreateConversationRequest {
@@ -1625,11 +1636,12 @@ impl AgentLiveUnattendedRuns {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PayloadTooLarge`] (413), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn create(&self, message: impl Into<String>) -> CreateUnattendedRunRequest {
@@ -1690,11 +1702,11 @@ impl AgentLiveUnattendedRunTriggers {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn create(&self, title: impl Into<String>, message: impl Into<String>) -> CreateUnattendedRunTriggerRequest {
@@ -1750,10 +1762,10 @@ impl ConversationScope {
     /// Read its messages with ListMessages, and follow it with WatchConversation. A conversation the
     /// caller may not see is 404, as one that does not exist is.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetConversationRequest {
@@ -1780,11 +1792,11 @@ impl ConversationScope {
     /// these gets 404, so revoking someone's access to the agent stops them chatting in conversations
     /// they already started.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PayloadTooLarge`] (413);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PayloadTooLarge`] (413); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn send(&self, message: impl rt::OptionalText) -> SendMessageRequest {
@@ -1810,10 +1822,10 @@ impl ConversationScope {
     /// `message.completed` or `message.failed`, which end that answer but not the stream, so
     /// helpers watch for the event they need and then close.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn watch(&self) -> WatchConversationRequest {
@@ -1845,10 +1857,10 @@ impl ConversationMessages {
     ///
     /// An answer still being written is not listed until it ends; follow it with WatchConversation.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListMessagesRequest {
@@ -1932,10 +1944,10 @@ impl EventsScope {
     /// Catching up after a cursor covers activity through the v3 API. A conversation event comes
     /// with its content, in the same structures as the conversation's own stream.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn watch(&self) -> WatchWorkspaceEventsRequest {
@@ -1964,10 +1976,10 @@ impl KnowledgeBases {
     /// listed too, each with its `status`. Document operations on a knowledge base that is not `ready`
     /// are refused with 409 `CONFLICT`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListKnowledgeBasesRequest {
@@ -1983,11 +1995,11 @@ impl KnowledgeBases {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::UnprocessableContent`] (422); another status the API
-    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
-    /// [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::UnprocessableContent`]
+    /// (422); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
+    /// other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self, name: impl Into<String>) -> CreateKnowledgeBaseRequest {
@@ -2075,10 +2087,10 @@ impl KnowledgeBaseScope {
     /// `agentDescription` and `engine` are shown only to callers who may change the knowledge base. A
     /// knowledge base the caller may not see is 404, as one that does not exist is.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetKnowledgeBaseRequest {
@@ -2093,9 +2105,9 @@ impl KnowledgeBaseScope {
     /// Name a member in `clear` to return it to its default. Metadata fields are changed one at a
     /// time, with the field operations. Returns the knowledge base and its new ETag.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
@@ -2114,10 +2126,10 @@ impl KnowledgeBaseScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteKnowledgeBaseRequest {
@@ -2142,10 +2154,10 @@ impl KnowledgeBaseScope {
     /// base and the documents' progress. One document or folder needs the files list permission. One
     /// batch needs the ingestion list permission, because the snapshot returns the batch.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn watch(&self) -> WatchKnowledgeBaseRequest {
@@ -2266,10 +2278,11 @@ impl KnowledgeBaseLayoutAwareSearch {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn enable(&self) -> EnableLayoutAwareSearchRequest {
@@ -2284,10 +2297,10 @@ impl KnowledgeBaseLayoutAwareSearch {
     ///
     /// The estimate for `enable`, with the same arguments. It does no work.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn estimate_enable(&self) -> EstimateLayoutAwareSearchRequest {
@@ -2333,10 +2346,10 @@ impl KnowledgeBaseAccessScope {
     /// adds is the access on its own, with the ETag that SetAccess's `If-Match` takes, and the root
     /// folder's readers; reading it needs the files permissions list permission.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAccessRequest {
@@ -2368,9 +2381,9 @@ impl KnowledgeBaseAccessScope {
     /// `RBAC_NOT_GUEST_SAFE`. Only the grants being added are judged, so a grant the role already holds
     /// never blocks an unrelated change. Both checks are made by the server on the roles sent.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
@@ -2409,10 +2422,10 @@ impl KnowledgeBaseDocuments {
     /// (when the document last changed) and `byteSize`. With no `sort`, documents come by folder, then
     /// name.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListDocumentsRequest {
@@ -2434,11 +2447,11 @@ impl KnowledgeBaseDocuments {
     /// has ended (PROTOCOL.md 16). The file (a path, `UploadFile`, or a name with bytes) is uploaded first,
     /// as `core().uploads().send` does.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self, file: impl Into<rt::UploadFile>) -> CreateDocumentRequest {
@@ -2456,10 +2469,10 @@ impl KnowledgeBaseDocuments {
     /// The estimate for `create`, with the same arguments: only the file's description is sent, and nothing
     /// is uploaded. It does no work.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn estimate_create(&self, file: impl Into<rt::UploadFile>) -> EstimateIngestionRequest {
@@ -2480,10 +2493,10 @@ impl KnowledgeBaseDocuments {
     /// whole call. Safe to repeat: a repeat gives the same results, apart from `NOT_FOUND` for documents
     /// that finished deleting in between.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete_many(&self, document_ids: impl IntoIterator<Item = impl Into<String>>) -> BatchDeleteDocumentsRequest {
@@ -2504,10 +2517,11 @@ impl KnowledgeBaseDocuments {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn reprocess(&self) -> ReprocessDocumentsRequest {
@@ -2523,10 +2537,10 @@ impl KnowledgeBaseDocuments {
     ///
     /// The estimate for `reprocess`, with the same arguments. It does no work.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn estimate_reprocess(&self) -> EstimateReprocessDocumentsRequest {
@@ -2596,10 +2610,10 @@ impl DocumentScope {
     /// exist is. `processing` says how far the work on it has got; follow it with the scope's `watch()`, or
     /// `wait()` until it is done.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetDocumentRequest {
@@ -2624,12 +2638,12 @@ impl DocumentScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::PreconditionRequired`] (428), [`Error::UnprocessableContent`] (422); another status the API
-    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
-    /// [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::PreconditionRequired`] (428),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn update(&self) -> UpdateDocumentRequest {
@@ -2658,10 +2672,10 @@ impl DocumentScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteDocumentRequest {
@@ -2689,10 +2703,11 @@ impl DocumentScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn cancel_processing(&self) -> CancelDocumentProcessingRequest {
@@ -2719,11 +2734,12 @@ impl DocumentScope {
     /// (PROTOCOL.md 16). The file (a path, `UploadFile`, or a name with bytes) is uploaded first, as
     /// `core().uploads().send` does.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::UnprocessableContent`] (422); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn replace(&self, file: impl Into<rt::UploadFile>) -> CreateDocumentVersionRequest {
@@ -2745,10 +2761,10 @@ impl DocumentScope {
     /// The estimate for `replace`, with the same arguments: only the file's description is sent, and
     /// nothing is uploaded. It does no work.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn estimate_replace(&self, file: impl Into<rt::UploadFile>) -> EstimateDocumentVersionRequest {
@@ -2770,10 +2786,10 @@ impl DocumentScope {
     /// GetDocumentContent it never redirects, so a browser script can read the address. The SDKs'
     /// `doc.download()` calls it.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn download(&self) -> GetDocumentDownloadRequest {
@@ -2795,10 +2811,11 @@ impl DocumentScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn retry(&self) -> RetryDocumentRequest {
@@ -2929,10 +2946,10 @@ impl DocumentVersions {
     /// `older`), and its `processingStatus` where it is in processing. The first version listed is the
     /// latest. A caller who may not add versions sees only the current version.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListDocumentVersionsRequest {
@@ -2994,10 +3011,10 @@ impl DocumentVersionScope {
     /// `version` is a number, `current` (the version search uses) or `latest` (the newest, whatever its
     /// state). A caller who may not add versions can read only the current version.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetDocumentVersionRequest {
@@ -3027,10 +3044,11 @@ impl DocumentVersionScope {
     /// `VALIDATION_FAILED`, because the version they name changes after each delete, so a retried
     /// request could delete a second version.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteDocumentVersionRequest {
@@ -3078,10 +3096,10 @@ impl DocumentAccess {
     /// adds is the access on its own, with the ETag that SetAccess's `If-Match` takes, and the root
     /// folder's readers; reading it needs the files permissions list permission.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAccessRequest {
@@ -3118,9 +3136,9 @@ impl DocumentAccess {
     /// `RBAC_NOT_GUEST_SAFE`. Only the grants being added are judged, so a grant the role already holds
     /// never blocks an unrelated change. Both checks are made by the server on the roles sent.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
@@ -3160,10 +3178,10 @@ impl KnowledgeBaseFields {
     /// `needsWork` says how many documents still need a value, an index write or new search vectors for
     /// the field; `fillIn` does that work.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListFieldsRequest {
@@ -3179,11 +3197,11 @@ impl KnowledgeBaseFields {
     ///
     /// It returns the new thing's scope, with the response as `output`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self, key: impl Into<String>, name: impl Into<String>, r#type: impl Into<FieldType>) -> CreateFieldRequest {
@@ -3206,10 +3224,11 @@ impl KnowledgeBaseFields {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn fill_in(&self, keys: impl IntoIterator<Item = impl Into<String>>) -> FillInFieldsRequest {
@@ -3226,10 +3245,10 @@ impl KnowledgeBaseFields {
     ///
     /// The estimate for `fill_in`, with the same arguments. It does no work.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn estimate_fill_in(&self, keys: impl IntoIterator<Item = impl Into<String>>) -> EstimateFillInFieldsRequest {
@@ -3277,10 +3296,10 @@ impl FieldScope {
 
     /// Gets one metadata field, with how much work it still needs.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetFieldRequest {
@@ -3300,10 +3319,11 @@ impl FieldScope {
     /// fill-in for that. The change is made to the field alone, so it never undoes a change someone made
     /// to another field at the same time.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412); another status the API models
-    /// has its own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412);
+    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
+    /// status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn update(&self) -> UpdateFieldRequest {
@@ -3321,10 +3341,10 @@ impl FieldScope {
     ///
     /// Deleting cannot be undone. Agents and searches stop using the field at once.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteFieldRequest {
@@ -3365,10 +3385,10 @@ impl KnowledgeBaseFolders {
     /// below it. `q` keeps folders whose name contains the text. List the documents in a folder with
     /// ListDocuments.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListFoldersRequest {
@@ -3385,11 +3405,11 @@ impl KnowledgeBaseFolders {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self, path: impl Into<String>) -> CreateFolderRequest {
@@ -3449,11 +3469,12 @@ impl FolderScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::PreconditionRequired`] (428); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn update(&self) -> UpdateFolderRequest {
@@ -3475,10 +3496,11 @@ impl FolderScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn delete(&self) -> DeleteFolderRequest {
@@ -3621,10 +3643,10 @@ impl FolderAccess {
     /// adds is the access on its own, with the ETag that SetAccess's `If-Match` takes, and the root
     /// folder's readers; reading it needs the files permissions list permission.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetAccessRequest {
@@ -3661,9 +3683,9 @@ impl FolderAccess {
     /// `RBAC_NOT_GUEST_SAFE`. Only the grants being added are judged, so a grant the role already holds
     /// never blocks an unrelated change. Both checks are made by the server on the roles sent.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
@@ -3730,10 +3752,10 @@ impl KnowledgeBaseIngestionBatches {
     ///
     /// Narrow the list by status.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListIngestionBatchesRequest {
@@ -3763,11 +3785,11 @@ impl KnowledgeBaseIngestionBatches {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn create(&self) -> CreateIngestionBatchRequest {
@@ -3833,10 +3855,10 @@ impl BatchScope {
     /// In the SDKs, `batch.planned()` waits until every item has an outcome, and `batch.wait()` until every
     /// item has finished, both through the knowledge base's watch.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetIngestionBatchRequest {
@@ -3856,11 +3878,12 @@ impl BatchScope {
     /// by hand. A batch past `planned` is refused with 409 `CONFLICT`. The last items, which end the
     /// `draft`, are added with BatchCreateIngestionBatchItems and `last: true`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::PreconditionRequired`] (428); another status the API
+    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn update(&self) -> UpdateIngestionBatchRequest {
@@ -3885,10 +3908,11 @@ impl BatchScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn cancel(&self) -> CancelIngestionBatchRequest {
@@ -3925,11 +3949,11 @@ impl BatchScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn start(&self) -> StartIngestionBatchRequest {
@@ -4074,10 +4098,10 @@ impl BatchItems {
     /// for the items to upload after Start, or `filter[resolution][eq]=unresolved` for those that need a
     /// decision.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self) -> ListIngestionBatchItemsRequest {
@@ -4140,10 +4164,10 @@ impl ItemScope {
     /// Returns its outcome, its resolution and its status, and once it is done the document and version
     /// it made or changed.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetIngestionBatchItemRequest {
@@ -4176,11 +4200,11 @@ impl ItemScope {
     /// StartIngestionBatch or by itself under `start: when_planned`, so the permission is checked per
     /// item, not once on the call.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn resolve(&self, resolution: impl Into<IngestionItemResolution>) -> UpdateIngestionBatchItemRequest {
@@ -4210,11 +4234,11 @@ impl ItemScope {
     /// permission as cancelling the batch, and the caller must be able to see the item's folder (404
     /// otherwise).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn cancel(&self) -> CancelIngestionBatchItemRequest {
@@ -4298,10 +4322,10 @@ impl CoreDocuments {
     /// or with `curl -L`. A browser script cannot read a redirect's address: it calls
     /// GetDocumentDownload, which answers with the address as JSON, as the SDKs' `doc.download()` does.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn content(&self, knowledge_base_id: impl Into<String>, document_id: impl Into<String>) -> GetDocumentContentRequest {
@@ -4339,10 +4363,10 @@ impl CoreIngestion {
     /// while the batch has items awaiting upload, and goes through the same checks; only an item whose
     /// bytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn complete_uploads(
@@ -4373,11 +4397,11 @@ impl CoreIngestion {
     /// first did. The SDKs renew when less than 5 minutes, or half the policy's lifetime when that is
     /// shorter, are left.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn upload_policy(
@@ -4404,10 +4428,11 @@ impl CoreIngestion {
     /// the item, or `failed` with a problem (for example 422 `BATCH_ITEM_CONTENT_AMBIGUOUS`). One bad
     /// item never refuses the rest. A batch that is not `draft` is refused with 409 `CONFLICT`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn add_items(
@@ -4450,10 +4475,10 @@ impl CoreOperations {
     /// caller: an Operation whose target the caller could not read is left out, not shown with its
     /// details removed.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn list(&self, knowledge_base_id: impl Into<String>) -> ListOperationsRequest {
@@ -4504,10 +4529,10 @@ impl OperationScope {
     /// The caller needs the access it would need to read the Operation's target; anyone else gets 404.
     /// Everyday code waits through the scope the work is on (`doc.wait()`, `kb.wait()`) instead.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetOperationRequest {
@@ -4534,10 +4559,11 @@ impl OperationScope {
     /// `files.update` for a new version or a retry) and the document's readers. A caller without it
     /// gets 404, as for an Operation it may not see.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn cancel(&self) -> CancelOperationRequest {
@@ -4556,10 +4582,10 @@ impl OperationScope {
     /// The stream sends `operation.updated` on each change and ends with `operation.finished`. With
     /// `Last-Event-ID`, a dropped connection resumes without losing a change.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn watch(&self) -> WatchOperationRequest {
@@ -4597,11 +4623,11 @@ impl CoreUploads {
     /// this, and their document and attachment helpers call it for you. Many files at once go through an
     /// ingestion batch instead, which signs one upload policy for them all.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::PayloadTooLarge`] (413), [`Error::UnprocessableContent`]
-    /// (422); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::PayloadTooLarge`] (413),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn reserve(
@@ -4653,10 +4679,10 @@ impl UploadScope {
     /// Use it to check that the bytes arrived before passing the upload's `id` to the operation that
     /// uses it. Only the person or client that reserved the upload can read it; anyone else gets 404.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.149.0; preview.
     pub fn get(&self) -> GetUploadRequest {
@@ -4684,10 +4710,10 @@ impl UnattendedRuns {
     /// Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
     /// `triggerId`) and a window on `startedAt`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn list(&self) -> ListUnattendedRunsRequest {
@@ -4763,10 +4789,10 @@ impl UnattendedRunScope {
     ///
     /// A run the caller may not see is 404, as one that does not exist is.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn get(&self) -> GetUnattendedRunRequest {
@@ -4777,9 +4803,9 @@ impl UnattendedRunScope {
 
     /// Renames an unattended run.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
     /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
@@ -4797,10 +4823,11 @@ impl UnattendedRunScope {
     /// A run reported `interrupted` whose server came back and is still writing to it is refused with 409
     /// `RUN_STILL_WRITING`: it stays `interrupted`, and can be deleted once its server stops writing.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn delete(&self) -> DeleteUnattendedRunRequest {
@@ -4817,10 +4844,10 @@ impl UnattendedRunScope {
     /// It starts work: `send().await` returns the response, and its `wait()` waits until the work has ended
     /// (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn cancel(&self) -> CancelUnattendedRunRequest {
@@ -4839,11 +4866,11 @@ impl UnattendedRunScope {
     /// It starts work: `send().await` returns the new thing's scope, and its `wait()` waits until the work
     /// has ended (PROTOCOL.md 16).
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::UnprocessableContent`] (422);
-    /// another status the API models has its own variant too ([`Error::NotFound`] for 404), and any other
-    /// status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn replay(&self) -> ReplayUnattendedRunRequest {
@@ -4883,10 +4910,10 @@ impl UnattendedRunScope {
     /// `run.wait()`
     /// is built on this watch, and returns the run whatever its status.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn watch(&self) -> WatchUnattendedRunRequest {
@@ -4976,10 +5003,10 @@ impl UnattendedRunPolicyReviews {
 
     /// Lists the policy reviews an unattended run wrote: its structured findings, one per report.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn list(&self) -> ListUnattendedRunPolicyReviewsRequest {
@@ -5009,10 +5036,10 @@ impl UnattendedRunArtefacts {
 
     /// Lists the files an unattended run produced, such as a report, oldest first.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn list(&self) -> ListUnattendedRunArtefactsRequest {
@@ -5062,10 +5089,10 @@ impl ArtefactScope {
     /// Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
     /// secret, and `expiresAt`. The SDKs' `artefact.download(path)` calls it and saves the bytes.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn download(&self) -> GetUnattendedRunArtefactDownloadRequest {
@@ -5100,10 +5127,10 @@ impl UnattendedRunAttachments {
 
     /// Lists the documents an unattended run started with, in the order they were attached.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn list(&self) -> ListUnattendedRunAttachmentsRequest {
@@ -5153,10 +5180,10 @@ impl AttachmentScope {
     /// Answers 200 with `url`, which works for one minute and needs no credential, so treat it as a
     /// secret, and `expiresAt`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn download(&self) -> GetUnattendedRunAttachmentDownloadRequest {
@@ -5192,10 +5219,10 @@ impl UnattendedRunMessages {
     /// Lists an unattended run's messages, oldest first: the message it started from and the agent's
     /// answers.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn list(&self) -> ListUnattendedRunMessagesRequest {
@@ -5256,10 +5283,10 @@ impl UnattendedRunTriggers {
 
     /// Lists triggers, newest first, across the agents the caller may see.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400); another status the API models has its own variant too ([`Error::NotFound`] for 404), and any
-    /// other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn list(&self) -> ListUnattendedRunTriggersRequest {
@@ -5298,10 +5325,10 @@ impl UnattendedRunTriggerScope {
 
     /// Gets a trigger: its agent, its schedule or webhook, and when it fires next.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn get(&self) -> GetUnattendedRunTriggerRequest {
@@ -5324,12 +5351,12 @@ impl UnattendedRunTriggerScope {
     /// whose start fields no longer suit its version is refused with 422 `FIELD_VALUE_INVALID`, and a
     /// change to a trigger whose version has no phase that runs unattended with 422 `NO_UNATTENDED_PHASE`.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404), [`Error::PreconditionFailed`] (412),
-    /// [`Error::PreconditionRequired`] (428), [`Error::UnprocessableContent`] (422); another status the API
-    /// models has its own variant too ([`Error::NotFound`] for 404), and any other status is
-    /// [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404),
+    /// [`Error::PreconditionFailed`] (412), [`Error::PreconditionRequired`] (428),
+    /// [`Error::UnprocessableContent`] (422); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn update(&self) -> UpdateUnattendedRunTriggerRequest {
@@ -5340,10 +5367,10 @@ impl UnattendedRunTriggerScope {
 
     /// Deletes a trigger. It fires no more; the runs it started are kept.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::NotFound`] (404); another status the API models has its own variant too
-    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn delete(&self) -> DeleteUnattendedRunTriggerRequest {
@@ -5363,10 +5390,11 @@ impl UnattendedRunTriggerScope {
     /// Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
     /// trigger's owner.
     ///
-    /// Errors: [`Error::Internal`] (500), [`Error::PermissionDenied`] (403), [`Error::ServiceUnavailable`]
-    /// (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`] (401), [`Error::Validation`]
-    /// (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another status the API models has its
-    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::Conflict`] (409), [`Error::NotFound`] (404); another
+    /// status the API models has its own variant too ([`Error::NotFound`] for 404), and any other status is
+    /// [`Error::Api`].
     ///
     /// Since Caitlyn 5.163.0; preview.
     pub fn rotate(&self) -> RotateUnattendedRunTriggerRequest {

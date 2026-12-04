@@ -2,7 +2,7 @@
 import type { CaitlynClient } from "../CaitlynClient";
 import { CaitlynServiceException } from "../models/CaitlynServiceException";
 import type { SendOptions } from "@caitlyn-ai/sdk-core";
-import { ConflictError, InternalError, NotFoundError, PayloadTooLargeError, PermissionDeniedError, PreconditionFailedError, PreconditionRequiredError, ServiceUnavailableError, TooManyRequestsError, UnauthenticatedError, UnprocessableContentError, ValidationError } from "../models/errors";
+import { ConflictError, GoneError, InternalError, NotFoundError, PayloadTooLargeError, PermissionDeniedError, PreconditionFailedError, PreconditionRequiredError, ServiceUnavailableError, TooManyRequestsError, UnauthenticatedError, UnprocessableContentError, ValidationError } from "../models/errors";
 
 /** The error class for each HTTP status (one per status: PROTOCOL.md lint rule 1). */
 const ERROR_CLASSES: Record<number, new (opts: any) => CaitlynServiceException> = {
@@ -11,6 +11,7 @@ const ERROR_CLASSES: Record<number, new (opts: any) => CaitlynServiceException> 
   403: PermissionDeniedError,
   404: NotFoundError,
   409: ConflictError,
+  410: GoneError,
   412: PreconditionFailedError,
   413: PayloadTooLargeError,
   422: UnprocessableContentError,
@@ -51,6 +52,7 @@ const STATUS_OF_CODE: Record<string, number> = {
   PRIMARY_WORKSPACE_REQUIRED: 403,
   RATE_LIMITED: 429,
   RBAC_NOT_GUEST_SAFE: 422,
+  RETIRED: 410,
   RUN_AS_REQUIRED: 403,
   RUN_STILL_WRITING: 409,
   SERVICE_UNAVAILABLE: 503,

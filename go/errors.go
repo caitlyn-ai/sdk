@@ -6,6 +6,17 @@ import (
 	"github.com/caitlyn-ai/sdk/go/core"
 )
 
+// GoneError is returned for HTTP 410 (GoneError in the model). The operation, or a member the request
+// used, has passed its sunset day and no longer works:
+// use what its deprecation named instead. Before that day, a call to a deprecated operation, or one
+// that sets a deprecated member of its input, still works, and its response carries `Deprecation`,
+// `Sunset` and `Link` headers that say so. It embeds *Error, so errors.As works with either type, and
+// its fields (Status, Code, RequestID…) read directly.
+type GoneError struct{ *core.APIError }
+
+// Unwrap returns the embedded *Error.
+func (e *GoneError) Unwrap() error { return e.APIError }
+
 // InternalError is returned for HTTP 500 (InternalError in the model). An unexpected server failure.
 // Not retried by the SDKs. It embeds *Error, so errors.As works with either type, and its fields
 // (Status, Code, RequestID…) read directly.

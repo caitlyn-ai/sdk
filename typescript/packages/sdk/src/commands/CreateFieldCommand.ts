@@ -147,6 +147,12 @@ export interface CreateFieldCommandOutput extends CreateFieldOutput, __MetadataB
  * for what the caller lacks; or an agent version would need more stored records than one database
  * transaction can write (`VERSION_TOO_LARGE`).
  *
+ * @throws {@link GoneError} (client fault)
+ *  The operation, or a member the request used, has passed its sunset day and no longer works:
+ * use what its deprecation named instead. Before that day, a call to a deprecated operation, or one
+ * that sets a deprecated member of its input, still works, and its response carries `Deprecation`,
+ * `Sunset` and `Link` headers that say so.
+ *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
  *

@@ -286,16 +286,16 @@ impl Access {
     }
 }
 
-/// One problem with one request member or query parameter.
+/// One problem with one request member, query parameter or header.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
 pub struct FieldError {
     /// A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when
-    /// the problem is with a query parameter.
+    /// the problem is with a query parameter or header.
     #[serde(rename = "pointer", skip_serializing_if = "Option::is_none")]
     pub pointer: Option<String>,
-    /// The query parameter at fault, for example `filter[staus][eq]`. Absent when the problem is in
-    /// the body.
+    /// The query parameter or header at fault, for example `filter[staus][eq]`. Absent when the
+    /// problem is in the body.
     #[serde(rename = "parameter", skip_serializing_if = "Option::is_none")]
     pub parameter: Option<String>,
     /// The code for this field's problem, from the same catalogue as the response's own code.
@@ -16034,7 +16034,8 @@ pub struct MessageFailed {
     #[serde(rename = "requestId")]
     pub request_id: String,
     /// Field-level problems, one per member or parameter at fault. Present only on 400
-    /// `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+    /// `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+    /// is a member the request set, which it names.
     #[serde(rename = "errors", skip_serializing_if = "Option::is_none")]
     pub errors: Option<Vec<FieldError>>,
     /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.

@@ -1252,6 +1252,7 @@
                 "caitlyn.client.name",
                 "caitlyn.client.version",
                 "caitlyn.deprecated",
+                "caitlyn.deprecation.member",
                 "caitlyn.error.code",
                 "caitlyn.idempotency.replayed",
                 "caitlyn.ingestion_batch.id",
@@ -1561,6 +1562,9 @@
             },
             {
                 "name": "CaitlynLongRunning"
+            },
+            {
+                "name": "CaitlynDeprecation"
             }
         ]
     },
@@ -2231,7 +2235,7 @@
                 }
             },
             "traits": {
-                "smithy.api#documentation": "The operation binds `If-Match`, but does not require it: without one, the change applies to the\nresource as it is. Allowed only with a reason, and only on the operations Sam approved on\n17 November 2026 (the draft's update, replace and save, publishing, access, starting a batch,\nadding a document version, a field's update and resolving a batch item), which a validator test\npins; every other write that binds `If-Match` requires it.",
+                "smithy.api#documentation": "The operation binds `If-Match`, but does not require it: without one, the change applies to the\nresource as it is. Allowed only with a reason, and only on the operations the API design owners\napproved on 17 November 2026 (the draft's update, replace and save, publishing, access, starting a batch,\nadding a document version, a field's update and resolving a batch item), which a validator test\npins; every other write that binds `If-Match` requires it.",
                 "smithy.api#trait": {
                     "selector": "operation"
                 }
@@ -2613,6 +2617,16 @@
                 "smithy.api#documentation": "How stable an operation is. Every operation declares exactly one.\n\nPublic operations move up a ladder: `experimental`, then `preview`, then `ga`. `experimental`\noperations are generated only into beta-channel SDK builds; `preview` operations are generated\ninto every SDK release channel, stable and beta, but may still change; `ga` operations meet the\nGA rule described on `GA` below. `internal` operations are off the ladder: they are generated\nonly into the staff-only operator package, never into the public SDKs.",
                 "smithy.api#trait": {
                     "selector": "operation"
+                }
+            }
+        },
+        "ai.caitlyn.traits#sunset": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "The day a deprecated operation, or a deprecated member of an operation's input, stops working\n(RFC 8594), for example \"2027-06-30\": from midnight UTC that day, the server answers a call that\nuses it with 410 `RETIRED`, and the breaking-change check lets it be removed or changed. Needs\nSmithy's `@deprecated`, with `since` the day it was deprecated and `message` naming what to use\ninstead. The day is at least the minimum notice (180 days) after `since` (CaitlynDeprecation),\nand, when the sunset is added or moved earlier, after the day that change is checked\n(CaitlynDiff). CaitlynDeprecation refuses it on any member that is not one of an operation's input.",
+                "smithy.api#pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                "smithy.api#trait": {
+                    "selector": ":is(operation, member)"
                 }
             }
         },
@@ -4789,6 +4803,9 @@
                 }
             ],
             "errors": [
+                {
+                    "target": "ai.caitlyn.v3#GoneError"
+                },
                 {
                     "target": "ai.caitlyn.v3#InternalError"
                 },
@@ -12886,13 +12903,13 @@
                 "pointer": {
                     "target": "ai.caitlyn.v3#ProblemText",
                     "traits": {
-                        "smithy.api#documentation": "A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when\nthe problem is with a query parameter."
+                        "smithy.api#documentation": "A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when\nthe problem is with a query parameter or header."
                     }
                 },
                 "parameter": {
                     "target": "ai.caitlyn.v3#ProblemText",
                     "traits": {
-                        "smithy.api#documentation": "The query parameter at fault, for example `filter[staus][eq]`. Absent when the problem is in\nthe body."
+                        "smithy.api#documentation": "The query parameter or header at fault, for example `filter[staus][eq]`. Absent when the\nproblem is in the body."
                     }
                 },
                 "code": {
@@ -12910,7 +12927,7 @@
                 }
             },
             "traits": {
-                "smithy.api#documentation": "One problem with one request member or query parameter."
+                "smithy.api#documentation": "One problem with one request member, query parameter or header."
             }
         },
         "ai.caitlyn.v3#FieldErrorList": {
@@ -12919,7 +12936,7 @@
                 "target": "ai.caitlyn.v3#FieldError"
             },
             "traits": {
-                "smithy.api#documentation": "Field-level problems in a 400 `VALIDATION_FAILED` response."
+                "smithy.api#documentation": "Field-level problems in a response's `errors`."
             }
         },
         "ai.caitlyn.v3#FieldInstructions": {
@@ -16575,6 +16592,23 @@
             },
             "traits": {
                 "smithy.api#output": {}
+            }
+        },
+        "ai.caitlyn.v3#GoneError": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ProblemDetails"
+                }
+            ],
+            "members": {},
+            "traits": {
+                "ai.caitlyn.traits#errorCodes": [
+                    "RETIRED"
+                ],
+                "smithy.api#documentation": "The operation, or a member the request used, has passed its sunset day and no longer works:\nuse what its deprecation named instead. Before that day, a call to a deprecated operation, or one\nthat sets a deprecated member of its input, still works, and its response carries `Deprecation`,\n`Sunset` and `Link` headers that say so.",
+                "smithy.api#error": "client",
+                "smithy.api#httpError": 410
             }
         },
         "ai.caitlyn.v3#GuardrailChoice": {
@@ -25934,7 +25968,7 @@
                 "errors": {
                     "target": "ai.caitlyn.v3#FieldErrorList",
                     "traits": {
-                        "smithy.api#documentation": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "smithy.api#documentation": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 }
             },

@@ -200,6 +200,12 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
  * meant for a conversation whose agent takes no attachments.
  *
+ * @throws {@link GoneError} (client fault)
+ *  The operation, or a member the request used, has passed its sunset day and no longer works:
+ * use what its deprecation named instead. Before that day, a call to a deprecated operation, or one
+ * that sets a deprecated member of its input, still works, and its response carries `Deprecation`,
+ * `Sunset` and `Link` headers that say so.
+ *
  * @throws {@link InternalError} (server fault)
  *  An unexpected server failure. Not retried by the SDKs.
  *

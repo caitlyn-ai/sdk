@@ -144,6 +144,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -391,6 +401,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -571,6 +591,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BG4"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -776,6 +806,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BG1"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -1017,6 +1057,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -1272,6 +1322,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -1499,6 +1559,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -1720,6 +1790,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B75"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -2042,6 +2122,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B72"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -2503,6 +2593,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -2807,6 +2907,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -3084,6 +3194,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -3446,6 +3566,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -3724,6 +3854,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B84"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -4057,6 +4197,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -4372,6 +4522,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -4663,6 +4823,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -4899,6 +5069,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B82"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -5183,6 +5363,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -5579,6 +5769,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -5879,6 +6079,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -6173,6 +6383,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -6607,6 +6827,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "413": {
                         "description": "PayloadTooLargeError 413 response",
                         "content": {
@@ -6806,6 +7036,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH0"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -7020,6 +7260,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH2"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -7319,6 +7569,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "413": {
                         "description": "PayloadTooLargeError 413 response",
                         "content": {
@@ -7511,6 +7771,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B62"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -7811,6 +8081,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -7984,6 +8264,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B94"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -8180,6 +8470,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BA0"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -8431,6 +8731,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -8635,6 +8945,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BA4"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -8860,6 +9180,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BA1"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -9093,6 +9423,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -9423,6 +9763,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BJ0"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -9774,6 +10124,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -10188,6 +10548,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -10508,6 +10878,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -10762,6 +11142,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B76"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -11036,6 +11426,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B67"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -11336,6 +11736,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -11625,6 +12035,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -11856,6 +12276,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -12066,6 +12496,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BC8"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -12324,6 +12764,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -12563,6 +13013,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD1"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -12883,6 +13343,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -13161,6 +13631,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -13387,6 +13867,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD2"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -13639,6 +14129,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -13858,6 +14358,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -14066,6 +14576,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BK4"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -14318,6 +14838,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -14537,6 +15067,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -14742,6 +15282,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BK0"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -14967,6 +15517,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BJ2"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -15279,6 +15839,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -15471,6 +16041,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BJ6"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -15707,6 +16287,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BJ3"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -15974,6 +16564,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -16196,6 +16796,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BJ8"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -16455,6 +17065,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -16704,6 +17324,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BB0"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -16969,6 +17599,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -17222,6 +17862,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -17520,6 +18170,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -17790,6 +18450,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -18100,6 +18770,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -18345,6 +19025,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -18638,6 +19328,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -18951,6 +19651,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -19190,6 +19900,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF6"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -19480,6 +20200,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -19726,6 +20456,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BFB"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -20030,6 +20770,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -20340,6 +21090,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -20626,6 +21386,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF9"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -20919,6 +21689,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -21194,6 +21974,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -21433,6 +22223,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -21619,6 +22419,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BA6"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -21881,6 +22691,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -22097,6 +22917,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE0"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -22331,6 +23161,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -22534,6 +23374,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -22698,6 +23548,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -22869,6 +23729,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B92"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -23062,6 +23932,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -23237,6 +24117,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B91"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -23459,6 +24349,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -23616,6 +24516,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C20"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -23823,6 +24733,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C17"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -24103,6 +25023,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -24437,6 +25367,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "413": {
                         "description": "PayloadTooLargeError 413 response",
                         "content": {
@@ -24686,6 +25626,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ConflictErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -25143,6 +26093,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -25338,6 +26298,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -25606,6 +26576,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -25862,6 +26842,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "412": {
                         "description": "PreconditionFailedError 412 response",
                         "content": {
@@ -26090,6 +27080,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -26288,6 +27288,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C10"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -26499,6 +27509,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -26701,6 +27721,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -26887,6 +27917,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C15"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -27105,6 +28145,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -27319,6 +28369,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C13"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -27586,6 +28646,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "description": "UnprocessableContentError 422 response",
                         "content": {
@@ -27771,6 +28841,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C07"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -28026,6 +29106,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "413": {
                         "description": "PayloadTooLargeError 413 response",
                         "content": {
@@ -28239,6 +29329,16 @@
                             }
                         }
                     },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
                     "429": {
                         "description": "TooManyRequestsError 429 response",
                         "headers": {
@@ -28419,6 +29519,16 @@
                                             "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B93"
                                         }
                                     }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
                                 }
                             }
                         }
@@ -29700,7 +30810,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     },
                     "unattendedRunTriggers": {
                         "type": "array",
@@ -31322,19 +32432,19 @@
             },
             "FieldError": {
                 "type": "object",
-                "description": "One problem with one request member or query parameter.",
+                "description": "One problem with one request member, query parameter or header.",
                 "properties": {
                     "pointer": {
                         "type": "string",
                         "maxLength": 4096,
                         "minLength": 1,
-                        "description": "A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when\nthe problem is with a query parameter."
+                        "description": "A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when\nthe problem is with a query parameter or header."
                     },
                     "parameter": {
                         "type": "string",
                         "maxLength": 4096,
                         "minLength": 1,
-                        "description": "The query parameter at fault, for example `filter[staus][eq]`. Absent when the problem is in\nthe body."
+                        "description": "The query parameter or header at fault, for example `filter[staus][eq]`. Absent when the\nproblem is in the body."
                     },
                     "code": {
                         "type": "string",
@@ -31722,6 +32832,61 @@
                 "required": [
                     "expiresAt",
                     "url"
+                ]
+            },
+            "GoneErrorResponseContent": {
+                "type": "object",
+                "description": "The operation, or a member the request used, has passed its sunset day and no longer works:\nuse what its deprecation named instead. Before that day, a call to a deprecated operation, or one\nthat sets a deprecated member of its input, still works, and its response carries `Deprecation`,\n`Sunset` and `Link` headers that say so.",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "minLength": 1,
+                        "description": "A stable URI for the code: its page in the public error reference,\n`https://build.caitlyn.ai/errors/{code}`."
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 1,
+                        "description": "A short, human-readable summary of the problem, the same for every occurrence of the code."
+                    },
+                    "status": {
+                        "type": "number",
+                        "maximum": 599,
+                        "minimum": 100,
+                        "description": "The HTTP status code, repeated from the response."
+                    },
+                    "code": {
+                        "type": "string",
+                        "pattern": "^[A-Z][A-Z0-9_]{0,62}$",
+                        "description": "The stable code, for example `NOT_FOUND`. Once shipped a code keeps its meaning and is never\nrenamed; callers match on it."
+                    },
+                    "detail": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 1,
+                        "description": "What went wrong in this occurrence, written for the integrator. Never holds stack traces,\nstorage keys or another person's data."
+                    },
+                    "requestId": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The request's identifier, the same value as the `Caitlyn-Request-Id` header. Quote it to\nsupport."
+                    },
+                    "errors": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FieldError"
+                        },
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                    }
+                },
+                "required": [
+                    "code",
+                    "requestId",
+                    "status",
+                    "title",
+                    "type"
                 ]
             },
             "GuardrailSummary": {
@@ -32469,7 +33634,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -33930,7 +35095,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -34285,7 +35450,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -34340,7 +35505,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -34992,7 +36157,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -35047,7 +36212,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -35673,7 +36838,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -35800,7 +36965,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -36700,7 +37865,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -36763,7 +37928,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [
@@ -37420,7 +38585,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes."
+                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
                     }
                 },
                 "required": [

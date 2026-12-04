@@ -212,6 +212,7 @@ const _GDO = "GetDocumentOutput";
 const _GDV = "GetDocumentVersion";
 const _GDVI = "GetDocumentVersionInput";
 const _GDVO = "GetDocumentVersionOutput";
+const _GE = "GoneError";
 const _GF = "GetField";
 const _GFI = "GetFieldInput";
 const _GFO = "GetFieldOutput";
@@ -1090,6 +1091,7 @@ import type {
 import { CaitlynServiceException } from "../models/CaitlynServiceException";
 import {
   ConflictError,
+  GoneError,
   InternalError,
   NotFoundError,
   PayloadTooLargeError,
@@ -1114,6 +1116,12 @@ export var ConflictError$: StaticErrorSchema = [-3, n0, _CE,
   [0, 0, 1, 0, 0, 0, () => FieldErrorList, [1, { [_hH]: _RA }], () => VersionTriggerList], 5
 ];
 n0_registry.registerError(ConflictError$, ConflictError);
+export var GoneError$: StaticErrorSchema = [-3, n0, _GE,
+  { [_e]: _c, [_hE]: 410 },
+  [_t, _ti, _st, _co, _rI, _d, _er],
+  [0, 0, 1, 0, 0, 0, () => FieldErrorList], 5
+];
+n0_registry.registerError(GoneError$, GoneError);
 export var InternalError$: StaticErrorSchema = [-3, n0, _IE,
   { [_e]: _se, [_hE]: 500 },
   [_t, _ti, _st, _co, _rI, _d, _er],

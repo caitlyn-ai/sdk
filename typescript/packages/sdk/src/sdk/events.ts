@@ -271,7 +271,8 @@ export interface MessageFailed {
    * support. */
   requestId: string;
   /** Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes. */
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names. */
   errors?: FieldError[];
 }
 

@@ -5,6 +5,84 @@ import { CaitlynServiceException as __BaseException } from "./CaitlynServiceExce
 import type { FieldError, VersionTrigger } from "./models_0";
 
 /**
+ * The operation, or a member the request used, has passed its sunset day and no longer works:
+ * use what its deprecation named instead. Before that day, a call to a deprecated operation, or one
+ * that sets a deprecated member of its input, still works, and its response carries `Deprecation`,
+ * `Sunset` and `Link` headers that say so.
+ * @public
+ */
+export class GoneError extends __BaseException {
+  public static readonly shapeId: string = "ai.caitlyn.v3#GoneError";
+  readonly name = "GoneError" as const;
+  readonly $fault = "client" as const;
+  /**
+   * A stable URI for the code: its page in the public error reference,
+   * `https://build.caitlyn.ai/errors/\{code\}`.
+   * @public
+   */
+  type: string;
+
+  /**
+   * A short, human-readable summary of the problem, the same for every occurrence of the code.
+   * @public
+   */
+  title: string;
+
+  /**
+   * The HTTP status code, repeated from the response.
+   * @public
+   */
+  status: number;
+
+  /**
+   * The stable code, for example `NOT_FOUND`. Once shipped a code keeps its meaning and is never
+   * renamed; callers match on it.
+   * @public
+   */
+  code: string;
+
+  /**
+   * What went wrong in this occurrence, written for the integrator. Never holds stack traces,
+   * storage keys or another person's data.
+   * @public
+   */
+  detail?: string | undefined;
+
+  /**
+   * The request's identifier, the same value as the `Caitlyn-Request-Id` header. Quote it to
+   * support.
+   * @public
+   */
+  requestId: string;
+
+  /**
+   * Field-level problems, one per member or parameter at fault. Present only on 400
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
+   * @public
+   */
+  errors?: FieldError[] | undefined;
+  /**
+   * @internal
+   */
+  constructor(opts: __ExceptionOptionType<GoneError, __BaseException>) {
+    super({
+      name: "GoneError",
+      $fault: "client",
+      ...opts,
+    });
+    Object.setPrototypeOf(this, new.target.prototype);
+    this.type = opts.type;
+    this.title = opts.title;
+    this.status = opts.status;
+    this.code = opts.code;
+    this.detail = opts.detail;
+    this.requestId = opts.requestId;
+    this.errors = opts.errors;
+  }
+}
+
+/**
  * An unexpected server failure. Not retried by the SDKs.
  * @public
  */
@@ -54,7 +132,8 @@ export class InternalError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -131,7 +210,8 @@ export class NotFoundError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -209,7 +289,8 @@ export class PermissionDeniedError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -285,7 +366,8 @@ export class ServiceUnavailableError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -369,7 +451,8 @@ export class TooManyRequestsError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -450,7 +533,8 @@ export class UnauthenticatedError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -528,7 +612,8 @@ export class ValidationError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -602,7 +687,8 @@ export class PreconditionFailedError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -687,7 +773,8 @@ export class UnprocessableContentError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -782,7 +869,8 @@ export class ConflictError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -874,7 +962,8 @@ export class PreconditionRequiredError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -948,7 +1037,8 @@ export class PayloadTooLargeError extends __BaseException {
 
   /**
    * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+   * is a member the request set, which it names.
    * @public
    */
   errors?: FieldError[] | undefined;

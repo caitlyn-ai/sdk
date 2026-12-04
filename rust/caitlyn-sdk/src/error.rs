@@ -64,6 +64,12 @@ pub enum Error {
     /// [`ConflictError`] holds the members it adds to the problem details, and derefs to
     /// [`ApiError`](rt::ApiError).
     Conflict(Box<ConflictError>),
+    /// HTTP 410 (`GoneError` in the model). The operation, or a member the request used, has passed its
+    /// sunset day and no longer works:
+    /// use what its deprecation named instead. Before that day, a call to a deprecated operation, or one
+    /// that sets a deprecated member of its input, still works, and its response carries `Deprecation`,
+    /// `Sunset` and `Link` headers that say so.
+    Gone(Box<rt::ApiError>),
     /// HTTP 412 (`PreconditionFailedError` in the model). `If-Match` does not match the resource's current
     /// ETag: it changed since the caller read it.
     PreconditionFailed(Box<rt::ApiError>),
@@ -128,6 +134,7 @@ impl Error {
             Error::PermissionDenied(e) => Some(e),
             Error::NotFound(e) => Some(e),
             Error::Conflict(e) => Some(&e.api),
+            Error::Gone(e) => Some(e),
             Error::PreconditionFailed(e) => Some(e),
             Error::PayloadTooLarge(e) => Some(e),
             Error::UnprocessableContent(e) => Some(e),
@@ -172,6 +179,7 @@ impl Error {
             Error::PermissionDenied(_) => Some("PermissionDeniedError"),
             Error::NotFound(_) => Some("NotFoundError"),
             Error::Conflict(_) => Some("ConflictError"),
+            Error::Gone(_) => Some("GoneError"),
             Error::PreconditionFailed(_) => Some("PreconditionFailedError"),
             Error::PayloadTooLarge(_) => Some("PayloadTooLargeError"),
             Error::UnprocessableContent(_) => Some("UnprocessableContentError"),
@@ -213,6 +221,7 @@ impl Error {
                 403 => Error::PermissionDenied(a),
                 404 => Error::NotFound(a),
                 409 => Error::Conflict(Box::new(ConflictError::new(*a))),
+                410 => Error::Gone(a),
                 412 => Error::PreconditionFailed(a),
                 413 => Error::PayloadTooLarge(a),
                 422 => Error::UnprocessableContent(a),
@@ -244,7 +253,7 @@ impl Error {
 
 impl From<rt::Error> for Error {
     fn from(e: rt::Error) -> Self {
-        Error::from_core(e, &[400, 401, 403, 404, 409, 412, 413, 422, 428, 429, 500, 503])
+        Error::from_core(e, &[400, 401, 403, 404, 409, 410, 412, 413, 422, 428, 429, 500, 503])
     }
 }
 
@@ -255,6 +264,7 @@ pub(crate) const ERROR_SHAPES: &[(u16, &str)] = &[
     (403, "PermissionDeniedError"),
     (404, "NotFoundError"),
     (409, "ConflictError"),
+    (410, "GoneError"),
     (412, "PreconditionFailedError"),
     (413, "PayloadTooLargeError"),
     (422, "UnprocessableContentError"),
@@ -297,6 +307,7 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("VERSIONS_NOT_NUMBERED", 409),
     ("TRIGGER_CANNOT_START", 409),
     ("RUN_STILL_WRITING", 409),
+    ("RETIRED", 410),
     ("PRECONDITION_FAILED", 412),
     ("PAYLOAD_TOO_LARGE", 413),
     ("IDEMPOTENCY_KEY_REUSED", 422),
@@ -382,6 +393,8 @@ impl ErrorCode {
     pub const RATE_LIMITED: &'static str = "RATE_LIMITED";
     /// `RBAC_NOT_GUEST_SAFE`: raised as [`Error::UnprocessableContent`] (422).
     pub const RBAC_NOT_GUEST_SAFE: &'static str = "RBAC_NOT_GUEST_SAFE";
+    /// `RETIRED`: raised as [`Error::Gone`] (410).
+    pub const RETIRED: &'static str = "RETIRED";
     /// `RUN_AS_REQUIRED`: raised as [`Error::PermissionDenied`] (403).
     pub const RUN_AS_REQUIRED: &'static str = "RUN_AS_REQUIRED";
     /// `RUN_STILL_WRITING`: raised as [`Error::Conflict`] (409).

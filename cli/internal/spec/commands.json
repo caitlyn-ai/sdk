@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.13.0-beta.6",
+  "version": "0.13.0-beta.7",
   "modelVersion": "5.177.0",
   "service": "Caitlyn",
   "permissions": {
@@ -3257,6 +3257,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -3531,6 +3538,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -3784,6 +3798,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -4006,6 +4027,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -4253,6 +4281,13 @@
         "scope": "knowledge-bases:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -4528,6 +4563,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -4758,6 +4800,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -4978,6 +5027,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -5202,6 +5258,13 @@
         "scope": "agents:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -5433,6 +5496,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -5694,6 +5764,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -5976,6 +6053,13 @@
         "scope": "chat:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -6354,6 +6438,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -6747,6 +6838,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -7169,6 +7267,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -7467,6 +7572,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -7805,6 +7917,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -8102,6 +8221,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -8410,6 +8536,13 @@
         "scope": "knowledge-bases:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -8753,6 +8886,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -9247,6 +9387,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -9648,6 +9795,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -9885,6 +10039,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -10086,6 +10247,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -10349,6 +10517,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -10552,6 +10727,13 @@
         "scope": "files:admin"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -10771,6 +10953,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -10974,6 +11163,13 @@
         "scope": "files:admin"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -11190,6 +11386,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -11361,6 +11564,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -11565,6 +11775,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -11754,6 +11971,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -12065,6 +12289,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -12356,6 +12587,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -12631,6 +12869,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -12908,6 +13153,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -13197,6 +13449,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -13419,6 +13678,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -13688,6 +13954,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -13932,6 +14205,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -14148,6 +14428,13 @@
         "scope": "agents:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -14464,6 +14751,13 @@
       "noPermission": true,
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -14653,6 +14947,13 @@
         "scope": "chat:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -14861,6 +15162,13 @@
         "scope": "files:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -15143,6 +15451,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -15360,6 +15675,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -15563,6 +15885,13 @@
         "scope": "files:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -15776,6 +16105,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -15984,6 +16320,13 @@
         "scope": "agents:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -16211,6 +16554,13 @@
         "scope": "knowledge-bases:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -16451,6 +16801,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -16650,6 +17007,13 @@
         "scope": "knowledge-bases:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -16872,6 +17236,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -17089,6 +17460,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -17368,6 +17746,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -17579,6 +17964,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -17766,6 +18158,13 @@
         "scope": "settings:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -17955,6 +18354,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -18202,6 +18608,13 @@
         "scope": "agents:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -18497,6 +18910,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -18727,6 +19147,13 @@
         "scope": "chat:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -18977,6 +19404,13 @@
         "scope": "files:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -19382,6 +19816,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -19649,6 +20090,13 @@
         "scope": "knowledge-bases:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -19939,6 +20387,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -20158,6 +20613,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -20376,6 +20838,13 @@
         "scope": "agents:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -20721,6 +21190,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -20994,6 +21470,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -21246,6 +21729,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -21454,6 +21944,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -21675,6 +22172,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -21892,6 +22396,13 @@
         "scope": "agents:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -22199,6 +22710,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -22419,6 +22937,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -22648,6 +23173,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -22890,6 +23422,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -23129,6 +23668,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -23377,6 +23923,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -23611,6 +24164,13 @@
         "scope": "settings:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -23985,6 +24545,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -24316,6 +24883,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -24613,6 +25187,13 @@
         "scope": "agents:admin"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -25031,6 +25612,13 @@
         "scope": "knowledge-bases:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -25524,6 +26112,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -25829,6 +26424,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -26107,6 +26709,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -26373,6 +26982,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -26627,6 +27243,13 @@
         "scope": "agents:admin"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -26895,6 +27518,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -27124,6 +27754,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -27426,6 +28063,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -27744,6 +28388,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -28048,6 +28699,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -28350,6 +29008,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -28669,6 +29334,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -29156,6 +29828,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -29569,6 +30248,13 @@
         "scope": "files:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -30091,6 +30777,13 @@
         "scope": "agents:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -30628,6 +31321,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -30919,6 +31619,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -31193,6 +31900,13 @@
         "scope": "knowledge-bases:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -31510,6 +32224,13 @@
         "scope": "knowledge-bases:write"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -31838,6 +32559,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -32086,6 +32814,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -32435,6 +33170,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -32720,6 +33462,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -32990,6 +33739,13 @@
       },
       "errors": [
         {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
           "shape": "InternalError",
           "status": 500,
           "codes": [
@@ -33198,6 +33954,13 @@
         "scope": "files:read"
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -33415,6 +34178,13 @@
         ]
       },
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -33650,6 +34420,13 @@
       },
       "noPermission": true,
       "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
         {
           "shape": "InternalError",
           "status": 500,
@@ -37688,13 +38465,13 @@
     },
     "FieldError": {
       "type": "structure",
-      "documentation": "One problem with one request member or query parameter.",
+      "documentation": "One problem with one request member, query parameter or header.",
       "members": [
         {
           "name": "pointer",
           "location": "body",
           "wire": "pointer",
-          "documentation": "A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when\nthe problem is with a query parameter.",
+          "documentation": "A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when\nthe problem is with a query parameter or header.",
           "type": {
             "type": "string"
           },
@@ -37707,7 +38484,7 @@
           "name": "parameter",
           "location": "body",
           "wire": "parameter",
-          "documentation": "The query parameter at fault, for example `filter[staus][eq]`. Absent when the problem is in\nthe body.",
+          "documentation": "The query parameter or header at fault, for example `filter[staus][eq]`. Absent when the\nproblem is in the body.",
           "type": {
             "type": "string"
           },
@@ -41290,7 +42067,7 @@
           "name": "errors",
           "location": "body",
           "wire": "errors",
-          "documentation": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED` and on the 422 `METADATA_*` codes.",
+          "documentation": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names.",
           "type": {
             "type": "list",
             "member": {

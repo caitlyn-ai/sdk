@@ -209,20 +209,20 @@ export interface GetAccessOutput {
 }
 
 /**
- * One problem with one request member or query parameter.
+ * One problem with one request member, query parameter or header.
  * @public
  */
 export interface FieldError {
   /**
    * A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when
-   * the problem is with a query parameter.
+   * the problem is with a query parameter or header.
    * @public
    */
   pointer?: string | undefined;
 
   /**
-   * The query parameter at fault, for example `filter[staus][eq]`. Absent when the problem is in
-   * the body.
+   * The query parameter or header at fault, for example `filter[staus][eq]`. Absent when the
+   * problem is in the body.
    * @public
    */
   parameter?: string | undefined;

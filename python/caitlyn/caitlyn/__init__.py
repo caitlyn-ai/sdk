@@ -205,6 +205,7 @@ from caitlyn._version import SDK_MODEL, __version__
 from caitlyn.errors import (
     ConflictError,
     ErrorCode,
+    GoneError,
     InternalError,
     NotFoundError,
     PayloadTooLargeError,
@@ -807,6 +808,7 @@ __all__ = [
     "FolderScope",
     "FolderUpdatedEvent",
     "FoldersCollection",
+    "GoneError",
     "GuardrailSummary",
     "HistoryChangeKind",
     "HistoryCollection",

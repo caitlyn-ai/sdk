@@ -248,6 +248,7 @@ class AgentsCollection:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -295,6 +296,7 @@ class AgentsCollection:
         Raises:
             ConflictError: HTTP 409.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -344,6 +346,7 @@ class OptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -379,6 +382,7 @@ class OptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -417,6 +421,7 @@ class OptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -452,6 +457,7 @@ class OptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -487,6 +493,7 @@ class OptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -547,6 +554,7 @@ class AgentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -586,6 +594,7 @@ class AgentScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -616,6 +625,7 @@ class AgentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -712,6 +722,7 @@ class AgentConversationsNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -828,6 +839,7 @@ class DraftScope:
         Raises:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -867,6 +879,7 @@ class DraftScope:
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -916,6 +929,7 @@ class DraftScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1007,6 +1021,7 @@ class DraftScope:
         Raises:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1040,6 +1055,7 @@ class DraftScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1069,6 +1085,7 @@ class DraftScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1137,6 +1154,7 @@ class DraftScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1186,6 +1204,7 @@ class DraftConversationsNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1271,6 +1290,7 @@ class DraftUnattendedRunsNamespace:
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1368,6 +1388,7 @@ class DraftUnattendedRunTriggersNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1419,6 +1440,7 @@ class HistoryCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1477,6 +1499,7 @@ class HistoryEntryScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1536,6 +1559,7 @@ class AgentVersionsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1602,6 +1626,7 @@ class AgentVersionScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1693,6 +1718,7 @@ class AgentVersionScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1745,6 +1771,7 @@ class AgentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1775,6 +1802,7 @@ class AgentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1804,6 +1832,7 @@ class AgentVersionScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1872,6 +1901,7 @@ class AgentVersionScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1901,6 +1931,7 @@ class AgentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -1946,6 +1977,7 @@ class VersionConversationsNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2031,6 +2063,7 @@ class VersionUnattendedRunsNamespace:
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2128,6 +2161,7 @@ class VersionUnattendedRunTriggersNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2193,6 +2227,7 @@ class LiveScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2222,6 +2257,7 @@ class LiveScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2267,6 +2303,7 @@ class LiveConversationsNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2352,6 +2389,7 @@ class LiveUnattendedRunsNamespace:
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2449,6 +2487,7 @@ class LiveUnattendedRunTriggersNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2513,6 +2552,7 @@ class ConversationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2572,6 +2612,7 @@ class ConversationScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PayloadTooLargeError: HTTP 413.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2619,6 +2660,7 @@ class ConversationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2720,6 +2762,7 @@ class ConversationMessagesCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2824,6 +2867,7 @@ class EventsScope:
             last_event_id: The `id` of the last event received, sent by a reconnecting client in place of `after`.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2878,6 +2922,7 @@ class KnowledgeBasesCollection:
             status: Only knowledge bases in this state.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2925,6 +2970,7 @@ class KnowledgeBasesCollection:
         Raises:
             ConflictError: HTTP 409.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -2986,6 +3032,7 @@ class KnowledgeBaseScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3033,6 +3080,7 @@ class KnowledgeBaseScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3059,6 +3107,7 @@ class KnowledgeBaseScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3109,6 +3158,7 @@ class KnowledgeBaseScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3258,6 +3308,7 @@ class LayoutAwareSearchEnableMethod:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3285,6 +3336,7 @@ class LayoutAwareSearchEnableMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3345,6 +3397,7 @@ class AccessScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3405,6 +3458,7 @@ class AccessScope:
             PermissionDeniedError: HTTP 403.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             ServiceUnavailableError: HTTP 503.
             TooManyRequestsError: HTTP 429.
@@ -3487,6 +3541,7 @@ class DocumentsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3525,6 +3580,7 @@ class DocumentsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3630,6 +3686,7 @@ class DocumentsCreateMethod:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3664,6 +3721,7 @@ class DocumentsCreateMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3717,6 +3775,7 @@ class DocumentsReprocessMethod:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3754,6 +3813,7 @@ class DocumentsReprocessMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3815,6 +3875,7 @@ class DocumentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3875,6 +3936,7 @@ class DocumentScope:
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3912,6 +3974,7 @@ class DocumentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3947,6 +4010,7 @@ class DocumentScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -3980,6 +4044,7 @@ class DocumentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4005,6 +4070,7 @@ class DocumentScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4145,6 +4211,7 @@ class DocumentReplaceMethod:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4184,6 +4251,7 @@ class DocumentReplaceMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4239,6 +4307,7 @@ class DocumentVersionsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4299,6 +4368,7 @@ class DocumentVersionScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4334,6 +4404,7 @@ class DocumentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4378,6 +4449,7 @@ class DocumentAccessNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4436,6 +4508,7 @@ class DocumentAccessNamespace:
             PermissionDeniedError: HTTP 403.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             ServiceUnavailableError: HTTP 503.
             TooManyRequestsError: HTTP 429.
@@ -4482,6 +4555,7 @@ class FieldsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4545,6 +4619,7 @@ class FieldsCollection:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4596,6 +4671,7 @@ class FieldsFillInMethod:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4627,6 +4703,7 @@ class FieldsFillInMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4677,6 +4754,7 @@ class FieldScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4732,6 +4810,7 @@ class FieldScope:
         Raises:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4759,6 +4838,7 @@ class FieldScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4898,6 +4978,7 @@ class FoldersCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -4933,6 +5014,7 @@ class FoldersCollection:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5005,6 +5087,7 @@ class FolderScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5036,6 +5119,7 @@ class FolderScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5132,6 +5216,7 @@ class FolderAccessNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5190,6 +5275,7 @@ class FolderAccessNamespace:
             PermissionDeniedError: HTTP 403.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             ServiceUnavailableError: HTTP 503.
             TooManyRequestsError: HTTP 429.
@@ -5369,6 +5455,7 @@ class BatchesCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5437,6 +5524,7 @@ class BatchesCollection:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5495,6 +5583,7 @@ class BatchScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5533,6 +5622,7 @@ class BatchScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5566,6 +5656,7 @@ class BatchScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5614,6 +5705,7 @@ class BatchScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5910,6 +6002,7 @@ class ItemsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -5970,6 +6063,7 @@ class ItemScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6014,6 +6108,7 @@ class ItemScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6052,6 +6147,7 @@ class ItemScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6111,6 +6207,7 @@ class DocumentsNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6159,6 +6256,7 @@ class CoreIngestionNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6198,6 +6296,7 @@ class CoreIngestionNamespace:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6237,6 +6336,7 @@ class CoreIngestionNamespace:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6294,6 +6394,7 @@ class OperationsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6349,6 +6450,7 @@ class OperationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6382,6 +6484,7 @@ class OperationScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6409,6 +6512,7 @@ class OperationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6482,6 +6586,7 @@ class UploadsCollection:
             ConflictError: HTTP 409.
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6559,6 +6664,7 @@ class UploadScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6631,6 +6737,7 @@ class UnattendedRunsCollection:
         Raises:
             NotFoundError: HTTP 404.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6687,6 +6794,7 @@ class UnattendedRunScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6715,6 +6823,7 @@ class UnattendedRunScope:
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6742,6 +6851,7 @@ class UnattendedRunScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6766,6 +6876,7 @@ class UnattendedRunScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6813,6 +6924,7 @@ class UnattendedRunScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -6869,6 +6981,7 @@ class UnattendedRunScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7092,6 +7205,7 @@ class PolicyReviewsNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7139,6 +7253,7 @@ class ArtefactsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7194,6 +7309,7 @@ class ArtefactScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7237,6 +7353,7 @@ class AttachmentsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7292,6 +7409,7 @@ class AttachmentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7336,6 +7454,7 @@ class UnattendedRunMessagesCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7412,6 +7531,7 @@ class UnattendedRunTriggersCollection:
 
         Raises:
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7458,6 +7578,7 @@ class UnattendedRunTriggerScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7524,6 +7645,7 @@ class UnattendedRunTriggerScope:
             PreconditionRequiredError: HTTP 428.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7546,6 +7668,7 @@ class UnattendedRunTriggerScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7578,6 +7701,7 @@ class UnattendedRunTriggerScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7744,6 +7868,7 @@ class AsyncAgentsCollection:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7791,6 +7916,7 @@ class AsyncAgentsCollection:
         Raises:
             ConflictError: HTTP 409.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7840,6 +7966,7 @@ class AsyncOptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7875,6 +8002,7 @@ class AsyncOptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7913,6 +8041,7 @@ class AsyncOptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7948,6 +8077,7 @@ class AsyncOptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -7983,6 +8113,7 @@ class AsyncOptionsNamespace:
             cursor: The `nextCursor` from the previous page. Absent for the first page.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8043,6 +8174,7 @@ class AsyncAgentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8082,6 +8214,7 @@ class AsyncAgentScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8112,6 +8245,7 @@ class AsyncAgentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8208,6 +8342,7 @@ class AsyncAgentConversationsNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8324,6 +8459,7 @@ class AsyncDraftScope:
         Raises:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8363,6 +8499,7 @@ class AsyncDraftScope:
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8412,6 +8549,7 @@ class AsyncDraftScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8503,6 +8641,7 @@ class AsyncDraftScope:
         Raises:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8536,6 +8675,7 @@ class AsyncDraftScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8565,6 +8705,7 @@ class AsyncDraftScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8633,6 +8774,7 @@ class AsyncDraftScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8687,6 +8829,7 @@ class AsyncDraftConversationsNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8772,6 +8915,7 @@ class AsyncDraftUnattendedRunsNamespace:
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8869,6 +9013,7 @@ class AsyncDraftUnattendedRunTriggersNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8920,6 +9065,7 @@ class AsyncHistoryCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -8978,6 +9124,7 @@ class AsyncHistoryEntryScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9037,6 +9184,7 @@ class AsyncAgentVersionsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9103,6 +9251,7 @@ class AsyncAgentVersionScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9194,6 +9343,7 @@ class AsyncAgentVersionScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9246,6 +9396,7 @@ class AsyncAgentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9276,6 +9427,7 @@ class AsyncAgentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9305,6 +9457,7 @@ class AsyncAgentVersionScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9373,6 +9526,7 @@ class AsyncAgentVersionScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9402,6 +9556,7 @@ class AsyncAgentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9452,6 +9607,7 @@ class AsyncVersionConversationsNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9537,6 +9693,7 @@ class AsyncVersionUnattendedRunsNamespace:
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9634,6 +9791,7 @@ class AsyncVersionUnattendedRunTriggersNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9699,6 +9857,7 @@ class AsyncLiveScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9728,6 +9887,7 @@ class AsyncLiveScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9778,6 +9938,7 @@ class AsyncLiveConversationsNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9863,6 +10024,7 @@ class AsyncLiveUnattendedRunsNamespace:
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -9960,6 +10122,7 @@ class AsyncLiveUnattendedRunTriggersNamespace:
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10024,6 +10187,7 @@ class AsyncConversationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10083,6 +10247,7 @@ class AsyncConversationScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PayloadTooLargeError: HTTP 413.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10130,6 +10295,7 @@ class AsyncConversationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10236,6 +10402,7 @@ class AsyncConversationMessagesCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10340,6 +10507,7 @@ class AsyncEventsScope:
             last_event_id: The `id` of the last event received, sent by a reconnecting client in place of `after`.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10394,6 +10562,7 @@ class AsyncKnowledgeBasesCollection:
             status: Only knowledge bases in this state.
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10441,6 +10610,7 @@ class AsyncKnowledgeBasesCollection:
         Raises:
             ConflictError: HTTP 409.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10502,6 +10672,7 @@ class AsyncKnowledgeBaseScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10549,6 +10720,7 @@ class AsyncKnowledgeBaseScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10575,6 +10747,7 @@ class AsyncKnowledgeBaseScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10625,6 +10798,7 @@ class AsyncKnowledgeBaseScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10774,6 +10948,7 @@ class AsyncLayoutAwareSearchEnableMethod:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10801,6 +10976,7 @@ class AsyncLayoutAwareSearchEnableMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10861,6 +11037,7 @@ class AsyncAccessScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -10921,6 +11098,7 @@ class AsyncAccessScope:
             PermissionDeniedError: HTTP 403.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             ServiceUnavailableError: HTTP 503.
             TooManyRequestsError: HTTP 429.
@@ -11003,6 +11181,7 @@ class AsyncDocumentsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11041,6 +11220,7 @@ class AsyncDocumentsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11146,6 +11326,7 @@ class AsyncDocumentsCreateMethod:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11180,6 +11361,7 @@ class AsyncDocumentsCreateMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11233,6 +11415,7 @@ class AsyncDocumentsReprocessMethod:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11270,6 +11453,7 @@ class AsyncDocumentsReprocessMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11331,6 +11515,7 @@ class AsyncDocumentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11391,6 +11576,7 @@ class AsyncDocumentScope:
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11428,6 +11614,7 @@ class AsyncDocumentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11463,6 +11650,7 @@ class AsyncDocumentScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11496,6 +11684,7 @@ class AsyncDocumentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11521,6 +11710,7 @@ class AsyncDocumentScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11661,6 +11851,7 @@ class AsyncDocumentReplaceMethod:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11700,6 +11891,7 @@ class AsyncDocumentReplaceMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11755,6 +11947,7 @@ class AsyncDocumentVersionsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11815,6 +12008,7 @@ class AsyncDocumentVersionScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11850,6 +12044,7 @@ class AsyncDocumentVersionScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11894,6 +12089,7 @@ class AsyncDocumentAccessNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -11952,6 +12148,7 @@ class AsyncDocumentAccessNamespace:
             PermissionDeniedError: HTTP 403.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             ServiceUnavailableError: HTTP 503.
             TooManyRequestsError: HTTP 429.
@@ -11998,6 +12195,7 @@ class AsyncFieldsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12061,6 +12259,7 @@ class AsyncFieldsCollection:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12112,6 +12311,7 @@ class AsyncFieldsFillInMethod:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12143,6 +12343,7 @@ class AsyncFieldsFillInMethod:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12193,6 +12394,7 @@ class AsyncFieldScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12248,6 +12450,7 @@ class AsyncFieldScope:
         Raises:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12275,6 +12478,7 @@ class AsyncFieldScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12414,6 +12618,7 @@ class AsyncFoldersCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12449,6 +12654,7 @@ class AsyncFoldersCollection:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12521,6 +12727,7 @@ class AsyncFolderScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12552,6 +12759,7 @@ class AsyncFolderScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12658,6 +12866,7 @@ class AsyncFolderAccessNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12716,6 +12925,7 @@ class AsyncFolderAccessNamespace:
             PermissionDeniedError: HTTP 403.
             PreconditionFailedError: HTTP 412.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             ServiceUnavailableError: HTTP 503.
             TooManyRequestsError: HTTP 429.
@@ -12895,6 +13105,7 @@ class AsyncBatchesCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -12963,6 +13174,7 @@ class AsyncBatchesCollection:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13021,6 +13233,7 @@ class AsyncBatchScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13059,6 +13272,7 @@ class AsyncBatchScope:
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13092,6 +13306,7 @@ class AsyncBatchScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13144,6 +13359,7 @@ class AsyncBatchScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13440,6 +13656,7 @@ class AsyncItemsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13500,6 +13717,7 @@ class AsyncItemScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13544,6 +13762,7 @@ class AsyncItemScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13582,6 +13801,7 @@ class AsyncItemScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             PreconditionFailedError: HTTP 412.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13647,6 +13867,7 @@ class AsyncDocumentsNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13695,6 +13916,7 @@ class AsyncCoreIngestionNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13734,6 +13956,7 @@ class AsyncCoreIngestionNamespace:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13773,6 +13996,7 @@ class AsyncCoreIngestionNamespace:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13830,6 +14054,7 @@ class AsyncOperationsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13885,6 +14110,7 @@ class AsyncOperationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13918,6 +14144,7 @@ class AsyncOperationScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -13945,6 +14172,7 @@ class AsyncOperationScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14018,6 +14246,7 @@ class AsyncUploadsCollection:
             ConflictError: HTTP 409.
             PayloadTooLargeError: HTTP 413.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14095,6 +14324,7 @@ class AsyncUploadScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14167,6 +14397,7 @@ class AsyncUnattendedRunsCollection:
         Raises:
             NotFoundError: HTTP 404.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14223,6 +14454,7 @@ class AsyncUnattendedRunScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14251,6 +14483,7 @@ class AsyncUnattendedRunScope:
             PreconditionFailedError: HTTP 412.
             PreconditionRequiredError: HTTP 428.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14278,6 +14511,7 @@ class AsyncUnattendedRunScope:
         Raises:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14302,6 +14536,7 @@ class AsyncUnattendedRunScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14349,6 +14584,7 @@ class AsyncUnattendedRunScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             UnprocessableContentError: HTTP 422.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14405,6 +14641,7 @@ class AsyncUnattendedRunScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14628,6 +14865,7 @@ class AsyncPolicyReviewsNamespace:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14675,6 +14913,7 @@ class AsyncArtefactsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14730,6 +14969,7 @@ class AsyncArtefactScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14773,6 +15013,7 @@ class AsyncAttachmentsCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14828,6 +15069,7 @@ class AsyncAttachmentScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14872,6 +15114,7 @@ class AsyncUnattendedRunMessagesCollection:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14948,6 +15191,7 @@ class AsyncUnattendedRunTriggersCollection:
 
         Raises:
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -14994,6 +15238,7 @@ class AsyncUnattendedRunTriggerScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -15060,6 +15305,7 @@ class AsyncUnattendedRunTriggerScope:
             PreconditionRequiredError: HTTP 428.
             UnprocessableContentError: HTTP 422.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -15082,6 +15328,7 @@ class AsyncUnattendedRunTriggerScope:
 
         Raises:
             NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -15114,6 +15361,7 @@ class AsyncUnattendedRunTriggerScope:
             ConflictError: HTTP 409.
             NotFoundError: HTTP 404.
             ValidationError: HTTP 400.
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -15358,6 +15606,7 @@ class Caitlyn:
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/me` (GetCaller).
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.
@@ -15487,6 +15736,7 @@ class AsyncCaitlyn:
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/me` (GetCaller).
 
         Raises:
+            GoneError: HTTP 410.
             InternalError: HTTP 500.
             PermissionDeniedError: HTTP 403.
             ServiceUnavailableError: HTTP 503.

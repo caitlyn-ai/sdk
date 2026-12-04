@@ -1,7 +1,7 @@
 {
     "name": "@caitlyn-ai/sdk",
     "description": "The TypeScript SDK for the Caitlyn v3 API.",
-    "version": "0.13.0-beta.6",
+    "version": "0.13.0-beta.7",
     "license": "Apache-2.0",
     "homepage": "https://build.caitlyn.ai",
     "repository": {
@@ -41,7 +41,7 @@
     },
     "dependencies": {
         "tslib": "^2.6.2",
-        "@caitlyn-ai/sdk-core": "0.13.0-beta.6",
+        "@caitlyn-ai/sdk-core": "0.13.0-beta.7",
         "@smithy/core": "^3.37.0",
         "@smithy/fetch-http-handler": "^5.8.0",
         "@smithy/types": "^4.19.0"

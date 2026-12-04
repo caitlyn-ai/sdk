@@ -151,6 +151,8 @@ func errorForStatus(status int, e *core.APIError) error {
 		return &NotFoundError{e}
 	case 409:
 		return newConflictError(e)
+	case 410:
+		return &GoneError{e}
 	case 412:
 		return &PreconditionFailedError{e}
 	case 413:
@@ -183,6 +185,8 @@ func statusForCode(code string) int {
 		return 404
 	case "CONFLICT", "ALREADY_EXISTS", "IDEMPOTENCY_KEY_IN_USE", "OPERATION_NOT_CANCELLABLE", "VERSION_IN_USE", "VERSION_IN_HISTORY", "VERSION_PUBLISHED", "VERSION_ARCHIVED", "VERSION_NOT_PUBLISHED", "DOCUMENT_INGESTION_IN_PROGRESS", "INGESTION_BATCH_UNRESOLVED", "TARGET_IN_USE", "VERSIONS_NOT_NUMBERED", "TRIGGER_CANNOT_START", "RUN_STILL_WRITING":
 		return 409
+	case "RETIRED":
+		return 410
 	case "PRECONDITION_FAILED":
 		return 412
 	case "PAYLOAD_TOO_LARGE":
@@ -266,6 +270,8 @@ const (
 	ErrorCodeRateLimited ErrorCode = "RATE_LIMITED"
 	// ErrorCodeRbacNotGuestSafe is RBAC_NOT_GUEST_SAFE, raised as *UnprocessableContentError (422).
 	ErrorCodeRbacNotGuestSafe ErrorCode = "RBAC_NOT_GUEST_SAFE"
+	// ErrorCodeRetired is RETIRED, raised as *GoneError (410).
+	ErrorCodeRetired ErrorCode = "RETIRED"
 	// ErrorCodeRunAsRequired is RUN_AS_REQUIRED, raised as *PermissionDeniedError (403).
 	ErrorCodeRunAsRequired ErrorCode = "RUN_AS_REQUIRED"
 	// ErrorCodeRunStillWriting is RUN_STILL_WRITING, raised as *ConflictError (409).

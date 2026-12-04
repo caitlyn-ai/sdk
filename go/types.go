@@ -154,13 +154,13 @@ func (v *Access) RawJSON() json.RawMessage { return v.raw.JSON() }
 // the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
 func (v *Access) ResponseMetadata() core.ResponseMetadata { return v.metadata }
 
-// FieldError: One problem with one request member or query parameter.
+// FieldError: One problem with one request member, query parameter or header.
 type FieldError struct {
 	// A JSON Pointer (RFC 6901) into the request body, for example `/context/0/label`. Absent when
-	// the problem is with a query parameter.
+	// the problem is with a query parameter or header.
 	Pointer *string `json:"pointer,omitempty"`
-	// The query parameter at fault, for example `filter[staus][eq]`. Absent when the problem is in
-	// the body.
+	// The query parameter or header at fault, for example `filter[staus][eq]`. Absent when the
+	// problem is in the body.
 	Parameter *string `json:"parameter,omitempty"`
 	// The code for this field's problem, from the same catalogue as the response's own code.
 	Code string `json:"code"`
@@ -10065,7 +10065,8 @@ type MessageFailed struct {
 	// support.
 	RequestID string `json:"requestId"`
 	// Field-level problems, one per member or parameter at fault. Present only on 400
-	// `VALIDATION_FAILED` and on the 422 `METADATA_*` codes.
+	// `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
+	// is a member the request set, which it names.
 	Errors []FieldError `json:"errors,omitzero"`
 
 	eventID string
