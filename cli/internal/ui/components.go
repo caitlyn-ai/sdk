@@ -26,7 +26,9 @@ type Cell struct {
 // Table draws a list (12.6): headers in upper case and muted, a hairline beneath, columns two spaces apart, no
 // vertical rules. Identifiers are never truncated; other cells are, with an ellipsis, to fit the width. When w is not
 // a terminal, columns are tab-separated and nothing is truncated, so the output can be cut and sorted.
-func (u *UI) Table(w io.Writer, tty bool, headers []string, rows [][]Cell, footer string) {
+//
+// It returns the columns' widths on a terminal (nil otherwise), for TableRows to draw the rest of a list to.
+func (u *UI) Table(w io.Writer, tty bool, headers []string, rows [][]Cell, footer string) []int {
 	style := u.Out
 	if !tty {
 		for _, r := range rows {
@@ -36,7 +38,7 @@ func (u *UI) Table(w io.Writer, tty bool, headers []string, rows [][]Cell, foote
 			}
 			fmt.Fprintln(w, strings.Join(parts, "\t"))
 		}
-		return
+		return nil
 	}
 	widths := make([]int, len(headers))
 	for i, h := range headers {
@@ -86,6 +88,18 @@ func (u *UI) Table(w io.Writer, tty bool, headers []string, rows [][]Cell, foote
 	}
 	fmt.Fprintln(w, strings.TrimRight(hb.String(), " "))
 	fmt.Fprintln(w, style.Paint(Rule, strings.Repeat(u.G.Rule, min(total(), limit))))
+	u.TableRows(w, widths, rows)
+	if footer != "" {
+		fmt.Fprintln(w)
+		fmt.Fprintln(w, style.Paint(Muted, footer))
+	}
+	return widths
+}
+
+// TableRows draws more rows of a table on a terminal at the widths Table returned, with no header, so a list
+// fetched a page at a time keeps its first page's columns. A cell wider than its column is truncated with an
+// ellipsis, except an identifier, which is never truncated.
+func (u *UI) TableRows(w io.Writer, widths []int, rows [][]Cell) {
 	for _, r := range rows {
 		var b strings.Builder
 		for i, c := range r {
@@ -99,13 +113,9 @@ func (u *UI) Table(w io.Writer, tty bool, headers []string, rows [][]Cell, foote
 			if !c.Keep {
 				text = u.Truncate(text, widths[i])
 			}
-			b.WriteString(pad(style.Paint(c.Role, text), DisplayWidth(text), widths[i], i == len(r)-1))
+			b.WriteString(pad(u.Out.Paint(c.Role, text), DisplayWidth(text), widths[i], i == len(r)-1))
 		}
 		fmt.Fprintln(w, strings.TrimRight(b.String(), " "))
-	}
-	if footer != "" {
-		fmt.Fprintln(w)
-		fmt.Fprintln(w, style.Paint(Muted, footer))
 	}
 }
 

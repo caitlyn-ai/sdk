@@ -194,7 +194,7 @@ func TestListFetchesOnlyAsRead(t *testing.T) {
 	tm := newTerm(t, "FAKE_PAGER_LINES=30")
 	var fetched atomic.Int32
 	const pages = 200
-	fetch := func(_ context.Context, cursor string) (*output.Page, error) {
+	fetch := func(_ context.Context, cursor string, _ int) (*output.Page, error) {
 		n := int(fetched.Add(1))
 		var items []json.RawMessage
 		for i := 0; i < 100; i++ {
@@ -250,7 +250,7 @@ func TestListMore(t *testing.T) {
 	tm := newTerm(t, "CAITLYN_PAGER=")
 	tm.f.IO.In = strings.NewReader("\nq\n")
 	var fetched int
-	fetch := func(_ context.Context, cursor string) (*output.Page, error) {
+	fetch := func(_ context.Context, cursor string, _ int) (*output.Page, error) {
 		fetched++
 		return &output.Page{Items: []json.RawMessage{json.RawMessage(fmt.Sprintf(`{"name":"n%d","id":"I%d"}`, fetched, fetched))}, Next: "more"}, nil
 	}

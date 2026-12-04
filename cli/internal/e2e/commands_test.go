@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 )
 
 const (
@@ -65,6 +67,91 @@ func TestListPageAndAll(t *testing.T) {
 	if strings.TrimSpace(r.out) != "HR policies" {
 		t.Fatalf("--query: %q", r.out)
 	}
+}
+
+// --no-pager on a terminal never asks for more. With --limit it prints one page of that size; with --max-items it
+// fetches pages until it has that many, asking the last page for only what's left, so the cursor it names starts at
+// the next document. Either way it ends with one line: the first N, and how to get the rest.
+func TestListNoPager(t *testing.T) {
+	noPager := map[string]string{"CAITLYN_PAGER": ""}
+	documentLists := func(t *testing.T) []string {
+		t.Helper()
+		var qs []string
+		for _, q := range sent(t, "GET") {
+			if p, _ := q["path"].(string); strings.HasSuffix(p, "/knowledge-bases/"+kbID+"/documents") {
+				qs = append(qs, fmt.Sprint(q["query"]))
+			}
+		}
+		return qs
+	}
+	rows := func(out string) []string {
+		var r []string
+		for _, l := range strings.Split(ansi.Strip(out), "\n") {
+			if strings.HasPrefix(l, "policy-") {
+				r = append(r, l)
+			}
+		}
+		return r
+	}
+	more := regexp.MustCompile(`The first (\d+) documents\. More: --all, or --cursor (\S+)\n$`)
+
+	t.Run("--limit: one page of that size", func(t *testing.T) {
+		reset(t)
+		r := runOn(t, true, noPager, "", "kb", "documents", "list", "--kb", kbID, "--limit", "3", "--no-pager")
+		if r.code != 0 {
+			t.Fatalf("exit %d: %s", r.code, r.errOut)
+		}
+		out := ansi.Strip(r.out)
+		if got := rows(out); len(got) != 3 || !strings.HasPrefix(got[0], "policy-1.pdf") || !strings.HasPrefix(got[2], "policy-3.pdf") {
+			t.Fatalf("want policy-1 to policy-3, got %q:\n%s", got, out)
+		}
+		if m := more.FindStringSubmatch(out); m == nil || m[1] != "3" {
+			t.Fatalf("want the first 3 and the hint:\n%s", out)
+		}
+		if qs := documentLists(t); len(qs) != 1 || !strings.Contains(qs[0], "limit=3") {
+			t.Fatalf("one request with limit=3, got %q", qs)
+		}
+		if strings.Contains(r.errOut, "shown") {
+			t.Fatalf("--no-pager asked for more: %q", r.errOut)
+		}
+	})
+
+	t.Run("--max-items across pages", func(t *testing.T) {
+		reset(t)
+		r := runOn(t, true, noPager, "", "kb", "documents", "list", "--kb", kbID, "--limit", "2", "--max-items", "5", "--no-pager")
+		if r.code != 0 {
+			t.Fatalf("exit %d: %s", r.code, r.errOut)
+		}
+		out := ansi.Strip(r.out)
+		if got := rows(out); len(got) != 5 || !strings.HasPrefix(got[4], "policy-5.pdf") {
+			t.Fatalf("want policy-1 to policy-5, got %q:\n%s", got, out)
+		}
+		m := more.FindStringSubmatch(out)
+		if m == nil || m[1] != "5" {
+			t.Fatalf("want the first 5 and the hint:\n%s", out)
+		}
+		qs := documentLists(t)
+		if len(qs) != 3 || !strings.Contains(qs[0], "limit=2") || !strings.Contains(qs[1], "limit=2") || !strings.Contains(qs[2], "limit=1") {
+			t.Fatalf("pages of 2, 2, then the 1 left; got %q", qs)
+		}
+		// the cursor carries on from the next document, skipping none
+		r = run(t, nil, "", "kb", "documents", "list", "--kb", kbID, "--cursor", m[2], "--jq", ".items[0].name")
+		if strings.TrimSpace(r.out) != "policy-6.pdf" {
+			t.Fatalf("the cursor's next document: %q %s", r.out, r.errOut)
+		}
+	})
+
+	t.Run("a list shorter than --max-items: the count, no hint", func(t *testing.T) {
+		reset(t)
+		r := runOn(t, true, noPager, "", "kb", "documents", "list", "--kb", kbID, "--limit", "3", "--max-items", "50", "--no-pager")
+		out := ansi.Strip(r.out)
+		if got := rows(out); r.code != 0 || len(got) != 7 {
+			t.Fatalf("exit %d, want all 7, got %d:\n%s", r.code, len(got), out)
+		}
+		if !strings.HasSuffix(out, "7 documents\n") || strings.Contains(out+r.errOut, "--cursor") {
+			t.Fatalf("the count and no hint:\n%s\n%s", out, r.errOut)
+		}
+	})
 }
 
 func TestDryRunSendsNothing(t *testing.T) {

@@ -140,13 +140,20 @@ func (r *Run) call(ctx context.Context, op *spec.Operation, in *invoke.Input) er
 		if !strings.HasSuffix(noun, "s") {
 			noun += " entries" // a group whose name isn't a plural noun, such as history: 3 history entries
 		}
-		return p.List(ctx, func(ctx context.Context, cur string) (*output.Page, error) {
+		pageSize, _ := r.Cobra.Flags().GetInt("limit")
+		if m := op.Member(op.Paginated.PageSize); pageSize <= 0 && m != nil {
+			_ = json.Unmarshal(m.Default, &pageSize)
+		}
+		return p.List(ctx, func(ctx context.Context, cur string, size int) (*output.Page, error) {
 			pin := invoke.NewInput()
 			for _, k := range in.Order {
 				pin.Set(k, in.Values[k])
 			}
 			if cur != "" {
 				pin.Set(op.Paginated.InputToken, cur)
+			}
+			if size > 0 {
+				pin.Set(op.Paginated.PageSize, json.Number(fmt.Sprint(size)))
 			}
 			res, err := invoke.Call(ctx, cc, op, pin)
 			if err != nil {
@@ -170,7 +177,7 @@ func (r *Run) call(ctx context.Context, op *spec.Operation, in *invoke.Input) er
 				return nil, err
 			}
 			return &output.Page{Raw: res.Body, Items: items, Next: next}, nil
-		}, output.ListOptions{All: all, MaxItems: maxItems, Cursor: cursor, Shape: p.ItemShape(op), Noun: noun, Empty: r.emptyHint()})
+		}, output.ListOptions{All: all, MaxItems: maxItems, Cursor: cursor, PageSize: pageSize, Shape: p.ItemShape(op), Noun: noun, Empty: r.emptyHint()})
 	}
 	res, err := invoke.Call(ctx, cc, op, in)
 	if err != nil {
