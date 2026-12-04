@@ -75,7 +75,8 @@ workflow:
       variables:
         TOOLCHAIN_TAG: '$TOOLCHAIN_VERSION-mr$CI_MERGE_REQUEST_IID'
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_PIPELINE_SOURCE == "pipeline" # triggered by an app merge to main (model:main)
+    - if: $CI_PIPELINE_SOURCE == "pipeline" # an app merge to main through a trigger job (model:main); the app now uses its trigger token
+    - if: $CI_PIPELINE_SOURCE == "trigger" # an app merge to main, started with the app's pipeline trigger token (model:main)
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "api" # a pipeline started through the API, such as examples:live (below)
@@ -674,6 +675,7 @@ model:main:
     paths: [build/model-main/]
   rules:
     - if: $CI_PIPELINE_SOURCE == "pipeline" && $APP_COMMIT
+    - if: $CI_PIPELINE_SOURCE == "trigger" && $APP_COMMIT # the app's trigger:sdk job, through the pipeline trigger token
     - if: $CI_PIPELINE_SOURCE == "web" && $APP_COMMIT
     - if: $CI_PIPELINE_SOURCE == "api" && $APP_COMMIT # started by hand through the API, as from the web
 
