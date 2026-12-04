@@ -26,14 +26,23 @@
 #
 # <next> is the minor version after the last stable tag; <n> counts that version's beta tags. Needs
 # GITLAB_TOKEN (the release job's project access token: Maintainer, write_repository and api), which may push to
-# main and create the protected v* tags, and a job token the app project allows to read its repository.
+# main and create the protected v* tags, and a way to read the app's repository: APP_READ_USER and APP_READ_TOKEN, or
+# a job token the app project allows.
 set -euo pipefail
 : "${APP_COMMIT:?APP_COMMIT is not set: the app commit whose model to build}"
 : "${GITLAB_TOKEN:?GITLAB_TOKEN is not set}" "${CI_SERVER_HOST:?}" "${CI_PROJECT_PATH:?}" "${CI_DEFAULT_BRANCH:?}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 export SDK_CHANNEL=beta
 cd "$root"
-app_repo="${APP_REPO:-https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/custom-d/caitlyn/platform/caitlyn.git}"
+# The app's repository is internal, and a pipeline started with the app's trigger token runs as this project's bot,
+# which cannot be a member of the app, so its job token cannot read it. APP_READ_USER and APP_READ_TOKEN (masked and
+# protected project variables) are a read_repository deploy token on the app; without them the job token is used.
+if [ -n "${APP_READ_TOKEN:-}" ]; then
+  app_auth="${APP_READ_USER:?APP_READ_USER is not set: the username of the deploy token}:${APP_READ_TOKEN}"
+else
+  app_auth="gitlab-ci-token:${CI_JOB_TOKEN:-}"
+fi
+app_repo="${APP_REPO:-https://${app_auth}@${CI_SERVER_HOST}/custom-d/caitlyn/platform/caitlyn.git}"
 # PUSH_URL: another repository to fetch from and push to (scripts/model-main.test.mjs uses a local one)
 push_url="${PUSH_URL:-https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git}"
 
