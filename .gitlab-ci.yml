@@ -16,6 +16,8 @@
 #                          "Release notes").
 #   docs:*                 Developer docs build, merge request previews, publishing to build.caitlyn.ai and to
 #                          the ask.caitlyn.ai knowledge base. Off until DOCS_ENABLED is "true" (docs/README.md).
+#   docs-kit:test, docs-kit:publish  The docs kit (docs/kit), what the Caitlyn docs sites share: its tests when it
+#                          changes, and on main, a version of it the package registry hasn't is published there.
 #   fetch-semantic-version On main: the version the next release would have (VERSION.txt), from the shared
 #                          semantic-versioning template.
 #   release                On main, after conformance passes: semantic-release (.releaserc.yml) tags vX.Y.Z, tags
@@ -678,6 +680,39 @@ model:main:
     - if: $CI_PIPELINE_SOURCE == "trigger" && $APP_COMMIT # the app's trigger:sdk job, through the pipeline trigger token
     - if: $CI_PIPELINE_SOURCE == "web" && $APP_COMMIT
     - if: $CI_PIPELINE_SOURCE == "api" && $APP_COMMIT # started by hand through the API, as from the web
+
+# ---------------------------------------------------------------------------- docs kit
+
+# The docs kit (docs/kit, @custom-d/caitlyn-docs-kit): the theme, components, Markdown plugins, search-engine helpers
+# and knowledge-base publisher the Caitlyn docs sites share (docs/kit/README.md). Its own tests, when it changes;
+# docs:build runs them too, and builds this site on it.
+docs-kit:test:
+  extends: [.toolchain, .light]
+  stage: test
+  needs:
+    - job: toolchain
+      optional: true
+  script:
+    - cd docs/kit && npm test --silent
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/kit/**/*
+
+# Publishes the docs kit to this project's package registry when main has a version of it the registry hasn't, for
+# the other docs sites to install (scripts/docs-kit-publish.sh). A version is published once: a change ships when
+# docs/kit/package.json's version is bumped with it.
+docs-kit:publish:
+  extends: [.toolchain, .light]
+  stage: release
+  needs: [docs-kit:test]
+  resource_group: docs-kit-publish
+  script:
+    - scripts/docs-kit-publish.sh
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      changes:
+        - docs/kit/package.json
 
 # ---------------------------------------------------------------------------- developer docs
 

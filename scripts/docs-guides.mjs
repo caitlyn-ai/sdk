@@ -1,5 +1,5 @@
-// The hand-written pages: every Markdown file under docs/ except docs/README.md and the site project in
-// docs/site/. Guides are in docs/guides/; the other pages (the landing page, Getting started, Authentication,
+// The hand-written pages: every Markdown file under docs/ except docs/README.md, the site project in docs/site/
+// and the docs kit in docs/kit/. Guides are in docs/guides/; the other pages (the landing page, Getting started, Authentication,
 // Errors and the rest) are at the top of docs/. Their code comes from the tested examples.
 // A code block that follows a marker line
 //   <!-- example: examples/typescript/browser-sign-in-page.ts#sign-in -->
@@ -22,13 +22,13 @@ const docsDir = path.join(root, 'docs');
 export const MARKER = /^<!-- example: (\S+?)#([\w-]+(?:\+[\w-]+)*)(?: "([^"]+)")? -->$/;
 const FENCE = /^(```+)[^`]*$/;
 
-/** The hand-written page files, relative to docs/: README.md and the site project are not pages. */
+/** The hand-written page files, relative to docs/: README.md, the site project and the docs kit are not pages. */
 function pageFiles(dir = docsDir, prefix = '') {
   return fs
     .readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => {
       const rel = prefix + e.name;
-      if (e.isDirectory()) return rel === 'site' ? [] : pageFiles(path.join(dir, e.name), `${rel}/`);
+      if (e.isDirectory()) return rel === 'site' || rel === 'kit' ? [] : pageFiles(path.join(dir, e.name), `${rel}/`);
       return e.name.endsWith('.md') && rel !== 'README.md' ? [rel] : [];
     })
     .sort();

@@ -1,4 +1,4 @@
-// Tables that read at any width (src/styles/components.css):
+// Tables that read at any width (styles/components.css):
 //   - every cell carries its column's header as data-label, so a narrow screen can stack each row with its labels;
 //   - a table with four or more columns is marked caitlyn-table-wide, which sets column proportions on wide screens
 //     and stacks below a narrow container width;

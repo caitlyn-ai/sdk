@@ -571,7 +571,7 @@ const FOLLOW = (feedUrl) => `**Get each release in Slack.** In the channel, run 
 const copyButton = (command) =>
   `<button type="button" class="caitlyn-copy-command" data-copy="${command}" aria-label="Copy the command: ${command}"><code>${command}</code><span class="caitlyn-copy-command-label" aria-hidden="true">Copy</span></button>`;
 /**
- * The site's form of FOLLOW: the command as a button that copies it (src/scripts/copy-command.ts). Where there are
+ * The site's form of FOLLOW: the command as a button that copies it (the docs kit's scripts/copy-command.ts). Where there are
  * betas it is one box that follows the Stable | Beta switch: the stable feed's command, or the beta feed's in its place.
  */
 const followHtml = (feedUrl, betaFeedUrl = null) => {

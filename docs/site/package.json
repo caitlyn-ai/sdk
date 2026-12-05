@@ -12,6 +12,7 @@
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.5",
     "@astrojs/starlight": "0.42.7",
+    "@custom-d/caitlyn-docs-kit": "file:../kit",
     "@iconify-json/material-symbols": "1.2.97",
     "@iconify-json/simple-icons": "1.2.101",
     "astro": "7.4.4",

@@ -4,6 +4,8 @@
 // the OpenAPI document the site publishes at /api/openapi.json; docs/site/test/api-reference.test.mjs runs it over that
 // document too, and docs/site/test/wording.test.mjs over every hand-written page. Prose is checked outside code; hosts
 // and merge request links are checked everywhere.
+import { INTERNAL_HOSTS, wordingCheck } from '../docs/kit/src/wording.mjs';
+
 export const INTERNAL_PROSE = [
   [/PROTOCOL\.md/, 'PROTOCOL.md'],
   [/\bsmithy\b/i, 'Smithy'],
@@ -31,27 +33,7 @@ export const INTERNAL_PROSE = [
     'an internal-only area or tool',
   ],
 ];
-export const INTERNAL_ANYWHERE = [
-  [/merge_requests\/\d+|\b[\w-]+![0-9]{2,}\b/, 'a merge request'],
-  [/\bgit\.customd\.com\b|\bcustomd\.com\b|\blndo\.site\b|\bmr-\d+\.labs\b/i, 'an internal host'],
-];
+export const INTERNAL_ANYWHERE = INTERNAL_HOSTS;
 
-/** The problems in one line of prose (inline code is skipped, apart from a model trait written as code). */
-export function lineProblems(line, { prose = true } = {}) {
-  const out = [];
-  const text = prose ? line.replace(/`[^`]*`/g, (c) => (/^`@[a-z]/.test(c) ? c : '``')) : '';
-  for (const [re, what] of INTERNAL_PROSE) if (re.test(text)) out.push(`mentions ${what}: "${line.trim().slice(0, 100)}"`);
-  for (const [re, what] of INTERNAL_ANYWHERE) if (re.test(line)) out.push(`names ${what}: "${line.trim().slice(0, 100)}"`);
-  return out;
-}
-
-/** The problems in a JSON document: every key and string, as `where: problem`. Code samples are programs, so only
- * the hosts and merge request links are checked in them. */
-export function documentProblems(value, where = '', { code = false } = {}) {
-  if (typeof value === 'string') return lineProblems(value, { prose: !code }).map((p) => `${where}: ${p}`);
-  if (Array.isArray(value)) return value.flatMap((v, i) => documentProblems(v, `${where}[${i}]`, { code }));
-  if (value && typeof value === 'object') {
-    return Object.entries(value).flatMap(([k, v]) => [...lineProblems(k).map((p) => `${where} key: ${p}`), ...documentProblems(v, `${where}/${k}`, { code: code || k === 'x-codeSamples' })]);
-  }
-  return [];
-}
+// The checks themselves are the docs kit's (docs/kit/src/wording.mjs)
+export const { lineProblems, documentProblems } = wordingCheck({ prose: INTERNAL_PROSE, anywhere: INTERNAL_ANYWHERE });

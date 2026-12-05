@@ -138,7 +138,7 @@ test('the page: badges name the kind of change, "See" is a footnote, a change ma
   assert.match(siteBody, /<span class="caitlyn-stability" data-change="changed">Changed<\/span><span class="caitlyn-release-scope">in the API<\/span>/);
   assert.match(siteBody, /<span class="caitlyn-see">See \[Retries\]\([^)]+\)\.<\/span>/);
   assert.match(siteBody, /^- Each request's `ifMatch` is now `EntityTagCondition` \(was `EntityTag`\), in 14 operations:<span class="caitlyn-api-subjects">(<span class="caitlyn-api-subject">\[`\w+`\]\([^)]+\)<\/span>){14}<\/span>$/m);
-  // The Slack command is a button that copies it (src/scripts/copy-command.ts)
+  // The Slack command is a button that copies it (the docs kit's scripts/copy-command.ts)
   assert.match(siteBody, /<div class="caitlyn-follow">\n<p><strong>Get each release in Slack\.<\/strong>/);
   assert.match(siteBody, /<button type="button" class="caitlyn-copy-command" data-copy="\/feed subscribe https:\/\/build\.caitlyn\.ai\/changelog\/feed\.xml" aria-label="Copy the command: [^"]+"><code>\/feed subscribe https:\/\/build\.caitlyn\.ai\/changelog\/feed\.xml<\/code>/);
   assert.match(body, /run `\/feed subscribe https:\/\/build\.caitlyn\.ai\/changelog\/feed\.xml`/, 'the Markdown copy keeps the command inline');
@@ -268,6 +268,7 @@ test("the Unreleased preview reads main as the merge request branched from it, n
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', checkout(), dir]);
   git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const branch = git('rev-parse', 'HEAD').trim();
   git('checkout', '-q', '-b', 'moved-on');
@@ -290,6 +291,7 @@ test('what main has since the newest beta: from its tag, or with no beta since t
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
   git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   git('tag', 'v90.0.0');
   const change = (name, summary) => {
@@ -323,6 +325,7 @@ test("a merge request's preview counts its Unreleased entry from the newest beta
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
   git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const change = (name, summary, commit = true) => {
     fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\ntype: feat\nsummary: ${summary}\n---\n`);
@@ -423,6 +426,7 @@ test("a beta's entry takes main's wording: an edited file, a dropped one, a spli
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
   git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const write = (name, front, body = '') => fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\n${front}---\n${body}`);
   const commit = (msg) => {
@@ -491,6 +495,8 @@ test('the check fetches the history a shallow checkout lacks, and says when it s
     execFileSync('git', ['clone', '-q', '--depth', '1', '--branch', 'the-mr', `file://${upstream}`, dir], { env });
     // This checkout's scripts and prepared model, as the job's image has them
     fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+    fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
     if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
     assert.equal(gitIn(dir)('rev-parse', '--is-shallow-repository').trim(), 'true');
     return dir;
@@ -528,6 +534,7 @@ test('each beta since the last stable release has only its own changes, newest f
   execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
   git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
   fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
   if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
   const change = (name, summary) => {
     fs.writeFileSync(path.join(dir, `changes/${name}.md`), `---\ntype: feat\nsummary: ${summary}\n---\n`);

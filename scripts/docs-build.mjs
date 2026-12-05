@@ -18,6 +18,7 @@ import { fillIfMatchOptional, fillNotAvailable, ifMatchOptional, kebab, loadMode
 import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs';
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
+import { builtPageProblems } from '../docs/kit/src/seo/built-pages.mjs';
 import { HOME_TITLE, LIVE_URL, PAGE_DATES_FILE, SITE_TITLE, datePages, indexNowBody, indexNowUrls, metaDescription, isLive, lastModified, pageDatesJson, pageHash, readPageDates, robotsTxt, sitemapIndexXml, sitemapSections, sitemapXml } from './docs-sitemap.mjs';
 import { gitHistory } from './git-history.mjs';
 import { addTagTimes, atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases, readTagTimes } from './docs-changelog.mjs';
@@ -462,7 +463,7 @@ const sectionLabel = (page) => {
   return first.charAt(0).toUpperCase() + first.slice(1).replace(/-/g, ' ');
 };
 
-// The icon on a page's card (docs/site/src/components/NextCards.astro): Starlight's own icon set, by page, then by
+// The icon on a page's card (docs/kit/src/components/NextCards.astro): Starlight's own icon set, by page, then by
 // section, then by kind
 const ICONS = {
   'getting-started': 'rocket',
@@ -581,7 +582,7 @@ for (const p of pages) {
   let body = p.siteBody ?? p.body;
   const landing = [];
   if (!p.slug) {
-    // The landing page opens with the hero (docs/site/src/components/Hero.astro): its title, its first paragraph
+    // The landing page opens with the hero (docs/kit/src/components/Hero.astro): its title, its first paragraph
     // as the tagline, and the two places most readers start.
     const lead = firstParagraph(body);
     body = body.replace(lead, '').replace(/^\s+/, '');
@@ -1116,39 +1117,10 @@ if (live) {
   console.log(`docs-build: ${urls.length} new or changed pages for IndexNow`);
 }
 fs.writeFileSync(path.join(site, 'robots.txt'), robotsTxt({ live, base: PROD_URL }));
-// Every built page says what the build is: indexed when live, noindex otherwise
-const robotsWant = live ? 'index, follow' : 'noindex';
-const htmlFiles = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? htmlFiles(path.join(dir, d.name)) : d.name.endsWith('.html') ? [path.join(dir, d.name)] : []));
-for (const file of htmlFiles(site)) {
-  const html = fs.readFileSync(file, 'utf8');
-  const robots = /<meta name="robots" content="([^"]*)"/.exec(html)?.[1] ?? '';
-  const redirect = /^<!doctype html><title>Redirecting to:/.test(html);
-  // The 404 page is never indexed (docs/site/src/route-middleware.ts)
-  const want = path.relative(site, file) === '404.html' ? 'noindex' : robotsWant;
-  if (!robots.startsWith(want) && !(redirect && robots === 'noindex')) fail(path.relative(site, file), `its robots meta is "${robots}", not "${want}" (DOCS_LIVE ${live ? 'is' : 'is not'} on)`);
-  // Structured data (docs/site/src/route-middleware.ts): the landing page names the site; every other page has its
-  // breadcrumb trail, ending at its own canonical address
-  const rel = path.relative(site, file);
-  if (redirect || rel === '404.html') continue;
-  const ld = [...html.matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)].map((m) => {
-    try {
-      return JSON.parse(m[1]);
-    } catch {
-      fail(rel, 'its JSON-LD does not parse');
-      return {};
-    }
-  });
-  const canonical = /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1];
-  if (rel === 'index.html') {
-    if (!ld.some((d) => d['@type'] === 'WebSite' && d.name === SITE_TITLE && d.url === `${PROD_URL}/`)) fail(rel, 'it has no WebSite JSON-LD naming the site');
-  } else {
-    const crumbs = ld.find((d) => d['@type'] === 'BreadcrumbList')?.itemListElement ?? [];
-    if (crumbs.length < 2 || crumbs[0].item !== `${PROD_URL}/` || crumbs.at(-1).item !== canonical) fail(rel, `its BreadcrumbList JSON-LD does not run from the site to the page's own address (${canonical})`);
-  }
-}
-// The home page's title is its own, not "Caitlyn developer docs | Caitlyn developer docs" (docs/site/src/route-middleware.ts)
-const homeTitle = /<title>([^<]*)<\/title>/.exec(fs.readFileSync(path.join(site, 'index.html'), 'utf8'))?.[1];
-if (homeTitle !== HOME_TITLE) fail('index.html', `its title is "${homeTitle}", not "${HOME_TITLE}"`);
+// Every built page says what the build is (indexed when live, noindex otherwise), its structured data names the site
+// or runs its breadcrumb trail to the page, and the home page's title is its own (docs/kit/src/seo/built-pages.mjs,
+// docs/site/src/route-middleware.ts)
+for (const [file, problem] of builtPageProblems({ site, live, liveUrl: PROD_URL, siteTitle: SITE_TITLE, homeTitle: HOME_TITLE })) fail(file, problem);
 if (invalid) {
   console.error(`docs-build: ${invalid} problems.`);
   process.exit(1);

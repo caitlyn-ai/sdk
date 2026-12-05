@@ -1,0 +1,41 @@
+{
+  "name": "@custom-d/caitlyn-docs-kit",
+  "version": "0.1.0",
+  "description": "The parts the Caitlyn docs sites share: the Caitlyn theme for Starlight, its components and Markdown plugins, the search-engine helpers and the knowledge-base publisher (README.md).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    "./code-theme": "./src/code-theme.mjs",
+    "./expressive-code": "./src/expressive-code.mjs",
+    "./front-matter": "./src/front-matter.mjs",
+    "./wording": "./src/wording.mjs",
+    "./seo": "./src/seo/sitemap.mjs",
+    "./seo/built-pages": "./src/seo/built-pages.mjs",
+    "./seo/route-middleware": "./src/seo/route-middleware.ts",
+    "./kb/publish": "./src/kb/publish.mjs",
+    "./plugins/remark-heading-ids": "./src/plugins/remark-heading-ids.mjs",
+    "./plugins/rehype-tables": "./src/plugins/rehype-tables.mjs",
+    "./plugins/rehype-lead": "./src/plugins/rehype-lead.mjs",
+    "./components/*": "./src/components/*",
+    "./scripts/*": "./src/scripts/*",
+    "./styles/*": "./src/styles/*",
+    "./assets/*": "./src/assets/*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@astrojs/starlight": ">=0.42.7 <0.43.0",
+    "astro": "^7.4.4"
+  },
+  "dependencies": {
+    "unist-util-visit": "5.2.0"
+  },
+  "publishConfig": {
+    "access": "restricted"
+  }
+}

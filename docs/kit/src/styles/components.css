@@ -1,0 +1,1073 @@
+/*
+ * The Caitlyn docs sites' shared components and layout in the Caitlyn Design System: the landing hero, inline code,
+ * tables, code blocks, the sidebar and its sections, "What's next", "Was this page useful?", previous and next, the
+ * page header, numbered steps, screenshots, page changes and a command to copy. Values are the system's tokens
+ * (caitlyn.css defines them); a multiple of a spacing token is written as one (2 x space-10). Where the system has no
+ * rule, the choice is marked GAP. A site's own stylesheet loads after this one.
+ */
+
+.caitlyn-kicker {
+  font-size: var(--caitlyn-text-kicker); /* kicker */
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--caitlyn-ink);
+}
+.sl-markdown-content a,
+.caitlyn-hero a {
+  text-underline-offset: 4px; /* clear of underscores in linked code (VALIDATION_FAILED) */
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--caitlyn-accent-colour); /* the accent marks a link; its text stays ink */
+}
+.sl-markdown-content a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Buttons, as on caitlyn.ai: solid ink with a small radius, and a grey (panel) secondary */
+.caitlyn-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* space-2 */
+  padding: 10px 18px; /* GAP: caitlyn.ai's button padding */
+  border: 0;
+  border-radius: var(--caitlyn-radius-button);
+  font: inherit;
+  font-size: var(--caitlyn-text-subhead); /* subhead */
+  font-weight: 400;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+.caitlyn-button.primary {
+  background: var(--caitlyn-ink);
+  color: var(--caitlyn-ground);
+}
+.caitlyn-button.secondary {
+  background: var(--caitlyn-panel);
+  color: var(--caitlyn-ink);
+}
+.caitlyn-button.primary:hover {
+  background: var(--caitlyn-muted);
+}
+.caitlyn-button.secondary:hover {
+  background: var(--caitlyn-rule);
+}
+
+/* ------------------------------------------------------------------- landing hero */
+/* The Edge cover archetype on cover-ground: the amber orb enters from the right edge, cropped by it; the title
+   and tagline hang from the left margin. Full width of the page, in both themes. */
+[data-has-hero] .content-panel:first-of-type {
+  padding-top: 0;
+}
+.caitlyn-hero {
+  position: relative;
+  overflow: hidden;
+  margin-inline: calc(50% - 50vw);
+  margin-bottom: 80px; /* 2 x space-10 */
+  background: var(--caitlyn-primary-dark-100); /* cover-ground */
+  color: var(--caitlyn-pure-white); /* cover-ink */
+  min-height: 520px;
+  display: flex;
+  align-items: flex-end;
+}
+.caitlyn-hero-orb {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: min(70vh, 640px);
+  transform: translate(38%, -50%); /* cropped by the right edge, about a third of the width visible */
+  pointer-events: none;
+}
+.caitlyn-hero-orb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* The animated orb (src/scripts/orb.ts) covers the hero and draws the orb where the artwork sits; once it has drawn,
+   the artwork is hidden (it still holds the orb's place, which the script measures) */
+.caitlyn-hero-orb-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.caitlyn-hero[data-orb-live] .caitlyn-hero-orb img {
+  visibility: hidden;
+}
+.caitlyn-hero-copy {
+  position: relative;
+  width: 100%;
+  max-width: calc(var(--sl-content-width) + 2 * var(--sl-content-pad-x));
+  margin-inline: auto;
+  padding: 120px var(--sl-content-pad-x) 80px; /* 3 x space-10 above, 2 x space-10 below */
+}
+.caitlyn-hero h1#_top {
+  margin: 0;
+  max-width: 11em;
+  font-size: var(--caitlyn-text-hero); /* cover-title, scaled up for the format */
+  line-height: 0.95;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  color: var(--caitlyn-pure-white);
+}
+.caitlyn-hero-tagline {
+  margin: 32px 0 0; /* space-8 */
+  max-width: 34em;
+  font-size: var(--caitlyn-text-subhead); /* subhead */
+  line-height: 1.55;
+  font-weight: 300;
+  color: var(--caitlyn-pure-white);
+}
+.caitlyn-hero-tagline a {
+  color: inherit;
+}
+.caitlyn-hero-tagline code {
+  background: transparent;
+  color: inherit;
+}
+.caitlyn-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px; /* space-6 */
+  margin-top: 40px; /* space-10 */
+}
+.caitlyn-hero-action {
+  font-size: var(--caitlyn-text-subhead); /* subhead */
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--caitlyn-pure-white);
+}
+.caitlyn-hero-action.primary {
+  padding: 10px 18px;
+  border-radius: var(--caitlyn-radius-button);
+  background: var(--caitlyn-accent-fill); /* amber, with ink on it */
+  color: var(--caitlyn-primary-dark-100);
+}
+.caitlyn-hero-action.primary:hover {
+  background: var(--caitlyn-accent-fill-hover);
+}
+.caitlyn-hero-action.secondary {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.caitlyn-hero :focus-visible {
+  outline-color: var(--caitlyn-pure-white);
+}
+@media (max-width: 50rem) {
+  .caitlyn-hero {
+    min-height: 0;
+  }
+  .caitlyn-hero-orb {
+    top: 0;
+    width: 320px;
+    transform: translate(40%, -40%); /* the corner variant of Edge on a narrow screen */
+  }
+  .caitlyn-hero-copy {
+    padding-top: 160px;
+    padding-bottom: 40px;
+  }
+  .caitlyn-hero h1#_top {
+    font-size: var(--caitlyn-text-cover-title); /* cover-title */
+  }
+}
+
+/* ------------------------------------------------------------------------ prose */
+/* Inline code: a rounded panel tint around the text */
+.sl-markdown-content code:not(pre code) {
+  padding: 0.1em 0.35em;
+  border-radius: var(--caitlyn-radius-inline);
+  margin: 0;
+  font-size: var(--caitlyn-text-body); /* body */
+  background-color: var(--caitlyn-panel);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.sl-markdown-content h2 {
+  margin-top: 80px; /* 2 x space-10: sections open with clear air */
+}
+.sl-markdown-content h3 {
+  margin-top: 40px; /* space-10 */
+}
+.sl-markdown-content :is(h2, h3) + * {
+  margin-top: 12px; /* space-3: a heading sits close to what it heads */
+}
+
+/* --------------------------------------------------------------------------- tables */
+.sl-markdown-content table {
+  width: 100%;
+}
+/* Starlight makes a table a scrolling block, so its rows shrink to their content while its strong rule spans the
+   column. A plain table is a table again, full width, so every row's hairline ends flush with the rule; the wrapper
+   around it (rehype-tables.mjs) scrolls sideways when the table cannot fit, so the page itself never does. Where it
+   scrolls, a soft shadow at the edge that has more shows that it does: the ground-coloured covers move with the
+   content (local) and hide each shadow (fixed to the box) at the end the reader has reached. The wide tables and the
+   SDK cards lay out their own rows. */
+.sl-markdown-content .caitlyn-table-scroll {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--caitlyn-ground) 40%, transparent) left / 32px 100% no-repeat local,
+    linear-gradient(to left, var(--caitlyn-ground) 40%, transparent) right / 32px 100% no-repeat local,
+    linear-gradient(to right, color-mix(in srgb, var(--caitlyn-ink) 24%, transparent), transparent) left / 16px 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in srgb, var(--caitlyn-ink) 24%, transparent), transparent) right / 16px 100% no-repeat scroll;
+}
+.sl-markdown-content .caitlyn-table-scroll:has(> .caitlyn-sdk-cards) {
+  overflow: visible; /* the cards' focus outlines stay whole */
+}
+.sl-markdown-content table:not(.caitlyn-table-wide, .caitlyn-sdk-cards) {
+  display: table;
+}
+.sl-markdown-content :is(th, td) {
+  padding: 12px 16px; /* space-3, space-4 */
+  vertical-align: top;
+}
+/* Code in a table is an identifier (a mode, a header, a member, a URL) and never breaks: its column is at least as
+   wide as its longest code, so a column of code is never starved by the prose beside it, and a table that cannot then
+   fit scrolls in its wrapper. Prose in a cell still breaks a long word, without narrowing its column's minimum. */
+.sl-markdown-content :is(th, td) {
+  overflow-wrap: break-word;
+}
+.sl-markdown-content :is(th, td) code {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+/* A long path or URL in code breaks only before a segment's slash (src/plugins/rehype-tables.mjs): its segments never
+   break, and the code between them may */
+.sl-markdown-content :is(th, td) code.caitlyn-code-path {
+  white-space: normal;
+}
+.sl-markdown-content :is(th, td) code.caitlyn-code-path > span {
+  white-space: nowrap;
+}
+.sl-markdown-content .caitlyn-code-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sl-markdown-content .caitlyn-code-list li {
+  margin: 0;
+}
+.sl-markdown-content .caitlyn-code-list li + li {
+  margin-top: 4px; /* space-1 */
+}
+
+/* A table of four or more columns (the reference's request and response members, its errors) reads as a list of
+   entries: the first column (the member, or the status) on the left, and on the right the short columns as quiet
+   metadata lines (type and where it is sent; or the error class and codes), then the description. On a narrow
+   container the two columns stack. GAP: the system has no rule for reference tables; this follows its Hairline
+   Index (hairlines between entries, no boxes). */
+.sl-markdown-content table.caitlyn-table-wide {
+  display: block;
+  overflow: visible;
+  border-top: 1px solid var(--caitlyn-strong-rule);
+}
+.sl-markdown-content table.caitlyn-table-wide tbody {
+  display: block;
+}
+.sl-markdown-content table.caitlyn-table-wide thead {
+  /* The column labels stay for screen readers; each entry's layout shows what its parts are */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sl-markdown-content table.caitlyn-table-wide tr {
+  display: grid;
+  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
+  grid-auto-rows: auto;
+  column-gap: 32px; /* space-8 */
+  row-gap: 4px; /* space-1 */
+  margin: 0;
+  padding: 16px 0; /* space-4 */
+  border-bottom: 1px solid var(--caitlyn-rule);
+}
+.sl-markdown-content table.caitlyn-table-wide :is(th, td) {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.sl-markdown-content table.caitlyn-table-wide td:first-child {
+  grid-column: 1;
+  grid-row: 1 / span 8;
+  font-weight: 500;
+}
+.sl-markdown-content table.caitlyn-table-wide td:not(:first-child) {
+  grid-column: 2;
+}
+.sl-markdown-content table.caitlyn-table-wide td:not(:first-child, :last-child) {
+  color: var(--caitlyn-muted); /* metadata: the type, where it is sent, the error class */
+}
+.sl-markdown-content table.caitlyn-table-wide td:not(:first-child, :last-child) code,
+.sl-markdown-content table.caitlyn-table-wide td:not(:first-child, :last-child) a {
+  color: var(--caitlyn-ink);
+}
+.sl-markdown-content table.caitlyn-table-wide td:last-child {
+  margin-top: 4px; /* space-1 */
+}
+.sl-markdown-content table.caitlyn-table-wide td:not(:last-child) code {
+  white-space: nowrap; /* a member, a class or an error code never breaks mid-name */
+  overflow-wrap: normal;
+}
+.sl-markdown-content table.caitlyn-table-wide .caitlyn-code-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px; /* space-1, space-4 */
+}
+.sl-markdown-content table.caitlyn-table-wide .caitlyn-code-list li + li {
+  margin-top: 0;
+}
+@media (max-width: 50rem) {
+  .sl-markdown-content table.caitlyn-table-wide tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sl-markdown-content table.caitlyn-table-wide td:first-child {
+    grid-row: auto;
+  }
+  .sl-markdown-content table.caitlyn-table-wide td:not(:first-child) {
+    grid-column: 1;
+  }
+  /* Stacked, a cell is the column's width: code still never breaks, and one too long for it scrolls in its cell */
+  .sl-markdown-content table.caitlyn-table-wide td {
+    min-width: 0;
+    overflow-x: auto;
+  }
+}
+/* On a phone the cells keep less padding, so the columns have more of the width: the first and last cells sit on the
+   text's edge, as the table's rules do */
+@media (max-width: 50rem) {
+  .sl-markdown-content :is(th, td) {
+    padding: 10px 8px;
+  }
+  .sl-markdown-content :is(th, td):first-child {
+    padding-inline-start: 0;
+  }
+  .sl-markdown-content :is(th, td):last-child {
+    padding-inline-end: 0;
+  }
+  /* A table of facts with no header (an error code's status, class and retries; an operation's stability) stacks on a
+     phone: each fact's name as a small muted line over its value, so a long class name keeps the full width */
+  .sl-markdown-content table.caitlyn-table-headless,
+  .sl-markdown-content table.caitlyn-table-headless :is(tbody, tr, td) {
+    display: block;
+  }
+  .sl-markdown-content table.caitlyn-table-headless tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--caitlyn-rule);
+  }
+  .sl-markdown-content table.caitlyn-table-headless td {
+    padding: 0;
+    border: 0;
+  }
+  .sl-markdown-content table.caitlyn-table-headless td:first-child {
+    margin-bottom: 2px;
+    color: var(--caitlyn-muted);
+    font-size: var(--caitlyn-text-body);
+  }
+  .sl-markdown-content table.caitlyn-table-headless td:last-child {
+    overflow-x: auto;
+  }
+}
+
+/* A table with an empty header row (a reference page's summary, an error page's facts) opens with its strong rule
+   and has no header line of its own */
+.sl-markdown-content table.caitlyn-table-headless thead {
+  display: none;
+}
+
+/* --------------------------------------------------------------------- code blocks */
+/* Code sits on cover-ground in a rounded frame under a header bar: the language (Expressive Code's frame title, or
+   the language tabs) and an always-visible rounded copy button. GAP: code colours are not in the system; see
+   astro.config.mjs. */
+/* One rounded edge round the whole block, and none inside it: Expressive Code draws no borders of its own
+   (astro.config.mjs), so a single block's frame and a tab group's wrapper each carry this one. In light the edge is
+   the block's own black; in dark it is the dark rule, so the block holds its shape on the dark page. */
+:root {
+  --caitlyn-code-edge: var(--caitlyn-primary-dark-100);
+}
+:root[data-theme='dark'] {
+  --caitlyn-code-edge: #2e3331; /* rule (dark) */
+}
+.expressive-code .frame {
+  border: 1px solid var(--caitlyn-code-edge);
+  border-radius: var(--caitlyn-radius-code);
+  overflow: hidden;
+}
+.expressive-code .frame pre {
+  border: 0;
+}
+.expressive-code .frame .header {
+  border-bottom: 1px solid #2e3331; /* rule (dark) */
+}
+.expressive-code .frame .header .title {
+  font-size: var(--caitlyn-text-kicker); /* kicker */
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #a8b0ad; /* cover-muted */
+}
+/* The copy button: one shape at rest and on hover, a square with rounded corners, fully visible. Its outline
+   (::before) and fill (the div) take the button's radius; the icon (::after, a mask) takes none, so no corner of the
+   icon is cut. It sits inside the block's padding, its centre on the first line's, in both themes (code is on
+   cover-ground in both). docs/site/test/copy-button.test.mjs keeps the icon unclipped and the button inside the
+   block. */
+.expressive-code .copy {
+  inset-block-start: 8px; /* space-2: the 32px button centred on the first line, whose box starts at space-4 */
+  inset-inline-end: 8px; /* space-2 */
+}
+.expressive-code .copy button {
+  width: 32px;
+  height: 32px;
+  opacity: 1 !important;
+  border-radius: var(--caitlyn-radius-button);
+  background: var(--caitlyn-primary-dark-100); /* cover-ground */
+}
+.expressive-code .copy button::before {
+  border: 1px solid #2e3331; /* rule (dark) */
+  border-radius: var(--caitlyn-radius-button);
+  opacity: 1;
+}
+.expressive-code .copy button div {
+  border-radius: var(--caitlyn-radius-button);
+  background: #ffffff; /* cover-ink, at a low opacity: Expressive Code's idle and hover fills */
+}
+.expressive-code .copy button:hover::before,
+.expressive-code .copy button:focus-visible::before {
+  border-color: #a8b0ad; /* cover-muted */
+}
+.expressive-code .copy button::after {
+  margin: 7px; /* the 18px icon centred in the 32px square */
+  background-color: #a8b0ad; /* cover-muted */
+}
+.expressive-code .copy button:hover::after,
+.expressive-code .copy button:focus-visible::after {
+  background-color: #ffffff; /* cover-ink */
+}
+/* ------------------------------------------------------------------------- sidebar */
+/* Three levels: the top groups are muted kicker labels, the reference's namespaces are Medium, and pages are Regular;
+   operations, types and error codes are set in the code face, as the names they are. The current page is a rounded
+   panel fill, as the selected row of caitlyn.ai's numbered lists. GAP: navigation states. */
+.sidebar-content ul.top-level > li > details > summary .group-label > .large {
+  font-size: var(--caitlyn-text-kicker); /* kicker */
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--caitlyn-muted);
+}
+.sidebar-content ul.top-level > li + li {
+  margin-top: 16px; /* space-4 */
+}
+.sidebar-content ul.top-level details details > summary .group-label > .large {
+  font-size: var(--caitlyn-text-body); /* body */
+  font-weight: 500;
+  color: var(--caitlyn-ink);
+}
+.sidebar-content ul.top-level a {
+  font-size: var(--caitlyn-text-body); /* body */
+  font-weight: 400;
+}
+/* Every entry is in the reading face, nested or not. Only an entry whose label is code itself (a model type's name, an
+   error code: data-code-label, scripts/docs-build.mjs) is in the code face. docs/site/test/sidebar-fonts.test.mjs keeps
+   it so. */
+.sidebar-content a[data-code-label] {
+  font-family: var(--__sl-font-mono, ui-monospace, monospace);
+  font-size: var(--caitlyn-text-code-face); /* GAP: the code face runs larger than Euclid at one size */
+}
+.sidebar-content a {
+  border-radius: var(--caitlyn-radius-row);
+}
+/* The current page: an ink fill with the ground's colour on it (white on ink in light, ink on white in dark), as the
+   site first had it, with no accent bar. 19:1 in both themes. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background: var(--caitlyn-ink);
+  color: var(--caitlyn-ground);
+  font-weight: 500;
+  box-shadow: none;
+}
+/* The current entry in "On this page": the accent underlines it */
+starlight-toc a[aria-current='true'],
+mobile-starlight-toc a[aria-current='true'] {
+  color: var(--caitlyn-ink);
+  text-decoration: underline 2px var(--caitlyn-accent-colour);
+  text-underline-offset: 4px;
+}
+.sidebar-content a:not([aria-current='page']):hover {
+  color: var(--caitlyn-ink);
+  background: color-mix(in srgb, var(--caitlyn-panel) 55%, transparent);
+}
+
+/* --------------------------------------------------------------------- what's next */
+/* Cards on the page ground with a hairline border, two across at most: an icon tile, the section's label, the title
+   in Euclid and the description. Long identifiers (VALIDATION_FAILED) wrap rather than overflow. On hover the border
+   and the icon tile turn ink. */
+.caitlyn-whats-next {
+  margin-top: 80px; /* 2 x space-10 */
+}
+.caitlyn-whats-next > h2,
+.caitlyn-start-band > h2 {
+  margin: 0 0 16px; /* space-4 */
+  color: var(--caitlyn-muted);
+}
+.caitlyn-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; /* space-4 */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 40rem) {
+  .caitlyn-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.caitlyn-cards li {
+  margin: 0;
+  display: flex;
+  min-width: 0;
+}
+.caitlyn-cards a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* space-2 */
+  width: 100%;
+  min-width: 0;
+  padding: 24px; /* space-6 */
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: var(--caitlyn-radius-panel);
+  background: transparent;
+  color: var(--caitlyn-ink);
+  text-decoration: none;
+}
+.caitlyn-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px; /* space-4 */
+  margin-bottom: 12px; /* space-3 */
+}
+.caitlyn-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px; /* space-10 */
+  height: 40px;
+  border-radius: var(--caitlyn-radius-row);
+  background: var(--caitlyn-accent-fill); /* amber, with ink on it in both themes */
+  color: var(--caitlyn-primary-dark-100);
+}
+/* A warning sign on amber reads as an alert, so the errors' tile is clay */
+.caitlyn-card-icon[data-icon='warning'] {
+  background: var(--caitlyn-caution-fill);
+}
+.caitlyn-card-section {
+  color: var(--caitlyn-muted);
+  text-align: end;
+}
+.caitlyn-card-title {
+  font-size: var(--caitlyn-text-card); /* GAP: between subhead and section-title, as caitlyn.ai's card titles */
+  line-height: 1.3;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.caitlyn-card-description {
+  font-size: var(--caitlyn-text-body); /* body */
+  line-height: 1.55;
+  font-weight: 400;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.caitlyn-cards a:hover,
+.caitlyn-cards a:focus-visible {
+  border-color: var(--caitlyn-ink);
+}
+.caitlyn-cards a:hover .caitlyn-card-icon:not([data-icon='warning']),
+.caitlyn-cards a:focus-visible .caitlyn-card-icon:not([data-icon='warning']) {
+  background: var(--caitlyn-accent-fill-hover);
+}
+.caitlyn-whats-next-notes {
+  margin: 16px 0 0; /* space-4 */
+  padding-inline-start: 1.2em;
+  font-size: var(--caitlyn-text-body); /* body */
+}
+
+/* ----------------------------------------------------------- was this page useful? */
+/* A rounded panel: the question and a line on what is captured, then the two answers as rounded buttons with
+   thumbs icons. */
+.caitlyn-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px; /* space-4, space-6 */
+  margin-top: 40px; /* space-10 */
+  padding: 24px 32px; /* space-6, space-8 */
+  border-radius: var(--caitlyn-radius-panel);
+  background: var(--caitlyn-panel);
+}
+.caitlyn-feedback .copy {
+  flex: 1 1 18rem;
+}
+.caitlyn-feedback .copy > p {
+  margin: 0;
+}
+.caitlyn-feedback .question {
+  font-size: var(--caitlyn-text-subhead); /* subhead */
+  font-weight: 500;
+}
+.caitlyn-feedback .copy > .note {
+  margin-top: 4px; /* space-1 */
+  font-size: var(--caitlyn-text-body); /* body */
+  font-weight: 400;
+}
+.caitlyn-feedback .answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px; /* space-2 */
+}
+.caitlyn-feedback button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* space-2 */
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--caitlyn-radius-button);
+  background: var(--caitlyn-ground);
+  color: var(--caitlyn-ink);
+  font: inherit;
+  font-size: var(--caitlyn-text-body); /* body */
+  font-weight: 500;
+  cursor: pointer;
+}
+.caitlyn-feedback button:hover:not(:disabled) {
+  background: var(--caitlyn-ink);
+  color: var(--caitlyn-ground);
+}
+.caitlyn-feedback button[aria-pressed='true'] {
+  background: var(--caitlyn-accent-fill); /* the answer given, in amber */
+  color: var(--caitlyn-primary-dark-100);
+}
+/* "Needs work" in amber would read as a warning, so the answer given there is clay */
+.caitlyn-feedback button[data-answer='no'][aria-pressed='true'] {
+  background: var(--caitlyn-caution-fill);
+}
+.caitlyn-feedback button:disabled {
+  cursor: default;
+}
+.caitlyn-feedback button:disabled:not([aria-pressed='true']) {
+  color: var(--caitlyn-muted);
+}
+.caitlyn-feedback .status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--caitlyn-text-body); /* body */
+}
+.caitlyn-feedback .status:empty {
+  display: none;
+}
+
+/* --------------------------------------------------------------- previous and next */
+footer .meta:empty {
+  display: none;
+}
+/* Two cards on the page ground with a hairline border, as "What's next": a muted label with its arrow, then the page
+   title in Euclid at a modest size */
+.caitlyn-pagination {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px; /* space-4 */
+  margin-top: 16px; /* space-4 */
+}
+.caitlyn-pagination a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* space-2 */
+  min-width: 0;
+  padding: 20px 24px; /* space-6 */
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: var(--caitlyn-radius-panel);
+  background: transparent;
+  color: var(--caitlyn-ink);
+  text-decoration: none;
+}
+.caitlyn-pagination a:hover,
+.caitlyn-pagination a:focus-visible {
+  border-color: var(--caitlyn-ink);
+}
+.caitlyn-pagination .caitlyn-kicker {
+  color: var(--caitlyn-muted);
+}
+.caitlyn-pagination .next {
+  grid-column: 2;
+  text-align: end;
+}
+.caitlyn-pagination .title {
+  font-size: var(--caitlyn-text-subhead); /* subhead */
+  line-height: 1.35;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.caitlyn-pagination .prev .caitlyn-kicker::before {
+  content: '\2190\00a0'; /* a left arrow, as text */
+}
+.caitlyn-pagination .next .caitlyn-kicker::after {
+  content: '\00a0\2192'; /* a right arrow, as text */
+}
+@media (max-width: 30rem) {
+  .caitlyn-pagination a {
+    padding: 16px; /* space-4 */
+  }
+}
+
+/* ---------------------------------------------------------------- the landing band */
+/* The four places most readers start, under the hero: the same cards as "What's next", two across */
+.caitlyn-start-band {
+  margin: 0 0 40px; /* space-10 */
+  padding-top: 56px;
+}
+
+/* ------------------------------------------------------------------- page header */
+/* An article page opens like the system's documents: a kicker naming where it sits, the title at cover-title, then
+   the first paragraph as the lead (section-title's size in Light) above a strong rule, with air on both sides. A
+   first paragraph that is long, or that leads straight into a list, stays body text (src/plugins/rehype-lead.mjs). */
+.content-panel:has(.caitlyn-page-header) {
+  padding-bottom: 0;
+}
+.content-panel:has(.caitlyn-page-header) + .content-panel {
+  border-top: 0;
+}
+.caitlyn-page-header {
+  padding-top: 40px; /* space-10 */
+}
+.caitlyn-page-section {
+  margin: 0 0 16px; /* space-4 */
+}
+.caitlyn-page-header h1#_top {
+  margin: 0;
+  max-width: 14em;
+}
+.sl-markdown-content > p.caitlyn-lead {
+  margin: 0 0 40px; /* space-10 */
+  padding-bottom: 32px; /* space-8 */
+  border-bottom: 1px solid var(--caitlyn-strong-rule);
+  max-width: 34em;
+  font-size: var(--caitlyn-text-section-title); /* section-title's size */
+  line-height: 1.3;
+  font-weight: 300; /* Light: a lead, not a heading */
+  letter-spacing: -0.01em;
+}
+/* A page whose first paragraph is not a lead still closes its opening with the strong rule */
+main:not(:has(p.caitlyn-lead)) .caitlyn-page-header {
+  padding-bottom: 32px; /* space-8 */
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--caitlyn-strong-rule);
+}
+.sl-markdown-content > p.caitlyn-lead code {
+  font-size: 0.85em;
+}
+
+/* --------------------------------------------------------------- numbered sections */
+/* A guide's sections are steps, numbered as caitlyn.ai's "01 Grounded" rows: a two-digit numeral at the heading's own
+   size, in muted grey, before its title. Other pages' sections are not an order, so they are not numbered
+   (PageTitle.astro marks a guide with data-steps). */
+main:has(.caitlyn-page-header[data-steps]) .sl-markdown-content {
+  counter-reset: caitlyn-section;
+}
+main:has(.caitlyn-page-header[data-steps]) .sl-markdown-content h2 {
+  counter-increment: caitlyn-section;
+}
+main:has(.caitlyn-page-header[data-steps]) .sl-markdown-content h2::before {
+  content: counter(caitlyn-section, decimal-leading-zero);
+  display: inline-block;
+  min-width: 1.6em; /* the titles of every section start on one line */
+  margin-inline-end: calc(0.35em / var(--caitlyn-type-scale)); /* the gap it had before the type scale */
+  color: var(--caitlyn-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Starlight lists the page's top as "Overview" in "On this page"; a page with its own Overview section shows one */
+starlight-toc li:has(> a[href='#_top']):has(~ li > a[href='#overview']),
+mobile-starlight-toc li:has(> a[href='#_top']):has(~ li > a[href='#overview']) {
+  display: none;
+}
+
+/* Code inside a link is a pill, so the link carries no underline as well; it underlines on hover */
+.sl-markdown-content a:has(> code:only-child) {
+  text-decoration: none;
+}
+.sl-markdown-content a:has(> code:only-child):hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------------- screenshots */
+/* A screenshot of another product's page is mostly white, so on the white page it gets a hairline edge and the
+   code blocks' rounding, and air above and below */
+.sl-markdown-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-block: 16px; /* space-4 */
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: var(--caitlyn-radius-code);
+}
+
+/* ------------------------------------------------------------- "On this page" column */
+/* The contents column is narrower than Starlight's (which shares the left sidebar's 300px), with no rule at its edge,
+   and the main column takes the width it gives up: the content's maximum width grows by the same 60px. Starlight's
+   own two-column rules with the contents width swapped in; the column still folds into the "On this page" menu below
+   72rem, as Starlight's does. GAP: column widths are not tokens. */
+:root {
+  --caitlyn-toc-width: 15rem; /* 240px, was the sidebar's 18.75rem */
+}
+[data-has-toc] {
+  --sl-content-width: calc(45rem + 18.75rem - var(--caitlyn-toc-width)); /* Starlight's 45rem, plus what the column gave */
+}
+@media (min-width: 72rem) {
+  .right-sidebar-container {
+    width: max(
+      var(--caitlyn-toc-width),
+      calc(var(--caitlyn-toc-width) + (100% - var(--sl-content-width) - var(--caitlyn-toc-width)) / 2)
+    );
+  }
+  .right-sidebar {
+    border-inline-start: 0;
+  }
+  [data-has-sidebar][data-has-toc] .main-pane {
+    width: min(
+      calc(100% - var(--caitlyn-toc-width)),
+      calc(var(--sl-content-width) + (100% - var(--sl-content-width) - var(--caitlyn-toc-width)) / 2)
+    );
+  }
+}
+
+/* ------------------------------------------------------------------- page changes */
+/* Moving between pages, the browser's own cross-document view transition: the header and both sidebars stay still
+   and only the page's content changes, a short crossfade that rises a few pixels. No script: a browser without view
+   transitions changes pages as before, and none animates for a reader who asks for reduced motion.
+   GAP: the system has no motion tokens; 180ms and the ease-out curve are caitlyn.ai's feel. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+header.header {
+  view-transition-name: caitlyn-header;
+}
+.sidebar-pane {
+  view-transition-name: caitlyn-sidebar;
+}
+/* Only where the right column is a fixed column: a view-transition name makes its element a stacking context, which
+   below 72rem would trap the "On this page" bar's z-index and let the page paint over it */
+@media (min-width: 72rem) {
+  .right-sidebar {
+    view-transition-name: caitlyn-contents;
+  }
+}
+main {
+  view-transition-name: caitlyn-page;
+}
+/* The frame swaps in place: no fade, no movement. */
+::view-transition-group(root),
+::view-transition-group(caitlyn-header),
+::view-transition-group(caitlyn-sidebar),
+::view-transition-group(caitlyn-contents),
+::view-transition-group(caitlyn-page) {
+  animation: none;
+}
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(caitlyn-header),
+::view-transition-new(caitlyn-header),
+::view-transition-old(caitlyn-sidebar),
+::view-transition-new(caitlyn-sidebar),
+::view-transition-old(caitlyn-contents),
+::view-transition-new(caitlyn-contents) {
+  animation: none;
+}
+::view-transition-old(caitlyn-header),
+::view-transition-old(caitlyn-sidebar),
+::view-transition-old(caitlyn-contents) {
+  display: none;
+}
+/* The content: the old page fades out quickly, the new one fades in rising 6px. */
+::view-transition-old(caitlyn-page) {
+  animation: 120ms ease-out both caitlyn-page-out;
+}
+::view-transition-new(caitlyn-page) {
+  animation: 180ms cubic-bezier(0.16, 1, 0.3, 1) both caitlyn-page-in;
+}
+@keyframes caitlyn-page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes caitlyn-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* -------------------------------------------------------------- the sections (sidebar topics) */
+/* One-page sections (Getting started, How to integrate, the FAQ, the Changelog): the list under the divider would only
+   repeat the section above it, so neither shows (scripts/docs-build.mjs pageTopic marks the one entry data-sole). The
+   phone menu is the same sidebar, so it loses them too. */
+.sidebar-content:has(a[data-sole]) ul.top-level:has(> li > a[data-sole]) {
+  display: none;
+}
+.sidebar-content:has(a[data-sole]) .starlight-sidebar-topics::after {
+  display: none;
+}
+/* The site's sections above the sidebar (starlight-sidebar-topics): subhead rows in Medium, each with its icon in a
+   small rounded tile on a hairline; the current section is the sidebar's current row, a panel fill with the amber
+   marker. The Preview badge is a kicker on a hairline. GAP: section switcher states. */
+.starlight-sidebar-topics a {
+  font-size: var(--caitlyn-text-subhead);
+  font-weight: 500;
+  color: var(--caitlyn-ink);
+  padding: 6px 8px;
+  border-radius: var(--caitlyn-radius-row);
+}
+.starlight-sidebar-topics a:is(:hover, :focus-visible) {
+  color: var(--caitlyn-ink);
+  background: color-mix(in srgb, var(--caitlyn-panel) 55%, transparent);
+}
+/* The current section: the ink fill with the ground's colour on it, as the sidebar's current page (19:1) */
+.starlight-sidebar-topics a.starlight-sidebar-topics-current,
+:root[data-theme='light'] .starlight-sidebar-topics a.starlight-sidebar-topics-current,
+.starlight-sidebar-topics a.starlight-sidebar-topics-current:is(:hover, :focus-visible) {
+  color: var(--caitlyn-ground);
+  background: var(--caitlyn-ink);
+  box-shadow: none;
+}
+.starlight-sidebar-topics a.starlight-sidebar-topics-current .starlight-sidebar-topics-badge {
+  border-color: color-mix(in srgb, var(--caitlyn-ground) 45%, transparent);
+  color: var(--caitlyn-ground);
+}
+.starlight-sidebar-topics .starlight-sidebar-topics-icon,
+.starlight-sidebar-topics a:is(.starlight-sidebar-topics-current, :hover, :focus-visible) .starlight-sidebar-topics-icon {
+  padding: 4px;
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: var(--caitlyn-radius-inline);
+  background: transparent;
+  color: var(--caitlyn-ink);
+}
+.starlight-sidebar-topics .starlight-sidebar-topics-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: var(--caitlyn-radius-inline);
+  background: transparent;
+  color: var(--caitlyn-ink); /* muted falls below 4.5:1 on the current section's panel fill */
+  font-family: var(--caitlyn-sans);
+  font-size: var(--caitlyn-text-kicker);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.starlight-sidebar-topics::after {
+  border-top-color: var(--caitlyn-rule);
+}
+
+/* ------------------------------------------------------------------------------ icons */
+/* The site's icons (src/generated/icons.css gives each its shape): 16px, in the text colour, beside the section
+   names, the sidebar's groups (nested ones too), code blocks' languages and the language tabs. Decorative: drawn in CSS, so a screen
+   reader reads only the text beside them. */
+.starlight-sidebar-topics .starlight-sidebar-topics-icon > svg {
+  display: none; /* the section's icon is drawn below instead */
+}
+.starlight-sidebar-topics .starlight-sidebar-topics-icon::before,
+.sidebar-content ul.top-level details > summary .group-label::before,
+.expressive-code figcaption .title::before,
+.lang-tab[data-lang]::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+/* Only groups and code blocks given an icon draw one */
+.sidebar-content ul.top-level details > summary .group-label::before,
+.expressive-code figcaption .title::before {
+  -webkit-mask-image: none;
+  mask-image: none;
+  display: none;
+}
+.sidebar-content ul.top-level details > summary .group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* space-2 */
+}
+.expressive-code figcaption .title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* space-2 */
+}
+.lang-tabs-ready > .lang-tab-list .lang-tab[data-lang] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* space-2 */
+}
+
+/* The current section's icon tile, on the ink fill (after the tile's own rules, which it overrides) */
+.starlight-sidebar-topics a.starlight-sidebar-topics-current .starlight-sidebar-topics-icon,
+.starlight-sidebar-topics a.starlight-sidebar-topics-current:is(:hover, :focus-visible) .starlight-sidebar-topics-icon {
+  border-color: color-mix(in srgb, var(--caitlyn-ground) 35%, transparent);
+  color: var(--caitlyn-ground);
+}
+
+/* A command to copy (src/scripts/copy-command.ts): the command in the code face, and a Copy label at its end */
+.sl-markdown-content .caitlyn-copy-command {
+  display: flex;
+  align-items: center;
+  gap: 16px; /* space-4 */
+  width: 100%;
+  margin-top: 8px; /* space-2 */
+  padding: 10px 12px; /* space-3 across */
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: 0;
+  background: var(--caitlyn-panel);
+  color: var(--caitlyn-ink);
+  font: inherit;
+  text-align: start;
+  cursor: copy;
+}
+.sl-markdown-content .caitlyn-copy-command:hover {
+  border-color: var(--caitlyn-ink);
+}
+.sl-markdown-content .caitlyn-copy-command:focus-visible {
+  outline: 2px solid var(--caitlyn-ink);
+  outline-offset: 2px;
+}
+.sl-markdown-content .caitlyn-copy-command code {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  font-size: var(--caitlyn-text-code-face);
+  overflow-wrap: anywhere;
+}
+.sl-markdown-content .caitlyn-copy-command-label {
+  flex: none;
+  color: var(--caitlyn-muted);
+  font-size: var(--caitlyn-text-kicker);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sl-markdown-content .caitlyn-copy-command[data-copied] .caitlyn-copy-command-label {
+  color: var(--caitlyn-ink);
+}

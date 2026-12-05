@@ -4,9 +4,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { allCss } from './styles.mjs';
 
 const read = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-const css = ['styles/caitlyn.css', 'styles/components.css', 'styles/custom.css'].map(read).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = allCss().replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
 
 test('no rule lets a header chip scroll', () => {

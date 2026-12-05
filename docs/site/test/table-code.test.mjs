@@ -1,12 +1,13 @@
 // Code in a table never wraps mid-identifier (Sam: on a phone, "clientCredentials" broke into "cli/ent/Cre/den/tia/ls"
 // while the prose columns took the width). The site's stylesheets keep table code on one line, and no rule that
 // reaches code in a table cell lets it break: a table too wide for the screen scrolls in its wrapper instead
-// (src/plugins/rehype-tables.mjs, src/styles/components.css). Run: npm test (in docs/site).
+// (the docs kit's plugins/rehype-tables.mjs and styles/components.css). Run: npm test (in docs/site).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { allCss } from './styles.mjs';
 
-const css = ['caitlyn.css', 'components.css', 'custom.css'].map((f) => fs.readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8')).join('\n');
+const css = allCss();
 // Every rule as { selector, body }, comments removed and at-rule wrappers flattened
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
 const tableCode = (selector) => selector.split(',').some((s) => /\b(?:td|th)\b/.test(s) && /\bcode\b/.test(s));
@@ -29,7 +30,7 @@ test('a long path in a table breaks only before a slash', async () => {
   assert.ok(pathRule);
   assert.match(pathRule.body, /white-space:\s*nowrap/);
   const { createMarkdownProcessor } = await import('@astrojs/markdown-remark');
-  const { default: rehypeTables } = await import('../src/plugins/rehype-tables.mjs');
+  const { default: rehypeTables } = await import('@custom-d/caitlyn-docs-kit/plugins/rehype-tables');
   const md = await createMarkdownProcessor({ rehypePlugins: [rehypeTables], syntaxHighlight: false });
   const { code } = await md.render('| Guide | Path |\n| --- | --- |\n| A | `/settings/documentation/developers/integration-methods` |\n| B | `clientCredentials` |\n| C | `https://app.example.com/caitlyn/callback` |\n');
   assert.match(code, /<code class="caitlyn-code-path"><span>\/settings<\/span><wbr><span>\/documentation<\/span><wbr><span>\/developers<\/span><wbr><span>\/integration-methods<\/span><\/code>/);
