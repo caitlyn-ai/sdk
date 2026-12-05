@@ -1,8 +1,8 @@
 ---
 // "Was this page useful?" The answer is the page's path and yes or no, nothing else: no free text, no cookie,
 // no identifier. It is shown only when the build sets PUBLIC_DOCS_FEEDBACK=on, and sent only when it also sets
-// PUBLIC_DOCS_FEEDBACK_ENDPOINT (the live build: /_feedback, production-demo-infrastructure developer-docs/
-// feedback.tf); without an endpoint it says so instead of pretending.
+// PUBLIC_DOCS_FEEDBACK_ENDPOINT (the live build: /_feedback, the site's feedback function behind its CloudFront);
+// without an endpoint it says so instead of pretending.
 // The thumbs icons are Lucide's thumbs-up and thumbs-down (ISC licence), inline.
 // The browser remembers the answer for the page in localStorage, so a second click sends nothing.
 const enabled = import.meta.env.PUBLIC_DOCS_FEEDBACK === 'on';

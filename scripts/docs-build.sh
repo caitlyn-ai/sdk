@@ -19,6 +19,8 @@ fi
 # The CLI's channel pointers, and in CI the release tags and the history down to the last stable release (a build that publishes stops when it
 # can't read them)
 scripts/docs-build-inputs.sh
-# The site's tests: heading ids, language tabs, and the API reference (which reads the prepared model)
+# The docs kit's tests (docs/kit), then the site's: heading ids, language tabs, and the API reference (which reads the
+# prepared model)
+(cd docs/kit && npm test --silent)
 (cd docs/site && npm test --silent)
 node scripts/docs-build.mjs

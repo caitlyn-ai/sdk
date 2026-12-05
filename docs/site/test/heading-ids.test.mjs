@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import Slugger from 'github-slugger';
-import remarkHeadingIds from '../src/plugins/remark-heading-ids.mjs';
+import remarkHeadingIds from '@custom-d/caitlyn-docs-kit/plugins/remark-heading-ids';
 import remarkLangTabs from '../src/plugins/remark-lang-tabs.mjs';
 
 const fixture = JSON.parse(fs.readFileSync(new URL('./heading-ids.json', import.meta.url), 'utf8'));

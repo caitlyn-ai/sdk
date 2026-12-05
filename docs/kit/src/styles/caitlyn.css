@@ -7,8 +7,8 @@
 
 /* ------------------------------------------------------------- web fonts */
 /* The licensed Euclid Circular web fonts. The files are not in this repository (it is mirrored publicly, and the
-   licence covers serving them, not publishing them): the hosting uploads them to /_fonts/v1/ on build.caitlyn.ai
-   and on every preview (production-demo-infrastructure, developer-docs/fonts.tf). Anywhere else, such as
+   licence covers serving them, not publishing them): each site's hosting uploads them to /_fonts/v1/ on the site
+   and on every preview. Anywhere else, such as
    `astro preview`, the request 404s and the fallback stack is used. Only Regular (400) and
    Medium (500) have web files, so text set at Light (300), the body's token weight, renders in Regular. */
 @font-face {

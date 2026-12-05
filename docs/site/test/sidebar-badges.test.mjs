@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { allCss } from './styles.mjs';
 import { BETA_MARKER, liftBeta, sidebarBeta, soleTopic } from '../../../scripts/docs-releases.mjs';
 
 const beta = (label) => ({ label, link: `/${label}/`, badge: BETA_MARKER });
@@ -65,7 +66,8 @@ test('a guide or topic page with beta content is not marked', () => {
 test('a one-page section shows no list under the divider, and a section of more pages keeps its list', () => {
   const topic = soleTopic({ label: 'Getting started', link: '/getting-started/' });
   assert.deepEqual(topic, { label: 'Getting started', link: '/getting-started/', icon: 'document', items: [{ label: 'Getting started', link: '/getting-started/', attrs: { 'data-sole': '' } }] });
-  const css = fs.readFileSync(path.join(import.meta.dirname, '../src/styles/components.css'), 'utf8');
+  // The sections' rules are the docs kit's (styles/components.css)
+  const css = allCss();
   const hides = (sel) => new RegExp(`${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{\\s*display:\\s*none;\\s*\\}`).test(css);
   assert.ok(hides('.sidebar-content:has(a[data-sole]) ul.top-level:has(> li > a[data-sole])'), 'the list is hidden');
   assert.ok(hides('.sidebar-content:has(a[data-sole]) .starlight-sidebar-topics::after'), 'the divider is hidden');

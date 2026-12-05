@@ -1,5 +1,5 @@
-// A command a reader copies to use elsewhere, such as the Changelog's Slack `/feed subscribe` (scripts/docs-changelog.mjs
-// FOLLOW): a button holding the command in the code face and a "Copy" label (src/styles/components.css
+// A command a reader copies to use elsewhere, such as the developer Changelog's Slack `/feed subscribe`: a button holding
+// the command in the code face and a "Copy" label (styles/components.css
 // .caitlyn-copy-command). Clicking it, or Enter or Space on it, copies its `data-copy`; the label reads "Copied" for a
 // moment, and a screen reader hears it. With no clipboard (an insecure page, a refused permission) nothing claims a copy.
 

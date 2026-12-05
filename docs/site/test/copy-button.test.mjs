@@ -5,8 +5,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { allCss } from './styles.mjs';
 
-const css = ['caitlyn.css', 'components.css', 'custom.css'].map((f) => fs.readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = allCss().replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
 const copyRules = rules.filter((r) => /\.copy\b/.test(r.selector) && /expressive-code/.test(r.selector));
 

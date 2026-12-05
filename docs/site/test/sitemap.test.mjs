@@ -35,8 +35,10 @@ test('the 404 page is never indexed, and the home page has its own title', () =>
   const config = fs.readFileSync(new URL('../astro.config.mjs', import.meta.url), 'utf8');
   assert.match(config, /routeMiddleware: '\.\/src\/route-middleware\.ts'/);
   const middleware = fs.readFileSync(new URL('../src/route-middleware.ts', import.meta.url), 'utf8');
-  assert.match(middleware, /route\.id === '404'[\s\S]*content = 'noindex'/);
-  assert.match(middleware, /HOME_TITLE/);
+  assert.match(middleware, /docsRouteMiddleware\(/);
+  assert.match(middleware, /homeTitle: HOME_TITLE/);
+  const kit = fs.readFileSync(new URL('../../kit/src/seo/route-middleware.ts', import.meta.url), 'utf8');
+  assert.match(kit, /route\.id === '404'[\s\S]*content = 'noindex'/);
 });
 
 test('sitemap.xml lists each page once with its address and date, escaped', () => {

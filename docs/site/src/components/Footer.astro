@@ -4,8 +4,8 @@
 // the sidebar's popover and the reader's workspace in the examples.
 import Default from '@astrojs/starlight/components/Footer.astro';
 import WhatsNext from './WhatsNext.astro';
-import Feedback from './Feedback.astro';
-import CaitlynWidget from './CaitlynWidget.astro';
+import Feedback from '@custom-d/caitlyn-docs-kit/components/Feedback.astro';
+import CaitlynWidget from '@custom-d/caitlyn-docs-kit/components/CaitlynWidget.astro';
 
 // The landing page ends with its own content: no feedback, previous or next there
 const landing = Boolean(Astro.locals.starlightRoute.entry.data.hero);
@@ -14,12 +14,15 @@ const landing = Boolean(Astro.locals.starlightRoute.entry.data.hero);
 <WhatsNext />
 {!landing && <Feedback />}
 {!landing && <Default><slot /></Default>}
-<CaitlynWidget />
+{/* The developer-docs agent on ask.caitlyn.ai and its docs-widget version, which answer only from the developer
+    documentation knowledge base. ask.caitlyn.ai lists build.caitlyn.ai and https://*.preview.build.caitlyn.ai as
+    allowed websites (docs/embed/embed-widget.md, "Chat widget"). */}
+<CaitlynWidget agentId="9455D259" aliasId="062C02F0" />
 
 <script>
   import '../scripts/lang-tabs.ts';
   import '../scripts/sidebar-cut.ts';
   import '../scripts/workspace.ts';
-  import '../scripts/copy-command.ts';
+  import '@custom-d/caitlyn-docs-kit/scripts/copy-command.ts';
   import '../scripts/channel-switch.ts';
 </script>

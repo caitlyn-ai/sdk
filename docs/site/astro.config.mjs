@@ -7,14 +7,14 @@ import starlight from '@astrojs/starlight';
 import starlightSidebarTopics from 'starlight-sidebar-topics';
 import starlightImageZoom from 'starlight-image-zoom';
 import { unified } from '@astrojs/markdown-remark';
-import remarkHeadingIds from './src/plugins/remark-heading-ids.mjs';
+import remarkHeadingIds from '@custom-d/caitlyn-docs-kit/plugins/remark-heading-ids';
 import remarkLangTabs from './src/plugins/remark-lang-tabs.mjs';
-import rehypeTables from './src/plugins/rehype-tables.mjs';
-import rehypeLead from './src/plugins/rehype-lead.mjs';
+import rehypeTables from '@custom-d/caitlyn-docs-kit/plugins/rehype-tables';
+import rehypeLead from '@custom-d/caitlyn-docs-kit/plugins/rehype-lead';
 import rehypeLanding from './src/plugins/rehype-landing.mjs';
 import rehypeChannels from './src/plugins/rehype-channels.mjs';
 import { CHANNEL_HEAD } from './src/channel-head.mjs';
-import { caitlynCodeTheme } from './src/code-theme.mjs';
+import { caitlynExpressiveCode } from '@custom-d/caitlyn-docs-kit/expressive-code';
 import { LIVE_URL, SITE_TITLE, isLive, robotsMeta } from '../../scripts/docs-sitemap.mjs';
 
 // The site's sections, each with its own sidebar (starlight-sidebar-topics), as scripts/docs-build.mjs writes them
@@ -52,53 +52,22 @@ export default defineConfig({
         replacesTitle: true,
       },
       favicon: '/favicon.svg',
-      customCss: ['./src/styles/caitlyn.css', './src/styles/custom.css', './src/styles/components.css', './src/generated/icons.css'],
-      // Code sits on cover-ground in both themes, under a header bar with its language and a copy button
-      // (src/styles/components.css), in monochrome (src/code-theme.mjs). Long lines wrap, keeping their indent,
-      // so no example is cut off at the column's edge. Expressive Code raises any colour below 5.5:1.
-      expressiveCode: {
-        themes: [caitlynCodeTheme],
-        defaultProps: { wrap: true, preserveIndent: true },
-        useStarlightUiThemeColors: false,
-        minSyntaxHighlightingColorContrast: 5.5,
-        styleOverrides: {
-          borderRadius: '12px', // --caitlyn-radius-code
-          borderWidth: '0px', // one edge round the whole block instead (src/styles/components.css)
-          borderColor: '#2e3331', // rule (dark)
-          codeBackground: '#0a0c0b', // cover-ground
-          codeForeground: '#ffffff', // cover-ink
-          codeFontSize: 'var(--caitlyn-text-body)', // body, on the type scale (src/styles/caitlyn.css)
-          codeLineHeight: '1.55', // body
-          codePaddingBlock: '16px', // space-4
-          codePaddingInline: '24px', // space-6
-          uiFontFamily: "'Euclid Circular', Poppins, system-ui, sans-serif",
-          uiFontSize: 'var(--caitlyn-text-kicker)', // kicker, on the type scale
-          frames: {
-            editorBackground: '#0a0c0b',
-            editorTabBarBackground: '#0a0c0b',
-            editorActiveTabBackground: '#0a0c0b',
-            editorActiveTabForeground: '#ffffff',
-            editorActiveTabIndicatorBottomColor: 'transparent',
-            editorActiveTabIndicatorTopColor: 'transparent',
-            editorTabBarBorderBottomColor: '#2e3331',
-            terminalBackground: '#0a0c0b',
-            terminalTitlebarBackground: '#0a0c0b',
-            terminalTitlebarForeground: '#a8b0ad',
-            terminalTitlebarBorderBottomColor: '#2e3331',
-            terminalTitlebarDotsOpacity: '0',
-            frameBoxShadowCssValue: 'none',
-            inlineButtonForeground: '#ffffff',
-            inlineButtonBorder: '#a8b0ad',
-            tooltipSuccessBackground: '#ffffff',
-            tooltipSuccessForeground: '#0a0c0b',
-          },
-        },
-      },
+      // The docs kit's theme and components first, then this site's own; the language tabs (custom.css) sit between
+      // them, where they always have
+      customCss: [
+        '@custom-d/caitlyn-docs-kit/styles/caitlyn.css',
+        './src/styles/custom.css',
+        '@custom-d/caitlyn-docs-kit/styles/components.css',
+        './src/styles/components.css',
+        './src/generated/icons.css',
+      ],
+      // Code blocks as every Caitlyn docs site sets them (the docs kit's expressive-code.mjs)
+      expressiveCode: caitlynExpressiveCode(),
       components: {
         Footer: './src/components/Footer.astro',
         SiteTitle: './src/components/SiteTitle.astro',
-        Hero: './src/components/Hero.astro',
-        Pagination: './src/components/Pagination.astro',
+        Hero: '@custom-d/caitlyn-docs-kit/components/Hero.astro',
+        Pagination: '@custom-d/caitlyn-docs-kit/components/Pagination.astro',
         PageTitle: './src/components/PageTitle.astro',
         PageSidebar: './src/components/PageSidebar.astro',
       },

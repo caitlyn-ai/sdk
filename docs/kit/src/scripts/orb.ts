@@ -1,4 +1,4 @@
-// The landing page's orb (src/components/Hero.astro): a particle orb ported from the Caitlyn app's PulsingOrbBackground
+// The landing page's orb (components/Hero.astro): a particle orb ported from the Caitlyn app's PulsingOrbBackground
 // (its shaders, in plain WebGL rather than three.js). An amber disc, inner particles whose density follows the design
 // system's approved amber orb artwork (so at rest it settles into that familiar stipple), and an outer ring flowing
 // inward. On load it slides in from the right, moves for a moment and slows to a faint drift; a pointer near it wakes

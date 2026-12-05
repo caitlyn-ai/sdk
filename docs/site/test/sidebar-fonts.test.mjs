@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { allCss } from './styles.mjs';
 
-const css = ['caitlyn.css', 'components.css', 'custom.css'].map((f) => fs.readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8')).join('\n');
+const css = allCss();
 const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({ selector: selector.trim(), body }));
 
 test('no sidebar entry is in the code face but one whose label is code', () => {

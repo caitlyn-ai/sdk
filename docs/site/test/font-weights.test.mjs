@@ -6,8 +6,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
+import { stylesheets } from './styles.mjs';
 
-const STYLES = ['caitlyn.css', 'custom.css', 'components.css'].map((f) => [f, fs.readFileSync(new URL(`../src/styles/${f}`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')]);
+const STYLES = stylesheets().map(([f, text]) => [f, text.replace(/\/\*[\s\S]*?\*\//g, '')]);
 // Weights the body font is asked for with no web face of their own, and why that is accepted
 const NO_WEB_FACE = { 300: 'Light: the body token weight; only Regular and Medium have web files, so it draws in Regular (caitlyn.css)' };
 // Rules whose text is set in the code font (ui-monospace, from the strip or tabs that contain them), which has its own bold

@@ -13,6 +13,8 @@
 //   sinceVersion  whole number: the release the content needs, as major×10^12 + minor×10^6 + patch, so that
 //                 "since ≤ the reader's version" is a numeric filter. A hand-written page needs every operation it
 //                 lists, so it is at least the latest release among them (sinceProblems; the docs build checks it)
+import { frontMatter as kitFrontMatter, parseFrontMatter } from '../docs/kit/src/front-matter.mjs';
+
 export const OPTIONS = {
   pageType: ['guide', 'concept', 'reference', 'error', 'sdk', 'cli', 'migration', 'changelog'],
   resources: [
@@ -79,34 +81,8 @@ export function sinceProblems(m, releases) {
   return [`sinceVersion ${since} (${releaseOf(since)}) is below the release of ${named}; the page needs ${latest} (${releaseOf(latest)}), the latest release among its operations`];
 }
 
-/** YAML front matter for the fields (values are plain keys and numbers, so no quoting is needed). */
-export function frontMatter(m) {
-  const lines = ['---'];
-  for (const k of FIELDS) {
-    if (m[k] === undefined) continue;
-    if (Array.isArray(m[k])) lines.push(m[k].length ? `${k}:\n${m[k].map((v) => `  - ${v}`).join('\n')}` : `${k}: []`);
-    else lines.push(`${k}: ${m[k]}`);
-  }
-  return `${lines.join('\n')}\n---\n`;
-}
+/** YAML front matter for the fields (docs/kit/src/front-matter.mjs). */
+export const frontMatter = (m) => kitFrontMatter(m, FIELDS);
 
 /** Reads front matter written by frontMatter() (or hand-written in the same subset of YAML). */
-export function parseFrontMatter(markdown) {
-  const m = /^---\n([\s\S]*?)\n---\n/.exec(markdown);
-  if (!m) return null;
-  const out = {};
-  let key = null;
-  for (const line of m[1].split('\n')) {
-    const item = /^\s+-\s+(.*)$/.exec(line);
-    if (item && key) {
-      out[key] = [...list(out[key]), item[1].trim()];
-      continue;
-    }
-    const kv = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
-    if (!kv) continue;
-    key = kv[1];
-    const v = kv[2].trim();
-    out[key] = v === '' ? [] : v === '[]' ? [] : /^-?\d+$/.test(v) ? Number(v) : v;
-  }
-  return out;
-}
+export { parseFrontMatter };

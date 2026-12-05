@@ -1,0 +1,30 @@
+---
+// "Ask Caitlyn": the chat widget, answering from the site's own docs. It is the site's docs agent on ask.caitlyn.ai
+// (agentId, and aliasId its version for the widget), which answers only from the site's docs knowledge base and cites
+// the pages it used. Visitors chat as guests: ask.caitlyn.ai lists the site and its merge request previews as allowed
+// websites, and its Guest role may use only this agent.
+//
+// The tag loads ask.caitlyn.ai/widget.js, which renders the launcher in the bottom right corner in a shadow root, so
+// the site's styles and the widget's don't touch. It is on only when the build sets PUBLIC_DOCS_WIDGET=on (the live
+// build and merge request builds); a local build has no allowed origin, so it would only show a widget that cannot
+// sign in. "Open in Caitlyn" is hidden: the conversation stays on the site.
+interface Props {
+  agentId: string;
+  aliasId: string;
+}
+const { agentId, aliasId } = Astro.props;
+const enabled = import.meta.env.PUBLIC_DOCS_WIDGET === 'on';
+---
+
+{
+  enabled && (
+    <script
+      is:inline
+      src="https://ask.caitlyn.ai/widget.js"
+      data-agent-id={agentId}
+      data-alias-id={aliasId}
+      data-open-in-caitlyn="false"
+      async
+    />
+  )
+}

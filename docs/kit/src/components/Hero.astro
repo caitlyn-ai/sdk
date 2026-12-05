@@ -2,11 +2,11 @@
 // The landing page's hero: the design system's Edge cover archetype on `cover-ground`. The approved amber orb
 // enters from the right edge, cropped by it; the title and tagline hang from the left margin. Distinct from
 // caitlyn.ai's home page (a centred Horizon on white) and from the app's built-in docs (a pattern panel beside the title).
-// The orb is the design system's `orb-amber.png`, as supplied (src/assets/orb-amber.png), in the site's own accent; Astro
-// serves it as WebP. With WebGL, src/scripts/orb.ts draws the animated particle orb in its place, sampling this artwork
+// The orb is the design system's `orb-amber.png`, as supplied (../assets/orb-amber.png), in the site's own accent; Astro
+// serves it as WebP. With WebGL, ../scripts/orb.ts draws the animated particle orb in its place, sampling this artwork
 // for where its particles gather, and hides the image once it has drawn.
-// Under it, the four places most readers start (the landing page's entry in src/whats-next.json), as the same cards
-// as "What's next".
+// Under it, the places most readers start (the landing page's whatsNext front matter), as the same cards as "What's
+// next".
 import { Image } from 'astro:assets';
 import orb from '../assets/orb-amber.png';
 import NextCards from './NextCards.astro';
