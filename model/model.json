@@ -26249,7 +26249,7 @@
                     "target": "smithy.api#Unit",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.166.0",
-                        "smithy.api#documentation": "Each unit is one policy section the run's review grades. Reading the evidence, writing the\nfindings and writing the report count as one unit each.",
+                        "smithy.api#documentation": "Each unit is one policy section the run's review grades. Writing the findings and writing the\nreport count as one unit each. Reading the evidence counts as several units, about three tenths\nof the total, which complete as the documents are opened and read for each rule.",
                         "smithy.api#enumValue": "policy_sections"
                     }
                 }

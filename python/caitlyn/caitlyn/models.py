@@ -2045,8 +2045,9 @@ class ProgressUnit(OpenEnum):
     PHASES = "phases"
     """Each unit is one phase of an agent's workflow; a phase the run passes over counts as done."""
     POLICY_SECTIONS = "policy_sections"
-    """Each unit is one policy section the run's review grades. Reading the evidence, writing the
-    findings and writing the report count as one unit each.
+    """Each unit is one policy section the run's review grades. Writing the findings and writing the
+    report count as one unit each. Reading the evidence counts as several units, about three tenths
+    of the total, which complete as the documents are opened and read for each rule.
     """
 
 
