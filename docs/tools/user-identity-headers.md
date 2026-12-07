@@ -164,7 +164,11 @@ For a tool that reads public reference data, ignore the absent identity and carr
 
 ## No Setup Needed to Turn It On
 
-There is no switch to flick. Every Caitlyn connector receives the signed-in user's identity, so once your server is registered and connected, the headers arrive on every call made from a chat session. When an administrator saves a connector, Caitlyn re-checks the connection with the same headers a live call would carry, so a server that rejects headers it does not recognise fails verification at save time rather than breaking quietly on its first real turn.
+There is no switch to flick. By default every Caitlyn connector receives the signed-in user's identity, so once your server is registered and connected, the headers arrive on every call made from a chat session. When an administrator saves a connector, Caitlyn re-checks the connection with the same headers a live call would carry, so a server that rejects headers it does not recognise fails verification at save time rather than breaking quietly on its first real turn.
+
+**An administrator can turn the user's details off.** On a connector that uses one shared credential (no authentication, a custom header such as an API key, or AWS IAM signing), the Caitlyn administrator can untick **Share the signed-in user's details with this connector**. Your server then receives no `X-Caitlyn-User-*` or `X-Caitlyn-Session-Id` headers, and no `session.*` argument is filled in. `X-Caitlyn-Domain` still arrives. On an OAuth connector the details are always sent, because the user signed in to your service themselves.
+
+If your server needs to know who the user is, tell the administrator before they set up the connector, and handle a missing identity as described in [Decide What Happens Without an Identity](#decide-what-happens-without-an-identity).
 
 ## Let Caitlyn Fill in a Tool Argument (Optional)
 
@@ -194,6 +198,8 @@ There is deliberately no pointer for the environment domain. Resolved arguments 
 
 When the call has no signed-in user (a diagnostic or system context), Caitlyn cannot resolve the pointer, so it leaves the property required and un-annotated and the model supplies a value like any other argument. Your tool keeps working instead of failing on every call. Keep the property's own description accurate for that reason: it is what the model reads when it has to fill the field itself.
 
+When the administrator has turned off sharing the user's details with your connector, Caitlyn also leaves the property required, and adds a note to its description telling the model not to fill it with the signed-in user's own details. The model then asks the user for a value instead.
+
 > **Tip**: Prefer the headers for anything security-relevant. A resolved argument arrives in the same payload as model-authored values, whereas a header cannot be reached by the model at all.
 
 ## Verify It Works
@@ -222,12 +228,13 @@ When the call has no signed-in user (a diagnostic or system context), Caitlyn ca
 
 ### Issue: No identity headers arrive
 
-**Symptoms**: Your server logs the request, other headers are present, but every `X-Caitlyn-*` header is missing.
+**Symptoms**: Your server logs the request, other headers are present, but the `X-Caitlyn-User-*` and `X-Caitlyn-Session-Id` headers are missing.
 
 **Solutions**:
 
 1. Confirm the call came from a chat turn with a signed-in user. A diagnostic run outside a user session, or any system context with no signed-in user, has no identity to send.
-2. Check that nothing between Caitlyn and your server strips unrecognised headers. An API gateway or proxy with a header allow-list will drop them, and your server will never see them.
+2. Ask the Caitlyn administrator whether **Share the signed-in user's details with this connector** is ticked for your connector. When it is unticked, only `X-Caitlyn-Domain` arrives.
+3. Check that nothing between Caitlyn and your server strips unrecognised headers. An API gateway or proxy with a header allow-list will drop them, and your server will never see them.
 
 ### Issue: The header lookup returns nothing
 

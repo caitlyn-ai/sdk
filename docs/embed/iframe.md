@@ -395,6 +395,8 @@ For advanced use cases requiring full control over iframe configuration, you can
   style="border: 1px solid #e0e0e0; border-radius: 8px;"></iframe>
 ```
 
+To open the chat with a question already asked, add it to the `src` as `?q=`, URL-encoded; to leave it in the message box unsent, use `?draft=`. These match the widget's `data-question` and `data-draft` (see [Start with a question](/embed/embed-widget/#start-with-a-question)).
+
 ### Iframe Attributes Explained
 
 #### Security Attributes

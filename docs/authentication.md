@@ -439,7 +439,10 @@ Caitlyn issues three kinds of credential. The modes above use them:
 - **Every credential expires**, on a date chosen when it is created: up to a year ahead, with no never-expires
   option. An API client's secret is re-issued from its row on the **API Integrations** page; the client keeps its
   ID, role and scopes, and the old secret stops working at once.
-- **Revoking takes effect on the next request**, not when the credential would have expired.
+- **Revoking takes effect on the next request**, not when the credential would have expired. A stream that is
+  already open, such as a [conversation or workspace watch](/streaming/), is the exception: Caitlyn ends every
+  stream after at most an hour, and the SDKs reconnect by themselves, checking access again each time. So
+  revoking a credential stops an open stream within an hour, or sooner when the credential expires.
 - **Every secret Caitlyn issues starts with `cait-`**: `cait-pat-` for a personal access token, `cait-secret-`
   for an API client's secret. One pattern in a secret scanner covers them all. Older tokens with an `mcp_`
   prefix keep working.

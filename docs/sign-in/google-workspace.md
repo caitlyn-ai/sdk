@@ -253,7 +253,7 @@ Sign-in fails until this URL is registered on the OAuth client.
 
 **Solutions**:
 
-1. Confirm the person is a **direct** member of `Caitlyn_Chat` or `Caitlyn_Admin`, then have them sign out and back in.
+1. Confirm the person is a **direct** member of `Caitlyn_Chat` or `Caitlyn_Admin`, then have them sign out and back in (**Log out of this account** when their profile menu lists more than one account).
 2. Confirm the IDs entered in Step 6 are the groups' unique IDs, not their names or email addresses.
 3. Confirm the **Chat user** row holds the `Caitlyn_Chat` group's unique ID. Afterwards, the mappings live in **Settings → Users → Manage Roles**, under the role chat users hold (usually **Guest**). **Managing Roles and Permissions** in Caitlyn's Help covers role and group bindings in full.
 4. Confirm the service account holds the read-only admin role (Step 4), and that the **Admin SDK API** is enabled in its project (Step 3). Without both, Caitlyn cannot read anyone's groups.

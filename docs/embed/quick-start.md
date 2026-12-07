@@ -90,6 +90,23 @@ The [iframe integration](/embed/iframe/#react-integration) page has components t
 - The agent needs a knowledge base with documents that have finished processing.
 - Ask about something the documents cover. A question they don't answer gets no citation.
 
+### Answers are slow or time out
+
+- If the connection drops, the chat says **Unstable connection. Reconnecting…** and picks the answer up again by
+  itself, so nothing is lost. If it can't, it shows **Connection error. Check your connection and select Retry.**:
+  check the visitor's connection, then select **Retry**, which carries on with the same answer rather than asking
+  again.
+- For an answer that finished but was slow or unhelpful, ask again with **Generate a new response** on the latest
+  answer. It isn't offered for an agent that runs a workflow: ask the question again instead.
+- If it keeps happening, email [support@getcaitlyn.ai](mailto:support@getcaitlyn.ai): it can mean high demand or a
+  configuration problem in your workspace.
+
+## See it working first
+
+To try the chat before you embed your own, visit [ask.caitlyn.ai](https://ask.caitlyn.ai/), our own Caitlyn
+workspace. It answers questions about Caitlyn with streaming answers, citations, voice input and feedback, the same
+features your embedded chat has.
+
 ## What's next
 
 - [Embed widget](/embed/embed-widget/): the install attributes, the browser events the chat sends, the
