@@ -8781,6 +8781,82 @@
       }
     },
     {
+      "id": "GetOrganisation: Read the organisation from a child workspace",
+      "operation": "GetOrganisation",
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/organisation",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "id": "org-harbour-freight",
+          "name": "Harbour Freight",
+          "primaryWorkspace": {
+            "hostname": "harbourfreight.caitlyn.ai"
+          },
+          "initiatives": {
+            "ungovernedWorkspaces": [
+              "sandbox.harbourfreight.caitlyn.ai"
+            ]
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "id": "org-harbour-freight",
+          "name": "Harbour Freight",
+          "primaryWorkspace": {
+            "hostname": "harbourfreight.caitlyn.ai"
+          },
+          "initiatives": {
+            "ungovernedWorkspaces": [
+              "sandbox.harbourfreight.caitlyn.ai"
+            ]
+          }
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetOrganisation: permission denied (403, synthesised)",
+      "operation": "GetOrganisation",
+      "synthesised": true,
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/organisation",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetOrganisation.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "GetUnattendedRun: A run that stopped on a phase that needs a person",
       "operation": "GetUnattendedRun",
       "input": {
@@ -9432,6 +9508,164 @@
           "status": 403,
           "code": "PERMISSION_DENIED",
           "detail": "The caller may not call GetUpload.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "GetWorkspace: Read the workspace",
+      "operation": "GetWorkspace",
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"3f9a1c7e\""
+        },
+        "body": {
+          "etag": "\"3f9a1c7e\"",
+          "hostname": "policies.harbourfreight.co.nz",
+          "additionalHostnames": [
+            "policies.harbourfreight.com"
+          ],
+          "role": "child",
+          "status": "active",
+          "organisation": {
+            "id": "org-harbour-freight",
+            "name": "Harbour Freight"
+          },
+          "instance": {
+            "region": "ap-southeast-2",
+            "release": "5.179.3"
+          },
+          "timeZone": "Pacific/Auckland",
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "live"
+          },
+          "caitlynSupport": {
+            "access": "allowed"
+          },
+          "embedding": {
+            "citationFrameHosts": [
+              "https://intranet.harbourfreight.co.nz"
+            ],
+            "contentSecurity": {
+              "connectSources": [
+                "https://*.awswaf.com"
+              ],
+              "frameAncestors": [
+                "https://intranet.harbourfreight.co.nz"
+              ],
+              "mediaSources": [],
+              "scriptSources": [
+                "https://*.awswaf.com"
+              ]
+            }
+          },
+          "analytics": {
+            "trackingScript": {
+              "url": "https://www.googletagmanager.com/gtag/js?id=G-7QX2M4",
+              "loadsInEmbeds": false
+            },
+            "mixpanel": {
+              "enabled": true,
+              "tokenSaved": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"3f9a1c7e\"",
+          "hostname": "policies.harbourfreight.co.nz",
+          "additionalHostnames": [
+            "policies.harbourfreight.com"
+          ],
+          "role": "child",
+          "status": "active",
+          "organisation": {
+            "id": "org-harbour-freight",
+            "name": "Harbour Freight"
+          },
+          "instance": {
+            "region": "ap-southeast-2",
+            "release": "5.179.3"
+          },
+          "timeZone": "Pacific/Auckland",
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "live"
+          },
+          "caitlynSupport": {
+            "access": "allowed"
+          },
+          "embedding": {
+            "citationFrameHosts": [
+              "https://intranet.harbourfreight.co.nz"
+            ],
+            "contentSecurity": {
+              "connectSources": [
+                "https://*.awswaf.com"
+              ],
+              "frameAncestors": [
+                "https://intranet.harbourfreight.co.nz"
+              ],
+              "mediaSources": [],
+              "scriptSources": [
+                "https://*.awswaf.com"
+              ]
+            }
+          },
+          "analytics": {
+            "trackingScript": {
+              "url": "https://www.googletagmanager.com/gtag/js?id=G-7QX2M4",
+              "loadsInEmbeds": false
+            },
+            "mixpanel": {
+              "enabled": true,
+              "tokenSaved": true
+            }
+          }
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetWorkspace: permission denied (403, synthesised)",
+      "operation": "GetWorkspace",
+      "synthesised": true,
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetWorkspace.",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
         }
       },
@@ -18180,6 +18414,389 @@
           "code": "NOT_FOUND",
           "shape": "NotFoundError",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
+      "id": "UpdateWorkspace: Change the default agent and clear the tracking script",
+      "operation": "UpdateWorkspace",
+      "input": {
+        "ifMatch": "\"3f9a1c7e\"",
+        "defaultAgent": {
+          "id": "AGT7Q2M4KX",
+          "version": "3"
+        },
+        "clear": [
+          "analytics.trackingScript"
+        ]
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {
+          "if-match": "\"3f9a1c7e\""
+        },
+        "body": {
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "3"
+          },
+          "clear": [
+            "analytics.trackingScript"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"81d04b2a\""
+        },
+        "body": {
+          "etag": "\"81d04b2a\"",
+          "hostname": "policies.harbourfreight.co.nz",
+          "additionalHostnames": [],
+          "role": "primary",
+          "status": "active",
+          "organisation": {
+            "id": "org-harbour-freight",
+            "name": "Harbour Freight"
+          },
+          "instance": {
+            "region": "ap-southeast-2",
+            "release": "5.179.3"
+          },
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "3"
+          },
+          "caitlynSupport": {
+            "access": "allowed"
+          },
+          "embedding": {
+            "citationFrameHosts": [],
+            "contentSecurity": {
+              "connectSources": [],
+              "frameAncestors": [],
+              "mediaSources": [],
+              "scriptSources": []
+            }
+          },
+          "analytics": {
+            "mixpanel": {
+              "enabled": false,
+              "tokenSaved": false
+            }
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"81d04b2a\"",
+          "hostname": "policies.harbourfreight.co.nz",
+          "additionalHostnames": [],
+          "role": "primary",
+          "status": "active",
+          "organisation": {
+            "id": "org-harbour-freight",
+            "name": "Harbour Freight"
+          },
+          "instance": {
+            "region": "ap-southeast-2",
+            "release": "5.179.3"
+          },
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "3"
+          },
+          "caitlynSupport": {
+            "access": "allowed"
+          },
+          "embedding": {
+            "citationFrameHosts": [],
+            "contentSecurity": {
+              "connectSources": [],
+              "frameAncestors": [],
+              "mediaSources": [],
+              "scriptSources": []
+            }
+          },
+          "analytics": {
+            "mixpanel": {
+              "enabled": false,
+              "tokenSaved": false
+            }
+          }
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateWorkspace: Save a Mixpanel token",
+      "operation": "UpdateWorkspace",
+      "input": {
+        "ifMatch": "\"81d04b2a\"",
+        "analytics": {
+          "mixpanel": {
+            "enabled": true,
+            "token": "your-mixpanel-project-token"
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {
+          "if-match": "\"81d04b2a\""
+        },
+        "body": {
+          "analytics": {
+            "mixpanel": {
+              "enabled": true,
+              "token": "your-mixpanel-project-token"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"c2e7f915\""
+        },
+        "body": {
+          "etag": "\"c2e7f915\"",
+          "hostname": "policies.harbourfreight.co.nz",
+          "additionalHostnames": [],
+          "role": "primary",
+          "status": "active",
+          "organisation": {
+            "id": "org-harbour-freight",
+            "name": "Harbour Freight"
+          },
+          "instance": {
+            "region": "ap-southeast-2",
+            "release": "5.179.3"
+          },
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "3"
+          },
+          "caitlynSupport": {
+            "access": "allowed"
+          },
+          "embedding": {
+            "citationFrameHosts": [],
+            "contentSecurity": {
+              "connectSources": [],
+              "frameAncestors": [],
+              "mediaSources": [],
+              "scriptSources": []
+            }
+          },
+          "analytics": {
+            "mixpanel": {
+              "enabled": true,
+              "tokenSaved": true
+            }
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"c2e7f915\"",
+          "hostname": "policies.harbourfreight.co.nz",
+          "additionalHostnames": [],
+          "role": "primary",
+          "status": "active",
+          "organisation": {
+            "id": "org-harbour-freight",
+            "name": "Harbour Freight"
+          },
+          "instance": {
+            "region": "ap-southeast-2",
+            "release": "5.179.3"
+          },
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "3"
+          },
+          "caitlynSupport": {
+            "access": "allowed"
+          },
+          "embedding": {
+            "citationFrameHosts": [],
+            "contentSecurity": {
+              "connectSources": [],
+              "frameAncestors": [],
+              "mediaSources": [],
+              "scriptSources": []
+            }
+          },
+          "analytics": {
+            "mixpanel": {
+              "enabled": true,
+              "tokenSaved": true
+            }
+          }
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateWorkspace: A content security source that is not an origin",
+      "operation": "UpdateWorkspace",
+      "input": {
+        "ifMatch": "\"c2e7f915\"",
+        "embedding": {
+          "contentSecurity": {
+            "scriptSources": [
+              "https://cdn.example.com/scripts/app.js"
+            ]
+          }
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {
+          "if-match": "\"c2e7f915\""
+        },
+        "body": {
+          "embedding": {
+            "contentSecurity": {
+              "scriptSources": [
+                "https://cdn.example.com/scripts/app.js"
+              ]
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "ORIGIN_NOT_VALID",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE1",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/ORIGIN_NOT_VALID",
+          "title": "The origin is not valid",
+          "status": 400,
+          "code": "ORIGIN_NOT_VALID",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE1",
+          "errors": [
+            {
+              "pointer": "/embedding/contentSecurity/scriptSources/0",
+              "code": "ORIGIN_NOT_VALID",
+              "detail": "Give an origin with no path, for example https://cdn.example.com; its hostname may start with *. to cover its subdomains."
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "ORIGIN_NOT_VALID",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE1"
+        }
+      }
+    },
+    {
+      "id": "UpdateWorkspace: The workspace changed since it was read",
+      "operation": "UpdateWorkspace",
+      "input": {
+        "ifMatch": "\"3f9a1c7e\"",
+        "caitlynSupport": {
+          "access": "denied"
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {
+          "if-match": "\"3f9a1c7e\""
+        },
+        "body": {
+          "caitlynSupport": {
+            "access": "denied"
+          }
+        }
+      },
+      "response": {
+        "status": 412,
+        "shape": "PreconditionFailedError",
+        "code": "PRECONDITION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE2",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+          "title": "The resource has changed",
+          "status": 412,
+          "code": "PRECONDITION_FAILED",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE2"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 412,
+          "code": "PRECONDITION_FAILED",
+          "shape": "PreconditionFailedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE2"
+        }
+      }
+    },
+    {
+      "id": "UpdateWorkspace: permission denied (403, synthesised)",
+      "operation": "UpdateWorkspace",
+      "synthesised": true,
+      "input": {
+        "ifMatch": "\"3f9a1c7e\"",
+        "defaultAgent": {
+          "id": "AGT7Q2M4KX",
+          "version": "3"
+        },
+        "clear": [
+          "analytics.trackingScript"
+        ]
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/workspace",
+        "query": {},
+        "headers": {
+          "if-match": "\"3f9a1c7e\""
+        },
+        "body": {
+          "defaultAgent": {
+            "id": "AGT7Q2M4KX",
+            "version": "3"
+          },
+          "clear": [
+            "analytics.trackingScript"
+          ]
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call UpdateWorkspace.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
         }
       }
     },

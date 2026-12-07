@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Final
 
-__version__: Final = "0.13.0-beta.8"
-SDK_MODEL: Final = "5.177.0"
+__version__: Final = "0.13.0-beta.9"
+SDK_MODEL: Final = "5.181.0"
 """The model version this SDK was generated from (the newest `@since`), sent as Caitlyn-Sdk-Model."""
 
 SINCE: Final[dict[str, str]] = {
@@ -69,11 +69,13 @@ SINCE: Final[dict[str, str]] = {
     "GetIngestionBatchItem": "5.149.0",
     "GetKnowledgeBase": "5.149.0",
     "GetOperation": "5.149.0",
+    "GetOrganisation": "5.181.0",
     "GetUnattendedRun": "5.163.0",
     "GetUnattendedRunArtefactDownload": "5.163.0",
     "GetUnattendedRunAttachmentDownload": "5.163.0",
     "GetUnattendedRunTrigger": "5.163.0",
     "GetUpload": "5.149.0",
+    "GetWorkspace": "5.181.0",
     "ListAgents": "5.149.0",
     "ListAgentVersions": "5.149.0",
     "ListAgentVersions.status": "5.165.0",
@@ -132,6 +134,7 @@ SINCE: Final[dict[str, str]] = {
     "UpdateUnattendedRun": "5.163.0",
     "UpdateUnattendedRunTrigger": "5.163.0",
     "UpdateUnattendedRunTrigger.sendEmail": "5.166.0",
+    "UpdateWorkspace": "5.181.0",
     "WatchConversation": "5.149.0",
     "WatchKnowledgeBase": "5.149.0",
     "WatchOperation": "5.149.0",
@@ -195,11 +198,13 @@ STABILITY: Final[dict[str, str]] = {
     "GetIngestionBatchItem": "preview",
     "GetKnowledgeBase": "preview",
     "GetOperation": "preview",
+    "GetOrganisation": "preview",
     "GetUnattendedRun": "preview",
     "GetUnattendedRunArtefactDownload": "preview",
     "GetUnattendedRunAttachmentDownload": "preview",
     "GetUnattendedRunTrigger": "preview",
     "GetUpload": "preview",
+    "GetWorkspace": "preview",
     "ListAgents": "preview",
     "ListAgentVersions": "preview",
     "ListConversations": "preview",
@@ -247,6 +252,7 @@ STABILITY: Final[dict[str, str]] = {
     "UpdateKnowledgeBase": "preview",
     "UpdateUnattendedRun": "preview",
     "UpdateUnattendedRunTrigger": "preview",
+    "UpdateWorkspace": "preview",
     "WatchConversation": "preview",
     "WatchKnowledgeBase": "preview",
     "WatchOperation": "preview",

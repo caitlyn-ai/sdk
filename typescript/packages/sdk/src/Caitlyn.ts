@@ -258,6 +258,11 @@ import {
   GetOperationCommand,
 } from "./commands/GetOperationCommand";
 import {
+  type GetOrganisationCommandInput,
+  type GetOrganisationCommandOutput,
+  GetOrganisationCommand,
+} from "./commands/GetOrganisationCommand";
+import {
   type GetUnattendedRunArtefactDownloadCommandInput,
   type GetUnattendedRunArtefactDownloadCommandOutput,
   GetUnattendedRunArtefactDownloadCommand,
@@ -278,6 +283,11 @@ import {
   GetUnattendedRunTriggerCommand,
 } from "./commands/GetUnattendedRunTriggerCommand";
 import { type GetUploadCommandInput, type GetUploadCommandOutput, GetUploadCommand } from "./commands/GetUploadCommand";
+import {
+  type GetWorkspaceCommandInput,
+  type GetWorkspaceCommandOutput,
+  GetWorkspaceCommand,
+} from "./commands/GetWorkspaceCommand";
 import {
   type ListAgentsCommandInput,
   type ListAgentsCommandOutput,
@@ -511,6 +521,11 @@ import {
   UpdateUnattendedRunTriggerCommand,
 } from "./commands/UpdateUnattendedRunTriggerCommand";
 import {
+  type UpdateWorkspaceCommandInput,
+  type UpdateWorkspaceCommandOutput,
+  UpdateWorkspaceCommand,
+} from "./commands/UpdateWorkspaceCommand";
+import {
   type WatchConversationCommandInput,
   type WatchConversationCommandOutput,
   WatchConversationCommand,
@@ -614,11 +629,13 @@ const commands = {
   GetIngestionBatchItemCommand,
   GetKnowledgeBaseCommand,
   GetOperationCommand,
+  GetOrganisationCommand,
   GetUnattendedRunCommand,
   GetUnattendedRunArtefactDownloadCommand,
   GetUnattendedRunAttachmentDownloadCommand,
   GetUnattendedRunTriggerCommand,
   GetUploadCommand,
+  GetWorkspaceCommand,
   ListAgentsCommand,
   ListAgentVersionsCommand,
   ListConversationsCommand,
@@ -667,6 +684,7 @@ const commands = {
   UpdateKnowledgeBaseCommand,
   UpdateUnattendedRunCommand,
   UpdateUnattendedRunTriggerCommand,
+  UpdateWorkspaceCommand,
   WatchConversationCommand,
   WatchKnowledgeBaseCommand,
   WatchOperationCommand,
@@ -1611,6 +1629,24 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link GetOrganisationCommand}
+   */
+  getOrganisation(): Promise<GetOrganisationCommandOutput>;
+  getOrganisation(
+    args: GetOrganisationCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetOrganisationCommandOutput>;
+  getOrganisation(
+    args: GetOrganisationCommandInput,
+    cb: (err: any, data?: GetOrganisationCommandOutput) => void
+  ): void;
+  getOrganisation(
+    args: GetOrganisationCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetOrganisationCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link GetUnattendedRunCommand}
    */
   getUnattendedRun(
@@ -1693,6 +1729,24 @@ export interface Caitlyn {
     args: GetUploadCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: GetUploadCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link GetWorkspaceCommand}
+   */
+  getWorkspace(): Promise<GetWorkspaceCommandOutput>;
+  getWorkspace(
+    args: GetWorkspaceCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetWorkspaceCommandOutput>;
+  getWorkspace(
+    args: GetWorkspaceCommandInput,
+    cb: (err: any, data?: GetWorkspaceCommandOutput) => void
+  ): void;
+  getWorkspace(
+    args: GetWorkspaceCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetWorkspaceCommandOutput) => void
   ): void;
 
   /**
@@ -2518,6 +2572,23 @@ export interface Caitlyn {
     args: UpdateUnattendedRunTriggerCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: UpdateUnattendedRunTriggerCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link UpdateWorkspaceCommand}
+   */
+  updateWorkspace(
+    args: UpdateWorkspaceCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<UpdateWorkspaceCommandOutput>;
+  updateWorkspace(
+    args: UpdateWorkspaceCommandInput,
+    cb: (err: any, data?: UpdateWorkspaceCommandOutput) => void
+  ): void;
+  updateWorkspace(
+    args: UpdateWorkspaceCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: UpdateWorkspaceCommandOutput) => void
   ): void;
 
   /**

@@ -7,6 +7,10 @@
  * @public
  */
 export const ErrorCode = {
+  /** `AGENT_NOT_FOUND`: raised as ValidationError (400). */
+  AGENT_NOT_FOUND: "AGENT_NOT_FOUND",
+  /** `AGENT_VERSION_NOT_FOUND`: raised as ValidationError (400). */
+  AGENT_VERSION_NOT_FOUND: "AGENT_VERSION_NOT_FOUND",
   /** `ALREADY_EXISTS`: raised as ConflictError (409). */
   ALREADY_EXISTS: "ALREADY_EXISTS",
   /** `ATTACHMENTS_NOT_ACCEPTED`: raised as ValidationError (400). */
@@ -21,6 +25,8 @@ export const ErrorCode = {
   CONTENT_REJECTED: "CONTENT_REJECTED",
   /** `DOCUMENT_INGESTION_IN_PROGRESS`: raised as ConflictError (409). */
   DOCUMENT_INGESTION_IN_PROGRESS: "DOCUMENT_INGESTION_IN_PROGRESS",
+  /** `FIELD_READ_ONLY`: raised as ValidationError (400). */
+  FIELD_READ_ONLY: "FIELD_READ_ONLY",
   /** `FIELD_VALUE_INVALID`: raised as UnprocessableContentError (422). */
   FIELD_VALUE_INVALID: "FIELD_VALUE_INVALID",
   /** `IDEMPOTENCY_KEY_IN_USE`: raised as ConflictError (409). */
@@ -51,6 +57,8 @@ export const ErrorCode = {
   NO_UNATTENDED_PHASE: "NO_UNATTENDED_PHASE",
   /** `OPERATION_NOT_CANCELLABLE`: raised as ConflictError (409). */
   OPERATION_NOT_CANCELLABLE: "OPERATION_NOT_CANCELLABLE",
+  /** `ORIGIN_NOT_VALID`: raised as ValidationError (400). */
+  ORIGIN_NOT_VALID: "ORIGIN_NOT_VALID",
   /** `PAYLOAD_TOO_LARGE`: raised as PayloadTooLargeError (413). */
   PAYLOAD_TOO_LARGE: "PAYLOAD_TOO_LARGE",
   /** `PERMISSION_DENIED`: raised as PermissionDeniedError (403). */

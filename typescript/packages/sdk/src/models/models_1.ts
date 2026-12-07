@@ -2,18 +2,32 @@
 import type { DocumentType as __DocumentType, StreamingBlobTypes } from "@smithy/types";
 
 import type {
+  CaitlynSupportAccess,
+  ClearableKnowledgeBaseField,
+  ClearableWorkspaceField,
   ModelReasoning,
+  OperationKind,
+  OperationStatus,
+  OperationTargetType,
   PolicyVerdict,
   ReasoningEffort,
   UnattendedRunStatus,
   UploadStatus,
   VoiceQuality,
+  WorkspaceRole,
+  WorkspaceStatus,
 } from "./enums";
 import type {
+  AnalyticsSettings,
+  AnalyticsSettingsChanges,
   Artefact,
   ContextItem,
   KnowledgeBase,
+  KnowledgeBaseFeatures,
   Message,
+  Operation,
+  OrganisationSummary,
+  RetrievalDefaults,
   RunAttachment,
   TriggerFieldValue,
   TriggerOwner,
@@ -22,6 +36,187 @@ import type {
   UnattendedRun,
   UnattendedRunTrigger,
 } from "./models_0";
+
+/**
+ * @public
+ */
+export interface ListOperationsInput {
+  /**
+   * The most Operations to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+
+  /**
+   * The knowledge base whose Operations to list.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * Only Operations on this kind of thing.
+   * @public
+   */
+  targetType?: OperationTargetType | undefined;
+
+  /**
+   * Only Operations on this thing.
+   * @public
+   */
+  targetId?: string | undefined;
+
+  /**
+   * Only Operations of this kind.
+   * @public
+   */
+  kind?: OperationKind | undefined;
+
+  /**
+   * Only Operations with this status.
+   * @public
+   */
+  status?: OperationStatus | undefined;
+}
+
+/**
+ * @public
+ */
+export interface ListOperationsOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of Operations, newest first.
+   * @public
+   */
+  items: Operation[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface WatchOperationInput {
+  /**
+   * The knowledge base the Operation's work is on.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * The Operation to watch.
+   * @public
+   */
+  operationId: string;
+
+  /**
+   * The `id` of the last event received. Absent means from the Operation as it is now.
+   * @public
+   */
+  lastEventId?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface WatchOperationOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The Operation's changes, as a stream of `OperationEvent` events.
+   * @public
+   */
+  events: StreamingBlobTypes;
+}
+
+/**
+ * The settings a caller sets on a knowledge base, shared by its create and update.
+ * @public
+ */
+export interface UpdateKnowledgeBaseInput {
+  /**
+   * The knowledge base's name, 1 to 128 characters.
+   * @public
+   */
+  name?: string | undefined;
+
+  /**
+   * What the knowledge base holds, in words for the people who use it.
+   * @public
+   */
+  description?: string | undefined;
+
+  /**
+   * What the knowledge base holds, in the words an agent reads to decide when to search it.
+   * @public
+   */
+  agentDescription?: string | undefined;
+
+  /**
+   * The search settings an agent uses unless its binding says otherwise.
+   * @public
+   */
+  retrieval?: RetrievalDefaults | undefined;
+
+  /**
+   * Optional search and viewing features.
+   * @public
+   */
+  features?: KnowledgeBaseFeatures | undefined;
+
+  /**
+   * The knowledge base to change.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * The knowledge base's current ETag. A stale value is refused with 412. The SDKs will not
+   * send a call without it; a raw HTTP request that leaves it out is refused with 428.
+   * @public
+   */
+  ifMatch: string;
+
+  /**
+   * Members to return to their default.
+   * @public
+   */
+  clear?: ClearableKnowledgeBaseField[] | undefined;
+}
 
 /**
  * @public
@@ -491,6 +686,93 @@ export interface ListVoicesOutput {
    * @public
    */
   nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface GetOrganisationInput {}
+
+/**
+ * A summary of an organisation's Initiatives register.
+ * @public
+ */
+export interface InitiativesRegisterSummary {
+  /**
+   * The workspaces the register does not govern; every other workspace in the organisation is
+   * governed. Empty when it governs them all.
+   * @public
+   */
+  ungovernedWorkspaces: string[];
+}
+
+/**
+ * A workspace, by its hostname.
+ * @public
+ */
+export interface WorkspaceSummary {
+  /**
+   * The hostname that names the workspace.
+   * @public
+   */
+  hostname: string;
+}
+
+/**
+ * An organisation: the customer, which owns one or more workspaces.
+ * @public
+ */
+export interface OrganisationDetails {
+  /**
+   * The identifier calls about the organisation take.
+   * @public
+   */
+  id: string;
+
+  /**
+   * What people see the organisation called.
+   * @public
+   */
+  name: string;
+
+  /**
+   * The organisation's primary workspace, where organisation-wide settings are changed.
+   * @public
+   */
+  primaryWorkspace: WorkspaceSummary;
+
+  /**
+   * A summary of the organisation's Initiatives register. Present when the register is set up,
+   * and only for a caller who can change the workspace.
+   * @public
+   */
+  initiatives?: InitiativesRegisterSummary | undefined;
+}
+
+/**
+ * @public
+ */
+export interface GetOrganisationOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The organisation's name, its primary workspace and its register summary. It is the whole
+   * response body.
+   * @public
+   */
+  organisation: OrganisationDetails;
 }
 
 /**
@@ -1797,4 +2079,303 @@ export interface GetUploadOutput {
    * @public
    */
   upload: Upload;
+}
+
+/**
+ * @public
+ */
+export interface GetWorkspaceInput {}
+
+/**
+ * Caitlyn support settings.
+ * @public
+ */
+export interface CaitlynSupportSettings {
+  /**
+   * Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+   * @public
+   */
+  access?: CaitlynSupportAccess | undefined;
+}
+
+/**
+ * The agent a workspace opens with, and its version.
+ * @public
+ */
+export interface DefaultAgent {
+  /**
+   * The agent; GetAgent reads it.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The version: `live`, `draft`, or a version's name or ID.
+   * @public
+   */
+  version: string;
+}
+
+/**
+ * Origins added to a workspace's content security policy. Each is an origin with no path, and may
+ * start its hostname with `*.` to cover its subdomains; anything else is refused with
+ * `ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.
+ * A read shows the lists in force: a cleared list returns to the platform's, and an empty list adds
+ * none. Sending a list stores it as the workspace's own, even one read from the platform; clear it to
+ * follow the platform's again.
+ * @public
+ */
+export interface ContentSecuritySettings {
+  /**
+   * Origins the pages may connect to (`connect-src`).
+   * @public
+   */
+  connectSources?: string[] | undefined;
+
+  /**
+   * Origins that may embed the pages in a frame (`frame-ancestors`).
+   * @public
+   */
+  frameAncestors?: string[] | undefined;
+
+  /**
+   * Origins the pages may load audio and video from (`media-src`).
+   * @public
+   */
+  mediaSources?: string[] | undefined;
+
+  /**
+   * Origins the pages may load scripts from (`script-src`).
+   * @public
+   */
+  scriptSources?: string[] | undefined;
+}
+
+/**
+ * Where a workspace's pages may be embedded and what they may load.
+ * @public
+ */
+export interface EmbeddingSettings {
+  /**
+   * The origins whose pages may be shown in a frame when someone opens a citation; each also
+   * covers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is
+   * taken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the
+   * list in force: a cleared or empty list returns to the platform's. Sending a list stores it as
+   * the workspace's own, even one read from the platform; clear it to follow the platform's again.
+   * @public
+   */
+  citationFrameHosts?: string[] | undefined;
+
+  /**
+   * Origins added to the workspace's content security policy, beyond what Caitlyn itself needs.
+   * @public
+   */
+  contentSecurity?: ContentSecuritySettings | undefined;
+}
+
+/**
+ * The Caitlyn instance a workspace runs on.
+ * @public
+ */
+export interface WorkspaceInstance {
+  /**
+   * The AWS Region the instance runs in.
+   * @public
+   */
+  region: string;
+
+  /**
+   * The Caitlyn release the instance runs.
+   * @public
+   */
+  release: string;
+}
+
+/**
+ * A workspace: the place people use Caitlyn, named by its hostname.
+ * @public
+ */
+export interface WorkspaceDetails {
+  /**
+   * The workspace's ETag, as in the `ETag` header.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The hostname that names the workspace.
+   * @public
+   */
+  hostname: string;
+
+  /**
+   * Other hostnames that reach the same workspace. Empty when there are none.
+   * @public
+   */
+  additionalHostnames: string[];
+
+  /**
+   * The workspace's place in its organisation.
+   * @public
+   */
+  role: WorkspaceRole;
+
+  /**
+   * Whether the workspace is ready to use. Open: new values may be added.
+   * @public
+   */
+  status: WorkspaceStatus;
+
+  /**
+   * The organisation the workspace belongs to.
+   * @public
+   */
+  organisation: OrganisationSummary;
+
+  /**
+   * The Caitlyn instance the workspace runs on.
+   * @public
+   */
+  instance: WorkspaceInstance;
+
+  /**
+   * The time zone the workspace's dates are read in, as an IANA name. Absent when none was set.
+   * @public
+   */
+  timeZone?: string | undefined;
+
+  /**
+   * The agent people talk to when they open the workspace without choosing one. Absent when there
+   * is none.
+   * @public
+   */
+  defaultAgent?: DefaultAgent | undefined;
+
+  /**
+   * Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+   * Present only for a caller who can change the workspace.
+   * @public
+   */
+  caitlynSupport?: CaitlynSupportSettings | undefined;
+
+  /**
+   * Where the workspace's pages may be embedded and what they may load. Present only for a caller
+   * who can change the workspace.
+   * @public
+   */
+  embedding?: EmbeddingSettings | undefined;
+
+  /**
+   * The workspace's analytics. Present only for a caller who can change the workspace.
+   * @public
+   */
+  analytics?: AnalyticsSettings | undefined;
+}
+
+/**
+ * @public
+ */
+export interface GetWorkspaceOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The workspace's ETag; send it as `If-Match` to change it.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The workspace's hostnames, organisation, instance and settings. It is the whole response
+   * body.
+   * @public
+   */
+  workspace: WorkspaceDetails;
+}
+
+/**
+ * @public
+ */
+export interface UpdateWorkspaceInput {
+  /**
+   * The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a
+   * call without it; a raw HTTP request that leaves it out is refused with 428.
+   * @public
+   */
+  ifMatch: string;
+
+  /**
+   * The agent people talk to when they open the workspace without choosing one. An agent that
+   * is not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have
+   * with `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it
+   * means whichever version is live. Clear it to have no default.
+   * @public
+   */
+  defaultAgent?: DefaultAgent | undefined;
+
+  /**
+   * Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+   * @public
+   */
+  caitlynSupport?: CaitlynSupportSettings | undefined;
+
+  /**
+   * Where the workspace's pages may be embedded and what they may load.
+   * @public
+   */
+  embedding?: EmbeddingSettings | undefined;
+
+  /**
+   * The workspace's analytics.
+   * @public
+   */
+  analytics?: AnalyticsSettingsChanges | undefined;
+
+  /**
+   * Members to return to their default, as paths.
+   * @public
+   */
+  clear?: ClearableWorkspaceField[] | undefined;
+}
+
+/**
+ * @public
+ */
+export interface UpdateWorkspaceOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The workspace's new ETag.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The workspace, changed. It is the whole response body.
+   * @public
+   */
+  workspace: WorkspaceDetails;
 }

@@ -14,7 +14,9 @@ const _AMI = "AgentMarkInput";
 const _AMS = "AnswerModelSettings";
 const _AMg = "AgentModels";
 const _AR = "AttachmentReference";
-const _AS = "AnswerSettings";
+const _AS = "AnalyticsSettings";
+const _ASC = "AnalyticsSettingsChanges";
+const _ASn = "AnswerSettings";
 const _ASt = "AttachmentSettings";
 const _AV = "AgentVersion";
 const _AVC = "AgentVersionChange";
@@ -94,6 +96,8 @@ const _COO = "CancelOperationOutput";
 const _CR = "ConflictRules";
 const _CRI = "Caitlyn-Request-Id";
 const _CS = "CitationSettings";
+const _CSS = "CaitlynSupportSettings";
+const _CSSo = "ContentSecuritySettings";
 const _CSo = "ContentSafety";
 const _CSon = "ConversationSettings";
 const _CU = "CreateUpload";
@@ -112,12 +116,13 @@ const _Ci = "Citation";
 const _Co = "Conversation";
 const _Cos = "Cost";
 const _D = "Document";
-const _DA = "DeleteAgent";
+const _DA = "DefaultAgent";
 const _DAI = "DeleteAgentInput";
 const _DAO = "DeleteAgentOutput";
 const _DAV = "DeleteAgentVersion";
 const _DAVI = "DeleteAgentVersionInput";
 const _DAVO = "DeleteAgentVersionOutput";
+const _DAe = "DeleteAgent";
 const _DC = "DocumentCounts";
 const _DD = "DeleteDocument";
 const _DDI = "DeleteDocumentInput";
@@ -170,6 +175,7 @@ const _ELASs = "EstimateLayoutAwareSearch";
 const _ERD = "EstimateReprocessDocuments";
 const _ERDI = "EstimateReprocessDocumentsInput";
 const _ERDO = "EstimateReprocessDocumentsOutput";
+const _ES = "EmbeddingSettings";
 const _ESB = "EventStreamBody";
 const _ET = "ETag";
 const _F = "Field";
@@ -230,7 +236,10 @@ const _GKBI = "GetKnowledgeBaseInput";
 const _GKBO = "GetKnowledgeBaseOutput";
 const _GO = "GetOperation";
 const _GOI = "GetOperationInput";
+const _GOIe = "GetOrganisationInput";
 const _GOO = "GetOperationOutput";
+const _GOOe = "GetOrganisationOutput";
+const _GOe = "GetOrganisation";
 const _GS = "GuardrailSummary";
 const _GSL = "GuardrailSummaryList";
 const _GU = "GetUpload";
@@ -248,6 +257,9 @@ const _GURO = "GetUnattendedRunOutput";
 const _GURT = "GetUnattendedRunTrigger";
 const _GURTI = "GetUnattendedRunTriggerInput";
 const _GURTO = "GetUnattendedRunTriggerOutput";
+const _GW = "GetWorkspace";
+const _GWI = "GetWorkspaceInput";
+const _GWO = "GetWorkspaceOutput";
 const _HE = "HistoryEntry";
 const _HEL = "HistoryEntryList";
 const _HP = "HoldingPhrases";
@@ -267,6 +279,7 @@ const _IIIL = "IngestionItemInputList";
 const _IK = "Idempotency-Key";
 const _IM = "If-Match";
 const _IP = "IngestionPolicy";
+const _IRS = "InitiativesRegisterSummary";
 const _J = "Job";
 const _JI = "JourneyIntroduction";
 const _JP = "JourneyPoster";
@@ -363,15 +376,19 @@ const _MCL = "MetadataChoiceList";
 const _MES = "MediaEmbedSettings";
 const _ML = "MessageList";
 const _MS = "MemorySettings";
+const _MSC = "MixpanelSettingsChanges";
 const _MSL = "ModelSummaryList";
 const _MSS = "MemoryStoreSummary";
 const _MSSL = "MemoryStoreSummaryList";
+const _MSi = "MixpanelSettings";
 const _MSo = "ModelSettings";
 const _MSod = "ModelSummary";
+const _MT = "MixpanelToken";
 const _NFE = "NotFoundError";
 const _NP = "NearbyPassages";
 const _NR = "NumberRange";
 const _O = "Operation";
+const _OD = "OrganisationDetails";
 const _OE = "OperationError";
 const _OL = "OperationList";
 const _OP = "OperationProgress";
@@ -465,6 +482,7 @@ const _TO = "TriggerOwner";
 const _TS = "ToolSummary";
 const _TSL = "ToolSummaryList";
 const _TSS = "ToolSearchSettings";
+const _TSSr = "TrackingScriptSettings";
 const _TSr = "TranscriptSettings";
 const _TSri = "TriggerSchedule";
 const _TW = "TriggerWebhook";
@@ -528,6 +546,9 @@ const _UURO = "UpdateUnattendedRunOutput";
 const _UURT = "UpdateUnattendedRunTrigger";
 const _UURTI = "UpdateUnattendedRunTriggerInput";
 const _UURTO = "UpdateUnattendedRunTriggerOutput";
+const _UW = "UpdateWorkspace";
+const _UWI = "UpdateWorkspaceInput";
+const _UWO = "UpdateWorkspaceOutput";
 const _VE = "ValidationError";
 const _VS = "VoiceSettings";
 const _VSL = "VoiceSummaryList";
@@ -537,6 +558,8 @@ const _VTL = "VersionTriggerList";
 const _WC = "WatchConversation";
 const _WCI = "WatchConversationInput";
 const _WCO = "WatchConversationOutput";
+const _WD = "WorkspaceDetails";
+const _WI = "WorkspaceInstance";
 const _WKB = "WatchKnowledgeBase";
 const _WKBI = "WatchKnowledgeBaseInput";
 const _WKBO = "WatchKnowledgeBaseOutput";
@@ -544,6 +567,7 @@ const _WO = "WatchOperation";
 const _WOI = "WatchOperationInput";
 const _WOO = "WatchOperationOutput";
 const _WS = "WebhookSecret";
+const _WSo = "WorkspaceSummary";
 const _WUR = "WatchUnattendedRun";
 const _WURI = "WatchUnattendedRunInput";
 const _WURO = "WatchUnattendedRunOutput";
@@ -564,6 +588,7 @@ const _aCI = "apiClientId";
 const _aCm = "ambiguousContent";
 const _aCt = "attributionChecks";
 const _aD = "agentDescription";
+const _aH = "additionalHostnames";
 const _aI = "agentId";
 const _aIg = "agentIds";
 const _aIr = "artefactId";
@@ -589,6 +614,7 @@ const _ad = "addresses";
 const _af = "after";
 const _ag = "agent";
 const _an = "answers";
+const _ana = "analytics";
 const _ans = "answer";
 const _at = "attachments";
 const _b = "before";
@@ -609,6 +635,7 @@ const _cC = "continuationCount";
 const _cCC = "connectorCallCount";
 const _cCh = "characterCount";
 const _cCi = "citationCount";
+const _cFH = "citationFrameHosts";
 const _cI = "conversationId";
 const _cIo = "connectorId";
 const _cIon = "contextId";
@@ -622,7 +649,10 @@ const _cRT = "cacheReadTokens";
 const _cS = "contentSafety";
 const _cSF = "costSoFar";
 const _cSP = "changedSincePlan";
+const _cSa = "caitlynSupport";
 const _cSo = "conversationScope";
+const _cSon = "connectSources";
+const _cSont = "contentSecurity";
 const _cT = "contentType";
 const _cTP = "contentTypePrefix";
 const _cU = "costUsd";
@@ -649,6 +679,7 @@ const _coun = "count";
 const _cr = "credential";
 const _cu = "cursor";
 const _d = "detail";
+const _dA = "defaultAgent";
 const _dC = "documentCount";
 const _dCi = "dimensionCount";
 const _dCo = "documentCounts";
@@ -690,6 +721,7 @@ const _eSA = "earliestStartedAt";
 const _eT = "excludedTools";
 const _ef = "effort";
 const _em = "emails";
+const _emb = "embedding";
 const _en = "enabled";
 const _eng = "engine";
 const _eq = "equals";
@@ -702,6 +734,7 @@ const _eve = "events";
 const _ex = "expression";
 const _ey = "eyebrow";
 const _f = "folder";
+const _fA = "frameAncestors";
 const _fAM = "firstAnswerMs";
 const _fC = "failedCount";
 const _fCa = "failureCode";
@@ -758,6 +791,7 @@ const _hTF = "howToFill";
 const _ha = "handover";
 const _hi = "hints";
 const _ho = "host";
+const _hos = "hostname";
 const _ht = "http";
 const _i = "id";
 const _iBI = "ingestionBatchId";
@@ -776,7 +810,9 @@ const _ic = "icon";
 const _id = "identity";
 const _in = "instructions";
 const _ind = "index";
+const _ini = "initiatives";
 const _inp = "input";
+const _ins = "instance";
 const _int = "interrupted";
 const _it = "items";
 const _ite = "item";
@@ -797,6 +833,7 @@ const _lEA = "lastEditedAt";
 const _lEB = "lastEditedBy";
 const _lEI = "lastEventId";
 const _lFA = "lastFiredAt";
+const _lIE = "loadsInEmbeds";
 const _lSA = "latestStartedAt";
 const _lV = "liveVersion";
 const _lVI = "liveVersionId";
@@ -825,11 +862,12 @@ const _mQ = "maxQueries";
 const _mR = "maxRetries";
 const _mRa = "maxResults";
 const _mRi = "minimumRelevance";
-const _mS = "mediaSeconds";
+const _mS = "mediaSources";
 const _mSI = "memoryStoreId";
 const _mSIc = "mcpServerId";
 const _mSR = "maxSearchResults";
 const _mSa = "maxSteps";
+const _mSe = "mediaSeconds";
 const _mSi = "minimumScore";
 const _mT = "mediaType";
 const _mWS = "muteWhileSpeaking";
@@ -838,6 +876,7 @@ const _me = "memory";
 const _mes = "message";
 const _met = "metadata";
 const _meth = "method";
+const _mi = "mixpanel";
 const _mo = "models";
 const _mod = "model";
 const _mode = "mode";
@@ -899,6 +938,7 @@ const _pU = "pictureUrl";
 const _pUI = "pictureUploadId";
 const _pV = "previousVersion";
 const _pVI = "previousVersionId";
+const _pW = "primaryWorkspace";
 const _pa = "path";
 const _par = "parameter";
 const _pare = "parent";
@@ -948,6 +988,7 @@ const _rec = "recipients";
 const _ref = "refined";
 const _reg = "region";
 const _rel = "relevance";
+const _rele = "release";
 const _req = "request";
 const _rer = "reranker";
 const _res = "results";
@@ -974,6 +1015,7 @@ const _sL = "skipLabel";
 const _sP = "stillProcessing";
 const _sPC = "scannedPageCount";
 const _sR = "stopRunning";
+const _sS = "scriptSources";
 const _sT = "searchTopics";
 const _sTT = "speechToText";
 const _sTe = "searchType";
@@ -1014,15 +1056,18 @@ const _tP = "topP";
 const _tPC = "textPageCount";
 const _tPr = "transcriptPanel";
 const _tPri = "triggerPhrases";
+const _tS = "trackingScript";
+const _tSo = "tokenSaved";
 const _tT = "targetType";
 const _tZ = "timeZone";
 const _ta = "target";
 const _te = "temperature";
 const _tex = "text";
 const _ti = "title";
-const _to = "total";
+const _to = "token";
 const _to_ = "to";
 const _too = "tools";
+const _tot = "total";
 const _tr = "transcripts";
 const _tra = "transitions";
 const _ts = "text/event-stream";
@@ -1044,6 +1089,7 @@ const _uRT = "unattendedRunTriggers";
 const _uRTI = "unattendedRunTriggerId";
 const _uRTn = "unattendedRunTrigger";
 const _uU = "uploadUrl";
+const _uW = "ungovernedWorkspaces";
 const _uWS = "uploadWindowSeconds";
 const _un = "unit";
 const _up = "upload";
@@ -1072,7 +1118,8 @@ const _we = "webhook";
 const _wh = "when";
 const _wi = "with";
 const _wi_ = "webhook-id";
-const _wo = "work";
+const _wo = "workspace";
+const _wor = "work";
 const _ws = "webhook-signature";
 const _wt = "webhook-timestamp";
 const n0 = "ai.caitlyn.v3";
@@ -1198,6 +1245,7 @@ export const errorTypeRegistries = [
   n0_registry,
 ]
 var EventStreamBody: StaticSimpleSchema = [0, n0, _ESB, { [_mT]: _ts, [_str]: 1 }, 42];
+var MixpanelToken: StaticSimpleSchema = [0, n0, _MT, 8, 0];
 var WebhookSecret: StaticSimpleSchema = [0, n0, _WS, 8, 0];
 export var Access$: StaticStructureSchema = [3, n0, _A,
   0,
@@ -1284,12 +1332,22 @@ export var AgentWorkLatency$: StaticStructureSchema = [3, n0, _AWL,
   [_fAM, _tM],
   [1, 1]
 ];
+export var AnalyticsSettings$: StaticStructureSchema = [3, n0, _AS,
+  0,
+  [_mi, _tS],
+  [() => MixpanelSettings$, () => TrackingScriptSettings$], 1
+];
+export var AnalyticsSettingsChanges$: StaticStructureSchema = [3, n0, _ASC,
+  0,
+  [_tS, _mi],
+  [() => TrackingScriptSettings$, [() => MixpanelSettingsChanges$, 0]]
+];
 export var AnswerModelSettings$: StaticStructureSchema = [3, n0, _AMS,
   0,
   [_mod, _te, _tP, _tK, _mOT, _mA, _rea, _mC],
   [0, 1, 1, 1, 1, 1, () => ReasoningSettings$, 1]
 ];
-export var AnswerSettings$: StaticStructureSchema = [3, n0, _AS,
+export var AnswerSettings$: StaticStructureSchema = [3, n0, _ASn,
   0,
   [_fUQ, _ci, _mE],
   [2, () => CitationSettings$, () => MediaEmbedSettings$]
@@ -1348,6 +1406,11 @@ export var BatchDeleteDocumentsOutput$: StaticStructureSchema = [3, n0, _BDDO,
   0,
   [_res, _rI, _aV],
   [() => DocumentDeleteResultList, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
+];
+export var CaitlynSupportSettings$: StaticStructureSchema = [3, n0, _CSS,
+  0,
+  [_acc],
+  [0]
 ];
 export var CancelDocumentProcessingInput$: StaticStructureSchema = [3, n0, _CDPI,
   0,
@@ -1453,6 +1516,11 @@ export var ContentSafety$: StaticStructureSchema = [3, n0, _CSo,
   0,
   [_gu],
   [0]
+];
+export var ContentSecuritySettings$: StaticStructureSchema = [3, n0, _CSSo,
+  0,
+  [_cSon, _fA, _mS, _sS],
+  [64 | 0, 64 | 0, 64 | 0, 64 | 0]
 ];
 export var ContextItem$: StaticStructureSchema = [3, n0, _CI,
   0,
@@ -1594,6 +1662,11 @@ export var CreateUploadOutput$: StaticStructureSchema = [3, n0, _CUO,
   [_i, _uU, _uM, _rH, _eA, _st, _rI, _aV, _loc],
   [0, 0, 0, 128 | 0, 5, 0, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], [0, { [_hH]: _L }]], 6
 ];
+export var DefaultAgent$: StaticStructureSchema = [3, n0, _DA,
+  0,
+  [_i, _ve],
+  [0, 0], 2
+];
 export var DeleteAgentInput$: StaticStructureSchema = [3, n0, _DAI,
   0,
   [_aI],
@@ -1724,6 +1797,11 @@ export var EmailBlock$: StaticStructureSchema = [3, n0, _EB,
   [_ki, _tex, _it, _sW],
   [0, 0, 64 | 0, 0], 1
 ];
+export var EmbeddingSettings$: StaticStructureSchema = [3, n0, _ES,
+  0,
+  [_cFH, _cSont],
+  [64 | 0, () => ContentSecuritySettings$]
+];
 export var EnableLayoutAwareSearchInput$: StaticStructureSchema = [3, n0, _ELASI,
   0,
   [_kBI],
@@ -1741,7 +1819,7 @@ export var EstimateDocumentVersionInput$: StaticStructureSchema = [3, n0, _EDVI,
 ];
 export var EstimateDocumentVersionOutput$: StaticStructureSchema = [3, n0, _EDVO,
   0,
-  [_dC, _dS, _rI, _aV, _pC, _mS, _uLDC, _cos, _det],
+  [_dC, _dS, _rI, _aV, _pC, _mSe, _uLDC, _cos, _det],
   [1, () => NumberRange$, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], 1, 1, 1, () => Cost$, 15], 2
 ];
 export var EstimateFillInFieldsInput$: StaticStructureSchema = [3, n0, _EFIFI,
@@ -1751,7 +1829,7 @@ export var EstimateFillInFieldsInput$: StaticStructureSchema = [3, n0, _EFIFI,
 ];
 export var EstimateFillInFieldsOutput$: StaticStructureSchema = [3, n0, _EFIFO,
   0,
-  [_dC, _dS, _rI, _aV, _pC, _mS, _uLDC, _cos, _det],
+  [_dC, _dS, _rI, _aV, _pC, _mSe, _uLDC, _cos, _det],
   [1, () => NumberRange$, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], 1, 1, 1, () => Cost$, 15], 2
 ];
 export var EstimateIngestionInput$: StaticStructureSchema = [3, n0, _EII,
@@ -1761,7 +1839,7 @@ export var EstimateIngestionInput$: StaticStructureSchema = [3, n0, _EII,
 ];
 export var EstimateIngestionOutput$: StaticStructureSchema = [3, n0, _EIO,
   0,
-  [_dC, _dS, _rI, _aV, _pC, _mS, _uLDC, _cos, _det],
+  [_dC, _dS, _rI, _aV, _pC, _mSe, _uLDC, _cos, _det],
   [1, () => NumberRange$, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], 1, 1, 1, () => Cost$, 15], 2
 ];
 export var EstimateLayoutAwareSearchInput$: StaticStructureSchema = [3, n0, _ELASIs,
@@ -1771,7 +1849,7 @@ export var EstimateLayoutAwareSearchInput$: StaticStructureSchema = [3, n0, _ELA
 ];
 export var EstimateLayoutAwareSearchOutput$: StaticStructureSchema = [3, n0, _ELASOs,
   0,
-  [_dC, _dS, _rI, _aV, _pC, _mS, _uLDC, _cos, _det],
+  [_dC, _dS, _rI, _aV, _pC, _mSe, _uLDC, _cos, _det],
   [1, () => NumberRange$, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], 1, 1, 1, () => Cost$, 15], 2
 ];
 export var EstimateReprocessDocumentsInput$: StaticStructureSchema = [3, n0, _ERDI,
@@ -1781,7 +1859,7 @@ export var EstimateReprocessDocumentsInput$: StaticStructureSchema = [3, n0, _ER
 ];
 export var EstimateReprocessDocumentsOutput$: StaticStructureSchema = [3, n0, _ERDO,
   0,
-  [_dC, _dS, _rI, _aV, _pC, _mS, _uLDC, _cos, _det],
+  [_dC, _dS, _rI, _aV, _pC, _mSe, _uLDC, _cos, _det],
   [1, () => NumberRange$, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }], 1, 1, 1, () => Cost$, 15], 2
 ];
 export var Eta$: StaticStructureSchema = [3, n0, _E,
@@ -1979,6 +2057,16 @@ export var GetOperationOutput$: StaticStructureSchema = [3, n0, _GOO,
   [_o, _rI, _aV],
   [[() => Operation$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
 ];
+export var GetOrganisationInput$: StaticStructureSchema = [3, n0, _GOIe,
+  0,
+  [],
+  []
+];
+export var GetOrganisationOutput$: StaticStructureSchema = [3, n0, _GOOe,
+  0,
+  [_or, _rI, _aV],
+  [[() => OrganisationDetails$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
+];
 export var GetUnattendedRunArtefactDownloadInput$: StaticStructureSchema = [3, n0, _GURADI,
   0,
   [_uRI, _aIr],
@@ -2029,6 +2117,16 @@ export var GetUploadOutput$: StaticStructureSchema = [3, n0, _GUO,
   [_up, _rI, _aV],
   [[() => Upload$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
 ];
+export var GetWorkspaceInput$: StaticStructureSchema = [3, n0, _GWI,
+  0,
+  [],
+  []
+];
+export var GetWorkspaceOutput$: StaticStructureSchema = [3, n0, _GWO,
+  0,
+  [_et, _wo, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => WorkspaceDetails$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
+];
 export var GuardrailSummary$: StaticStructureSchema = [3, n0, _GS,
   0,
   [_i, _n, _ve],
@@ -2071,7 +2169,7 @@ export var IngestionBoundary$: StaticStructureSchema = [3, n0, _IBn,
 ];
 export var IngestionHints$: StaticStructureSchema = [3, n0, _IH,
   0,
-  [_pC, _tPC, _gPC, _sPC, _pCi, _mS, _cCh],
+  [_pC, _tPC, _gPC, _sPC, _pCi, _mSe, _cCh],
   [1, 1, 1, 1, 1, 1, 1]
 ];
 export var IngestionItemInput$: StaticStructureSchema = [3, n0, _III,
@@ -2083,6 +2181,11 @@ export var IngestionPolicy$: StaticStructureSchema = [3, n0, _IP,
   0,
   [_oC, _oR, _oU, _oM],
   [() => ConflictRules$, 0, 0, 0]
+];
+export var InitiativesRegisterSummary$: StaticStructureSchema = [3, n0, _IRS,
+  0,
+  [_uW],
+  [64 | 0], 1
 ];
 export var ItemCreateResult$: StaticStructureSchema = [3, n0, _ICR,
   0,
@@ -2419,6 +2522,16 @@ export var MetadataChoice$: StaticStructureSchema = [3, n0, _MC,
   [_k, _val],
   [0, 0], 2
 ];
+export var MixpanelSettings$: StaticStructureSchema = [3, n0, _MSi,
+  0,
+  [_en, _tSo],
+  [2, 2], 2
+];
+export var MixpanelSettingsChanges$: StaticStructureSchema = [3, n0, _MSC,
+  0,
+  [_en, _to],
+  [2, [() => MixpanelToken, 0]]
+];
 export var ModelSettings$: StaticStructureSchema = [3, n0, _MSo,
   0,
   [_mod, _te, _tP, _tK, _mOT, _mA, _rea],
@@ -2451,13 +2564,18 @@ export var OperationError$: StaticStructureSchema = [3, n0, _OE,
 ];
 export var OperationProgress$: StaticStructureSchema = [3, n0, _OP,
   0,
-  [_com, _un, _to, _fC],
+  [_com, _un, _tot, _fC],
   [1, 0, 1, 1], 2
 ];
 export var OperationTarget$: StaticStructureSchema = [3, n0, _OT,
   0,
   [_t, _i, _kBI],
   [0, 0, 0], 2
+];
+export var OrganisationDetails$: StaticStructureSchema = [3, n0, _OD,
+  0,
+  [_i, _n, _pW, _ini],
+  [0, 0, () => WorkspaceSummary$, () => InitiativesRegisterSummary$], 3
 ];
 export var OrganisationSummary$: StaticStructureSchema = [3, n0, _OS,
   0,
@@ -2724,6 +2842,11 @@ export var ToolSummary$: StaticStructureSchema = [3, n0, _TS,
   [_n, _de],
   [0, 0], 2
 ];
+export var TrackingScriptSettings$: StaticStructureSchema = [3, n0, _TSSr,
+  0,
+  [_url, _lIE],
+  [0, 2]
+];
 export var TranscriptSettings$: StaticStructureSchema = [3, n0, _TSr,
   0,
   [_en],
@@ -2761,7 +2884,7 @@ export var TriggerWebhookDetails$: StaticStructureSchema = [3, n0, _TWD,
 ];
 export var UnattendedRun$: StaticStructureSchema = [3, n0, _UR,
   0,
-  [_i, _ag, _sE, _prom, _st, _sA, _et, _aVg, _rA, _sB, _aBu, _ho, _pro, _not, _ti, _fa, _resu, _usa, _cU, _wo, _rF, _fiel, _hA, _eAn],
+  [_i, _ag, _sE, _prom, _st, _sA, _et, _aVg, _rA, _sB, _aBu, _ho, _pro, _not, _ti, _fa, _resu, _usa, _cU, _wor, _rF, _fiel, _hA, _eAn],
   [0, () => UnattendedRunAgent$, 2, 0, 0, 5, 0, 0, () => RunAs$, () => UnattendedRunStarter$, () => Actor$, () => UnattendedRunHost$, () => UnattendedRunProgress$, 0, 0, () => UnattendedRunFailure$, () => Message$, () => UnattendedRunUsage$, 1, () => AgentWork$, 0, 128 | 0, 5, 5], 7
 ];
 export var UnattendedRunAgent$: StaticStructureSchema = [3, n0, _URA,
@@ -2791,7 +2914,7 @@ export var UnattendedRunHost$: StaticStructureSchema = [3, n0, _URH,
 ];
 export var UnattendedRunProgress$: StaticStructureSchema = [3, n0, _URP,
   0,
-  [_com, _to, _un, _lab],
+  [_com, _tot, _un, _lab],
   [1, 1, 0, 0], 3
 ];
 export var UnattendedRunRecipients$: StaticStructureSchema = [3, n0, _URR,
@@ -2934,6 +3057,16 @@ export var UpdateUnattendedRunTriggerOutput$: StaticStructureSchema = [3, n0, _U
   [_et, _uRTn, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => UnattendedRunTrigger$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
+export var UpdateWorkspaceInput$: StaticStructureSchema = [3, n0, _UWI,
+  0,
+  [_iM, _dA, _cSa, _emb, _ana, _cle],
+  [[0, { [_hH]: _IM }], () => DefaultAgent$, () => CaitlynSupportSettings$, () => EmbeddingSettings$, [() => AnalyticsSettingsChanges$, 0], 64 | 0], 1
+];
+export var UpdateWorkspaceOutput$: StaticStructureSchema = [3, n0, _UWO,
+  0,
+  [_et, _wo, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => WorkspaceDetails$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
+];
 export var Upload$: StaticStructureSchema = [3, n0, _U,
   0,
   [_i, _st, _eA],
@@ -3024,6 +3157,21 @@ export var WatchWorkspaceEventsOutput$: StaticStructureSchema = [3, n0, _WWEO,
   [_eve, _rI, _aV],
   [[() => EventStreamBody, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
 ];
+export var WorkspaceDetails$: StaticStructureSchema = [3, n0, _WD,
+  0,
+  [_et, _hos, _aH, _ro, _st, _or, _ins, _tZ, _dA, _cSa, _emb, _ana],
+  [0, 0, 64 | 0, 0, 0, () => OrganisationSummary$, () => WorkspaceInstance$, 0, () => DefaultAgent$, () => CaitlynSupportSettings$, () => EmbeddingSettings$, () => AnalyticsSettings$], 7
+];
+export var WorkspaceInstance$: StaticStructureSchema = [3, n0, _WI,
+  0,
+  [_reg, _rele],
+  [0, 0], 2
+];
+export var WorkspaceSummary$: StaticStructureSchema = [3, n0, _WSo,
+  0,
+  [_hos],
+  [0], 1
+];
 var AccessActionList = 64 | 0;
 var AgentIdList = 64 | 0;
 var AgentList: StaticListSchema = [1, n0, _AL,
@@ -3049,6 +3197,7 @@ var ClearableAgentFieldList = 64 | 0;
 var ClearableDocumentFieldList = 64 | 0;
 var ClearableDraftFieldList = 64 | 0;
 var ClearableKnowledgeBaseFieldList = 64 | 0;
+var ClearableWorkspaceFieldList = 64 | 0;
 var ConfigurationPathList = 64 | 0;
 var ConnectorBindingList: StaticListSchema = [1, n0, _CBL,
   0, () => ConnectorBinding$
@@ -3097,6 +3246,7 @@ var GuardrailSummaryList: StaticListSchema = [1, n0, _GSL,
 var HistoryEntryList: StaticListSchema = [1, n0, _HEL,
   0, () => HistoryEntry$
 ];
+var HostnameList = 64 | 0;
 var IngestionBatchItemIdList = 64 | 0;
 var IngestionBatchItemList: StaticListSchema = [1, n0, _IBIL,
   0, () => IngestionBatchItem$
@@ -3137,6 +3287,7 @@ var OAuthScopeList = 64 | 0;
 var OperationList: StaticListSchema = [1, n0, _OL,
   0, () => Operation$
 ];
+var OriginList = 64 | 0;
 var PartialFailureList: StaticListSchema = [1, n0, _PFL,
   0, () => PartialFailure$
 ];
@@ -3287,7 +3438,7 @@ export var CreateUnattendedRunTrigger$: StaticOperationSchema = [9, n0, _CURT,
 export var CreateUpload$: StaticOperationSchema = [9, n0, _CU,
   { [_ht]: ["POST", "/v3/uploads", 201] }, () => CreateUploadInput$, () => CreateUploadOutput$
 ];
-export var DeleteAgent$: StaticOperationSchema = [9, n0, _DA,
+export var DeleteAgent$: StaticOperationSchema = [9, n0, _DAe,
   { [_ht]: ["DELETE", "/v3/agents/{agentId}", 204] }, () => DeleteAgentInput$, () => DeleteAgentOutput$
 ];
 export var DeleteAgentVersion$: StaticOperationSchema = [9, n0, _DAV,
@@ -3380,6 +3531,9 @@ export var GetKnowledgeBase$: StaticOperationSchema = [9, n0, _GKB,
 export var GetOperation$: StaticOperationSchema = [9, n0, _GO,
   { [_ht]: ["GET", "/v3/knowledge-bases/{knowledgeBaseId}/operations/{operationId}", 200] }, () => GetOperationInput$, () => GetOperationOutput$
 ];
+export var GetOrganisation$: StaticOperationSchema = [9, n0, _GOe,
+  { [_ht]: ["GET", "/v3/organisation", 200] }, () => GetOrganisationInput$, () => GetOrganisationOutput$
+];
 export var GetUnattendedRun$: StaticOperationSchema = [9, n0, _GUR,
   { [_ht]: ["GET", "/v3/unattended-runs/{unattendedRunId}", 200] }, () => GetUnattendedRunInput$, () => GetUnattendedRunOutput$
 ];
@@ -3394,6 +3548,9 @@ export var GetUnattendedRunTrigger$: StaticOperationSchema = [9, n0, _GURT,
 ];
 export var GetUpload$: StaticOperationSchema = [9, n0, _GU,
   { [_ht]: ["GET", "/v3/uploads/{uploadId}", 200] }, () => GetUploadInput$, () => GetUploadOutput$
+];
+export var GetWorkspace$: StaticOperationSchema = [9, n0, _GW,
+  { [_ht]: ["GET", "/v3/workspace", 200] }, () => GetWorkspaceInput$, () => GetWorkspaceOutput$
 ];
 export var ListAgents$: StaticOperationSchema = [9, n0, _LA,
   { [_ht]: ["GET", "/v3/agents", 200] }, () => ListAgentsInput$, () => ListAgentsOutput$
@@ -3538,6 +3695,9 @@ export var UpdateUnattendedRun$: StaticOperationSchema = [9, n0, _UUR,
 ];
 export var UpdateUnattendedRunTrigger$: StaticOperationSchema = [9, n0, _UURT,
   { [_ht]: ["PATCH", "/v3/unattended-run-triggers/{unattendedRunTriggerId}", 200] }, () => UpdateUnattendedRunTriggerInput$, () => UpdateUnattendedRunTriggerOutput$
+];
+export var UpdateWorkspace$: StaticOperationSchema = [9, n0, _UW,
+  { [_ht]: ["PATCH", "/v3/workspace", 200] }, () => UpdateWorkspaceInput$, () => UpdateWorkspaceOutput$
 ];
 export var WatchConversation$: StaticOperationSchema = [9, n0, _WC,
   { [_ht]: ["GET", "/v3/conversations/{conversationId}/stream", 200] }, () => WatchConversationInput$, () => WatchConversationOutput$

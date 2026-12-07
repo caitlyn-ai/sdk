@@ -2000,6 +2000,18 @@
                 }
             }
         },
+        "organisation": {
+            "kind": "scope",
+            "path": "caitlyn.organisation",
+            "name": "organisation",
+            "resource": "Organisation",
+            "methods": [
+                {
+                    "name": "get",
+                    "operation": "GetOrganisation"
+                }
+            ]
+        },
         "unattendedRuns": {
             "kind": "collection",
             "path": "caitlyn.unattendedRuns",
@@ -2340,6 +2352,22 @@
                     }
                 ]
             }
+        },
+        "workspace": {
+            "kind": "scope",
+            "path": "caitlyn.workspace",
+            "name": "workspace",
+            "resource": "Workspace",
+            "methods": [
+                {
+                    "name": "get",
+                    "operation": "GetWorkspace"
+                },
+                {
+                    "name": "update",
+                    "operation": "UpdateWorkspace"
+                }
+            ]
         }
     }
 }

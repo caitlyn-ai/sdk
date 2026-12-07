@@ -2164,3 +2164,108 @@ export const UploadStatus = {
  * @public
  */
 export type UploadStatus = (typeof UploadStatus)[keyof typeof UploadStatus] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const CaitlynSupportAccess = {
+  /**
+   * Support staff who sign in keep their staff roles, so they can help with problems.
+   */
+  ALLOWED: "allowed",
+  /**
+   * Support staff can still sign in, but only as ordinary users of the workspace, with none of
+   * their staff roles.
+   */
+  DENIED: "denied",
+} as const;
+/**
+ * @public
+ */
+export type CaitlynSupportAccess = (typeof CaitlynSupportAccess)[keyof typeof CaitlynSupportAccess] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const WorkspaceRole = {
+  /**
+   * Any other workspace in the organisation.
+   */
+  CHILD: "child",
+  /**
+   * The organisation's primary workspace, where organisation-wide settings are changed.
+   */
+  PRIMARY: "primary",
+} as const;
+/**
+ * @public
+ */
+export type WorkspaceRole = (typeof WorkspaceRole)[keyof typeof WorkspaceRole] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const WorkspaceStatus = {
+  /**
+   * The workspace is ready to use.
+   */
+  ACTIVE: "active",
+  /**
+   * Setting the workspace up failed; Caitlyn's staff have been told.
+   */
+  FAILED: "failed",
+  /**
+   * The workspace is still being set up.
+   */
+  PROVISIONING: "provisioning",
+} as const;
+/**
+ * @public
+ */
+export type WorkspaceStatus = (typeof WorkspaceStatus)[keyof typeof WorkspaceStatus] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const ClearableWorkspaceField = {
+  /**
+   * The saved Mixpanel token. Usage then goes to Caitlyn's own project while Mixpanel is enabled.
+   */
+  ANALYTICS_MIXPANEL_TOKEN: "analytics.mixpanel.token",
+  /**
+   * The tracking script, which is then not loaded.
+   */
+  ANALYTICS_TRACKING_SCRIPT: "analytics.trackingScript",
+  /**
+   * The default agent: the workspace then has none.
+   */
+  DEFAULT_AGENT: "defaultAgent",
+  /**
+   * The origins that may show citations in a frame, which return to the platform's.
+   */
+  EMBEDDING_CITATION_FRAME_HOSTS: "embedding.citationFrameHosts",
+  /**
+   * The extra origins the workspace's pages may connect to, which return to the platform's.
+   */
+  EMBEDDING_CONTENT_SECURITY_CONNECT_SOURCES: "embedding.contentSecurity.connectSources",
+  /**
+   * The extra origins that may embed the workspace's pages, which return to the platform's.
+   */
+  EMBEDDING_CONTENT_SECURITY_FRAME_ANCESTORS: "embedding.contentSecurity.frameAncestors",
+  /**
+   * The extra origins the workspace's pages may load media from, which return to the platform's.
+   */
+  EMBEDDING_CONTENT_SECURITY_MEDIA_SOURCES: "embedding.contentSecurity.mediaSources",
+  /**
+   * The extra origins the workspace's pages may load scripts from, which return to the platform's.
+   */
+  EMBEDDING_CONTENT_SECURITY_SCRIPT_SOURCES: "embedding.contentSecurity.scriptSources",
+} as const;
+/**
+ * @public
+ */
+export type ClearableWorkspaceField = (typeof ClearableWorkspaceField)[keyof typeof ClearableWorkspaceField] | (string & {});

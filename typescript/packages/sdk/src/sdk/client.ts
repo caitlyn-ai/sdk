@@ -17,7 +17,7 @@ import { CompleteIngestionBatchUploadsCommand } from "../commands/CompleteIngest
 import { CancelIngestionBatchCommand } from "../commands/CancelIngestionBatchCommand";
 import { ListDocumentsCommand } from "../commands/ListDocumentsCommand";
 import { EstimateIngestionCommand } from "../commands/EstimateIngestionCommand";
-import type { Access, Agent, AgentVersion, ArchiveAgentVersionInput, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput } from "../models/models";
+import type { Access, Agent, AgentVersion, ArchiveAgentVersionInput, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetOrganisationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GetWorkspaceInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, OrganisationDetails, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, UpdateWorkspaceInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput, WorkspaceDetails } from "../models/models";
 import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
 import type { KnowledgeBaseEvent, KnowledgeBaseSnapshot, UnattendedRunEvent } from "./events";
 
@@ -1450,6 +1450,15 @@ export interface CoreUploadScope {
   get(options?: CallOptions): ReturnType<typeof ops.getUpload>;
 }
 
+/** `caitlyn.organisation`: a scope; making it sends nothing. */
+export interface OrganisationScope {
+  /** Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
+   * who can change the workspace, a summary of its Initiatives register.
+   * 
+   * It can be called from any workspace in the organisation. */
+  get(options?: CallOptions): ReturnType<typeof ops.getOrganisation>;
+}
+
 /** `caitlyn.unattendedRuns`: call it with an identifier for one thing's scope; its methods act on the collection. */
 export interface UnattendedRunsCollection {
   (unattendedRunId: string): UnattendedRunScope;
@@ -1622,6 +1631,28 @@ export interface UnattendedRunTriggerScope {
    * Rotating is a change, with the same check UpdateUnattendedRunTrigger makes. It does not change the
    * trigger's owner. */
   rotate(options?: CallOptions): ReturnType<typeof ops.rotateUnattendedRunTrigger>;
+}
+
+/** `caitlyn.workspace`: a scope; making it sends nothing. */
+export interface WorkspaceScope {
+  /** Gets the workspace the request's hostname names: its hostnames, its place in the organisation,
+   * the instance it runs on and its settings.
+   * 
+   * Any caller who can read the workspace's configuration sees its hostnames, organisation, instance,
+   * time zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a
+   * caller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`
+   * says whether there is one. */
+  get(options?: CallOptions): ReturnType<typeof ops.getWorkspace>;
+  /** Changes the workspace's settings; `If-Match` is required.
+   * 
+   * Members that are absent stay unchanged, nested objects are merged and lists are replaced whole.
+   * Name a member in `clear` to return it to its default. A member that is only ever read, such as
+   * `hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request
+   * changes nothing. Returns the workspace and its new ETag.
+   * 
+   * The workspace's ETag covers only the members here: a change to the workspace's models or other
+   * settings areas does not change it, and a change here does not change theirs. */
+  update(input: Omit<UpdateWorkspaceInput, "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateWorkspace>;
 }
 
 /** How `caitlyn.unattendedRuns(unattendedRunId)` is waited on: its watch, and its get. */
@@ -2211,6 +2242,12 @@ function makeCoreUploadScope(c: CaitlynClient, ids: Ids): CoreUploadScope {
   };
 }
 
+function makeOrganisationScope(c: CaitlynClient, ids: Ids): OrganisationScope {
+  return {
+    get: (options?: CallOptions): ReturnType<typeof ops.getOrganisation> => ops.getOrganisation(c, {  } as Parameters<typeof ops.getOrganisation>[1], options),
+  };
+}
+
 function makeUnattendedRunsCollection(c: CaitlynClient, ids: Ids): UnattendedRunsCollection {
   return Object.assign((unattendedRunId: string) => makeUnattendedRunScope(c, { ...ids, unattendedRunId }), {
     list: (input?: ListUnattendedRunsInput, options?: CallOptions): ReturnType<typeof ops.listUnattendedRuns> => ops.listUnattendedRuns(c, { ...input } as Parameters<typeof ops.listUnattendedRuns>[1], options),
@@ -2306,6 +2343,13 @@ function makeUnattendedRunTriggerScope(c: CaitlynClient, ids: Ids): UnattendedRu
   };
 }
 
+function makeWorkspaceScope(c: CaitlynClient, ids: Ids): WorkspaceScope {
+  return {
+    get: (options?: CallOptions): ReturnType<typeof ops.getWorkspace> => ops.getWorkspace(c, {  } as Parameters<typeof ops.getWorkspace>[1], options),
+    update: (input: Omit<UpdateWorkspaceInput, "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateWorkspace> => ops.updateWorkspace(c, { ...input } as Parameters<typeof ops.updateWorkspace>[1], options),
+  };
+}
+
 /** The Caitlyn client: every operation, as scopes (`caitlyn.knowledgeBases(id).documents.create(file)`). */
 export class Caitlyn {
   readonly client: CaitlynClient;
@@ -2316,8 +2360,10 @@ export class Caitlyn {
   readonly events: EventsScope;
   readonly knowledgeBases: KnowledgeBasesCollection;
   readonly core: CoreNamespace;
+  readonly organisation: OrganisationScope;
   readonly unattendedRuns: UnattendedRunsCollection;
   readonly unattendedRunTriggers: UnattendedRunTriggersCollection;
+  readonly workspace: WorkspaceScope;
 
   constructor(options: CaitlynOptions) {
     this.auth = createAuth(options);
@@ -2328,8 +2374,10 @@ export class Caitlyn {
     this.events = makeEventsScope(c, {});
     this.knowledgeBases = makeKnowledgeBasesCollection(c, {});
     this.core = makeCoreNamespace(c, {});
+    this.organisation = makeOrganisationScope(c, {});
     this.unattendedRuns = makeUnattendedRunsCollection(c, {});
     this.unattendedRunTriggers = makeUnattendedRunTriggersCollection(c, {});
+    this.workspace = makeWorkspaceScope(c, {});
   }
 
   /** Describes the caller: who the credential belongs to, what kind of credential it is, its scopes

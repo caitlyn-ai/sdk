@@ -7305,6 +7305,157 @@ impl<'de> Deserialize<'de> for PublishAgentVersionResult {
     }
 }
 
+/// Mixpanel settings, as read.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct MixpanelSettings {
+    /// Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;
+    /// set this to `false` to send none.
+    #[serde(rename = "enabled")]
+    pub enabled: bool,
+    /// Whether a Mixpanel token is saved. The token itself is never returned.
+    #[serde(rename = "tokenSaved")]
+    pub token_saved: bool,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for MixpanelSettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        MixpanelSettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for MixpanelSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| MixpanelSettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A tracking script.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct TrackingScriptSettings {
+    /// The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the
+    /// workspace has no tracking script yet.
+    #[serde(rename = "url", skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Whether the script also loads when the workspace is embedded in another site.
+    #[serde(rename = "loadsInEmbeds", skip_serializing_if = "Option::is_none")]
+    pub loads_in_embeds: Option<bool>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for TrackingScriptSettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        TrackingScriptSettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for TrackingScriptSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| TrackingScriptSettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A workspace's analytics, as read.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AnalyticsSettings {
+    /// A script loaded on the workspace's pages, such as a Google Analytics tag. Absent when there is
+    /// none.
+    #[serde(rename = "trackingScript", skip_serializing_if = "Option::is_none")]
+    pub tracking_script: Option<TrackingScriptSettings>,
+    /// Sending the workspace's usage to Mixpanel: to the customer's own project when a token is saved,
+    /// otherwise to Caitlyn's.
+    #[serde(rename = "mixpanel")]
+    pub mixpanel: MixpanelSettings,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AnalyticsSettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AnalyticsSettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AnalyticsSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AnalyticsSettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Changes to a workspace's Mixpanel settings.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct MixpanelSettingsChanges {
+    /// Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token
+    /// alone sends it to Caitlyn's own project instead.
+    #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    /// The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which
+    /// usage goes to Caitlyn's own project while `enabled` is `true`.
+    #[serde(rename = "token", skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for MixpanelSettingsChanges {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        MixpanelSettingsChanges::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for MixpanelSettingsChanges {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| MixpanelSettingsChanges::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Changes to a workspace's analytics.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct AnalyticsSettingsChanges {
+    /// A script loaded on the workspace's pages. Clear it to load none.
+    #[serde(rename = "trackingScript", skip_serializing_if = "Option::is_none")]
+    pub tracking_script: Option<TrackingScriptSettings>,
+    /// Changes to the Mixpanel settings.
+    #[serde(rename = "mixpanel", skip_serializing_if = "Option::is_none")]
+    pub mixpanel: Option<MixpanelSettingsChanges>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for AnalyticsSettingsChanges {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        AnalyticsSettingsChanges::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for AnalyticsSettingsChanges {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| AnalyticsSettingsChanges::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// A file a run produced.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
@@ -14706,6 +14857,112 @@ impl ListVoicesPage {
     }
 }
 
+/// A summary of an organisation's Initiatives register.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct InitiativesRegisterSummary {
+    /// The workspaces the register does not govern; every other workspace in the organisation is
+    /// governed. Empty when it governs them all.
+    #[serde(rename = "ungovernedWorkspaces")]
+    pub ungoverned_workspaces: Vec<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for InitiativesRegisterSummary {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        InitiativesRegisterSummary::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for InitiativesRegisterSummary {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| InitiativesRegisterSummary::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A workspace, by its hostname.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct WorkspaceSummary {
+    /// The hostname that names the workspace.
+    #[serde(rename = "hostname")]
+    pub hostname: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for WorkspaceSummary {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        WorkspaceSummary::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for WorkspaceSummary {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| WorkspaceSummary::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// An organisation: the customer, which owns one or more workspaces.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct OrganisationDetails {
+    /// The identifier calls about the organisation take.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// What people see the organisation called.
+    #[serde(rename = "name")]
+    pub name: String,
+    /// The organisation's primary workspace, where organisation-wide settings are changed.
+    #[serde(rename = "primaryWorkspace")]
+    pub primary_workspace: WorkspaceSummary,
+    /// A summary of the organisation's Initiatives register. Present when the register is set up,
+    /// and only for a caller who can change the workspace.
+    #[serde(rename = "initiatives", skip_serializing_if = "Option::is_none")]
+    pub initiatives: Option<InitiativesRegisterSummary>,
+    /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
+    #[serde(skip)]
+    pub(crate) response_metadata: rt::ThingMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for OrganisationDetails {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        OrganisationDetails::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for OrganisationDetails {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| OrganisationDetails::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl OrganisationDetails {
+    /// The response this OrganisationDetails was read from (PROTOCOL.md 4.2): its HTTP status, request id and ETag. `Some` on a
+    /// thing from one response (get, update, create, `wait()`); `None` on a list item, a snapshot entry or a value
+    /// built in code. It is never serialised, and things compare equal whatever it holds.
+    pub fn response_metadata(&self) -> Option<&rt::ResponseMetadata> {
+        self.response_metadata.0.as_ref()
+    }
+
+    /// The JSON object this OrganisationDetails was read from, unknown fields included (PROTOCOL.md 4.1).
+    pub fn raw(&self) -> &rt::Raw {
+        &self.raw
+    }
+}
+
 ///
 /// Header-bound members are filled from the response headers; `raw` holds the body as received.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -15699,6 +15956,564 @@ impl Upload {
     /// The JSON object this Upload was read from, unknown fields included (PROTOCOL.md 4.1).
     pub fn raw(&self) -> &rt::Raw {
         &self.raw
+    }
+}
+
+/// Whether Caitlyn's support staff who sign in to a workspace keep their staff roles there. Open: new
+/// values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`CaitlynSupportAccess::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`CaitlynSupportAccess::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum CaitlynSupportAccess {
+    /// `allowed`
+    Allowed,
+    /// `denied`
+    Denied,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl CaitlynSupportAccess {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            CaitlynSupportAccess::Allowed => "allowed",
+            CaitlynSupportAccess::Denied => "denied",
+            CaitlynSupportAccess::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, CaitlynSupportAccess::Unknown(_))
+    }
+}
+
+impl From<&str> for CaitlynSupportAccess {
+    fn from(s: &str) -> Self {
+        match s {
+            "allowed" => CaitlynSupportAccess::Allowed,
+            "denied" => CaitlynSupportAccess::Denied,
+            other => CaitlynSupportAccess::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for CaitlynSupportAccess {
+    fn from(s: String) -> Self {
+        CaitlynSupportAccess::from(s.as_str())
+    }
+}
+
+impl Default for CaitlynSupportAccess {
+    fn default() -> Self {
+        CaitlynSupportAccess::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for CaitlynSupportAccess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for CaitlynSupportAccess {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for CaitlynSupportAccess {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(CaitlynSupportAccess::from(String::deserialize(d)?))
+    }
+}
+
+/// Caitlyn support settings.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct CaitlynSupportSettings {
+    /// Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+    #[serde(rename = "access", skip_serializing_if = "Option::is_none")]
+    pub access: Option<CaitlynSupportAccess>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for CaitlynSupportSettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        CaitlynSupportSettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for CaitlynSupportSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| CaitlynSupportSettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The agent a workspace opens with, and its version.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct DefaultAgent {
+    /// The agent; GetAgent reads it.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The version: `live`, `draft`, or a version's name or ID.
+    #[serde(rename = "version")]
+    pub version: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for DefaultAgent {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        DefaultAgent::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for DefaultAgent {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| DefaultAgent::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Origins added to a workspace's content security policy. Each is an origin with no path, and may
+/// start its hostname with `*.` to cover its subdomains; anything else is refused with
+/// `ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.
+/// A read shows the lists in force: a cleared list returns to the platform's, and an empty list adds
+/// none. Sending a list stores it as the workspace's own, even one read from the platform; clear it to
+/// follow the platform's again.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ContentSecuritySettings {
+    /// Origins the pages may connect to (`connect-src`).
+    #[serde(rename = "connectSources", skip_serializing_if = "Option::is_none")]
+    pub connect_sources: Option<Vec<String>>,
+    /// Origins that may embed the pages in a frame (`frame-ancestors`).
+    #[serde(rename = "frameAncestors", skip_serializing_if = "Option::is_none")]
+    pub frame_ancestors: Option<Vec<String>>,
+    /// Origins the pages may load audio and video from (`media-src`).
+    #[serde(rename = "mediaSources", skip_serializing_if = "Option::is_none")]
+    pub media_sources: Option<Vec<String>>,
+    /// Origins the pages may load scripts from (`script-src`).
+    #[serde(rename = "scriptSources", skip_serializing_if = "Option::is_none")]
+    pub script_sources: Option<Vec<String>>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ContentSecuritySettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ContentSecuritySettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ContentSecuritySettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ContentSecuritySettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Where a workspace's pages may be embedded and what they may load.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct EmbeddingSettings {
+    /// The origins whose pages may be shown in a frame when someone opens a citation; each also
+    /// covers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is
+    /// taken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the
+    /// list in force: a cleared or empty list returns to the platform's. Sending a list stores it as
+    /// the workspace's own, even one read from the platform; clear it to follow the platform's again.
+    #[serde(rename = "citationFrameHosts", skip_serializing_if = "Option::is_none")]
+    pub citation_frame_hosts: Option<Vec<String>>,
+    /// Origins added to the workspace's content security policy, beyond what Caitlyn itself needs.
+    #[serde(rename = "contentSecurity", skip_serializing_if = "Option::is_none")]
+    pub content_security: Option<ContentSecuritySettings>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for EmbeddingSettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        EmbeddingSettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for EmbeddingSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| EmbeddingSettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// The Caitlyn instance a workspace runs on.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct WorkspaceInstance {
+    /// The AWS Region the instance runs in.
+    #[serde(rename = "region")]
+    pub region: String,
+    /// The Caitlyn release the instance runs.
+    #[serde(rename = "release")]
+    pub release: String,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for WorkspaceInstance {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        WorkspaceInstance::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for WorkspaceInstance {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| WorkspaceInstance::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A workspace's place in its organisation. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`WorkspaceRole::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`WorkspaceRole::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum WorkspaceRole {
+    /// `primary`
+    Primary,
+    /// `child`
+    Child,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl WorkspaceRole {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            WorkspaceRole::Primary => "primary",
+            WorkspaceRole::Child => "child",
+            WorkspaceRole::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, WorkspaceRole::Unknown(_))
+    }
+}
+
+impl From<&str> for WorkspaceRole {
+    fn from(s: &str) -> Self {
+        match s {
+            "primary" => WorkspaceRole::Primary,
+            "child" => WorkspaceRole::Child,
+            other => WorkspaceRole::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for WorkspaceRole {
+    fn from(s: String) -> Self {
+        WorkspaceRole::from(s.as_str())
+    }
+}
+
+impl Default for WorkspaceRole {
+    fn default() -> Self {
+        WorkspaceRole::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for WorkspaceRole {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for WorkspaceRole {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for WorkspaceRole {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(WorkspaceRole::from(String::deserialize(d)?))
+    }
+}
+
+/// Whether a workspace is ready to use. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`WorkspaceStatus::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`WorkspaceStatus::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum WorkspaceStatus {
+    /// `provisioning`
+    Provisioning,
+    /// `active`
+    Active,
+    /// `failed`
+    Failed,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl WorkspaceStatus {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            WorkspaceStatus::Provisioning => "provisioning",
+            WorkspaceStatus::Active => "active",
+            WorkspaceStatus::Failed => "failed",
+            WorkspaceStatus::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, WorkspaceStatus::Unknown(_))
+    }
+}
+
+impl From<&str> for WorkspaceStatus {
+    fn from(s: &str) -> Self {
+        match s {
+            "provisioning" => WorkspaceStatus::Provisioning,
+            "active" => WorkspaceStatus::Active,
+            "failed" => WorkspaceStatus::Failed,
+            other => WorkspaceStatus::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for WorkspaceStatus {
+    fn from(s: String) -> Self {
+        WorkspaceStatus::from(s.as_str())
+    }
+}
+
+impl Default for WorkspaceStatus {
+    fn default() -> Self {
+        WorkspaceStatus::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for WorkspaceStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for WorkspaceStatus {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for WorkspaceStatus {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(WorkspaceStatus::from(String::deserialize(d)?))
+    }
+}
+
+/// A workspace: the place people use Caitlyn, named by its hostname.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct WorkspaceDetails {
+    /// The workspace's ETag, as in the `ETag` header.
+    #[serde(rename = "etag")]
+    pub etag: String,
+    /// The hostname that names the workspace.
+    #[serde(rename = "hostname")]
+    pub hostname: String,
+    /// Other hostnames that reach the same workspace. Empty when there are none.
+    #[serde(rename = "additionalHostnames")]
+    pub additional_hostnames: Vec<String>,
+    /// The workspace's place in its organisation.
+    #[serde(rename = "role")]
+    pub role: WorkspaceRole,
+    /// Whether the workspace is ready to use. Open: new values may be added.
+    #[serde(rename = "status")]
+    pub status: WorkspaceStatus,
+    /// The organisation the workspace belongs to.
+    #[serde(rename = "organisation")]
+    pub organisation: OrganisationSummary,
+    /// The Caitlyn instance the workspace runs on.
+    #[serde(rename = "instance")]
+    pub instance: WorkspaceInstance,
+    /// The time zone the workspace's dates are read in, as an IANA name. Absent when none was set.
+    #[serde(rename = "timeZone", skip_serializing_if = "Option::is_none")]
+    pub time_zone: Option<String>,
+    /// The agent people talk to when they open the workspace without choosing one. Absent when there
+    /// is none.
+    #[serde(rename = "defaultAgent", skip_serializing_if = "Option::is_none")]
+    pub default_agent: Option<DefaultAgent>,
+    /// Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+    /// Present only for a caller who can change the workspace.
+    #[serde(rename = "caitlynSupport", skip_serializing_if = "Option::is_none")]
+    pub caitlyn_support: Option<CaitlynSupportSettings>,
+    /// Where the workspace's pages may be embedded and what they may load. Present only for a caller
+    /// who can change the workspace.
+    #[serde(rename = "embedding", skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<EmbeddingSettings>,
+    /// The workspace's analytics. Present only for a caller who can change the workspace.
+    #[serde(rename = "analytics", skip_serializing_if = "Option::is_none")]
+    pub analytics: Option<AnalyticsSettings>,
+    /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
+    #[serde(skip)]
+    pub(crate) response_metadata: rt::ThingMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for WorkspaceDetails {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        WorkspaceDetails::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for WorkspaceDetails {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| WorkspaceDetails::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl WorkspaceDetails {
+    /// The response this WorkspaceDetails was read from (PROTOCOL.md 4.2): its HTTP status, request id and ETag. `Some` on a
+    /// thing from one response (get, update, create, `wait()`); `None` on a list item, a snapshot entry or a value
+    /// built in code. It is never serialised, and things compare equal whatever it holds.
+    pub fn response_metadata(&self) -> Option<&rt::ResponseMetadata> {
+        self.response_metadata.0.as_ref()
+    }
+
+    /// The JSON object this WorkspaceDetails was read from, unknown fields included (PROTOCOL.md 4.1).
+    pub fn raw(&self) -> &rt::Raw {
+        &self.raw
+    }
+}
+
+/// The workspace members that can be cleared, as paths. Open: an older SDK may send a newer value as
+/// a string.
+///
+/// Open: a value this SDK does not know yet is kept as [`ClearableWorkspaceField::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`ClearableWorkspaceField::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum ClearableWorkspaceField {
+    /// `defaultAgent`
+    DefaultAgent,
+    /// `embedding.citationFrameHosts`
+    EmbeddingCitationFrameHosts,
+    /// `embedding.contentSecurity.connectSources`
+    EmbeddingContentSecurityConnectSources,
+    /// `embedding.contentSecurity.frameAncestors`
+    EmbeddingContentSecurityFrameAncestors,
+    /// `embedding.contentSecurity.mediaSources`
+    EmbeddingContentSecurityMediaSources,
+    /// `embedding.contentSecurity.scriptSources`
+    EmbeddingContentSecurityScriptSources,
+    /// `analytics.trackingScript`
+    AnalyticsTrackingScript,
+    /// `analytics.mixpanel.token`
+    AnalyticsMixpanelToken,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl ClearableWorkspaceField {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            ClearableWorkspaceField::DefaultAgent => "defaultAgent",
+            ClearableWorkspaceField::EmbeddingCitationFrameHosts => "embedding.citationFrameHosts",
+            ClearableWorkspaceField::EmbeddingContentSecurityConnectSources => "embedding.contentSecurity.connectSources",
+            ClearableWorkspaceField::EmbeddingContentSecurityFrameAncestors => "embedding.contentSecurity.frameAncestors",
+            ClearableWorkspaceField::EmbeddingContentSecurityMediaSources => "embedding.contentSecurity.mediaSources",
+            ClearableWorkspaceField::EmbeddingContentSecurityScriptSources => "embedding.contentSecurity.scriptSources",
+            ClearableWorkspaceField::AnalyticsTrackingScript => "analytics.trackingScript",
+            ClearableWorkspaceField::AnalyticsMixpanelToken => "analytics.mixpanel.token",
+            ClearableWorkspaceField::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, ClearableWorkspaceField::Unknown(_))
+    }
+}
+
+impl From<&str> for ClearableWorkspaceField {
+    fn from(s: &str) -> Self {
+        match s {
+            "defaultAgent" => ClearableWorkspaceField::DefaultAgent,
+            "embedding.citationFrameHosts" => ClearableWorkspaceField::EmbeddingCitationFrameHosts,
+            "embedding.contentSecurity.connectSources" => ClearableWorkspaceField::EmbeddingContentSecurityConnectSources,
+            "embedding.contentSecurity.frameAncestors" => ClearableWorkspaceField::EmbeddingContentSecurityFrameAncestors,
+            "embedding.contentSecurity.mediaSources" => ClearableWorkspaceField::EmbeddingContentSecurityMediaSources,
+            "embedding.contentSecurity.scriptSources" => ClearableWorkspaceField::EmbeddingContentSecurityScriptSources,
+            "analytics.trackingScript" => ClearableWorkspaceField::AnalyticsTrackingScript,
+            "analytics.mixpanel.token" => ClearableWorkspaceField::AnalyticsMixpanelToken,
+            other => ClearableWorkspaceField::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for ClearableWorkspaceField {
+    fn from(s: String) -> Self {
+        ClearableWorkspaceField::from(s.as_str())
+    }
+}
+
+impl Default for ClearableWorkspaceField {
+    fn default() -> Self {
+        ClearableWorkspaceField::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for ClearableWorkspaceField {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for ClearableWorkspaceField {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ClearableWorkspaceField {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(ClearableWorkspaceField::from(String::deserialize(d)?))
     }
 }
 

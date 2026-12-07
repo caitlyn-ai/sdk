@@ -78,8 +78,11 @@ func (e *UnauthenticatedError) Unwrap() error { return e.APIError }
 // filter or sort field the operation does not define; its cursor is not valid for this list; it
 // asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
 // (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
-// meant for a conversation whose agent takes no attachments. It embeds *Error, so errors.As works with
-// either type, and its fields (Status, Code, RequestID…) read directly.
+// meant for a conversation whose agent takes no attachments. A member a caller may only read is
+// refused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with
+// `AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with
+// `ORIGIN_NOT_VALID`. It embeds *Error, so errors.As works with either type, and its fields (Status,
+// Code, RequestID…) read directly.
 type ValidationError struct{ *core.APIError }
 
 // Unwrap returns the embedded *Error.

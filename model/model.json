@@ -488,6 +488,10 @@
                     "term": "workspace"
                 },
                 {
+                    "meaning": "The organisation's first workspace, whose hostname is the organisation's own. Settings that apply to the whole organisation are changed there; every other workspace is a child workspace.",
+                    "term": "primary workspace"
+                },
+                {
                     "meaning": "The assistant people chat with, configured through its versions.",
                     "term": "agent"
                 },
@@ -3949,6 +3953,48 @@
                 }
             }
         },
+        "ai.caitlyn.v3#AnalyticsSettings": {
+            "type": "structure",
+            "members": {
+                "trackingScript": {
+                    "target": "ai.caitlyn.v3#TrackingScriptSettings",
+                    "traits": {
+                        "smithy.api#documentation": "A script loaded on the workspace's pages, such as a Google Analytics tag. Absent when there is\nnone."
+                    }
+                },
+                "mixpanel": {
+                    "target": "ai.caitlyn.v3#MixpanelSettings",
+                    "traits": {
+                        "smithy.api#documentation": "Sending the workspace's usage to Mixpanel: to the customer's own project when a token is saved,\notherwise to Caitlyn's.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A workspace's analytics, as read."
+            }
+        },
+        "ai.caitlyn.v3#AnalyticsSettingsChanges": {
+            "type": "structure",
+            "members": {
+                "trackingScript": {
+                    "target": "ai.caitlyn.v3#TrackingScriptSettings",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "A script loaded on the workspace's pages. Clear it to load none."
+                    }
+                },
+                "mixpanel": {
+                    "target": "ai.caitlyn.v3#MixpanelSettingsChanges",
+                    "traits": {
+                        "smithy.api#documentation": "Changes to the Mixpanel settings."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Changes to a workspace's analytics."
+            }
+        },
         "ai.caitlyn.v3#AnswerModelSettings": {
             "type": "structure",
             "mixins": [
@@ -4793,6 +4839,9 @@
                     "target": "ai.caitlyn.v3#KnowledgeBaseResource"
                 },
                 {
+                    "target": "ai.caitlyn.v3#Organisation"
+                },
+                {
                     "target": "ai.caitlyn.v3#UnattendedRunResource"
                 },
                 {
@@ -4800,6 +4849,9 @@
                 },
                 {
                     "target": "ai.caitlyn.v3#UploadResource"
+                },
+                {
+                    "target": "ai.caitlyn.v3#Workspace"
                 }
             ],
             "errors": [
@@ -4834,6 +4886,42 @@
                 "smithy.api#documentation": "The Caitlyn v3 API.\n\nEvery request is made to a workspace's own hostname, which names the workspace, and carries a\nshort-lived Caitlyn bearer token, however the caller signed in. The `session` sign-in mode (the\nbrowser cookie) is handled by the SDKs' runtime and is not modelled per operation.",
                 "smithy.api#httpBearerAuth": {},
                 "smithy.api#title": "Caitlyn API"
+            }
+        },
+        "ai.caitlyn.v3#CaitlynSupportAccess": {
+            "type": "enum",
+            "members": {
+                "ALLOWED": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Support staff who sign in keep their staff roles, so they can help with problems.",
+                        "smithy.api#enumValue": "allowed"
+                    }
+                },
+                "DENIED": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Support staff can still sign in, but only as ordinary users of the workspace, with none of\ntheir staff roles.",
+                        "smithy.api#enumValue": "denied"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Whether Caitlyn's support staff who sign in to a workspace keep their staff roles there. Open: new\nvalues may be added."
+            }
+        },
+        "ai.caitlyn.v3#CaitlynSupportSettings": {
+            "type": "structure",
+            "members": {
+                "access": {
+                    "target": "ai.caitlyn.v3#CaitlynSupportAccess",
+                    "traits": {
+                        "smithy.api#documentation": "Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Caitlyn support settings."
             }
         },
         "ai.caitlyn.v3#CancelDocumentProcessing": {
@@ -6045,6 +6133,79 @@
                 "smithy.api#documentation": "Knowledge base members to clear."
             }
         },
+        "ai.caitlyn.v3#ClearableWorkspaceField": {
+            "type": "enum",
+            "members": {
+                "DEFAULT_AGENT": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The default agent: the workspace then has none.",
+                        "smithy.api#enumValue": "defaultAgent"
+                    }
+                },
+                "EMBEDDING_CITATION_FRAME_HOSTS": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The origins that may show citations in a frame, which return to the platform's.",
+                        "smithy.api#enumValue": "embedding.citationFrameHosts"
+                    }
+                },
+                "EMBEDDING_CONTENT_SECURITY_CONNECT_SOURCES": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The extra origins the workspace's pages may connect to, which return to the platform's.",
+                        "smithy.api#enumValue": "embedding.contentSecurity.connectSources"
+                    }
+                },
+                "EMBEDDING_CONTENT_SECURITY_FRAME_ANCESTORS": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The extra origins that may embed the workspace's pages, which return to the platform's.",
+                        "smithy.api#enumValue": "embedding.contentSecurity.frameAncestors"
+                    }
+                },
+                "EMBEDDING_CONTENT_SECURITY_MEDIA_SOURCES": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The extra origins the workspace's pages may load media from, which return to the platform's.",
+                        "smithy.api#enumValue": "embedding.contentSecurity.mediaSources"
+                    }
+                },
+                "EMBEDDING_CONTENT_SECURITY_SCRIPT_SOURCES": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The extra origins the workspace's pages may load scripts from, which return to the platform's.",
+                        "smithy.api#enumValue": "embedding.contentSecurity.scriptSources"
+                    }
+                },
+                "ANALYTICS_TRACKING_SCRIPT": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The tracking script, which is then not loaded.",
+                        "smithy.api#enumValue": "analytics.trackingScript"
+                    }
+                },
+                "ANALYTICS_MIXPANEL_TOKEN": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The saved Mixpanel token. Usage then goes to Caitlyn's own project while Mixpanel is enabled.",
+                        "smithy.api#enumValue": "analytics.mixpanel.token"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "The workspace members that can be cleared, as paths. Open: an older SDK may send a newer value as\na string."
+            }
+        },
+        "ai.caitlyn.v3#ClearableWorkspaceFieldList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#ClearableWorkspaceField"
+            },
+            "traits": {
+                "smithy.api#documentation": "Workspace members to clear."
+            }
+        },
         "ai.caitlyn.v3#CompareAgentVersions": {
             "type": "operation",
             "input": {
@@ -6537,6 +6698,42 @@
             },
             "traits": {
                 "smithy.api#documentation": "The guardrail that screens documents attached in chat."
+            }
+        },
+        "ai.caitlyn.v3#ContentSecuritySettings": {
+            "type": "structure",
+            "members": {
+                "connectSources": {
+                    "target": "ai.caitlyn.v3#OriginList",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "Origins the pages may connect to (`connect-src`)."
+                    }
+                },
+                "frameAncestors": {
+                    "target": "ai.caitlyn.v3#OriginList",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "Origins that may embed the pages in a frame (`frame-ancestors`)."
+                    }
+                },
+                "mediaSources": {
+                    "target": "ai.caitlyn.v3#OriginList",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "Origins the pages may load audio and video from (`media-src`)."
+                    }
+                },
+                "scriptSources": {
+                    "target": "ai.caitlyn.v3#OriginList",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "Origins the pages may load scripts from (`script-src`)."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Origins added to a workspace's content security policy. Each is an origin with no path, and may\nstart its hostname with `*.` to cover its subdomains; anything else is refused with\n`ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.\nA read shows the lists in force: a cleared list returns to the platform's, and an empty list adds\nnone. Sending a list stores it as the workspace's own, even one read from the platform; clear it to\nfollow the platform's again."
             }
         },
         "ai.caitlyn.v3#ContentType": {
@@ -9482,6 +9679,28 @@
                 "smithy.api#timestampFormat": "date-time"
             }
         },
+        "ai.caitlyn.v3#DefaultAgent": {
+            "type": "structure",
+            "members": {
+                "id": {
+                    "target": "ai.caitlyn.v3#AgentId",
+                    "traits": {
+                        "smithy.api#documentation": "The agent; GetAgent reads it.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "version": {
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
+                    "traits": {
+                        "smithy.api#documentation": "The version: `live`, `draft`, or a version's name or ID.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "The agent a workspace opens with, and its version."
+            }
+        },
         "ai.caitlyn.v3#DeleteAgent": {
             "type": "operation",
             "input": {
@@ -11802,6 +12021,27 @@
                 "smithy.api#suppress": [
                     "MissingSensitiveTrait"
                 ]
+            }
+        },
+        "ai.caitlyn.v3#EmbeddingSettings": {
+            "type": "structure",
+            "members": {
+                "citationFrameHosts": {
+                    "target": "ai.caitlyn.v3#OriginList",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "The origins whose pages may be shown in a frame when someone opens a citation; each also\ncovers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is\ntaken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the\nlist in force: a cleared or empty list returns to the platform's. Sending a list stores it as\nthe workspace's own, even one read from the platform; clear it to follow the platform's again."
+                    }
+                },
+                "contentSecurity": {
+                    "target": "ai.caitlyn.v3#ContentSecuritySettings",
+                    "traits": {
+                        "smithy.api#documentation": "Origins added to the workspace's content security policy, beyond what Caitlyn itself needs."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Where a workspace's pages may be embedded and what they may load."
             }
         },
         "ai.caitlyn.v3#EnableLayoutAwareSearch": {
@@ -15911,6 +16151,84 @@
                 "smithy.api#output": {}
             }
         },
+        "ai.caitlyn.v3#GetOrganisation": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#GetOrganisationInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#GetOrganisationOutput"
+            },
+            "traits": {
+                "ai.caitlyn.traits#permission": {
+                    "action": "config.domain.read",
+                    "callers": [
+                        "person",
+                        "api_client"
+                    ]
+                },
+                "ai.caitlyn.traits#since": "5.181.0",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller\nwho can change the workspace, a summary of its Initiatives register.\n\nIt can be called from any workspace in the organisation.",
+                "smithy.api#examples": [
+                    {
+                        "title": "Read the organisation from a child workspace",
+                        "input": {},
+                        "output": {
+                            "organisation": {
+                                "id": "org-harbour-freight",
+                                "name": "Harbour Freight",
+                                "primaryWorkspace": {
+                                    "hostname": "harbourfreight.caitlyn.ai"
+                                },
+                                "initiatives": {
+                                    "ungovernedWorkspaces": [
+                                        "sandbox.harbourfreight.caitlyn.ai"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "GET",
+                    "uri": "/v3/organisation"
+                },
+                "smithy.api#readonly": {},
+                "smithy.api#suppress": [
+                    "MissingPaginatedTrait"
+                ],
+                "smithy.api#title": "Get the organisation"
+            }
+        },
+        "ai.caitlyn.v3#GetOrganisationInput": {
+            "type": "structure",
+            "members": {},
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#GetOrganisationOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "organisation": {
+                    "target": "ai.caitlyn.v3#OrganisationDetails",
+                    "traits": {
+                        "smithy.api#documentation": "The organisation's name, its primary workspace and its register summary. It is the whole\nresponse body.",
+                        "smithy.api#httpPayload": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "ai.caitlyn.v3#GetUnattendedRun": {
             "type": "operation",
             "input": {
@@ -16594,6 +16912,133 @@
                 "smithy.api#output": {}
             }
         },
+        "ai.caitlyn.v3#GetWorkspace": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#GetWorkspaceInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#GetWorkspaceOutput"
+            },
+            "traits": {
+                "ai.caitlyn.traits#permission": {
+                    "action": "config.domain.read",
+                    "callers": [
+                        "person",
+                        "api_client"
+                    ]
+                },
+                "ai.caitlyn.traits#since": "5.181.0",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "Gets the workspace the request's hostname names: its hostnames, its place in the organisation,\nthe instance it runs on and its settings.\n\nAny caller who can read the workspace's configuration sees its hostnames, organisation, instance,\ntime zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a\ncaller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`\nsays whether there is one.",
+                "smithy.api#examples": [
+                    {
+                        "title": "Read the workspace",
+                        "input": {},
+                        "output": {
+                            "etag": "\"3f9a1c7e\"",
+                            "workspace": {
+                                "etag": "\"3f9a1c7e\"",
+                                "hostname": "policies.harbourfreight.co.nz",
+                                "additionalHostnames": [
+                                    "policies.harbourfreight.com"
+                                ],
+                                "role": "child",
+                                "status": "active",
+                                "organisation": {
+                                    "id": "org-harbour-freight",
+                                    "name": "Harbour Freight"
+                                },
+                                "instance": {
+                                    "region": "ap-southeast-2",
+                                    "release": "5.179.3"
+                                },
+                                "timeZone": "Pacific/Auckland",
+                                "defaultAgent": {
+                                    "id": "AGT7Q2M4KX",
+                                    "version": "live"
+                                },
+                                "caitlynSupport": {
+                                    "access": "allowed"
+                                },
+                                "embedding": {
+                                    "citationFrameHosts": [
+                                        "https://intranet.harbourfreight.co.nz"
+                                    ],
+                                    "contentSecurity": {
+                                        "connectSources": [
+                                            "https://*.awswaf.com"
+                                        ],
+                                        "frameAncestors": [
+                                            "https://intranet.harbourfreight.co.nz"
+                                        ],
+                                        "mediaSources": [],
+                                        "scriptSources": [
+                                            "https://*.awswaf.com"
+                                        ]
+                                    }
+                                },
+                                "analytics": {
+                                    "trackingScript": {
+                                        "url": "https://www.googletagmanager.com/gtag/js?id=G-7QX2M4",
+                                        "loadsInEmbeds": false
+                                    },
+                                    "mixpanel": {
+                                        "enabled": true,
+                                        "tokenSaved": true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "GET",
+                    "uri": "/v3/workspace"
+                },
+                "smithy.api#readonly": {},
+                "smithy.api#suppress": [
+                    "MissingPaginatedTrait"
+                ],
+                "smithy.api#title": "Get the workspace"
+            }
+        },
+        "ai.caitlyn.v3#GetWorkspaceInput": {
+            "type": "structure",
+            "members": {},
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#GetWorkspaceOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "etag": {
+                    "target": "ai.caitlyn.v3#EntityTag",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's ETag; send it as `If-Match` to change it.",
+                        "smithy.api#httpHeader": "ETag",
+                        "smithy.api#required": {}
+                    }
+                },
+                "workspace": {
+                    "target": "ai.caitlyn.v3#WorkspaceDetails",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's hostnames, organisation, instance and settings. It is the whole response\nbody.",
+                        "smithy.api#httpPayload": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "ai.caitlyn.v3#GoneError": {
             "type": "structure",
             "mixins": [
@@ -16953,6 +17398,29 @@
             },
             "traits": {
                 "smithy.api#documentation": "What a live avatar says while an answer is being written."
+            }
+        },
+        "ai.caitlyn.v3#Hostname": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A workspace's hostname, lower case, for example `policies.harbourfreight.co.nz`.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 253
+                },
+                "smithy.api#pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+            }
+        },
+        "ai.caitlyn.v3#HostnameList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#Hostname"
+            },
+            "traits": {
+                "smithy.api#documentation": "Hostnames, in no particular order.",
+                "smithy.api#length": {
+                    "max": 100
+                }
             }
         },
         "ai.caitlyn.v3#HttpMethod": {
@@ -18105,6 +18573,21 @@
             },
             "traits": {
                 "smithy.api#documentation": "The rules that resolve each item's outcome. A rule applies to every item not resolved by hand."
+            }
+        },
+        "ai.caitlyn.v3#InitiativesRegisterSummary": {
+            "type": "structure",
+            "members": {
+                "ungovernedWorkspaces": {
+                    "target": "ai.caitlyn.v3#HostnameList",
+                    "traits": {
+                        "smithy.api#documentation": "The workspaces the register does not govern; every other workspace in the organisation is\ngoverned. Empty when it governs them all.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A summary of an organisation's Initiatives register."
             }
         },
         "ai.caitlyn.v3#InputPlaceholder": {
@@ -23818,6 +24301,60 @@
                 "smithy.api#uniqueItems": {}
             }
         },
+        "ai.caitlyn.v3#MixpanelSettings": {
+            "type": "structure",
+            "members": {
+                "enabled": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.api#documentation": "Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;\nset this to `false` to send none.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "tokenSaved": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.api#documentation": "Whether a Mixpanel token is saved. The token itself is never returned.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Mixpanel settings, as read."
+            }
+        },
+        "ai.caitlyn.v3#MixpanelSettingsChanges": {
+            "type": "structure",
+            "members": {
+                "enabled": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.api#documentation": "Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token\nalone sends it to Caitlyn's own project instead."
+                    }
+                },
+                "token": {
+                    "target": "ai.caitlyn.v3#MixpanelToken",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which\nusage goes to Caitlyn's own project while `enabled` is `true`."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Changes to a workspace's Mixpanel settings."
+            }
+        },
+        "ai.caitlyn.v3#MixpanelToken": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A Mixpanel project token. It is never returned: a read says only whether one is saved.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 256
+                },
+                "smithy.api#sensitive": {}
+            }
+        },
         "ai.caitlyn.v3#ModelId": {
             "type": "string",
             "traits": {
@@ -24678,8 +25215,49 @@
         },
         "ai.caitlyn.v3#Organisation": {
             "type": "resource",
+            "read": {
+                "target": "ai.caitlyn.v3#GetOrganisation"
+            },
             "traits": {
-                "smithy.api#documentation": "The organisation the workspace belongs to, read-only in the public API:\n`GET /v3/organisation`."
+                "ai.caitlyn.traits#scope": {
+                    "collection": "organisation"
+                },
+                "smithy.api#documentation": "The organisation the workspace belongs to, read-only in the public API:\n`GET /v3/organisation`. In the SDKs it is `caitlyn.organisation`."
+            }
+        },
+        "ai.caitlyn.v3#OrganisationDetails": {
+            "type": "structure",
+            "members": {
+                "id": {
+                    "target": "ai.caitlyn.v3#OrganisationId",
+                    "traits": {
+                        "smithy.api#documentation": "The identifier calls about the organisation take.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "name": {
+                    "target": "ai.caitlyn.v3#OrganisationName",
+                    "traits": {
+                        "smithy.api#documentation": "What people see the organisation called.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "primaryWorkspace": {
+                    "target": "ai.caitlyn.v3#WorkspaceSummary",
+                    "traits": {
+                        "smithy.api#documentation": "The organisation's primary workspace, where organisation-wide settings are changed.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "initiatives": {
+                    "target": "ai.caitlyn.v3#InitiativesRegisterSummary",
+                    "traits": {
+                        "smithy.api#documentation": "A summary of the organisation's Initiatives register. Present when the register is set up,\nand only for a caller who can change the workspace."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "An organisation: the customer, which owns one or more workspaces."
             }
         },
         "ai.caitlyn.v3#OrganisationId": {
@@ -24722,6 +25300,28 @@
             },
             "traits": {
                 "smithy.api#documentation": "The identifier and name of an organisation."
+            }
+        },
+        "ai.caitlyn.v3#Origin": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A web origin: a scheme, a hostname and, when it is not the scheme's default, a port, with no\npath, for example `https://intranet.harbourfreight.co.nz`. Content security sources also accept\n`ws://` and `wss://`, and a leading `*.` on the hostname, which covers its subdomains.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 2048
+                }
+            }
+        },
+        "ai.caitlyn.v3#OriginList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#Origin"
+            },
+            "traits": {
+                "smithy.api#documentation": "Web origins, in no particular order.",
+                "smithy.api#length": {
+                    "max": 100
+                }
             }
         },
         "ai.caitlyn.v3#OutcomeCountMap": {
@@ -27028,6 +27628,16 @@
                 "smithy.api#length": {
                     "min": 1,
                     "max": 32
+                }
+            }
+        },
+        "ai.caitlyn.v3#ReleaseVersion": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A Caitlyn release, for example `5.179.3`.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 64
                 }
             }
         },
@@ -29827,6 +30437,26 @@
             },
             "traits": {
                 "smithy.api#documentation": "How the agent uses what a tool returns. Open: new values may be added."
+            }
+        },
+        "ai.caitlyn.v3#TrackingScriptSettings": {
+            "type": "structure",
+            "members": {
+                "url": {
+                    "target": "ai.caitlyn.v3#Url",
+                    "traits": {
+                        "smithy.api#documentation": "The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the\nworkspace has no tracking script yet."
+                    }
+                },
+                "loadsInEmbeds": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.api#documentation": "Whether the script also loads when the workspace is embedded in another site."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A tracking script."
             }
         },
         "ai.caitlyn.v3#TranscriptSettings": {
@@ -33783,6 +34413,276 @@
                 "smithy.api#output": {}
             }
         },
+        "ai.caitlyn.v3#UpdateWorkspace": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#UpdateWorkspaceInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#UpdateWorkspaceOutput"
+            },
+            "errors": [
+                {
+                    "target": "ai.caitlyn.v3#PreconditionFailedError"
+                },
+                {
+                    "target": "ai.caitlyn.v3#PreconditionRequiredError"
+                }
+            ],
+            "traits": {
+                "ai.caitlyn.traits#permission": {
+                    "action": "config.domain.update",
+                    "callers": [
+                        "person",
+                        "api_client"
+                    ]
+                },
+                "ai.caitlyn.traits#since": "5.181.0",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "Changes the workspace's settings; `If-Match` is required.\n\nMembers that are absent stay unchanged, nested objects are merged and lists are replaced whole.\nName a member in `clear` to return it to its default. A member that is only ever read, such as\n`hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request\nchanges nothing. Returns the workspace and its new ETag.\n\nThe workspace's ETag covers only the members here: a change to the workspace's models or other\nsettings areas does not change it, and a change here does not change theirs.",
+                "smithy.api#examples": [
+                    {
+                        "title": "Change the default agent and clear the tracking script",
+                        "input": {
+                            "ifMatch": "\"3f9a1c7e\"",
+                            "defaultAgent": {
+                                "id": "AGT7Q2M4KX",
+                                "version": "3"
+                            },
+                            "clear": [
+                                "analytics.trackingScript"
+                            ]
+                        },
+                        "output": {
+                            "etag": "\"81d04b2a\"",
+                            "workspace": {
+                                "etag": "\"81d04b2a\"",
+                                "hostname": "policies.harbourfreight.co.nz",
+                                "additionalHostnames": [],
+                                "role": "primary",
+                                "status": "active",
+                                "organisation": {
+                                    "id": "org-harbour-freight",
+                                    "name": "Harbour Freight"
+                                },
+                                "instance": {
+                                    "region": "ap-southeast-2",
+                                    "release": "5.179.3"
+                                },
+                                "defaultAgent": {
+                                    "id": "AGT7Q2M4KX",
+                                    "version": "3"
+                                },
+                                "caitlynSupport": {
+                                    "access": "allowed"
+                                },
+                                "embedding": {
+                                    "citationFrameHosts": [],
+                                    "contentSecurity": {
+                                        "connectSources": [],
+                                        "frameAncestors": [],
+                                        "mediaSources": [],
+                                        "scriptSources": []
+                                    }
+                                },
+                                "analytics": {
+                                    "mixpanel": {
+                                        "enabled": false,
+                                        "tokenSaved": false
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "title": "Save a Mixpanel token",
+                        "input": {
+                            "ifMatch": "\"81d04b2a\"",
+                            "analytics": {
+                                "mixpanel": {
+                                    "enabled": true,
+                                    "token": "your-mixpanel-project-token"
+                                }
+                            }
+                        },
+                        "output": {
+                            "etag": "\"c2e7f915\"",
+                            "workspace": {
+                                "etag": "\"c2e7f915\"",
+                                "hostname": "policies.harbourfreight.co.nz",
+                                "additionalHostnames": [],
+                                "role": "primary",
+                                "status": "active",
+                                "organisation": {
+                                    "id": "org-harbour-freight",
+                                    "name": "Harbour Freight"
+                                },
+                                "instance": {
+                                    "region": "ap-southeast-2",
+                                    "release": "5.179.3"
+                                },
+                                "defaultAgent": {
+                                    "id": "AGT7Q2M4KX",
+                                    "version": "3"
+                                },
+                                "caitlynSupport": {
+                                    "access": "allowed"
+                                },
+                                "embedding": {
+                                    "citationFrameHosts": [],
+                                    "contentSecurity": {
+                                        "connectSources": [],
+                                        "frameAncestors": [],
+                                        "mediaSources": [],
+                                        "scriptSources": []
+                                    }
+                                },
+                                "analytics": {
+                                    "mixpanel": {
+                                        "enabled": true,
+                                        "tokenSaved": true
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "title": "A content security source that is not an origin",
+                        "input": {
+                            "ifMatch": "\"c2e7f915\"",
+                            "embedding": {
+                                "contentSecurity": {
+                                    "scriptSources": [
+                                        "https://cdn.example.com/scripts/app.js"
+                                    ]
+                                }
+                            }
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#ValidationError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/ORIGIN_NOT_VALID",
+                                "title": "The origin is not valid",
+                                "status": 400,
+                                "code": "ORIGIN_NOT_VALID",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE1",
+                                "errors": [
+                                    {
+                                        "pointer": "/embedding/contentSecurity/scriptSources/0",
+                                        "code": "ORIGIN_NOT_VALID",
+                                        "detail": "Give an origin with no path, for example https://cdn.example.com; its hostname may start with *. to cover its subdomains."
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "title": "The workspace changed since it was read",
+                        "input": {
+                            "ifMatch": "\"3f9a1c7e\"",
+                            "caitlynSupport": {
+                                "access": "denied"
+                            }
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#PreconditionFailedError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+                                "title": "The resource has changed",
+                                "status": 412,
+                                "code": "PRECONDITION_FAILED",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE2"
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "PATCH",
+                    "uri": "/v3/workspace"
+                },
+                "smithy.api#idempotent": {},
+                "smithy.api#suppress": [
+                    "MissingPaginatedTrait"
+                ],
+                "smithy.api#title": "Update the workspace"
+            }
+        },
+        "ai.caitlyn.v3#UpdateWorkspaceInput": {
+            "type": "structure",
+            "members": {
+                "ifMatch": {
+                    "target": "ai.caitlyn.v3#EntityTagCondition",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a\ncall without it; a raw HTTP request that leaves it out is refused with 428.",
+                        "smithy.api#httpHeader": "If-Match",
+                        "smithy.api#required": {}
+                    }
+                },
+                "defaultAgent": {
+                    "target": "ai.caitlyn.v3#DefaultAgent",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "The agent people talk to when they open the workspace without choosing one. An agent that\nis not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have\nwith `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it\nmeans whichever version is live. Clear it to have no default."
+                    }
+                },
+                "caitlynSupport": {
+                    "target": "ai.caitlyn.v3#CaitlynSupportSettings",
+                    "traits": {
+                        "smithy.api#documentation": "Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there."
+                    }
+                },
+                "embedding": {
+                    "target": "ai.caitlyn.v3#EmbeddingSettings",
+                    "traits": {
+                        "smithy.api#documentation": "Where the workspace's pages may be embedded and what they may load."
+                    }
+                },
+                "analytics": {
+                    "target": "ai.caitlyn.v3#AnalyticsSettingsChanges",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's analytics."
+                    }
+                },
+                "clear": {
+                    "target": "ai.caitlyn.v3#ClearableWorkspaceFieldList",
+                    "traits": {
+                        "smithy.api#documentation": "Members to return to their default, as paths."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#UpdateWorkspaceOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "etag": {
+                    "target": "ai.caitlyn.v3#EntityTag",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's new ETag.",
+                        "smithy.api#httpHeader": "ETag",
+                        "smithy.api#required": {}
+                    }
+                },
+                "workspace": {
+                    "target": "ai.caitlyn.v3#WorkspaceDetails",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace, changed. It is the whole response body.",
+                        "smithy.api#httpPayload": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "ai.caitlyn.v3#Upload": {
             "type": "structure",
             "members": {
@@ -34119,9 +35019,13 @@
                     "VERSION_NOT_DELETABLE",
                     "VERSION_NOT_ARCHIVABLE",
                     "CONFIGURATION_TOO_LARGE",
-                    "ATTACHMENTS_NOT_ACCEPTED"
+                    "ATTACHMENTS_NOT_ACCEPTED",
+                    "FIELD_READ_ONLY",
+                    "AGENT_NOT_FOUND",
+                    "AGENT_VERSION_NOT_FOUND",
+                    "ORIGIN_NOT_VALID"
                 ],
-                "smithy.api#documentation": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments.",
+                "smithy.api#documentation": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments. A member a caller may only read is\nrefused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with\n`AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with\n`ORIGIN_NOT_VALID`.",
                 "smithy.api#error": "client",
                 "smithy.api#httpError": 400
             }
@@ -35252,8 +36156,107 @@
         },
         "ai.caitlyn.v3#Workspace": {
             "type": "resource",
+            "read": {
+                "target": "ai.caitlyn.v3#GetWorkspace"
+            },
+            "update": {
+                "target": "ai.caitlyn.v3#UpdateWorkspace"
+            },
             "traits": {
-                "smithy.api#documentation": "The workspace the request's hostname names: `GET /v3/workspace`."
+                "ai.caitlyn.traits#scope": {
+                    "collection": "workspace"
+                },
+                "smithy.api#documentation": "The workspace the request's hostname names: `GET /v3/workspace`. In the SDKs it is\n`caitlyn.workspace`."
+            }
+        },
+        "ai.caitlyn.v3#WorkspaceDetails": {
+            "type": "structure",
+            "members": {
+                "etag": {
+                    "target": "ai.caitlyn.v3#EntityTag",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's ETag, as in the `ETag` header.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "hostname": {
+                    "target": "ai.caitlyn.v3#Hostname",
+                    "traits": {
+                        "smithy.api#documentation": "The hostname that names the workspace.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "additionalHostnames": {
+                    "target": "ai.caitlyn.v3#HostnameList",
+                    "traits": {
+                        "smithy.api#documentation": "Other hostnames that reach the same workspace. Empty when there are none.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "role": {
+                    "target": "ai.caitlyn.v3#WorkspaceRole",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's place in its organisation.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "status": {
+                    "target": "ai.caitlyn.v3#WorkspaceStatus",
+                    "traits": {
+                        "smithy.api#documentation": "Whether the workspace is ready to use. Open: new values may be added.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "organisation": {
+                    "target": "ai.caitlyn.v3#OrganisationSummary",
+                    "traits": {
+                        "smithy.api#documentation": "The organisation the workspace belongs to.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "instance": {
+                    "target": "ai.caitlyn.v3#WorkspaceInstance",
+                    "traits": {
+                        "smithy.api#documentation": "The Caitlyn instance the workspace runs on.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "timeZone": {
+                    "target": "ai.caitlyn.v3#TimeZoneName",
+                    "traits": {
+                        "smithy.api#documentation": "The time zone the workspace's dates are read in, as an IANA name. Absent when none was set.",
+                        "smithy.api#suppress": [
+                            "ShouldHaveUsedTimestamp"
+                        ]
+                    }
+                },
+                "defaultAgent": {
+                    "target": "ai.caitlyn.v3#DefaultAgent",
+                    "traits": {
+                        "smithy.api#documentation": "The agent people talk to when they open the workspace without choosing one. Absent when there\nis none."
+                    }
+                },
+                "caitlynSupport": {
+                    "target": "ai.caitlyn.v3#CaitlynSupportSettings",
+                    "traits": {
+                        "smithy.api#documentation": "Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.\nPresent only for a caller who can change the workspace."
+                    }
+                },
+                "embedding": {
+                    "target": "ai.caitlyn.v3#EmbeddingSettings",
+                    "traits": {
+                        "smithy.api#documentation": "Where the workspace's pages may be embedded and what they may load. Present only for a caller\nwho can change the workspace."
+                    }
+                },
+                "analytics": {
+                    "target": "ai.caitlyn.v3#AnalyticsSettings",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace's analytics. Present only for a caller who can change the workspace."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A workspace: the place people use Caitlyn, named by its hostname."
             }
         },
         "ai.caitlyn.v3#WorkspaceEvent": {
@@ -35400,6 +36403,94 @@
                     "min": 1,
                     "max": 20
                 }
+            }
+        },
+        "ai.caitlyn.v3#WorkspaceInstance": {
+            "type": "structure",
+            "members": {
+                "region": {
+                    "target": "ai.caitlyn.v3#RegionName",
+                    "traits": {
+                        "smithy.api#documentation": "The AWS Region the instance runs in.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "release": {
+                    "target": "ai.caitlyn.v3#ReleaseVersion",
+                    "traits": {
+                        "smithy.api#documentation": "The Caitlyn release the instance runs.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "The Caitlyn instance a workspace runs on."
+            }
+        },
+        "ai.caitlyn.v3#WorkspaceRole": {
+            "type": "enum",
+            "members": {
+                "PRIMARY": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The organisation's primary workspace, where organisation-wide settings are changed.",
+                        "smithy.api#enumValue": "primary"
+                    }
+                },
+                "CHILD": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Any other workspace in the organisation.",
+                        "smithy.api#enumValue": "child"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A workspace's place in its organisation. Open: new values may be added."
+            }
+        },
+        "ai.caitlyn.v3#WorkspaceStatus": {
+            "type": "enum",
+            "members": {
+                "PROVISIONING": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace is still being set up.",
+                        "smithy.api#enumValue": "provisioning"
+                    }
+                },
+                "ACTIVE": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The workspace is ready to use.",
+                        "smithy.api#enumValue": "active"
+                    }
+                },
+                "FAILED": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Setting the workspace up failed; Caitlyn's staff have been told.",
+                        "smithy.api#enumValue": "failed"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Whether a workspace is ready to use. Open: new values may be added."
+            }
+        },
+        "ai.caitlyn.v3#WorkspaceSummary": {
+            "type": "structure",
+            "members": {
+                "hostname": {
+                    "target": "ai.caitlyn.v3#Hostname",
+                    "traits": {
+                        "smithy.api#documentation": "The hostname that names the workspace.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A workspace, by its hostname."
             }
         },
         "aws.api#ArnNamespace": {

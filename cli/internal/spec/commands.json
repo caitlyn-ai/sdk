@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.13.0-beta.8",
-  "modelVersion": "5.177.0",
+  "version": "0.13.0-beta.9",
+  "modelVersion": "5.181.0",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -2781,6 +2781,16 @@
     },
     {
       "path": [
+        "organisation",
+        "get"
+      ],
+      "place": "caitlyn.organisation.get",
+      "operation": "GetOrganisation",
+      "args": [],
+      "identifiers": []
+    },
+    {
+      "path": [
         "unattended-runs",
         "list"
       ],
@@ -3142,6 +3152,26 @@
         }
       ],
       "identifiers": []
+    },
+    {
+      "path": [
+        "workspace",
+        "get"
+      ],
+      "place": "caitlyn.workspace.get",
+      "operation": "GetWorkspace",
+      "args": [],
+      "identifiers": []
+    },
+    {
+      "path": [
+        "workspace",
+        "update"
+      ],
+      "place": "caitlyn.workspace.update",
+      "operation": "UpdateWorkspace",
+      "args": [],
+      "identifiers": []
     }
   ],
   "operations": {
@@ -3313,7 +3343,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -3594,7 +3628,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -3854,7 +3892,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -4084,7 +4126,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -4338,7 +4384,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -4619,7 +4669,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -4856,7 +4910,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -5084,7 +5142,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -5315,7 +5377,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -5553,7 +5619,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -5821,7 +5891,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -6110,7 +6184,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -6495,7 +6573,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -6895,7 +6977,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -7323,7 +7409,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -7629,7 +7719,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -7973,7 +8067,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -8278,7 +8376,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -8593,7 +8695,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -8943,7 +9049,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -9443,7 +9553,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -9851,7 +9965,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -10095,7 +10213,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -10304,7 +10426,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -10573,7 +10699,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -10784,7 +10914,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -11009,7 +11143,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -11220,7 +11358,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -11442,7 +11584,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -11621,7 +11767,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -11831,7 +11981,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -12028,7 +12182,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -12345,7 +12503,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -12643,7 +12805,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -12926,7 +13092,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -13210,7 +13380,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -13505,7 +13679,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -13735,7 +13913,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -14010,7 +14192,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -14261,7 +14447,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -14485,7 +14675,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -14807,7 +15001,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -15004,7 +15202,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -15219,7 +15421,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -15507,7 +15713,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -15731,7 +15941,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -15942,7 +16156,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -16161,7 +16379,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -16377,7 +16599,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -16611,7 +16837,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -16857,7 +17087,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -17064,7 +17298,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -17292,7 +17530,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -17350,6 +17592,153 @@
               "status": 404,
               "code": "NOT_FOUND",
               "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE0"
+            }
+          }
+        }
+      ]
+    },
+    "GetOrganisation": {
+      "name": "GetOrganisation",
+      "method": "GET",
+      "uri": "/v3/organisation",
+      "code": 200,
+      "stability": "preview",
+      "title": "Get the organisation",
+      "documentation": "Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller\nwho can change the workspace, a summary of its Initiatives register.\n\nIt can be called from any workspace in the organisation.",
+      "since": "5.181.0",
+      "readonly": true,
+      "retrySafe": true,
+      "input": [],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "organisation",
+          "location": "payload",
+          "wire": "organisation",
+          "required": true,
+          "documentation": "The organisation's name, its primary workspace and its register summary. It is the whole\nresponse body.",
+          "type": {
+            "type": "ref",
+            "ref": "OrganisationDetails"
+          }
+        }
+      ],
+      "permission": {
+        "action": "config.domain.read",
+        "callers": [
+          "person",
+          "api_client"
+        ],
+        "scope": "config:read"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Read the organisation from a child workspace",
+          "input": {},
+          "output": {
+            "organisation": {
+              "id": "org-harbour-freight",
+              "name": "Harbour Freight",
+              "primaryWorkspace": {
+                "hostname": "harbourfreight.caitlyn.ai"
+              },
+              "initiatives": {
+                "ungovernedWorkspaces": [
+                  "sandbox.harbourfreight.caitlyn.ai"
+                ]
+              }
             }
           }
         }
@@ -17517,7 +17906,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -17802,7 +18195,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -18020,7 +18417,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -18215,7 +18616,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -18411,7 +18816,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -18450,6 +18859,208 @@
               "status": 404,
               "code": "NOT_FOUND",
               "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B68"
+            }
+          }
+        }
+      ]
+    },
+    "GetWorkspace": {
+      "name": "GetWorkspace",
+      "method": "GET",
+      "uri": "/v3/workspace",
+      "code": 200,
+      "stability": "preview",
+      "title": "Get the workspace",
+      "documentation": "Gets the workspace the request's hostname names: its hostnames, its place in the organisation,\nthe instance it runs on and its settings.\n\nAny caller who can read the workspace's configuration sees its hostnames, organisation, instance,\ntime zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a\ncaller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`\nsays whether there is one.",
+      "since": "5.181.0",
+      "readonly": true,
+      "retrySafe": true,
+      "input": [],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "etag",
+          "location": "header",
+          "wire": "ETag",
+          "required": true,
+          "documentation": "The workspace's ETag; send it as `If-Match` to change it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 2,
+            "max": 256
+          }
+        },
+        {
+          "name": "workspace",
+          "location": "payload",
+          "wire": "workspace",
+          "required": true,
+          "documentation": "The workspace's hostnames, organisation, instance and settings. It is the whole response\nbody.",
+          "type": {
+            "type": "ref",
+            "ref": "WorkspaceDetails"
+          }
+        }
+      ],
+      "permission": {
+        "action": "config.domain.read",
+        "callers": [
+          "person",
+          "api_client"
+        ],
+        "scope": "config:read"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Read the workspace",
+          "input": {},
+          "output": {
+            "etag": "\"3f9a1c7e\"",
+            "workspace": {
+              "etag": "\"3f9a1c7e\"",
+              "hostname": "policies.harbourfreight.co.nz",
+              "additionalHostnames": [
+                "policies.harbourfreight.com"
+              ],
+              "role": "child",
+              "status": "active",
+              "organisation": {
+                "id": "org-harbour-freight",
+                "name": "Harbour Freight"
+              },
+              "instance": {
+                "region": "ap-southeast-2",
+                "release": "5.179.3"
+              },
+              "timeZone": "Pacific/Auckland",
+              "defaultAgent": {
+                "id": "AGT7Q2M4KX",
+                "version": "live"
+              },
+              "caitlynSupport": {
+                "access": "allowed"
+              },
+              "embedding": {
+                "citationFrameHosts": [
+                  "https://intranet.harbourfreight.co.nz"
+                ],
+                "contentSecurity": {
+                  "connectSources": [
+                    "https://*.awswaf.com"
+                  ],
+                  "frameAncestors": [
+                    "https://intranet.harbourfreight.co.nz"
+                  ],
+                  "mediaSources": [],
+                  "scriptSources": [
+                    "https://*.awswaf.com"
+                  ]
+                }
+              },
+              "analytics": {
+                "trackingScript": {
+                  "url": "https://www.googletagmanager.com/gtag/js?id=G-7QX2M4",
+                  "loadsInEmbeds": false
+                },
+                "mixpanel": {
+                  "enabled": true,
+                  "tokenSaved": true
+                }
+              }
             }
           }
         }
@@ -18665,7 +19276,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -18966,7 +19581,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -19204,7 +19823,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -19461,7 +20084,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -19872,7 +20499,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -20147,7 +20778,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -20443,7 +21078,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -20669,7 +21308,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -20895,7 +21538,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -21246,7 +21893,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -21526,7 +22177,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -21785,7 +22440,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -22001,7 +22660,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -22228,7 +22891,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -22453,7 +23120,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -22766,7 +23437,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -22994,7 +23669,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -23230,7 +23909,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -23478,7 +24161,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -23725,7 +24412,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -23979,7 +24670,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -24221,7 +24916,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -24601,7 +25300,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -24939,7 +25642,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -25244,7 +25951,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -25669,7 +26380,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -26168,7 +26883,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -26480,7 +27199,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -26765,7 +27488,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -27038,7 +27765,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -27300,7 +28031,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -27574,7 +28309,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -27811,7 +28550,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -28120,7 +28863,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -28444,7 +29191,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -28755,7 +29506,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -29065,7 +29820,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -29391,7 +30150,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -29884,7 +30647,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -30305,7 +31072,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -30834,7 +31605,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -31377,7 +32152,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -31675,7 +32454,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -31957,7 +32740,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -32281,7 +33068,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -32615,7 +33406,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -32871,7 +33666,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -33226,7 +34025,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -33339,6 +34142,399 @@
               "code": "VALIDATION_FAILED",
               "detail": "A webhook trigger has no schedule. Delete it and create a schedule trigger.",
               "requestId": "01JC9Q2W7R4M0H2T6N1S8V3C19"
+            }
+          }
+        }
+      ]
+    },
+    "UpdateWorkspace": {
+      "name": "UpdateWorkspace",
+      "method": "PATCH",
+      "uri": "/v3/workspace",
+      "code": 200,
+      "stability": "preview",
+      "title": "Update the workspace",
+      "documentation": "Changes the workspace's settings; `If-Match` is required.\n\nMembers that are absent stay unchanged, nested objects are merged and lists are replaced whole.\nName a member in `clear` to return it to its default. A member that is only ever read, such as\n`hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request\nchanges nothing. Returns the workspace and its new ETag.\n\nThe workspace's ETag covers only the members here: a change to the workspace's models or other\nsettings areas does not change it, and a change here does not change theirs.",
+      "since": "5.181.0",
+      "idempotent": true,
+      "ifMatch": {
+        "member": "ifMatch",
+        "required": true
+      },
+      "retrySafe": true,
+      "input": [
+        {
+          "name": "ifMatch",
+          "location": "header",
+          "wire": "If-Match",
+          "required": true,
+          "documentation": "The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a\ncall without it; a raw HTTP request that leaves it out is refused with 428.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 256
+          }
+        },
+        {
+          "name": "defaultAgent",
+          "location": "body",
+          "wire": "defaultAgent",
+          "documentation": "The agent people talk to when they open the workspace without choosing one. An agent that\nis not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have\nwith `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it\nmeans whichever version is live. Clear it to have no default.",
+          "type": {
+            "type": "ref",
+            "ref": "DefaultAgent"
+          },
+          "clearable": true
+        },
+        {
+          "name": "caitlynSupport",
+          "location": "body",
+          "wire": "caitlynSupport",
+          "documentation": "Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.",
+          "type": {
+            "type": "ref",
+            "ref": "CaitlynSupportSettings"
+          }
+        },
+        {
+          "name": "embedding",
+          "location": "body",
+          "wire": "embedding",
+          "documentation": "Where the workspace's pages may be embedded and what they may load.",
+          "type": {
+            "type": "ref",
+            "ref": "EmbeddingSettings"
+          }
+        },
+        {
+          "name": "analytics",
+          "location": "body",
+          "wire": "analytics",
+          "documentation": "The workspace's analytics.",
+          "type": {
+            "type": "ref",
+            "ref": "AnalyticsSettingsChanges"
+          }
+        },
+        {
+          "name": "clear",
+          "location": "body",
+          "wire": "clear",
+          "documentation": "Members to return to their default, as paths.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "enum",
+              "values": [
+                "defaultAgent",
+                "embedding.citationFrameHosts",
+                "embedding.contentSecurity.connectSources",
+                "embedding.contentSecurity.frameAncestors",
+                "embedding.contentSecurity.mediaSources",
+                "embedding.contentSecurity.scriptSources",
+                "analytics.trackingScript",
+                "analytics.mixpanel.token"
+              ]
+            }
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "etag",
+          "location": "header",
+          "wire": "ETag",
+          "required": true,
+          "documentation": "The workspace's new ETag.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 2,
+            "max": 256
+          }
+        },
+        {
+          "name": "workspace",
+          "location": "payload",
+          "wire": "workspace",
+          "required": true,
+          "documentation": "The workspace, changed. It is the whole response body.",
+          "type": {
+            "type": "ref",
+            "ref": "WorkspaceDetails"
+          }
+        }
+      ],
+      "permission": {
+        "action": "config.domain.update",
+        "callers": [
+          "person",
+          "api_client"
+        ],
+        "scope": "config:write"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        },
+        {
+          "shape": "PreconditionFailedError",
+          "status": 412,
+          "codes": [
+            "PRECONDITION_FAILED"
+          ]
+        },
+        {
+          "shape": "PreconditionRequiredError",
+          "status": 428,
+          "codes": [
+            "PRECONDITION_REQUIRED"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Change the default agent and clear the tracking script",
+          "input": {
+            "ifMatch": "\"3f9a1c7e\"",
+            "defaultAgent": {
+              "id": "AGT7Q2M4KX",
+              "version": "3"
+            },
+            "clear": [
+              "analytics.trackingScript"
+            ]
+          },
+          "output": {
+            "etag": "\"81d04b2a\"",
+            "workspace": {
+              "etag": "\"81d04b2a\"",
+              "hostname": "policies.harbourfreight.co.nz",
+              "additionalHostnames": [],
+              "role": "primary",
+              "status": "active",
+              "organisation": {
+                "id": "org-harbour-freight",
+                "name": "Harbour Freight"
+              },
+              "instance": {
+                "region": "ap-southeast-2",
+                "release": "5.179.3"
+              },
+              "defaultAgent": {
+                "id": "AGT7Q2M4KX",
+                "version": "3"
+              },
+              "caitlynSupport": {
+                "access": "allowed"
+              },
+              "embedding": {
+                "citationFrameHosts": [],
+                "contentSecurity": {
+                  "connectSources": [],
+                  "frameAncestors": [],
+                  "mediaSources": [],
+                  "scriptSources": []
+                }
+              },
+              "analytics": {
+                "mixpanel": {
+                  "enabled": false,
+                  "tokenSaved": false
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "Save a Mixpanel token",
+          "input": {
+            "ifMatch": "\"81d04b2a\"",
+            "analytics": {
+              "mixpanel": {
+                "enabled": true,
+                "token": "your-mixpanel-project-token"
+              }
+            }
+          },
+          "output": {
+            "etag": "\"c2e7f915\"",
+            "workspace": {
+              "etag": "\"c2e7f915\"",
+              "hostname": "policies.harbourfreight.co.nz",
+              "additionalHostnames": [],
+              "role": "primary",
+              "status": "active",
+              "organisation": {
+                "id": "org-harbour-freight",
+                "name": "Harbour Freight"
+              },
+              "instance": {
+                "region": "ap-southeast-2",
+                "release": "5.179.3"
+              },
+              "defaultAgent": {
+                "id": "AGT7Q2M4KX",
+                "version": "3"
+              },
+              "caitlynSupport": {
+                "access": "allowed"
+              },
+              "embedding": {
+                "citationFrameHosts": [],
+                "contentSecurity": {
+                  "connectSources": [],
+                  "frameAncestors": [],
+                  "mediaSources": [],
+                  "scriptSources": []
+                }
+              },
+              "analytics": {
+                "mixpanel": {
+                  "enabled": true,
+                  "tokenSaved": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "title": "A content security source that is not an origin",
+          "input": {
+            "ifMatch": "\"c2e7f915\"",
+            "embedding": {
+              "contentSecurity": {
+                "scriptSources": [
+                  "https://cdn.example.com/scripts/app.js"
+                ]
+              }
+            }
+          },
+          "error": {
+            "shape": "ValidationError",
+            "content": {
+              "type": "https://build.caitlyn.ai/errors/ORIGIN_NOT_VALID",
+              "title": "The origin is not valid",
+              "status": 400,
+              "code": "ORIGIN_NOT_VALID",
+              "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE1",
+              "errors": [
+                {
+                  "pointer": "/embedding/contentSecurity/scriptSources/0",
+                  "code": "ORIGIN_NOT_VALID",
+                  "detail": "Give an origin with no path, for example https://cdn.example.com; its hostname may start with *. to cover its subdomains."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "title": "The workspace changed since it was read",
+          "input": {
+            "ifMatch": "\"3f9a1c7e\"",
+            "caitlynSupport": {
+              "access": "denied"
+            }
+          },
+          "error": {
+            "shape": "PreconditionFailedError",
+            "content": {
+              "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+              "title": "The resource has changed",
+              "status": 412,
+              "code": "PRECONDITION_FAILED",
+              "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE2"
             }
           }
         }
@@ -33518,7 +34714,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -33795,7 +34995,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -34011,7 +35215,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -34235,7 +35443,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         },
         {
@@ -34477,7 +35689,11 @@
             "VERSION_NOT_DELETABLE",
             "VERSION_NOT_ARCHIVABLE",
             "CONFIGURATION_TOO_LARGE",
-            "ATTACHMENTS_NOT_ACCEPTED"
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
           ]
         }
       ],
@@ -35939,6 +37155,60 @@
         }
       ]
     },
+    "AnalyticsSettings": {
+      "type": "structure",
+      "documentation": "A workspace's analytics, as read.",
+      "members": [
+        {
+          "name": "trackingScript",
+          "location": "body",
+          "wire": "trackingScript",
+          "documentation": "A script loaded on the workspace's pages, such as a Google Analytics tag. Absent when there is\nnone.",
+          "type": {
+            "type": "ref",
+            "ref": "TrackingScriptSettings"
+          }
+        },
+        {
+          "name": "mixpanel",
+          "location": "body",
+          "wire": "mixpanel",
+          "required": true,
+          "documentation": "Sending the workspace's usage to Mixpanel: to the customer's own project when a token is saved,\notherwise to Caitlyn's.",
+          "type": {
+            "type": "ref",
+            "ref": "MixpanelSettings"
+          }
+        }
+      ]
+    },
+    "AnalyticsSettingsChanges": {
+      "type": "structure",
+      "documentation": "Changes to a workspace's analytics.",
+      "members": [
+        {
+          "name": "trackingScript",
+          "location": "body",
+          "wire": "trackingScript",
+          "documentation": "A script loaded on the workspace's pages. Clear it to load none.",
+          "type": {
+            "type": "ref",
+            "ref": "TrackingScriptSettings"
+          },
+          "clearable": true
+        },
+        {
+          "name": "mixpanel",
+          "location": "body",
+          "wire": "mixpanel",
+          "documentation": "Changes to the Mixpanel settings.",
+          "type": {
+            "type": "ref",
+            "ref": "MixpanelSettingsChanges"
+          }
+        }
+      ]
+    },
     "AnswerModelSettings": {
       "type": "structure",
       "documentation": "The answer job's model and its settings.",
@@ -36327,6 +37597,25 @@
         }
       ]
     },
+    "CaitlynSupportSettings": {
+      "type": "structure",
+      "documentation": "Caitlyn support settings.",
+      "members": [
+        {
+          "name": "access",
+          "location": "body",
+          "wire": "access",
+          "documentation": "Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "allowed",
+              "denied"
+            ]
+          }
+        }
+      ]
+    },
     "Capability": {
       "type": "structure",
       "documentation": "A group of phases the agent handles as one area of work. While a conversation is in one of its\nphases, the model sees only the capability's instructions and its phases' tools. Moving into a\nphase of another capability hands the conversation over, with a summary for the next one.",
@@ -36706,6 +37995,76 @@
             "min": 1,
             "max": 128
           }
+        }
+      ]
+    },
+    "ContentSecuritySettings": {
+      "type": "structure",
+      "documentation": "Origins added to a workspace's content security policy. Each is an origin with no path, and may\nstart its hostname with `*.` to cover its subdomains; anything else is refused with\n`ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.\nA read shows the lists in force: a cleared list returns to the platform's, and an empty list adds\nnone. Sending a list stores it as the workspace's own, even one read from the platform; clear it to\nfollow the platform's again.",
+      "members": [
+        {
+          "name": "connectSources",
+          "location": "body",
+          "wire": "connectSources",
+          "documentation": "Origins the pages may connect to (`connect-src`).",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
+          },
+          "clearable": true
+        },
+        {
+          "name": "frameAncestors",
+          "location": "body",
+          "wire": "frameAncestors",
+          "documentation": "Origins that may embed the pages in a frame (`frame-ancestors`).",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
+          },
+          "clearable": true
+        },
+        {
+          "name": "mediaSources",
+          "location": "body",
+          "wire": "mediaSources",
+          "documentation": "Origins the pages may load audio and video from (`media-src`).",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
+          },
+          "clearable": true
+        },
+        {
+          "name": "scriptSources",
+          "location": "body",
+          "wire": "scriptSources",
+          "documentation": "Origins the pages may load scripts from (`script-src`).",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
+          },
+          "clearable": true
         }
       ]
     },
@@ -37190,6 +38549,41 @@
               "percent_of_plan"
             ]
           }
+        }
+      ]
+    },
+    "DefaultAgent": {
+      "type": "structure",
+      "documentation": "The agent a workspace opens with, and its version.",
+      "members": [
+        {
+          "name": "id",
+          "location": "body",
+          "wire": "id",
+          "required": true,
+          "documentation": "The agent; GetAgent reads it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "version",
+          "location": "body",
+          "wire": "version",
+          "required": true,
+          "documentation": "The version: `live`, `draft`, or a version's name or ID.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$"
         }
       ]
     },
@@ -38192,6 +39586,38 @@
               "ended_at",
               "link"
             ]
+          }
+        }
+      ]
+    },
+    "EmbeddingSettings": {
+      "type": "structure",
+      "documentation": "Where a workspace's pages may be embedded and what they may load.",
+      "members": [
+        {
+          "name": "citationFrameHosts",
+          "location": "body",
+          "wire": "citationFrameHosts",
+          "documentation": "The origins whose pages may be shown in a frame when someone opens a citation; each also\ncovers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is\ntaken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the\nlist in force: a cleared or empty list returns to the platform's. Sending a list stores it as\nthe workspace's own, even one read from the platform; clear it to follow the platform's again.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
+          },
+          "clearable": true
+        },
+        {
+          "name": "contentSecurity",
+          "location": "body",
+          "wire": "contentSecurity",
+          "documentation": "Origins added to the workspace's content security policy, beyond what Caitlyn itself needs.",
+          "type": {
+            "type": "ref",
+            "ref": "ContentSecuritySettings"
           }
         }
       ]
@@ -40149,6 +41575,28 @@
               "copy",
               "skip"
             ]
+          }
+        }
+      ]
+    },
+    "InitiativesRegisterSummary": {
+      "type": "structure",
+      "documentation": "A summary of an organisation's Initiatives register.",
+      "members": [
+        {
+          "name": "ungovernedWorkspaces",
+          "location": "body",
+          "wire": "ungovernedWorkspaces",
+          "required": true,
+          "documentation": "The workspaces the register does not govern; every other workspace in the organisation is\ngoverned. Empty when it governs them all.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
           }
         }
       ]
@@ -42238,6 +43686,62 @@
         }
       ]
     },
+    "MixpanelSettings": {
+      "type": "structure",
+      "documentation": "Mixpanel settings, as read.",
+      "members": [
+        {
+          "name": "enabled",
+          "location": "body",
+          "wire": "enabled",
+          "required": true,
+          "documentation": "Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;\nset this to `false` to send none.",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "tokenSaved",
+          "location": "body",
+          "wire": "tokenSaved",
+          "required": true,
+          "documentation": "Whether a Mixpanel token is saved. The token itself is never returned.",
+          "type": {
+            "type": "boolean"
+          }
+        }
+      ]
+    },
+    "MixpanelSettingsChanges": {
+      "type": "structure",
+      "documentation": "Changes to a workspace's Mixpanel settings.",
+      "members": [
+        {
+          "name": "enabled",
+          "location": "body",
+          "wire": "enabled",
+          "documentation": "Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token\nalone sends it to Caitlyn's own project instead.",
+          "type": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "token",
+          "location": "body",
+          "wire": "token",
+          "documentation": "The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which\nusage goes to Caitlyn's own project while `enabled` is `true`.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 256
+          },
+          "sensitive": true,
+          "clearable": true
+        }
+      ]
+    },
     "ModelSettings": {
       "type": "structure",
       "documentation": "One job's model and its settings.",
@@ -42891,6 +44395,61 @@
           "type": {
             "type": "ref",
             "ref": "Operation"
+          }
+        }
+      ]
+    },
+    "OrganisationDetails": {
+      "type": "structure",
+      "documentation": "An organisation: the customer, which owns one or more workspaces.",
+      "members": [
+        {
+          "name": "id",
+          "location": "body",
+          "wire": "id",
+          "required": true,
+          "documentation": "The identifier calls about the organisation take.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "name",
+          "location": "body",
+          "wire": "name",
+          "required": true,
+          "documentation": "What people see the organisation called.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 256
+          }
+        },
+        {
+          "name": "primaryWorkspace",
+          "location": "body",
+          "wire": "primaryWorkspace",
+          "required": true,
+          "documentation": "The organisation's primary workspace, where organisation-wide settings are changed.",
+          "type": {
+            "type": "ref",
+            "ref": "WorkspaceSummary"
+          }
+        },
+        {
+          "name": "initiatives",
+          "location": "body",
+          "wire": "initiatives",
+          "documentation": "A summary of the organisation's Initiatives register. Present when the register is set up,\nand only for a caller who can change the workspace.",
+          "type": {
+            "type": "ref",
+            "ref": "InitiativesRegisterSummary"
           }
         }
       ]
@@ -44923,6 +46482,34 @@
           "length": {
             "min": 1,
             "max": 4000
+          }
+        }
+      ]
+    },
+    "TrackingScriptSettings": {
+      "type": "structure",
+      "documentation": "A tracking script.",
+      "members": [
+        {
+          "name": "url",
+          "location": "body",
+          "wire": "url",
+          "documentation": "The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the\nworkspace has no tracking script yet.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 4096
+          }
+        },
+        {
+          "name": "loadsInEmbeds",
+          "location": "body",
+          "wire": "loadsInEmbeds",
+          "documentation": "Whether the script also loads when the workspace is embedded in another site.",
+          "type": {
+            "type": "boolean"
           }
         }
       ]
@@ -46964,6 +48551,161 @@
         }
       ]
     },
+    "WorkspaceDetails": {
+      "type": "structure",
+      "documentation": "A workspace: the place people use Caitlyn, named by its hostname.",
+      "members": [
+        {
+          "name": "etag",
+          "location": "body",
+          "wire": "etag",
+          "required": true,
+          "documentation": "The workspace's ETag, as in the `ETag` header.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 2,
+            "max": 256
+          }
+        },
+        {
+          "name": "hostname",
+          "location": "body",
+          "wire": "hostname",
+          "required": true,
+          "documentation": "The hostname that names the workspace.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 253
+          },
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+        },
+        {
+          "name": "additionalHostnames",
+          "location": "body",
+          "wire": "additionalHostnames",
+          "required": true,
+          "documentation": "Other hostnames that reach the same workspace. Empty when there are none.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "string"
+            }
+          },
+          "length": {
+            "max": 100
+          }
+        },
+        {
+          "name": "role",
+          "location": "body",
+          "wire": "role",
+          "required": true,
+          "documentation": "The workspace's place in its organisation.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "primary",
+              "child"
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "location": "body",
+          "wire": "status",
+          "required": true,
+          "documentation": "Whether the workspace is ready to use. Open: new values may be added.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "provisioning",
+              "active",
+              "failed"
+            ]
+          }
+        },
+        {
+          "name": "organisation",
+          "location": "body",
+          "wire": "organisation",
+          "required": true,
+          "documentation": "The organisation the workspace belongs to.",
+          "type": {
+            "type": "ref",
+            "ref": "OrganisationSummary"
+          }
+        },
+        {
+          "name": "instance",
+          "location": "body",
+          "wire": "instance",
+          "required": true,
+          "documentation": "The Caitlyn instance the workspace runs on.",
+          "type": {
+            "type": "ref",
+            "ref": "WorkspaceInstance"
+          }
+        },
+        {
+          "name": "timeZone",
+          "location": "body",
+          "wire": "timeZone",
+          "documentation": "The time zone the workspace's dates are read in, as an IANA name. Absent when none was set.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 64
+          }
+        },
+        {
+          "name": "defaultAgent",
+          "location": "body",
+          "wire": "defaultAgent",
+          "documentation": "The agent people talk to when they open the workspace without choosing one. Absent when there\nis none.",
+          "type": {
+            "type": "ref",
+            "ref": "DefaultAgent"
+          }
+        },
+        {
+          "name": "caitlynSupport",
+          "location": "body",
+          "wire": "caitlynSupport",
+          "documentation": "Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.\nPresent only for a caller who can change the workspace.",
+          "type": {
+            "type": "ref",
+            "ref": "CaitlynSupportSettings"
+          }
+        },
+        {
+          "name": "embedding",
+          "location": "body",
+          "wire": "embedding",
+          "documentation": "Where the workspace's pages may be embedded and what they may load. Present only for a caller\nwho can change the workspace.",
+          "type": {
+            "type": "ref",
+            "ref": "EmbeddingSettings"
+          }
+        },
+        {
+          "name": "analytics",
+          "location": "body",
+          "wire": "analytics",
+          "documentation": "The workspace's analytics. Present only for a caller who can change the workspace.",
+          "type": {
+            "type": "ref",
+            "ref": "AnalyticsSettings"
+          }
+        }
+      ]
+    },
     "WorkspaceEvent": {
       "type": "union",
       "documentation": "The events on the workspace stream, each named by its SSE `event:` line, which equals the\nevent's `type`. Clients skip event names they do not know.",
@@ -47049,6 +48791,61 @@
             "type": "ref",
             "ref": "StreamReset"
           }
+        }
+      ]
+    },
+    "WorkspaceInstance": {
+      "type": "structure",
+      "documentation": "The Caitlyn instance a workspace runs on.",
+      "members": [
+        {
+          "name": "region",
+          "location": "body",
+          "wire": "region",
+          "required": true,
+          "documentation": "The AWS Region the instance runs in.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 32
+          }
+        },
+        {
+          "name": "release",
+          "location": "body",
+          "wire": "release",
+          "required": true,
+          "documentation": "The Caitlyn release the instance runs.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 64
+          }
+        }
+      ]
+    },
+    "WorkspaceSummary": {
+      "type": "structure",
+      "documentation": "A workspace, by its hostname.",
+      "members": [
+        {
+          "name": "hostname",
+          "location": "body",
+          "wire": "hostname",
+          "required": true,
+          "documentation": "The hostname that names the workspace.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 253
+          },
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
         }
       ]
     }

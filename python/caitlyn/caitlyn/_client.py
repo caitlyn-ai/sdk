@@ -71,17 +71,20 @@ from caitlyn.models import (
     AgentVersion,
     AgentWork,
     AgentWorkflow,
+    AnalyticsSettingsChanges,
     AnswerSettings,
     Artefact,
     AttachmentReference,
     AttachmentSettings,
     BatchCreateIngestionBatchItemsResult,
     BatchDeleteDocumentsResult,
+    CaitlynSupportSettings,
     Caller,
     ClearableAgentField,
     ClearableDocumentField,
     ClearableDraftField,
     ClearableKnowledgeBaseField,
+    ClearableWorkspaceField,
     CompareAgentVersionsResult,
     CompleteIngestionBatchUploadsResult,
     ConnectorBinding,
@@ -94,6 +97,7 @@ from caitlyn.models import (
     CreateDocumentVersionResult,
     CreateFolderResult,
     CreateUploadResult,
+    DefaultAgent,
     DeleteAgentResult,
     DeleteAgentVersionResult,
     DeleteDocumentVersionResult,
@@ -109,6 +113,7 @@ from caitlyn.models import (
     DocumentProcessing,
     DocumentStatus,
     DocumentVersion,
+    EmbeddingSettings,
     EnableLayoutAwareSearchResult,
     EstimateDocumentVersionResult,
     EstimateFillInFieldsResult,
@@ -179,6 +184,7 @@ from caitlyn.models import (
     OperationKind,
     OperationStatus,
     OperationTargetType,
+    OrganisationDetails,
     PartialDates,
     PolicyBinding,
     PolicyReviewSummary,
@@ -219,6 +225,7 @@ from caitlyn.models import (
     VersionStatus,
     VoiceSettings,
     VoiceSummary,
+    WorkspaceDetails,
 )
 
 class AgentsCollection:
@@ -6676,6 +6683,38 @@ class UploadScope:
         return self._core.request(_operations.GET_UPLOAD, {"upload_id": self._ids["uploadId"]}, Upload)
 
 
+class OrganisationScope:
+    """`caitlyn.organisation`: The organisation the workspace belongs to, read-only in the public API: `GET /v3/organisation`.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def get(self) -> OrganisationDetails:
+        """Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
+        who can change the workspace, a summary of its Initiatives register.
+
+        It can be called from any workspace in the organisation.
+
+        Added in Caitlyn 5.181.0. Stability: preview. `GET /v3/organisation` (GetOrganisation).
+
+        Raises:
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(_operations.GET_ORGANISATION, {}, OrganisationDetails)
+
+
 class UnattendedRunsCollection:
     """`caitlyn.unattended_runs`: Call it with unattended_run_id for one of them; the calls on the collection are below."""
 
@@ -7839,6 +7878,95 @@ class CreatedUnattendedRunTriggerScope(UnattendedRunTriggerScope):
     def etag(self) -> str:
         """The trigger's ETag; send it as `If-Match` to change it."""
         return self.result.etag
+
+
+class WorkspaceScope:
+    """`caitlyn.workspace`: The workspace the request's hostname names: `GET /v3/workspace`.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def get(self) -> WorkspaceDetails:
+        """Gets the workspace the request's hostname names: its hostnames, its place in the organisation,
+        the instance it runs on and its settings.
+
+        Any caller who can read the workspace's configuration sees its hostnames, organisation, instance,
+        time zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a
+        caller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`
+        says whether there is one.
+
+        Added in Caitlyn 5.181.0. Stability: preview. `GET /v3/workspace` (GetWorkspace).
+
+        Raises:
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(_operations.GET_WORKSPACE, {}, WorkspaceDetails)
+
+    def update(
+        self,
+        *,
+        if_match: str,
+        default_agent: DefaultAgent | Mapping[str, object] | None = None,
+        caitlyn_support: CaitlynSupportSettings | Mapping[str, object] | None = None,
+        embedding: EmbeddingSettings | Mapping[str, object] | None = None,
+        analytics: AnalyticsSettingsChanges | Mapping[str, object] | None = None,
+        clear: Sequence[Literal["defaultAgent", "embedding.citationFrameHosts", "embedding.contentSecurity.connectSources", "embedding.contentSecurity.frameAncestors", "embedding.contentSecurity.mediaSources", "embedding.contentSecurity.scriptSources", "analytics.trackingScript", "analytics.mixpanel.token"] | ClearableWorkspaceField] | None = None,
+    ) -> WorkspaceDetails:
+        """Changes the workspace's settings; `If-Match` is required.
+
+        Members that are absent stay unchanged, nested objects are merged and lists are replaced whole.
+        Name a member in `clear` to return it to its default. A member that is only ever read, such as
+        `hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request
+        changes nothing. Returns the workspace and its new ETag.
+
+        The workspace's ETag covers only the members here: a change to the workspace's models or other
+        settings areas does not change it, and a change here does not change theirs.
+
+        Added in Caitlyn 5.181.0. Stability: preview. `PATCH /v3/workspace` (UpdateWorkspace).
+
+        Args:
+            if_match: The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a
+                call without it; a raw HTTP request that leaves it out is refused with 428.
+            default_agent: The agent people talk to when they open the workspace without choosing one. An agent that
+                is not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have
+                with `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it
+                means whichever version is live. Clear it to have no default.
+            caitlyn_support: Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+            embedding: Where the workspace's pages may be embedded and what they may load.
+            analytics: The workspace's analytics.
+            clear: Members to return to their default, as paths.
+
+        Raises:
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return self._core.request(
+            _operations.UPDATE_WORKSPACE,
+            {"if_match": if_match, "default_agent": default_agent, "caitlyn_support": caitlyn_support, "embedding": embedding, "analytics": analytics, "clear": clear},
+            WorkspaceDetails,
+        )
 
 
 class AsyncAgentsCollection:
@@ -14336,6 +14464,38 @@ class AsyncUploadScope:
         return await self._core.request(_operations.GET_UPLOAD, {"upload_id": self._ids["uploadId"]}, Upload)
 
 
+class AsyncOrganisationScope:
+    """`caitlyn.organisation`: The organisation the workspace belongs to, read-only in the public API: `GET /v3/organisation`.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def get(self) -> OrganisationDetails:
+        """Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
+        who can change the workspace, a summary of its Initiatives register.
+
+        It can be called from any workspace in the organisation.
+
+        Added in Caitlyn 5.181.0. Stability: preview. `GET /v3/organisation` (GetOrganisation).
+
+        Raises:
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(_operations.GET_ORGANISATION, {}, OrganisationDetails)
+
+
 class AsyncUnattendedRunsCollection:
     """`caitlyn.unattended_runs`: Call it with unattended_run_id for one of them; the calls on the collection are below."""
 
@@ -15501,6 +15661,95 @@ class AsyncCreatedUnattendedRunTriggerScope(AsyncUnattendedRunTriggerScope):
         return self.result.etag
 
 
+class AsyncWorkspaceScope:
+    """`caitlyn.workspace`: The workspace the request's hostname names: `GET /v3/workspace`.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def get(self) -> WorkspaceDetails:
+        """Gets the workspace the request's hostname names: its hostnames, its place in the organisation,
+        the instance it runs on and its settings.
+
+        Any caller who can read the workspace's configuration sees its hostnames, organisation, instance,
+        time zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a
+        caller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`
+        says whether there is one.
+
+        Added in Caitlyn 5.181.0. Stability: preview. `GET /v3/workspace` (GetWorkspace).
+
+        Raises:
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(_operations.GET_WORKSPACE, {}, WorkspaceDetails)
+
+    async def update(
+        self,
+        *,
+        if_match: str,
+        default_agent: DefaultAgent | Mapping[str, object] | None = None,
+        caitlyn_support: CaitlynSupportSettings | Mapping[str, object] | None = None,
+        embedding: EmbeddingSettings | Mapping[str, object] | None = None,
+        analytics: AnalyticsSettingsChanges | Mapping[str, object] | None = None,
+        clear: Sequence[Literal["defaultAgent", "embedding.citationFrameHosts", "embedding.contentSecurity.connectSources", "embedding.contentSecurity.frameAncestors", "embedding.contentSecurity.mediaSources", "embedding.contentSecurity.scriptSources", "analytics.trackingScript", "analytics.mixpanel.token"] | ClearableWorkspaceField] | None = None,
+    ) -> WorkspaceDetails:
+        """Changes the workspace's settings; `If-Match` is required.
+
+        Members that are absent stay unchanged, nested objects are merged and lists are replaced whole.
+        Name a member in `clear` to return it to its default. A member that is only ever read, such as
+        `hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request
+        changes nothing. Returns the workspace and its new ETag.
+
+        The workspace's ETag covers only the members here: a change to the workspace's models or other
+        settings areas does not change it, and a change here does not change theirs.
+
+        Added in Caitlyn 5.181.0. Stability: preview. `PATCH /v3/workspace` (UpdateWorkspace).
+
+        Args:
+            if_match: The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a
+                call without it; a raw HTTP request that leaves it out is refused with 428.
+            default_agent: The agent people talk to when they open the workspace without choosing one. An agent that
+                is not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have
+                with `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it
+                means whichever version is live. Clear it to have no default.
+            caitlyn_support: Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+            embedding: Where the workspace's pages may be embedded and what they may load.
+            analytics: The workspace's analytics.
+            clear: Members to return to their default, as paths.
+
+        Raises:
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return await self._core.request(
+            _operations.UPDATE_WORKSPACE,
+            {"if_match": if_match, "default_agent": default_agent, "caitlyn_support": caitlyn_support, "embedding": embedding, "analytics": analytics, "clear": clear},
+            WorkspaceDetails,
+        )
+
+
 class Caitlyn:
     """The Caitlyn v3 API.
 
@@ -15544,8 +15793,10 @@ class Caitlyn:
     events: EventsScope
     knowledge_bases: KnowledgeBasesCollection
     core: CoreNamespace
+    organisation: OrganisationScope
     unattended_runs: UnattendedRunsCollection
     unattended_run_triggers: UnattendedRunTriggersCollection
+    workspace: WorkspaceScope
 
     def __init__(
         self,
@@ -15592,8 +15843,10 @@ class Caitlyn:
         self.events = EventsScope(self._core, {})
         self.knowledge_bases = KnowledgeBasesCollection(self._core, {})
         self.core = CoreNamespace(self._core, {})
+        self.organisation = OrganisationScope(self._core, {})
         self.unattended_runs = UnattendedRunsCollection(self._core, {})
         self.unattended_run_triggers = UnattendedRunTriggersCollection(self._core, {})
+        self.workspace = WorkspaceScope(self._core, {})
 
     def me(self) -> Caller:
         """Describes the caller: who the credential belongs to, what kind of credential it is, its scopes
@@ -15674,8 +15927,10 @@ class AsyncCaitlyn:
     events: AsyncEventsScope
     knowledge_bases: AsyncKnowledgeBasesCollection
     core: AsyncCoreNamespace
+    organisation: AsyncOrganisationScope
     unattended_runs: AsyncUnattendedRunsCollection
     unattended_run_triggers: AsyncUnattendedRunTriggersCollection
+    workspace: AsyncWorkspaceScope
 
     def __init__(
         self,
@@ -15722,8 +15977,10 @@ class AsyncCaitlyn:
         self.events = AsyncEventsScope(self._core, {})
         self.knowledge_bases = AsyncKnowledgeBasesCollection(self._core, {})
         self.core = AsyncCoreNamespace(self._core, {})
+        self.organisation = AsyncOrganisationScope(self._core, {})
         self.unattended_runs = AsyncUnattendedRunsCollection(self._core, {})
         self.unattended_run_triggers = AsyncUnattendedRunTriggersCollection(self._core, {})
+        self.workspace = AsyncWorkspaceScope(self._core, {})
 
     async def me(self) -> Caller:
         """Describes the caller: who the credential belongs to, what kind of credential it is, its scopes

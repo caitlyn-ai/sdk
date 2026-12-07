@@ -23,6 +23,8 @@ const ERROR_CLASSES: Record<number, new (opts: any) => CaitlynServiceException> 
 
 /** The HTTP status of each error code the model lists (errorCodes): a job's error carries only its code. */
 const STATUS_OF_CODE: Record<string, number> = {
+  AGENT_NOT_FOUND: 400,
+  AGENT_VERSION_NOT_FOUND: 400,
   ALREADY_EXISTS: 409,
   ATTACHMENTS_NOT_ACCEPTED: 400,
   BATCH_ITEM_CONTENT_AMBIGUOUS: 422,
@@ -30,6 +32,7 @@ const STATUS_OF_CODE: Record<string, number> = {
   CONFLICT: 409,
   CONTENT_REJECTED: 422,
   DOCUMENT_INGESTION_IN_PROGRESS: 409,
+  FIELD_READ_ONLY: 400,
   FIELD_VALUE_INVALID: 422,
   IDEMPOTENCY_KEY_IN_USE: 409,
   IDEMPOTENCY_KEY_REUSED: 422,
@@ -45,6 +48,7 @@ const STATUS_OF_CODE: Record<string, number> = {
   NO_LIVE_VERSION: 404,
   NO_UNATTENDED_PHASE: 422,
   OPERATION_NOT_CANCELLABLE: 409,
+  ORIGIN_NOT_VALID: 400,
   PAYLOAD_TOO_LARGE: 413,
   PERMISSION_DENIED: 403,
   PRECONDITION_FAILED: 412,

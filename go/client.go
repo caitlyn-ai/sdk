@@ -18,8 +18,10 @@ type Client struct {
 	Events                *Events
 	KnowledgeBases        *KnowledgeBases
 	Core                  *Core
+	Organisation          *Organisation
 	UnattendedRuns        *UnattendedRuns
 	UnattendedRunTriggers *UnattendedRunTriggers
+	Workspace             *Workspace
 
 	core *core.Client
 }
@@ -39,8 +41,10 @@ func NewClient(workspace string, auth Auth, opts ...Option) (*Client, error) {
 	c.Events = newEvents(c)
 	c.KnowledgeBases = newKnowledgeBases(c)
 	c.Core = newCore(c)
+	c.Organisation = newOrganisation(c)
 	c.UnattendedRuns = newUnattendedRuns(c)
 	c.UnattendedRunTriggers = newUnattendedRunTriggers(c)
+	c.Workspace = newWorkspace(c)
 	return c, nil
 }
 
@@ -175,7 +179,7 @@ func errorForStatus(status int, e *core.APIError) error {
 // code no class lists: a failed job's error is raised as that class (PROTOCOL.md 16).
 func statusForCode(code string) int {
 	switch code {
-	case "VALIDATION_FAILED", "UNKNOWN_FIELD", "UNKNOWN_FILTER", "UNKNOWN_SORT", "INVALID_CURSOR", "VERSION_NOT_DELETABLE", "VERSION_NOT_ARCHIVABLE", "CONFIGURATION_TOO_LARGE", "ATTACHMENTS_NOT_ACCEPTED":
+	case "VALIDATION_FAILED", "UNKNOWN_FIELD", "UNKNOWN_FILTER", "UNKNOWN_SORT", "INVALID_CURSOR", "VERSION_NOT_DELETABLE", "VERSION_NOT_ARCHIVABLE", "CONFIGURATION_TOO_LARGE", "ATTACHMENTS_NOT_ACCEPTED", "FIELD_READ_ONLY", "AGENT_NOT_FOUND", "AGENT_VERSION_NOT_FOUND", "ORIGIN_NOT_VALID":
 		return 400
 	case "UNAUTHENTICATED":
 		return 401
@@ -212,6 +216,10 @@ type ErrorCode = string
 
 // The stable error codes the API documents, each with the error type it is raised as.
 const (
+	// ErrorCodeAgentNotFound is AGENT_NOT_FOUND, raised as *ValidationError (400).
+	ErrorCodeAgentNotFound ErrorCode = "AGENT_NOT_FOUND"
+	// ErrorCodeAgentVersionNotFound is AGENT_VERSION_NOT_FOUND, raised as *ValidationError (400).
+	ErrorCodeAgentVersionNotFound ErrorCode = "AGENT_VERSION_NOT_FOUND"
 	// ErrorCodeAlreadyExists is ALREADY_EXISTS, raised as *ConflictError (409).
 	ErrorCodeAlreadyExists ErrorCode = "ALREADY_EXISTS"
 	// ErrorCodeAttachmentsNotAccepted is ATTACHMENTS_NOT_ACCEPTED, raised as *ValidationError (400).
@@ -226,6 +234,8 @@ const (
 	ErrorCodeContentRejected ErrorCode = "CONTENT_REJECTED"
 	// ErrorCodeDocumentIngestionInProgress is DOCUMENT_INGESTION_IN_PROGRESS, raised as *ConflictError (409).
 	ErrorCodeDocumentIngestionInProgress ErrorCode = "DOCUMENT_INGESTION_IN_PROGRESS"
+	// ErrorCodeFieldReadOnly is FIELD_READ_ONLY, raised as *ValidationError (400).
+	ErrorCodeFieldReadOnly ErrorCode = "FIELD_READ_ONLY"
 	// ErrorCodeFieldValueInvalid is FIELD_VALUE_INVALID, raised as *UnprocessableContentError (422).
 	ErrorCodeFieldValueInvalid ErrorCode = "FIELD_VALUE_INVALID"
 	// ErrorCodeIdempotencyKeyInUse is IDEMPOTENCY_KEY_IN_USE, raised as *ConflictError (409).
@@ -256,6 +266,8 @@ const (
 	ErrorCodeNoUnattendedPhase ErrorCode = "NO_UNATTENDED_PHASE"
 	// ErrorCodeOperationNotCancellable is OPERATION_NOT_CANCELLABLE, raised as *ConflictError (409).
 	ErrorCodeOperationNotCancellable ErrorCode = "OPERATION_NOT_CANCELLABLE"
+	// ErrorCodeOriginNotValid is ORIGIN_NOT_VALID, raised as *ValidationError (400).
+	ErrorCodeOriginNotValid ErrorCode = "ORIGIN_NOT_VALID"
 	// ErrorCodePayloadTooLarge is PAYLOAD_TOO_LARGE, raised as *PayloadTooLargeError (413).
 	ErrorCodePayloadTooLarge ErrorCode = "PAYLOAD_TOO_LARGE"
 	// ErrorCodePermissionDenied is PERMISSION_DENIED, raised as *PermissionDeniedError (403).

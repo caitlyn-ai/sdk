@@ -9,7 +9,6 @@ import type {
   ClearableAgentField,
   ClearableDocumentField,
   ClearableDraftField,
-  ClearableKnowledgeBaseField,
   ConflictRule,
   ConversationSharing,
   ConversationStatus,
@@ -5369,6 +5368,102 @@ export interface UpdateAgentVersionOutput {
    * @public
    */
   version: AgentVersion;
+}
+
+/**
+ * Mixpanel settings, as read.
+ * @public
+ */
+export interface MixpanelSettings {
+  /**
+   * Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;
+   * set this to `false` to send none.
+   * @public
+   */
+  enabled: boolean;
+
+  /**
+   * Whether a Mixpanel token is saved. The token itself is never returned.
+   * @public
+   */
+  tokenSaved: boolean;
+}
+
+/**
+ * A tracking script.
+ * @public
+ */
+export interface TrackingScriptSettings {
+  /**
+   * The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the
+   * workspace has no tracking script yet.
+   * @public
+   */
+  url?: string | undefined;
+
+  /**
+   * Whether the script also loads when the workspace is embedded in another site.
+   * @public
+   */
+  loadsInEmbeds?: boolean | undefined;
+}
+
+/**
+ * A workspace's analytics, as read.
+ * @public
+ */
+export interface AnalyticsSettings {
+  /**
+   * A script loaded on the workspace's pages, such as a Google Analytics tag. Absent when there is
+   * none.
+   * @public
+   */
+  trackingScript?: TrackingScriptSettings | undefined;
+
+  /**
+   * Sending the workspace's usage to Mixpanel: to the customer's own project when a token is saved,
+   * otherwise to Caitlyn's.
+   * @public
+   */
+  mixpanel: MixpanelSettings;
+}
+
+/**
+ * Changes to a workspace's Mixpanel settings.
+ * @public
+ */
+export interface MixpanelSettingsChanges {
+  /**
+   * Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token
+   * alone sends it to Caitlyn's own project instead.
+   * @public
+   */
+  enabled?: boolean | undefined;
+
+  /**
+   * The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which
+   * usage goes to Caitlyn's own project while `enabled` is `true`.
+   * @public
+   */
+  token?: string | undefined;
+}
+
+/**
+ * Changes to a workspace's analytics.
+ * @public
+ */
+export interface AnalyticsSettingsChanges {
+  /**
+   * A script loaded on the workspace's pages. Clear it to load none.
+   * @public
+   */
+  trackingScript?: TrackingScriptSettings | undefined;
+
+  /**
+   * Changes to the Mixpanel settings.
+   * @public
+   */
+  mixpanel?: MixpanelSettingsChanges | undefined;
 }
 
 /**
@@ -10880,185 +10975,4 @@ export interface GetOperationOutput {
    * @public
    */
   operation: Operation;
-}
-
-/**
- * @public
- */
-export interface ListOperationsInput {
-  /**
-   * The most Operations to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-
-  /**
-   * The knowledge base whose Operations to list.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * Only Operations on this kind of thing.
-   * @public
-   */
-  targetType?: OperationTargetType | undefined;
-
-  /**
-   * Only Operations on this thing.
-   * @public
-   */
-  targetId?: string | undefined;
-
-  /**
-   * Only Operations of this kind.
-   * @public
-   */
-  kind?: OperationKind | undefined;
-
-  /**
-   * Only Operations with this status.
-   * @public
-   */
-  status?: OperationStatus | undefined;
-}
-
-/**
- * @public
- */
-export interface ListOperationsOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of Operations, newest first.
-   * @public
-   */
-  items: Operation[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface WatchOperationInput {
-  /**
-   * The knowledge base the Operation's work is on.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * The Operation to watch.
-   * @public
-   */
-  operationId: string;
-
-  /**
-   * The `id` of the last event received. Absent means from the Operation as it is now.
-   * @public
-   */
-  lastEventId?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface WatchOperationOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The Operation's changes, as a stream of `OperationEvent` events.
-   * @public
-   */
-  events: StreamingBlobTypes;
-}
-
-/**
- * The settings a caller sets on a knowledge base, shared by its create and update.
- * @public
- */
-export interface UpdateKnowledgeBaseInput {
-  /**
-   * The knowledge base's name, 1 to 128 characters.
-   * @public
-   */
-  name?: string | undefined;
-
-  /**
-   * What the knowledge base holds, in words for the people who use it.
-   * @public
-   */
-  description?: string | undefined;
-
-  /**
-   * What the knowledge base holds, in the words an agent reads to decide when to search it.
-   * @public
-   */
-  agentDescription?: string | undefined;
-
-  /**
-   * The search settings an agent uses unless its binding says otherwise.
-   * @public
-   */
-  retrieval?: RetrievalDefaults | undefined;
-
-  /**
-   * Optional search and viewing features.
-   * @public
-   */
-  features?: KnowledgeBaseFeatures | undefined;
-
-  /**
-   * The knowledge base to change.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * The knowledge base's current ETag. A stale value is refused with 412. The SDKs will not
-   * send a call without it; a raw HTTP request that leaves it out is refused with 428.
-   * @public
-   */
-  ifMatch: string;
-
-  /**
-   * Members to return to their default.
-   * @public
-   */
-  clear?: ClearableKnowledgeBaseField[] | undefined;
 }

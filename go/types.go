@@ -4397,6 +4397,142 @@ func (v *PublishAgentVersionResult) RawJSON() json.RawMessage { return v.raw.JSO
 // (the zero value for a result built in code).
 func (v *PublishAgentVersionResult) ResponseMetadata() core.ResponseMetadata { return v.metadata }
 
+// MixpanelSettings: Mixpanel settings, as read.
+type MixpanelSettings struct {
+	// Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;
+	// set this to `false` to send none.
+	Enabled bool `json:"enabled"`
+	// Whether a Mixpanel token is saved. The token itself is never returned.
+	TokenSaved bool `json:"tokenSaved"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *MixpanelSettings) UnmarshalJSON(b []byte) error {
+	type plain MixpanelSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *MixpanelSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *MixpanelSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// TrackingScriptSettings is a tracking script.
+type TrackingScriptSettings struct {
+	// The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the
+	// workspace has no tracking script yet.
+	URL *string `json:"url,omitempty"`
+	// Whether the script also loads when the workspace is embedded in another site.
+	LoadsInEmbeds *bool `json:"loadsInEmbeds,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *TrackingScriptSettings) UnmarshalJSON(b []byte) error {
+	type plain TrackingScriptSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *TrackingScriptSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *TrackingScriptSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// AnalyticsSettings is a workspace's analytics, as read.
+type AnalyticsSettings struct {
+	// A script loaded on the workspace's pages, such as a Google Analytics tag. Absent when there is
+	// none.
+	TrackingScript *TrackingScriptSettings `json:"trackingScript,omitempty"`
+	// Sending the workspace's usage to Mixpanel: to the customer's own project when a token is saved,
+	// otherwise to Caitlyn's.
+	Mixpanel MixpanelSettings `json:"mixpanel"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *AnalyticsSettings) UnmarshalJSON(b []byte) error {
+	type plain AnalyticsSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *AnalyticsSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *AnalyticsSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// MixpanelSettingsChanges: Changes to a workspace's Mixpanel settings.
+type MixpanelSettingsChanges struct {
+	// Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token
+	// alone sends it to Caitlyn's own project instead.
+	Enabled *bool `json:"enabled,omitempty"`
+	// The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which
+	// usage goes to Caitlyn's own project while `enabled` is `true`.
+	Token *string `json:"token,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *MixpanelSettingsChanges) UnmarshalJSON(b []byte) error {
+	type plain MixpanelSettingsChanges
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *MixpanelSettingsChanges) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *MixpanelSettingsChanges) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// AnalyticsSettingsChanges: Changes to a workspace's analytics.
+type AnalyticsSettingsChanges struct {
+	// A script loaded on the workspace's pages. Clear it to load none.
+	TrackingScript *TrackingScriptSettings `json:"trackingScript,omitempty"`
+	// Changes to the Mixpanel settings.
+	Mixpanel *MixpanelSettingsChanges `json:"mixpanel,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *AnalyticsSettingsChanges) UnmarshalJSON(b []byte) error {
+	type plain AnalyticsSettingsChanges
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *AnalyticsSettingsChanges) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *AnalyticsSettingsChanges) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // Artefact is a file a run produced.
 type Artefact struct {
 	// The identifier GetUnattendedRunArtefactDownload takes to fetch the file.
@@ -9011,6 +9147,96 @@ func (v *ListVoicesPage) NextPage(ctx context.Context) (*ListVoicesPage, error) 
 	return v.nextPage(ctx)
 }
 
+// InitiativesRegisterSummary is a summary of an organisation's Initiatives register.
+type InitiativesRegisterSummary struct {
+	// The workspaces the register does not govern; every other workspace in the organisation is
+	// governed. Empty when it governs them all.
+	UngovernedWorkspaces []string `json:"ungovernedWorkspaces"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *InitiativesRegisterSummary) UnmarshalJSON(b []byte) error {
+	type plain InitiativesRegisterSummary
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *InitiativesRegisterSummary) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *InitiativesRegisterSummary) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// WorkspaceSummary is a workspace, by its hostname.
+type WorkspaceSummary struct {
+	// The hostname that names the workspace.
+	Hostname string `json:"hostname"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *WorkspaceSummary) UnmarshalJSON(b []byte) error {
+	type plain WorkspaceSummary
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *WorkspaceSummary) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *WorkspaceSummary) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// OrganisationDetails is an organisation: the customer, which owns one or more workspaces.
+//
+// Every call that gives a OrganisationDetails returns this type, as do lists and watch snapshots. One read from a
+// single response (a get, an update, a create, a Wait) carries that response's ResponseMetadata, and its ETag
+// filled from the ETag header when the body has none; a list item or a snapshot entry carries no metadata.
+type OrganisationDetails struct {
+	// The identifier calls about the organisation take.
+	ID string `json:"id"`
+	// What people see the organisation called.
+	Name string `json:"name"`
+	// The organisation's primary workspace, where organisation-wide settings are changed.
+	PrimaryWorkspace WorkspaceSummary `json:"primaryWorkspace"`
+	// A summary of the organisation's Initiatives register. Present when the register is set up,
+	// and only for a caller who can change the workspace.
+	Initiatives *InitiativesRegisterSummary `json:"initiatives,omitempty"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *OrganisationDetails) UnmarshalJSON(b []byte) error {
+	type plain OrganisationDetails
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *OrganisationDetails) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *OrganisationDetails) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this OrganisationDetails was read from:
+// the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
+func (v *OrganisationDetails) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
 // DeleteUnattendedRunResult is generated from the Caitlyn model.
 //
 // Header-bound members are filled from the response headers; Raw holds the body as received.
@@ -9790,6 +10016,298 @@ func (v *Upload) RawJSON() json.RawMessage { return v.raw.JSON() }
 // ResponseMetadata returns the HTTP status, request id and API version of the response this Upload was read from:
 // the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
 func (v *Upload) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
+// CaitlynSupportAccess: Whether Caitlyn's support staff who sign in to a workspace keep their staff
+// roles there. Open: new
+// values may be added.
+//
+// CaitlynSupportAccess is open: a value this SDK does not know yet is kept as it is.
+type CaitlynSupportAccess string
+
+// CaitlynSupportAccess values known to this SDK.
+const (
+	CaitlynSupportAccessAllowed CaitlynSupportAccess = "allowed"
+	CaitlynSupportAccessDenied  CaitlynSupportAccess = "denied"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v CaitlynSupportAccess) Known() bool {
+	switch v {
+	case CaitlynSupportAccessAllowed, CaitlynSupportAccessDenied:
+		return true
+	}
+	return false
+}
+
+// CaitlynSupportSettings: Caitlyn support settings.
+type CaitlynSupportSettings struct {
+	// Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+	Access *CaitlynSupportAccess `json:"access,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *CaitlynSupportSettings) UnmarshalJSON(b []byte) error {
+	type plain CaitlynSupportSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *CaitlynSupportSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *CaitlynSupportSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// DefaultAgent is the agent a workspace opens with, and its version.
+type DefaultAgent struct {
+	// The agent; GetAgent reads it.
+	ID string `json:"id"`
+	// The version: `live`, `draft`, or a version's name or ID.
+	Version string `json:"version"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *DefaultAgent) UnmarshalJSON(b []byte) error {
+	type plain DefaultAgent
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *DefaultAgent) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *DefaultAgent) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ContentSecuritySettings: Origins added to a workspace's content security policy. Each is an origin
+// with no path, and may
+// start its hostname with `*.` to cover its subdomains; anything else is refused with
+// `ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.
+// A read shows the lists in force: a cleared list returns to the platform's, and an empty list adds
+// none. Sending a list stores it as the workspace's own, even one read from the platform; clear it to
+// follow the platform's again.
+type ContentSecuritySettings struct {
+	// Origins the pages may connect to (`connect-src`).
+	ConnectSources []string `json:"connectSources,omitzero"`
+	// Origins that may embed the pages in a frame (`frame-ancestors`).
+	FrameAncestors []string `json:"frameAncestors,omitzero"`
+	// Origins the pages may load audio and video from (`media-src`).
+	MediaSources []string `json:"mediaSources,omitzero"`
+	// Origins the pages may load scripts from (`script-src`).
+	ScriptSources []string `json:"scriptSources,omitzero"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *ContentSecuritySettings) UnmarshalJSON(b []byte) error {
+	type plain ContentSecuritySettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *ContentSecuritySettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *ContentSecuritySettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// EmbeddingSettings: Where a workspace's pages may be embedded and what they may load.
+type EmbeddingSettings struct {
+	// The origins whose pages may be shown in a frame when someone opens a citation; each also
+	// covers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is
+	// taken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the
+	// list in force: a cleared or empty list returns to the platform's. Sending a list stores it as
+	// the workspace's own, even one read from the platform; clear it to follow the platform's again.
+	CitationFrameHosts []string `json:"citationFrameHosts,omitzero"`
+	// Origins added to the workspace's content security policy, beyond what Caitlyn itself needs.
+	ContentSecurity *ContentSecuritySettings `json:"contentSecurity,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *EmbeddingSettings) UnmarshalJSON(b []byte) error {
+	type plain EmbeddingSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *EmbeddingSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *EmbeddingSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// WorkspaceInstance is the Caitlyn instance a workspace runs on.
+type WorkspaceInstance struct {
+	// The AWS Region the instance runs in.
+	Region string `json:"region"`
+	// The Caitlyn release the instance runs.
+	Release string `json:"release"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *WorkspaceInstance) UnmarshalJSON(b []byte) error {
+	type plain WorkspaceInstance
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *WorkspaceInstance) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *WorkspaceInstance) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// WorkspaceRole is a workspace's place in its organisation. Open: new values may be added.
+//
+// WorkspaceRole is open: a value this SDK does not know yet is kept as it is.
+type WorkspaceRole string
+
+// WorkspaceRole values known to this SDK.
+const (
+	WorkspaceRolePrimary WorkspaceRole = "primary"
+	WorkspaceRoleChild   WorkspaceRole = "child"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v WorkspaceRole) Known() bool {
+	switch v {
+	case WorkspaceRolePrimary, WorkspaceRoleChild:
+		return true
+	}
+	return false
+}
+
+// WorkspaceStatus: Whether a workspace is ready to use. Open: new values may be added.
+//
+// WorkspaceStatus is open: a value this SDK does not know yet is kept as it is.
+type WorkspaceStatus string
+
+// WorkspaceStatus values known to this SDK.
+const (
+	WorkspaceStatusProvisioning WorkspaceStatus = "provisioning"
+	WorkspaceStatusActive       WorkspaceStatus = "active"
+	WorkspaceStatusFailed       WorkspaceStatus = "failed"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v WorkspaceStatus) Known() bool {
+	switch v {
+	case WorkspaceStatusProvisioning, WorkspaceStatusActive, WorkspaceStatusFailed:
+		return true
+	}
+	return false
+}
+
+// WorkspaceDetails is a workspace: the place people use Caitlyn, named by its hostname.
+//
+// Every call that gives a WorkspaceDetails returns this type, as do lists and watch snapshots. One read from a
+// single response (a get, an update, a create, a Wait) carries that response's ResponseMetadata, and its ETag
+// filled from the ETag header when the body has none; a list item or a snapshot entry carries no metadata.
+type WorkspaceDetails struct {
+	// The workspace's ETag, as in the `ETag` header.
+	ETag string `json:"etag"`
+	// The hostname that names the workspace.
+	Hostname string `json:"hostname"`
+	// Other hostnames that reach the same workspace. Empty when there are none.
+	AdditionalHostnames []string `json:"additionalHostnames"`
+	// The workspace's place in its organisation.
+	Role WorkspaceRole `json:"role"`
+	// Whether the workspace is ready to use. Open: new values may be added.
+	Status WorkspaceStatus `json:"status"`
+	// The organisation the workspace belongs to.
+	Organisation OrganisationSummary `json:"organisation"`
+	// The Caitlyn instance the workspace runs on.
+	Instance WorkspaceInstance `json:"instance"`
+	// The time zone the workspace's dates are read in, as an IANA name. Absent when none was set.
+	TimeZone *string `json:"timeZone,omitempty"`
+	// The agent people talk to when they open the workspace without choosing one. Absent when there
+	// is none.
+	DefaultAgent *DefaultAgent `json:"defaultAgent,omitempty"`
+	// Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+	// Present only for a caller who can change the workspace.
+	CaitlynSupport *CaitlynSupportSettings `json:"caitlynSupport,omitempty"`
+	// Where the workspace's pages may be embedded and what they may load. Present only for a caller
+	// who can change the workspace.
+	Embedding *EmbeddingSettings `json:"embedding,omitempty"`
+	// The workspace's analytics. Present only for a caller who can change the workspace.
+	Analytics *AnalyticsSettings `json:"analytics,omitempty"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *WorkspaceDetails) UnmarshalJSON(b []byte) error {
+	type plain WorkspaceDetails
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *WorkspaceDetails) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *WorkspaceDetails) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this WorkspaceDetails was read from:
+// the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
+func (v *WorkspaceDetails) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
+// ClearableWorkspaceField: The workspace members that can be cleared, as paths. Open: an older SDK may
+// send a newer value as
+// a string.
+//
+// ClearableWorkspaceField is open: a value this SDK does not know yet is kept as it is.
+type ClearableWorkspaceField string
+
+// ClearableWorkspaceField values known to this SDK.
+const (
+	ClearableWorkspaceFieldDefaultAgent                           ClearableWorkspaceField = "defaultAgent"
+	ClearableWorkspaceFieldEmbeddingCitationFrameHosts            ClearableWorkspaceField = "embedding.citationFrameHosts"
+	ClearableWorkspaceFieldEmbeddingContentSecurityConnectSources ClearableWorkspaceField = "embedding.contentSecurity.connectSources"
+	ClearableWorkspaceFieldEmbeddingContentSecurityFrameAncestors ClearableWorkspaceField = "embedding.contentSecurity.frameAncestors"
+	ClearableWorkspaceFieldEmbeddingContentSecurityMediaSources   ClearableWorkspaceField = "embedding.contentSecurity.mediaSources"
+	ClearableWorkspaceFieldEmbeddingContentSecurityScriptSources  ClearableWorkspaceField = "embedding.contentSecurity.scriptSources"
+	ClearableWorkspaceFieldAnalyticsTrackingScript                ClearableWorkspaceField = "analytics.trackingScript"
+	ClearableWorkspaceFieldAnalyticsMixpanelToken                 ClearableWorkspaceField = "analytics.mixpanel.token"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v ClearableWorkspaceField) Known() bool {
+	switch v {
+	case ClearableWorkspaceFieldDefaultAgent, ClearableWorkspaceFieldEmbeddingCitationFrameHosts, ClearableWorkspaceFieldEmbeddingContentSecurityConnectSources, ClearableWorkspaceFieldEmbeddingContentSecurityFrameAncestors, ClearableWorkspaceFieldEmbeddingContentSecurityMediaSources, ClearableWorkspaceFieldEmbeddingContentSecurityScriptSources, ClearableWorkspaceFieldAnalyticsTrackingScript, ClearableWorkspaceFieldAnalyticsMixpanelToken:
+		return true
+	}
+	return false
+}
 
 // ActorType is the kind of caller that caused an event. Open: new values may be added.
 //

@@ -8829,6 +8829,107 @@ impl std::future::IntoFuture for GetOperationRequest {
     }
 }
 
+/// The input of GetOrganisation. The scope a call is made on fills its identifiers;
+/// [`GetOrganisationRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetOrganisationInput {}
+
+static OP_GET_ORGANISATION: rt::Operation = rt::Operation {
+    name: "GetOrganisation",
+    method: "GET",
+    since: Some("5.181.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_organisation(input: &GetOrganisationInput) -> Result<rt::Request, rt::Error> {
+    let _ = input;
+    let req = rt::Request::new(["/v3/organisation"].concat());
+    Ok(req)
+}
+
+async fn read_get_organisation(resp: rt::Response) -> Result<OrganisationDetails, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: OrganisationDetails = resp.json().await?;
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request GetOrganisation sends: made by `client.organisation().get(…)`. Set the members the call
+/// did not take as arguments, and the call options, then `.send().await` it (or `.await` it). It sends
+/// nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetOrganisationRequest {
+    core: rt::Client,
+    input: GetOrganisationInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetOrganisationRequest {
+    pub(crate) fn new(core: rt::Client, input: GetOrganisationInput, ids: Vec<String>) -> Self {
+        GetOrganisationRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetOrganisationInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetOrganisationInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<OrganisationDetails, Error>> {
+        let GetOrganisationRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_organisation(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_GET_ORGANISATION, req, &opts).await.map_err(Error::from)?;
+            let out = read_get_organisation(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetOrganisationRequest {
+    type Output = Result<OrganisationDetails, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<OrganisationDetails, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of GetUnattendedRun. The scope a call is made on fills its identifiers;
 /// [`GetUnattendedRunRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -9445,6 +9546,110 @@ impl GetUploadRequest {
 impl std::future::IntoFuture for GetUploadRequest {
     type Output = Result<Upload, Error>;
     type IntoFuture = rt::BoxFuture<'static, Result<Upload, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetWorkspace. The scope a call is made on fills its identifiers;
+/// [`GetWorkspaceRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetWorkspaceInput {}
+
+static OP_GET_WORKSPACE: rt::Operation = rt::Operation {
+    name: "GetWorkspace",
+    method: "GET",
+    since: Some("5.181.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_workspace(input: &GetWorkspaceInput) -> Result<rt::Request, rt::Error> {
+    let _ = input;
+    let req = rt::Request::new(["/v3/workspace"].concat());
+    Ok(req)
+}
+
+async fn read_get_workspace(resp: rt::Response) -> Result<WorkspaceDetails, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: WorkspaceDetails = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request GetWorkspace sends: made by `client.workspace().get(…)`. Set the members the call did
+/// not take as arguments, and the call options, then `.send().await` it (or `.await` it). It sends
+/// nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetWorkspaceRequest {
+    core: rt::Client,
+    input: GetWorkspaceInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetWorkspaceRequest {
+    pub(crate) fn new(core: rt::Client, input: GetWorkspaceInput, ids: Vec<String>) -> Self {
+        GetWorkspaceRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetWorkspaceInput`]. The identifiers the scope filled are kept
+    /// where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetWorkspaceInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<WorkspaceDetails, Error>> {
+        let GetWorkspaceRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_workspace(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_GET_WORKSPACE, req, &opts).await.map_err(Error::from)?;
+            let out = read_get_workspace(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetWorkspaceRequest {
+    type Output = Result<WorkspaceDetails, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<WorkspaceDetails, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()
@@ -19656,6 +19861,170 @@ impl UpdateUnattendedRunTriggerRequest {
 impl std::future::IntoFuture for UpdateUnattendedRunTriggerRequest {
     type Output = Result<UnattendedRunTrigger, Error>;
     type IntoFuture = rt::BoxFuture<'static, Result<UnattendedRunTrigger, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of UpdateWorkspace. The scope a call is made on fills its identifiers;
+/// [`UpdateWorkspaceRequest`] sets the rest. `If-Match` is the call option `.if_match(etag)` (required:
+/// without it the request fails before anything is sent). `.if_match("*")` (any version) is sent only
+/// when you pass it yourself: no helper fills it in.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateWorkspaceInput {
+    /// The agent people talk to when they open the workspace without choosing one. An agent that
+    /// is not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have
+    /// with `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it
+    /// means whichever version is live. Clear it to have no default.
+    #[serde(rename = "defaultAgent", skip_serializing_if = "Option::is_none")]
+    pub default_agent: Option<DefaultAgent>,
+    /// Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+    #[serde(rename = "caitlynSupport", skip_serializing_if = "Option::is_none")]
+    pub caitlyn_support: Option<CaitlynSupportSettings>,
+    /// Where the workspace's pages may be embedded and what they may load.
+    #[serde(rename = "embedding", skip_serializing_if = "Option::is_none")]
+    pub embedding: Option<EmbeddingSettings>,
+    /// The workspace's analytics.
+    #[serde(rename = "analytics", skip_serializing_if = "Option::is_none")]
+    pub analytics: Option<AnalyticsSettingsChanges>,
+    /// Members to return to their default, as paths.
+    #[serde(rename = "clear", skip_serializing_if = "Option::is_none")]
+    pub clear: Option<Vec<ClearableWorkspaceField>>,
+}
+
+static OP_UPDATE_WORKSPACE: rt::Operation = rt::Operation {
+    name: "UpdateWorkspace",
+    method: "PATCH",
+    since: Some("5.181.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: true,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_update_workspace(input: &UpdateWorkspaceInput) -> Result<rt::Request, rt::Error> {
+    let mut req = rt::Request::new(["/v3/workspace"].concat());
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_update_workspace(resp: rt::Response) -> Result<WorkspaceDetails, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: WorkspaceDetails = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = metadata.etag.clone().unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request UpdateWorkspace sends: made by `client.workspace().update(…)`. Set the members the call
+/// did not take as arguments, and the call options, then `.send().await` it (or `.await` it). It sends
+/// nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct UpdateWorkspaceRequest {
+    core: rt::Client,
+    input: UpdateWorkspaceInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl UpdateWorkspaceRequest {
+    pub(crate) fn new(core: rt::Client, input: UpdateWorkspaceInput, ids: Vec<String>) -> Self {
+        UpdateWorkspaceRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The agent people talk to when they open the workspace without choosing one. An agent that
+    /// is not in this workspace is refused with `AGENT_NOT_FOUND`, and a version it does not have
+    /// with `AGENT_VERSION_NOT_FOUND`. `live` is taken even before the agent has a live version: it
+    /// means whichever version is live. Clear it to have no default.
+    pub fn default_agent(mut self, v: impl Into<DefaultAgent>) -> Self {
+        self.input.default_agent = Some(v.into());
+        self
+    }
+
+    /// Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+    pub fn caitlyn_support(mut self, v: impl Into<CaitlynSupportSettings>) -> Self {
+        self.input.caitlyn_support = Some(v.into());
+        self
+    }
+
+    /// Where the workspace's pages may be embedded and what they may load.
+    pub fn embedding(mut self, v: impl Into<EmbeddingSettings>) -> Self {
+        self.input.embedding = Some(v.into());
+        self
+    }
+
+    /// The workspace's analytics.
+    pub fn analytics(mut self, v: impl Into<AnalyticsSettingsChanges>) -> Self {
+        self.input.analytics = Some(v.into());
+        self
+    }
+
+    /// Members to return to their default, as paths.
+    pub fn clear(mut self, v: impl IntoIterator<Item = impl Into<ClearableWorkspaceField>>) -> Self {
+        self.input.clear = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Sets every member at once, from an [`UpdateWorkspaceInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: UpdateWorkspaceInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Sends `If-Match: etag` (required: without it the call fails with 428): refused with [`Error::PreconditionFailed`] (412) if the thing changed since it was read.
+    pub fn if_match(mut self, etag: impl Into<String>) -> Self {
+        self.opts = self.opts.if_match(etag);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<WorkspaceDetails, Error>> {
+        let UpdateWorkspaceRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_update_workspace(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_UPDATE_WORKSPACE, req, &opts).await.map_err(Error::from)?;
+            let out = read_update_workspace(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for UpdateWorkspaceRequest {
+    type Output = Result<WorkspaceDetails, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<WorkspaceDetails, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()

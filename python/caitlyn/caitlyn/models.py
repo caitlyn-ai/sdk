@@ -2593,6 +2593,63 @@ class PublishAgentVersionResult(CaitlynResult):
     """Live's new ETag. From the `ETag` response header."""
 
 
+class MixpanelSettings(CaitlynModel):
+    """Mixpanel settings, as read."""
+
+    enabled: bool
+    """Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;
+    set this to `false` to send none.
+    """
+    token_saved: bool
+    """Whether a Mixpanel token is saved. The token itself is never returned."""
+
+
+class TrackingScriptSettings(CaitlynModel):
+    """A tracking script."""
+
+    url: str | None = None
+    """The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the
+    workspace has no tracking script yet.
+    """
+    loads_in_embeds: bool | None = None
+    """Whether the script also loads when the workspace is embedded in another site."""
+
+
+class AnalyticsSettings(CaitlynModel):
+    """A workspace's analytics, as read."""
+
+    tracking_script: TrackingScriptSettings | None = None
+    """A script loaded on the workspace's pages, such as a Google Analytics tag. Absent when there is
+    none.
+    """
+    mixpanel: MixpanelSettings
+    """Sending the workspace's usage to Mixpanel: to the customer's own project when a token is saved,
+    otherwise to Caitlyn's.
+    """
+
+
+class MixpanelSettingsChanges(CaitlynModel):
+    """Changes to a workspace's Mixpanel settings."""
+
+    enabled: bool | None = None
+    """Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token
+    alone sends it to Caitlyn's own project instead.
+    """
+    token: str | None = None
+    """The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which
+    usage goes to Caitlyn's own project while `enabled` is `true`.
+    """
+
+
+class AnalyticsSettingsChanges(CaitlynModel):
+    """Changes to a workspace's analytics."""
+
+    tracking_script: TrackingScriptSettings | None = None
+    """A script loaded on the workspace's pages. Clear it to load none."""
+    mixpanel: MixpanelSettingsChanges | None = None
+    """Changes to the Mixpanel settings."""
+
+
 class Artefact(CaitlynModel):
     """A file a run produced."""
 
@@ -5400,6 +5457,37 @@ class ListVoicesPage(CaitlynPage):
     """
 
 
+class InitiativesRegisterSummary(CaitlynModel):
+    """A summary of an organisation's Initiatives register."""
+
+    ungoverned_workspaces: list[str]
+    """The workspaces the register does not govern; every other workspace in the organisation is
+    governed. Empty when it governs them all.
+    """
+
+
+class WorkspaceSummary(CaitlynModel):
+    """A workspace, by its hostname."""
+
+    hostname: str
+    """The hostname that names the workspace."""
+
+
+class OrganisationDetails(CaitlynModel):
+    """An organisation: the customer, which owns one or more workspaces."""
+
+    id: str
+    """The identifier calls about the organisation take."""
+    name: str
+    """What people see the organisation called."""
+    primary_workspace: WorkspaceSummary
+    """The organisation's primary workspace, where organisation-wide settings are changed."""
+    initiatives: InitiativesRegisterSummary | None = None
+    """A summary of the organisation's Initiatives register. Present when the register is set up,
+    and only for a caller who can change the workspace.
+    """
+
+
 class DeleteUnattendedRunResult(CaitlynResult):
     """The result: Deletes an unattended run with its transcript, attachments and artefacts.
 
@@ -5771,6 +5859,165 @@ class Upload(CaitlynModel):
     """Where the upload is in its lifecycle."""
     expires_at: datetime
     """When the upload URL stops working."""
+
+
+class CaitlynSupportAccess(OpenEnum):
+    """Whether Caitlyn's support staff who sign in to a workspace keep their staff roles there. Open: new
+    values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    ALLOWED = "allowed"
+    """Support staff who sign in keep their staff roles, so they can help with problems."""
+    DENIED = "denied"
+    """Support staff can still sign in, but only as ordinary users of the workspace, with none of
+    their staff roles.
+    """
+
+
+class CaitlynSupportSettings(CaitlynModel):
+    """Caitlyn support settings."""
+
+    access: CaitlynSupportAccess | None = None
+    """Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there."""
+
+
+class DefaultAgent(CaitlynModel):
+    """The agent a workspace opens with, and its version."""
+
+    id: str
+    """The agent; GetAgent reads it."""
+    version: str
+    """The version: `live`, `draft`, or a version's name or ID."""
+
+
+class ContentSecuritySettings(CaitlynModel):
+    """Origins added to a workspace's content security policy. Each is an origin with no path, and may
+    start its hostname with `*.` to cover its subdomains; anything else is refused with
+    `ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.
+    A read shows the lists in force: a cleared list returns to the platform's, and an empty list adds
+    none. Sending a list stores it as the workspace's own, even one read from the platform; clear it to
+    follow the platform's again.
+    """
+
+    connect_sources: list[str] | None = None
+    """Origins the pages may connect to (`connect-src`)."""
+    frame_ancestors: list[str] | None = None
+    """Origins that may embed the pages in a frame (`frame-ancestors`)."""
+    media_sources: list[str] | None = None
+    """Origins the pages may load audio and video from (`media-src`)."""
+    script_sources: list[str] | None = None
+    """Origins the pages may load scripts from (`script-src`)."""
+
+
+class EmbeddingSettings(CaitlynModel):
+    """Where a workspace's pages may be embedded and what they may load."""
+
+    citation_frame_hosts: list[str] | None = None
+    """The origins whose pages may be shown in a frame when someone opens a citation; each also
+    covers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is
+    taken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the
+    list in force: a cleared or empty list returns to the platform's. Sending a list stores it as
+    the workspace's own, even one read from the platform; clear it to follow the platform's again.
+    """
+    content_security: ContentSecuritySettings | None = None
+    """Origins added to the workspace's content security policy, beyond what Caitlyn itself needs."""
+
+
+class WorkspaceInstance(CaitlynModel):
+    """The Caitlyn instance a workspace runs on."""
+
+    region: str
+    """The AWS Region the instance runs in."""
+    release: str
+    """The Caitlyn release the instance runs."""
+
+
+class WorkspaceRole(OpenEnum):
+    """A workspace's place in its organisation. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    PRIMARY = "primary"
+    """The organisation's primary workspace, where organisation-wide settings are changed."""
+    CHILD = "child"
+    """Any other workspace in the organisation."""
+
+
+class WorkspaceStatus(OpenEnum):
+    """Whether a workspace is ready to use. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    PROVISIONING = "provisioning"
+    """The workspace is still being set up."""
+    ACTIVE = "active"
+    """The workspace is ready to use."""
+    FAILED = "failed"
+    """Setting the workspace up failed; Caitlyn's staff have been told."""
+
+
+class WorkspaceDetails(CaitlynModel):
+    """A workspace: the place people use Caitlyn, named by its hostname."""
+
+    etag: str
+    """The workspace's ETag, as in the `ETag` header."""
+    hostname: str
+    """The hostname that names the workspace."""
+    additional_hostnames: list[str]
+    """Other hostnames that reach the same workspace. Empty when there are none."""
+    role: WorkspaceRole
+    """The workspace's place in its organisation."""
+    status: WorkspaceStatus
+    """Whether the workspace is ready to use. Open: new values may be added."""
+    organisation: OrganisationSummary
+    """The organisation the workspace belongs to."""
+    instance: WorkspaceInstance
+    """The Caitlyn instance the workspace runs on."""
+    time_zone: str | None = None
+    """The time zone the workspace's dates are read in, as an IANA name. Absent when none was set."""
+    default_agent: DefaultAgent | None = None
+    """The agent people talk to when they open the workspace without choosing one. Absent when there
+    is none.
+    """
+    caitlyn_support: CaitlynSupportSettings | None = None
+    """Whether Caitlyn's support staff who sign in to the workspace keep their staff roles there.
+    Present only for a caller who can change the workspace.
+    """
+    embedding: EmbeddingSettings | None = None
+    """Where the workspace's pages may be embedded and what they may load. Present only for a caller
+    who can change the workspace.
+    """
+    analytics: AnalyticsSettings | None = None
+    """The workspace's analytics. Present only for a caller who can change the workspace."""
+
+
+class ClearableWorkspaceField(OpenEnum):
+    """The workspace members that can be cleared, as paths. Open: an older SDK may send a newer value as
+    a string.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    DEFAULT_AGENT = "defaultAgent"
+    """The default agent: the workspace then has none."""
+    EMBEDDING_CITATION_FRAME_HOSTS = "embedding.citationFrameHosts"
+    """The origins that may show citations in a frame, which return to the platform's."""
+    EMBEDDING_CONTENT_SECURITY_CONNECT_SOURCES = "embedding.contentSecurity.connectSources"
+    """The extra origins the workspace's pages may connect to, which return to the platform's."""
+    EMBEDDING_CONTENT_SECURITY_FRAME_ANCESTORS = "embedding.contentSecurity.frameAncestors"
+    """The extra origins that may embed the workspace's pages, which return to the platform's."""
+    EMBEDDING_CONTENT_SECURITY_MEDIA_SOURCES = "embedding.contentSecurity.mediaSources"
+    """The extra origins the workspace's pages may load media from, which return to the platform's."""
+    EMBEDDING_CONTENT_SECURITY_SCRIPT_SOURCES = "embedding.contentSecurity.scriptSources"
+    """The extra origins the workspace's pages may load scripts from, which return to the platform's."""
+    ANALYTICS_TRACKING_SCRIPT = "analytics.trackingScript"
+    """The tracking script, which is then not loaded."""
+    ANALYTICS_MIXPANEL_TOKEN = "analytics.mixpanel.token"
+    """The saved Mixpanel token. Usage then goes to Caitlyn's own project while Mixpanel is enabled."""
 
 
 class ActorType(OpenEnum):

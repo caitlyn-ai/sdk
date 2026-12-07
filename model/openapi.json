@@ -23995,6 +23995,153 @@
                 }
             }
         },
+        "/v3/organisation": {
+            "get": {
+                "description": "Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller\nwho can change the workspace, a summary of its Initiatives register.\n\nIt can be called from any workspace in the organisation.",
+                "operationId": "GetOrganisation",
+                "responses": {
+                    "200": {
+                        "description": "GetOrganisation 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganisationDetails"
+                                },
+                                "examples": {
+                                    "GetOrganisation_example1": {
+                                        "summary": "Read the organisation from a child workspace",
+                                        "description": "",
+                                        "value": {
+                                            "id": "org-harbour-freight",
+                                            "name": "Harbour Freight",
+                                            "primaryWorkspace": {
+                                                "hostname": "harbourfreight.caitlyn.ai"
+                                            },
+                                            "initiatives": {
+                                                "ungovernedWorkspaces": [
+                                                    "sandbox.harbourfreight.caitlyn.ai"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v3/tools": {
             "get": {
                 "description": "Lists Caitlyn's own tools, which an agent's phases can use.\n\nA phase names one of these tools with `tools[].name`. Tools on an MCP server are not in this list.",
@@ -29585,6 +29732,590 @@
                     }
                 }
             }
+        },
+        "/v3/workspace": {
+            "get": {
+                "description": "Gets the workspace the request's hostname names: its hostnames, its place in the organisation,\nthe instance it runs on and its settings.\n\nAny caller who can read the workspace's configuration sees its hostnames, organisation, instance,\ntime zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a\ncaller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`\nsays whether there is one.",
+                "operationId": "GetWorkspace",
+                "responses": {
+                    "200": {
+                        "description": "GetWorkspace 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The workspace's ETag; send it as `If-Match` to change it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The workspace's ETag; send it as `If-Match` to change it."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "GetWorkspace_example1": {
+                                        "summary": "Read the workspace",
+                                        "description": "",
+                                        "value": "\"3f9a1c7e\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceDetails"
+                                },
+                                "examples": {
+                                    "GetWorkspace_example1": {
+                                        "summary": "Read the workspace",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"3f9a1c7e\"",
+                                            "hostname": "policies.harbourfreight.co.nz",
+                                            "additionalHostnames": [
+                                                "policies.harbourfreight.com"
+                                            ],
+                                            "role": "child",
+                                            "status": "active",
+                                            "organisation": {
+                                                "id": "org-harbour-freight",
+                                                "name": "Harbour Freight"
+                                            },
+                                            "instance": {
+                                                "region": "ap-southeast-2",
+                                                "release": "5.179.3"
+                                            },
+                                            "timeZone": "Pacific/Auckland",
+                                            "defaultAgent": {
+                                                "id": "AGT7Q2M4KX",
+                                                "version": "live"
+                                            },
+                                            "caitlynSupport": {
+                                                "access": "allowed"
+                                            },
+                                            "embedding": {
+                                                "citationFrameHosts": [
+                                                    "https://intranet.harbourfreight.co.nz"
+                                                ],
+                                                "contentSecurity": {
+                                                    "connectSources": [
+                                                        "https://*.awswaf.com"
+                                                    ],
+                                                    "frameAncestors": [
+                                                        "https://intranet.harbourfreight.co.nz"
+                                                    ],
+                                                    "mediaSources": [],
+                                                    "scriptSources": [
+                                                        "https://*.awswaf.com"
+                                                    ]
+                                                }
+                                            },
+                                            "analytics": {
+                                                "trackingScript": {
+                                                    "url": "https://www.googletagmanager.com/gtag/js?id=G-7QX2M4",
+                                                    "loadsInEmbeds": false
+                                                },
+                                                "mixpanel": {
+                                                    "enabled": true,
+                                                    "tokenSaved": true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Changes the workspace's settings; `If-Match` is required.\n\nMembers that are absent stay unchanged, nested objects are merged and lists are replaced whole.\nName a member in `clear` to return it to its default. A member that is only ever read, such as\n`hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request\nchanges nothing. Returns the workspace and its new ETag.\n\nThe workspace's ETag covers only the members here: a change to the workspace's models or other\nsettings areas does not change it, and a change here does not change theirs.",
+                "operationId": "UpdateWorkspace",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateWorkspaceRequestContent"
+                            },
+                            "examples": {
+                                "UpdateWorkspace_example1": {
+                                    "summary": "Change the default agent and clear the tracking script",
+                                    "description": "",
+                                    "value": {
+                                        "defaultAgent": {
+                                            "id": "AGT7Q2M4KX",
+                                            "version": "3"
+                                        },
+                                        "clear": [
+                                            "analytics.trackingScript"
+                                        ]
+                                    }
+                                },
+                                "UpdateWorkspace_example2": {
+                                    "summary": "Save a Mixpanel token",
+                                    "description": "",
+                                    "value": {
+                                        "analytics": {
+                                            "mixpanel": {
+                                                "enabled": true,
+                                                "token": "your-mixpanel-project-token"
+                                            }
+                                        }
+                                    }
+                                },
+                                "UpdateWorkspace_example3": {
+                                    "summary": "A content security source that is not an origin",
+                                    "description": "",
+                                    "value": {
+                                        "embedding": {
+                                            "contentSecurity": {
+                                                "scriptSources": [
+                                                    "https://cdn.example.com/scripts/app.js"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "UpdateWorkspace_example4": {
+                                    "summary": "The workspace changed since it was read",
+                                    "description": "",
+                                    "value": {
+                                        "caitlynSupport": {
+                                            "access": "denied"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a\ncall without it; a raw HTTP request that leaves it out is refused with 428.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 256,
+                            "minLength": 1,
+                            "description": "The workspace's current ETag. A stale value is refused with 412. The SDKs will not send a\ncall without it; a raw HTTP request that leaves it out is refused with 428."
+                        },
+                        "required": true,
+                        "examples": {
+                            "UpdateWorkspace_example1": {
+                                "summary": "Change the default agent and clear the tracking script",
+                                "description": "",
+                                "value": "\"3f9a1c7e\""
+                            },
+                            "UpdateWorkspace_example2": {
+                                "summary": "Save a Mixpanel token",
+                                "description": "",
+                                "value": "\"81d04b2a\""
+                            },
+                            "UpdateWorkspace_example3": {
+                                "summary": "A content security source that is not an origin",
+                                "description": "",
+                                "value": "\"c2e7f915\""
+                            },
+                            "UpdateWorkspace_example4": {
+                                "summary": "The workspace changed since it was read",
+                                "description": "",
+                                "value": "\"3f9a1c7e\""
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "UpdateWorkspace 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The workspace's new ETag.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The workspace's new ETag."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "UpdateWorkspace_example1": {
+                                        "summary": "Change the default agent and clear the tracking script",
+                                        "description": "",
+                                        "value": "\"81d04b2a\""
+                                    },
+                                    "UpdateWorkspace_example2": {
+                                        "summary": "Save a Mixpanel token",
+                                        "description": "",
+                                        "value": "\"c2e7f915\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/WorkspaceDetails"
+                                },
+                                "examples": {
+                                    "UpdateWorkspace_example1": {
+                                        "summary": "Change the default agent and clear the tracking script",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"81d04b2a\"",
+                                            "hostname": "policies.harbourfreight.co.nz",
+                                            "additionalHostnames": [],
+                                            "role": "primary",
+                                            "status": "active",
+                                            "organisation": {
+                                                "id": "org-harbour-freight",
+                                                "name": "Harbour Freight"
+                                            },
+                                            "instance": {
+                                                "region": "ap-southeast-2",
+                                                "release": "5.179.3"
+                                            },
+                                            "defaultAgent": {
+                                                "id": "AGT7Q2M4KX",
+                                                "version": "3"
+                                            },
+                                            "caitlynSupport": {
+                                                "access": "allowed"
+                                            },
+                                            "embedding": {
+                                                "citationFrameHosts": [],
+                                                "contentSecurity": {
+                                                    "connectSources": [],
+                                                    "frameAncestors": [],
+                                                    "mediaSources": [],
+                                                    "scriptSources": []
+                                                }
+                                            },
+                                            "analytics": {
+                                                "mixpanel": {
+                                                    "enabled": false,
+                                                    "tokenSaved": false
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "UpdateWorkspace_example2": {
+                                        "summary": "Save a Mixpanel token",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"c2e7f915\"",
+                                            "hostname": "policies.harbourfreight.co.nz",
+                                            "additionalHostnames": [],
+                                            "role": "primary",
+                                            "status": "active",
+                                            "organisation": {
+                                                "id": "org-harbour-freight",
+                                                "name": "Harbour Freight"
+                                            },
+                                            "instance": {
+                                                "region": "ap-southeast-2",
+                                                "release": "5.179.3"
+                                            },
+                                            "defaultAgent": {
+                                                "id": "AGT7Q2M4KX",
+                                                "version": "3"
+                                            },
+                                            "caitlynSupport": {
+                                                "access": "allowed"
+                                            },
+                                            "embedding": {
+                                                "citationFrameHosts": [],
+                                                "contentSecurity": {
+                                                    "connectSources": [],
+                                                    "frameAncestors": [],
+                                                    "mediaSources": [],
+                                                    "scriptSources": []
+                                                }
+                                            },
+                                            "analytics": {
+                                                "mixpanel": {
+                                                    "enabled": true,
+                                                    "tokenSaved": true
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                },
+                                "examples": {
+                                    "UpdateWorkspace_example3": {
+                                        "summary": "A content security source that is not an origin",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/ORIGIN_NOT_VALID",
+                                            "title": "The origin is not valid",
+                                            "status": 400,
+                                            "code": "ORIGIN_NOT_VALID",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE1",
+                                            "errors": [
+                                                {
+                                                    "pointer": "/embedding/contentSecurity/scriptSources/0",
+                                                    "code": "ORIGIN_NOT_VALID",
+                                                    "detail": "Give an origin with no path, for example https://cdn.example.com; its hostname may start with *. to cover its subdomains."
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "PreconditionFailedError 412 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreconditionFailedErrorResponseContent"
+                                },
+                                "examples": {
+                                    "UpdateWorkspace_example4": {
+                                        "summary": "The workspace changed since it was read",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+                                            "title": "The resource has changed",
+                                            "status": 412,
+                                            "code": "PRECONDITION_FAILED",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BE2"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "PreconditionRequiredError 428 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreconditionRequiredErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -30228,6 +30959,33 @@
                     }
                 }
             },
+            "AnalyticsSettings": {
+                "type": "object",
+                "description": "A workspace's analytics, as read.",
+                "properties": {
+                    "trackingScript": {
+                        "$ref": "#/components/schemas/TrackingScriptSettings"
+                    },
+                    "mixpanel": {
+                        "$ref": "#/components/schemas/MixpanelSettings"
+                    }
+                },
+                "required": [
+                    "mixpanel"
+                ]
+            },
+            "AnalyticsSettingsChanges": {
+                "type": "object",
+                "description": "Changes to a workspace's analytics.",
+                "properties": {
+                    "trackingScript": {
+                        "$ref": "#/components/schemas/TrackingScriptSettings"
+                    },
+                    "mixpanel": {
+                        "$ref": "#/components/schemas/MixpanelSettingsChanges"
+                    }
+                }
+            },
             "AnswerModelSettings": {
                 "type": "object",
                 "description": "The answer job's model and its settings.",
@@ -30529,6 +31287,23 @@
                     "results"
                 ]
             },
+            "CaitlynSupportAccess": {
+                "type": "string",
+                "description": "Whether Caitlyn's support staff who sign in to a workspace keep their staff roles there. Open: new\nvalues may be added.",
+                "enum": [
+                    "allowed",
+                    "denied"
+                ]
+            },
+            "CaitlynSupportSettings": {
+                "type": "object",
+                "description": "Caitlyn support settings.",
+                "properties": {
+                    "access": {
+                        "$ref": "#/components/schemas/CaitlynSupportAccess"
+                    }
+                }
+            },
             "CancelIngestionBatchRequestContent": {
                 "type": "object",
                 "properties": {
@@ -30713,6 +31488,20 @@
                     "agentDescription"
                 ]
             },
+            "ClearableWorkspaceField": {
+                "type": "string",
+                "description": "The workspace members that can be cleared, as paths. Open: an older SDK may send a newer value as\na string.",
+                "enum": [
+                    "defaultAgent",
+                    "embedding.citationFrameHosts",
+                    "embedding.contentSecurity.connectSources",
+                    "embedding.contentSecurity.frameAncestors",
+                    "embedding.contentSecurity.mediaSources",
+                    "embedding.contentSecurity.scriptSources",
+                    "analytics.trackingScript",
+                    "analytics.mixpanel.token"
+                ]
+            },
             "CompareAgentVersionsResponseContent": {
                 "type": "object",
                 "properties": {
@@ -30890,6 +31679,56 @@
                         "maxLength": 128,
                         "minLength": 1,
                         "description": "The ID of an entry in `GET /v3/guardrails`, `default` (the platform default, also used when\nabsent) or `none`. The caller must be able to read the entry; one it cannot read is refused\nwith 404 `NOT_FOUND`."
+                    }
+                }
+            },
+            "ContentSecuritySettings": {
+                "type": "object",
+                "description": "Origins added to a workspace's content security policy. Each is an origin with no path, and may\nstart its hostname with `*.` to cover its subdomains; anything else is refused with\n`ORIGIN_NOT_VALID`, except a source the list already holds, which may be sent back as it was read.\nA read shows the lists in force: a cleared list returns to the platform's, and an empty list adds\nnone. Sending a list stores it as the workspace's own, even one read from the platform; clear it to\nfollow the platform's again.",
+                "properties": {
+                    "connectSources": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "minLength": 1,
+                            "description": "A web origin: a scheme, a hostname and, when it is not the scheme's default, a port, with no\npath, for example `https://intranet.harbourfreight.co.nz`. Content security sources also accept\n`ws://` and `wss://`, and a leading `*.` on the hostname, which covers its subdomains."
+                        },
+                        "maxItems": 100,
+                        "description": "Origins the pages may connect to (`connect-src`)."
+                    },
+                    "frameAncestors": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "minLength": 1,
+                            "description": "A web origin: a scheme, a hostname and, when it is not the scheme's default, a port, with no\npath, for example `https://intranet.harbourfreight.co.nz`. Content security sources also accept\n`ws://` and `wss://`, and a leading `*.` on the hostname, which covers its subdomains."
+                        },
+                        "maxItems": 100,
+                        "description": "Origins that may embed the pages in a frame (`frame-ancestors`)."
+                    },
+                    "mediaSources": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "minLength": 1,
+                            "description": "A web origin: a scheme, a hostname and, when it is not the scheme's default, a port, with no\npath, for example `https://intranet.harbourfreight.co.nz`. Content security sources also accept\n`ws://` and `wss://`, and a leading `*.` on the hostname, which covers its subdomains."
+                        },
+                        "maxItems": 100,
+                        "description": "Origins the pages may load audio and video from (`media-src`)."
+                    },
+                    "scriptSources": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "minLength": 1,
+                            "description": "A web origin: a scheme, a hostname and, when it is not the scheme's default, a port, with no\npath, for example `https://intranet.harbourfreight.co.nz`. Content security sources also accept\n`ws://` and `wss://`, and a leading `*.` on the hostname, which covers its subdomains."
+                        },
+                        "maxItems": 100,
+                        "description": "Origins the pages may load scripts from (`script-src`)."
                     }
                 }
             },
@@ -31549,6 +32388,29 @@
                     "api_client"
                 ]
             },
+            "DefaultAgent": {
+                "type": "object",
+                "description": "The agent a workspace opens with, and its version.",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The agent; GetAgent reads it."
+                    },
+                    "version": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$",
+                        "description": "The version: `live`, `draft`, or a version's name or ID."
+                    }
+                },
+                "required": [
+                    "id",
+                    "version"
+                ]
+            },
             "DeleteFolderResponseContent": {
                 "type": "object",
                 "properties": {
@@ -32043,6 +32905,26 @@
                     "heading",
                     "list"
                 ]
+            },
+            "EmbeddingSettings": {
+                "type": "object",
+                "description": "Where a workspace's pages may be embedded and what they may load.",
+                "properties": {
+                    "citationFrameHosts": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2048,
+                            "minLength": 1,
+                            "description": "A web origin: a scheme, a hostname and, when it is not the scheme's default, a port, with no\npath, for example `https://intranet.harbourfreight.co.nz`. Content security sources also accept\n`ws://` and `wss://`, and a leading `*.` on the hostname, which covers its subdomains."
+                        },
+                        "maxItems": 100,
+                        "description": "The origins whose pages may be shown in a frame when someone opens a citation; each also\ncovers its subdomains. A citation on any other origin opens in a new tab. A bare hostname is\ntaken as `https://`; anything with a path is refused with `ORIGIN_NOT_VALID`. A read shows the\nlist in force: a cleared or empty list returns to the platform's. Sending a list stores it as\nthe workspace's own, even one read from the platform; clear it to follow the platform's again."
+                    },
+                    "contentSecurity": {
+                        "$ref": "#/components/schemas/ContentSecuritySettings"
+                    }
+                }
             },
             "EnableLayoutAwareSearchResponseContent": {
                 "type": "object",
@@ -33590,6 +34472,27 @@
                     }
                 }
             },
+            "InitiativesRegisterSummary": {
+                "type": "object",
+                "description": "A summary of an organisation's Initiatives register.",
+                "properties": {
+                    "ungovernedWorkspaces": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+                            "description": "A workspace's hostname, lower case, for example `policies.harbourfreight.co.nz`."
+                        },
+                        "maxItems": 100,
+                        "description": "The workspaces the register does not govern; every other workspace in the organisation is\ngoverned. Empty when it governs them all."
+                    }
+                },
+                "required": [
+                    "ungovernedWorkspaces"
+                ]
+            },
             "InternalErrorResponseContent": {
                 "type": "object",
                 "description": "An unexpected server failure. Not retried by the SDKs.",
@@ -34912,6 +35815,41 @@
                     "value"
                 ]
             },
+            "MixpanelSettings": {
+                "type": "object",
+                "description": "Mixpanel settings, as read.",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Whether usage is sent to Mixpanel. With no token saved, it goes to Caitlyn's own project;\nset this to `false` to send none."
+                    },
+                    "tokenSaved": {
+                        "type": "boolean",
+                        "description": "Whether a Mixpanel token is saved. The token itself is never returned."
+                    }
+                },
+                "required": [
+                    "enabled",
+                    "tokenSaved"
+                ]
+            },
+            "MixpanelSettingsChanges": {
+                "type": "object",
+                "description": "Changes to a workspace's Mixpanel settings.",
+                "properties": {
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Whether usage is sent to Mixpanel. Set it to `false` to stop sending usage: clearing the token\nalone sends it to Caitlyn's own project instead."
+                    },
+                    "token": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 1,
+                        "description": "The Mixpanel project token. It is kept and never returned. Clear it to remove it, after which\nusage goes to Caitlyn's own project while `enabled` is `true`.",
+                        "format": "password"
+                    }
+                }
+            },
             "ModelReasoning": {
                 "type": "string",
                 "description": "Whether a model reasons before it answers. Open: new values may be added.",
@@ -35308,6 +36246,35 @@
                     "knowledge_base",
                     "folder",
                     "document"
+                ]
+            },
+            "OrganisationDetails": {
+                "type": "object",
+                "description": "An organisation: the customer, which owns one or more workspaces.",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The identifier calls about the organisation take."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 1,
+                        "description": "What people see the organisation called."
+                    },
+                    "primaryWorkspace": {
+                        "$ref": "#/components/schemas/WorkspaceSummary"
+                    },
+                    "initiatives": {
+                        "$ref": "#/components/schemas/InitiativesRegisterSummary"
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "primaryWorkspace"
                 ]
             },
             "OrganisationSummary": {
@@ -37074,6 +38041,22 @@
                     "default"
                 ]
             },
+            "TrackingScriptSettings": {
+                "type": "object",
+                "description": "A tracking script.",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "maxLength": 4096,
+                        "minLength": 1,
+                        "description": "The script's `https://` URL. Anything else is refused with `ORIGIN_NOT_VALID`. Needed when the\nworkspace has no tracking script yet."
+                    },
+                    "loadsInEmbeds": {
+                        "type": "boolean",
+                        "description": "Whether the script also loads when the workspace is embedded in another site."
+                    }
+                }
+            },
             "TranscriptSettings": {
                 "type": "object",
                 "description": "Transcripts of audio and video documents.",
@@ -38380,6 +39363,30 @@
                     }
                 }
             },
+            "UpdateWorkspaceRequestContent": {
+                "type": "object",
+                "properties": {
+                    "defaultAgent": {
+                        "$ref": "#/components/schemas/DefaultAgent"
+                    },
+                    "caitlynSupport": {
+                        "$ref": "#/components/schemas/CaitlynSupportSettings"
+                    },
+                    "embedding": {
+                        "$ref": "#/components/schemas/EmbeddingSettings"
+                    },
+                    "analytics": {
+                        "$ref": "#/components/schemas/AnalyticsSettingsChanges"
+                    },
+                    "clear": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClearableWorkspaceField"
+                        },
+                        "description": "Members to return to their default, as paths."
+                    }
+                }
+            },
             "Upload": {
                 "type": "object",
                 "description": "A short-lived slot for the bytes of one file.",
@@ -38543,7 +39550,7 @@
             },
             "ValidationErrorResponseContent": {
                 "type": "object",
-                "description": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments.",
+                "description": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments. A member a caller may only read is\nrefused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with\n`AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with\n`ORIGIN_NOT_VALID`.",
                 "properties": {
                     "type": {
                         "type": "string",
@@ -38754,6 +39761,131 @@
                 "description": "The events, as a stream of `WorkspaceEvent` events.",
                 "contentEncoding": "byte",
                 "contentMediaType": "text/event-stream"
+            },
+            "WorkspaceDetails": {
+                "type": "object",
+                "description": "A workspace: the place people use Caitlyn, named by its hostname.",
+                "properties": {
+                    "etag": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 2,
+                        "description": "The workspace's ETag, as in the `ETag` header."
+                    },
+                    "hostname": {
+                        "type": "string",
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+                        "description": "The hostname that names the workspace."
+                    },
+                    "additionalHostnames": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 253,
+                            "minLength": 1,
+                            "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+                            "description": "A workspace's hostname, lower case, for example `policies.harbourfreight.co.nz`."
+                        },
+                        "maxItems": 100,
+                        "description": "Other hostnames that reach the same workspace. Empty when there are none."
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/WorkspaceRole"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/WorkspaceStatus"
+                    },
+                    "organisation": {
+                        "$ref": "#/components/schemas/OrganisationSummary"
+                    },
+                    "instance": {
+                        "$ref": "#/components/schemas/WorkspaceInstance"
+                    },
+                    "timeZone": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "description": "The time zone the workspace's dates are read in, as an IANA name. Absent when none was set."
+                    },
+                    "defaultAgent": {
+                        "$ref": "#/components/schemas/DefaultAgent"
+                    },
+                    "caitlynSupport": {
+                        "$ref": "#/components/schemas/CaitlynSupportSettings"
+                    },
+                    "embedding": {
+                        "$ref": "#/components/schemas/EmbeddingSettings"
+                    },
+                    "analytics": {
+                        "$ref": "#/components/schemas/AnalyticsSettings"
+                    }
+                },
+                "required": [
+                    "additionalHostnames",
+                    "etag",
+                    "hostname",
+                    "instance",
+                    "organisation",
+                    "role",
+                    "status"
+                ]
+            },
+            "WorkspaceInstance": {
+                "type": "object",
+                "description": "The Caitlyn instance a workspace runs on.",
+                "properties": {
+                    "region": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "minLength": 1,
+                        "description": "The AWS Region the instance runs in."
+                    },
+                    "release": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "description": "The Caitlyn release the instance runs."
+                    }
+                },
+                "required": [
+                    "region",
+                    "release"
+                ]
+            },
+            "WorkspaceRole": {
+                "type": "string",
+                "description": "A workspace's place in its organisation. Open: new values may be added.",
+                "enum": [
+                    "primary",
+                    "child"
+                ]
+            },
+            "WorkspaceStatus": {
+                "type": "string",
+                "description": "Whether a workspace is ready to use. Open: new values may be added.",
+                "enum": [
+                    "provisioning",
+                    "active",
+                    "failed"
+                ]
+            },
+            "WorkspaceSummary": {
+                "type": "object",
+                "description": "A workspace, by its hostname.",
+                "properties": {
+                    "hostname": {
+                        "type": "string",
+                        "maxLength": 253,
+                        "minLength": 1,
+                        "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$",
+                        "description": "The hostname that names the workspace."
+                    }
+                },
+                "required": [
+                    "hostname"
+                ]
             }
         },
         "securitySchemes": {

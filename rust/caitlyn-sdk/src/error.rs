@@ -19,7 +19,10 @@ pub enum Error {
     /// filter or sort field the operation does not define; its cursor is not valid for this list; it
     /// asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
     /// (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
-    /// meant for a conversation whose agent takes no attachments.
+    /// meant for a conversation whose agent takes no attachments. A member a caller may only read is
+    /// refused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with
+    /// `AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with
+    /// `ORIGIN_NOT_VALID`.
     Validation(Box<rt::ApiError>),
     /// HTTP 401 (`UnauthenticatedError` in the model). No credential was sent, or it is expired or not
     /// valid.
@@ -285,6 +288,10 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("VERSION_NOT_ARCHIVABLE", 400),
     ("CONFIGURATION_TOO_LARGE", 400),
     ("ATTACHMENTS_NOT_ACCEPTED", 400),
+    ("FIELD_READ_ONLY", 400),
+    ("AGENT_NOT_FOUND", 400),
+    ("AGENT_VERSION_NOT_FOUND", 400),
+    ("ORIGIN_NOT_VALID", 400),
     ("UNAUTHENTICATED", 401),
     ("PERMISSION_DENIED", 403),
     ("NOT_AVAILABLE_TO_CREDENTIALS", 403),
@@ -335,6 +342,10 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
 pub struct ErrorCode;
 
 impl ErrorCode {
+    /// `AGENT_NOT_FOUND`: raised as [`Error::Validation`] (400).
+    pub const AGENT_NOT_FOUND: &'static str = "AGENT_NOT_FOUND";
+    /// `AGENT_VERSION_NOT_FOUND`: raised as [`Error::Validation`] (400).
+    pub const AGENT_VERSION_NOT_FOUND: &'static str = "AGENT_VERSION_NOT_FOUND";
     /// `ALREADY_EXISTS`: raised as [`Error::Conflict`] (409).
     pub const ALREADY_EXISTS: &'static str = "ALREADY_EXISTS";
     /// `ATTACHMENTS_NOT_ACCEPTED`: raised as [`Error::Validation`] (400).
@@ -349,6 +360,8 @@ impl ErrorCode {
     pub const CONTENT_REJECTED: &'static str = "CONTENT_REJECTED";
     /// `DOCUMENT_INGESTION_IN_PROGRESS`: raised as [`Error::Conflict`] (409).
     pub const DOCUMENT_INGESTION_IN_PROGRESS: &'static str = "DOCUMENT_INGESTION_IN_PROGRESS";
+    /// `FIELD_READ_ONLY`: raised as [`Error::Validation`] (400).
+    pub const FIELD_READ_ONLY: &'static str = "FIELD_READ_ONLY";
     /// `FIELD_VALUE_INVALID`: raised as [`Error::UnprocessableContent`] (422).
     pub const FIELD_VALUE_INVALID: &'static str = "FIELD_VALUE_INVALID";
     /// `IDEMPOTENCY_KEY_IN_USE`: raised as [`Error::Conflict`] (409).
@@ -379,6 +392,8 @@ impl ErrorCode {
     pub const NO_UNATTENDED_PHASE: &'static str = "NO_UNATTENDED_PHASE";
     /// `OPERATION_NOT_CANCELLABLE`: raised as [`Error::Conflict`] (409).
     pub const OPERATION_NOT_CANCELLABLE: &'static str = "OPERATION_NOT_CANCELLABLE";
+    /// `ORIGIN_NOT_VALID`: raised as [`Error::Validation`] (400).
+    pub const ORIGIN_NOT_VALID: &'static str = "ORIGIN_NOT_VALID";
     /// `PAYLOAD_TOO_LARGE`: raised as [`Error::PayloadTooLarge`] (413).
     pub const PAYLOAD_TOO_LARGE: &'static str = "PAYLOAD_TOO_LARGE";
     /// `PERMISSION_DENIED`: raised as [`Error::PermissionDenied`] (403).

@@ -997,6 +997,21 @@ GET_OPERATION: Final = OperationSpec(
     thing=True,
 )
 
+GET_ORGANISATION: Final = OperationSpec(
+    name="GetOrganisation",
+    method="GET",
+    uri="/v3/organisation",
+    code=200,
+    members=(
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.181.0",
+    stability="preview",
+    thing=True,
+)
+
 GET_UNATTENDED_RUN: Final = OperationSpec(
     name="GetUnattendedRun",
     method="GET",
@@ -1073,6 +1088,21 @@ GET_UPLOAD: Final = OperationSpec(
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
     since="5.149.0",
+    stability="preview",
+    thing=True,
+)
+
+GET_WORKSPACE: Final = OperationSpec(
+    name="GetWorkspace",
+    method="GET",
+    uri="/v3/workspace",
+    code=200,
+    members=(
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.181.0",
     stability="preview",
     thing=True,
 )
@@ -2047,6 +2077,27 @@ UPDATE_UNATTENDED_RUN_TRIGGER: Final = OperationSpec(
     thing=True,
 )
 
+UPDATE_WORKSPACE: Final = OperationSpec(
+    name="UpdateWorkspace",
+    method="PATCH",
+    uri="/v3/workspace",
+    code=200,
+    members=(
+        Member("if_match", "If-Match", "header"),
+        Member("default_agent", "defaultAgent", "body"),
+        Member("caitlyn_support", "caitlynSupport", "body"),
+        Member("embedding", "embedding", "body"),
+        Member("analytics", "analytics", "body"),
+        Member("clear", "clear", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.181.0",
+    stability="preview",
+    thing=True,
+)
+
 WATCH_CONVERSATION: Final = OperationSpec(
     name="WatchConversation",
     method="GET",
@@ -2182,6 +2233,8 @@ WATCH_WORKSPACE_EVENTS_EVENTS: Final = EventDecoder[WorkspaceEvent, None](WORKSP
 
 
 CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
+    "AGENT_NOT_FOUND": ValidationError,
+    "AGENT_VERSION_NOT_FOUND": ValidationError,
     "ALREADY_EXISTS": ConflictError,
     "ATTACHMENTS_NOT_ACCEPTED": ValidationError,
     "BATCH_ITEM_CONTENT_AMBIGUOUS": UnprocessableContentError,
@@ -2189,6 +2242,7 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "CONFLICT": ConflictError,
     "CONTENT_REJECTED": UnprocessableContentError,
     "DOCUMENT_INGESTION_IN_PROGRESS": ConflictError,
+    "FIELD_READ_ONLY": ValidationError,
     "FIELD_VALUE_INVALID": UnprocessableContentError,
     "IDEMPOTENCY_KEY_IN_USE": ConflictError,
     "IDEMPOTENCY_KEY_REUSED": UnprocessableContentError,
@@ -2204,6 +2258,7 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "NO_LIVE_VERSION": NotFoundError,
     "NO_UNATTENDED_PHASE": UnprocessableContentError,
     "OPERATION_NOT_CANCELLABLE": ConflictError,
+    "ORIGIN_NOT_VALID": ValidationError,
     "PAYLOAD_TOO_LARGE": PayloadTooLargeError,
     "PERMISSION_DENIED": PermissionDeniedError,
     "PRECONDITION_FAILED": PreconditionFailedError,

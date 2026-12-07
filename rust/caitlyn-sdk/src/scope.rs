@@ -105,6 +105,11 @@ impl Client {
         Core::from_ids(self.core.clone(), vec![])
     }
 
+    /// `caitlyn.organisation`. It sends nothing.
+    pub fn organisation(&self) -> OrganisationScope {
+        OrganisationScope::from_ids(self.core.clone(), vec![])
+    }
+
     /// The unattended_runs: `list`, `create` and the calls on all of them. One of them is
     /// `unattended_run(…)`.
     pub fn unattended_runs(&self) -> UnattendedRuns {
@@ -125,6 +130,11 @@ impl Client {
     /// One of the unattended_run_triggers, by its unattendedRunTriggerId. It sends nothing.
     pub fn unattended_run_trigger(&self, unattended_run_trigger_id: impl Into<String>) -> UnattendedRunTriggerScope {
         UnattendedRunTriggerScope::from_ids(self.core.clone(), vec![unattended_run_trigger_id.into()])
+    }
+
+    /// `caitlyn.workspace`. It sends nothing.
+    pub fn workspace(&self) -> WorkspaceScope {
+        WorkspaceScope::from_ids(self.core.clone(), vec![])
     }
 
     /// Describes the caller: who the credential belongs to, what kind of credential it is, its scopes
@@ -4692,6 +4702,36 @@ impl UploadScope {
     }
 }
 
+/// A scope, `caitlyn.organisation`: one thing, with every call about it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct OrganisationScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+}
+
+impl OrganisationScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let _ = ids;
+        OrganisationScope { core }
+    }
+
+    /// Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
+    /// who can change the workspace, a summary of its Initiatives register.
+    ///
+    /// It can be called from any workspace in the organisation.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.181.0; preview.
+    pub fn get(&self) -> GetOrganisationRequest {
+        let mut input = GetOrganisationInput::default();
+        GetOrganisationRequest::new(self.core.clone(), input, vec![])
+    }
+}
+
 /// The collection `caitlyn.unattendedRuns`: its list, create and other calls on all of them.
 #[derive(Clone, Debug)]
 pub struct UnattendedRuns {
@@ -5401,6 +5441,61 @@ impl UnattendedRunTriggerScope {
         let mut input = RotateUnattendedRunTriggerInput::default();
         input.unattended_run_trigger_id = self.unattended_run_trigger_id.clone();
         RotateUnattendedRunTriggerRequest::new(self.core.clone(), input, vec![self.unattended_run_trigger_id.clone()])
+    }
+}
+
+/// A scope, `caitlyn.workspace`: one thing, with every call about it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct WorkspaceScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+}
+
+impl WorkspaceScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let _ = ids;
+        WorkspaceScope { core }
+    }
+
+    /// Gets the workspace the request's hostname names: its hostnames, its place in the organisation,
+    /// the instance it runs on and its settings.
+    ///
+    /// Any caller who can read the workspace's configuration sees its hostnames, organisation, instance,
+    /// time zone and default agent. `caitlynSupport`, `embedding` and `analytics` are present only for a
+    /// caller who can also change the workspace. A saved Mixpanel token is never returned; `tokenSaved`
+    /// says whether there is one.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.181.0; preview.
+    pub fn get(&self) -> GetWorkspaceRequest {
+        let mut input = GetWorkspaceInput::default();
+        GetWorkspaceRequest::new(self.core.clone(), input, vec![])
+    }
+
+    /// Changes the workspace's settings; `If-Match` is required.
+    ///
+    /// Members that are absent stay unchanged, nested objects are merged and lists are replaced whole.
+    /// Name a member in `clear` to return it to its default. A member that is only ever read, such as
+    /// `hostname` or `timeZone`, is refused with `FIELD_READ_ONLY`; staff change those. A refused request
+    /// changes nothing. Returns the workspace and its new ETag.
+    ///
+    /// The workspace's ETag covers only the members here: a change to the workspace's models or other
+    /// settings areas does not change it, and a change here does not change theirs.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::PreconditionFailed`] (412),
+    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.181.0; preview.
+    pub fn update(&self) -> UpdateWorkspaceRequest {
+        let mut input = UpdateWorkspaceInput::default();
+        UpdateWorkspaceRequest::new(self.core.clone(), input, vec![])
     }
 }
 

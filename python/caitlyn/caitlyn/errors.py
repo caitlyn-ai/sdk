@@ -89,7 +89,10 @@ class ValidationError(CaitlynError):
     filter or sort field the operation does not define; its cursor is not valid for this list; it
     asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
     (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
-    meant for a conversation whose agent takes no attachments.
+    meant for a conversation whose agent takes no attachments. A member a caller may only read is
+    refused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with
+    `AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with
+    `ORIGIN_NOT_VALID`.
 
     Raised for HTTP 400.
     """
@@ -179,6 +182,10 @@ class PayloadTooLargeError(CaitlynError):
 class ErrorCode(OpenEnum):
     """The stable error codes the API documents. `e.code` is one of these, or a code this SDK does not know yet (`ErrorCode("…")` keeps it, with `is_known` False). A member is its own string, so `e.code == ErrorCode.NOT_FOUND` and `e.code == "NOT_FOUND"` are the same check. Each code's page is https://build.caitlyn.ai/errors/{code}."""
 
+    AGENT_NOT_FOUND = "AGENT_NOT_FOUND"
+    """Raised as ValidationError (400)."""
+    AGENT_VERSION_NOT_FOUND = "AGENT_VERSION_NOT_FOUND"
+    """Raised as ValidationError (400)."""
     ALREADY_EXISTS = "ALREADY_EXISTS"
     """Raised as ConflictError (409)."""
     ATTACHMENTS_NOT_ACCEPTED = "ATTACHMENTS_NOT_ACCEPTED"
@@ -193,6 +200,8 @@ class ErrorCode(OpenEnum):
     """Raised as UnprocessableContentError (422)."""
     DOCUMENT_INGESTION_IN_PROGRESS = "DOCUMENT_INGESTION_IN_PROGRESS"
     """Raised as ConflictError (409)."""
+    FIELD_READ_ONLY = "FIELD_READ_ONLY"
+    """Raised as ValidationError (400)."""
     FIELD_VALUE_INVALID = "FIELD_VALUE_INVALID"
     """Raised as UnprocessableContentError (422)."""
     IDEMPOTENCY_KEY_IN_USE = "IDEMPOTENCY_KEY_IN_USE"
@@ -223,6 +232,8 @@ class ErrorCode(OpenEnum):
     """Raised as UnprocessableContentError (422)."""
     OPERATION_NOT_CANCELLABLE = "OPERATION_NOT_CANCELLABLE"
     """Raised as ConflictError (409)."""
+    ORIGIN_NOT_VALID = "ORIGIN_NOT_VALID"
+    """Raised as ValidationError (400)."""
     PAYLOAD_TOO_LARGE = "PAYLOAD_TOO_LARGE"
     """Raised as PayloadTooLargeError (413)."""
     PERMISSION_DENIED = "PERMISSION_DENIED"

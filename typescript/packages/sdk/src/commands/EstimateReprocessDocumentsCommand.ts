@@ -108,7 +108,10 @@ export interface EstimateReprocessDocumentsCommandOutput extends EstimateReproce
  * filter or sort field the operation does not define; its cursor is not valid for this list; it
  * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
  * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
- * meant for a conversation whose agent takes no attachments.
+ * meant for a conversation whose agent takes no attachments. A member a caller may only read is
+ * refused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with
+ * `AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with
+ * `ORIGIN_NOT_VALID`.
  *
  * @throws {@link CaitlynServiceException}
  * <p>Base exception class for all service exceptions from Caitlyn service.</p>
