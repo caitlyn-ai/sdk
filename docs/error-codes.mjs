@@ -199,6 +199,22 @@ export const ERROR_CODES = {
     meaning: "The conversation's agent does not take this attachment: it takes no attachments, or not this many, this large or of this type.",
     action: "Check the agent's attachment settings. The SDKs check them before anything is uploaded, so nothing is sent for a file the agent would refuse.",
   },
+  FIELD_READ_ONLY: {
+    meaning: "An update sent a member that can be read but never changed, for any caller, such as a resource's `id`, or a workspace's `hostname` or `timeZone`. A refused update changes nothing.",
+    action: "Leave the member out of the update. The SDKs send only the members an update takes, so this comes from a hand-built HTTP request, such as a resource read and sent back whole. `errors` points at each member at fault. To change a workspace's `hostname` or `timeZone`, ask Caitlyn support.",
+  },
+  AGENT_NOT_FOUND: {
+    meaning: "The request names an agent, such as the workspace's default agent, that is not in this workspace. A refused update changes nothing.",
+    action: "Check the agent's ID (from `agents.list`). `errors` points at the member at fault.",
+  },
+  AGENT_VERSION_NOT_FOUND: {
+    meaning: "The request names a version the agent does not have, such as the `version` of the workspace's default agent. A refused update changes nothing.",
+    action: "Name `draft`, `live` or a saved version from `agents.versions.list`. `live` is accepted even before the agent has a live version: it means whichever version is live.",
+  },
+  ORIGIN_NOT_VALID: {
+    meaning: "A web origin or script URL in the workspace's embedding or analytics settings is not in a form it takes: for example an origin with a path or a query, a scheme the list does not take, a content security source with no scheme, a keyword such as `'self'` or a bare `*`, a citation frame host with no dot in its hostname, or a tracking script URL that is not `https://` or is too long. A refused update changes nothing.",
+    action: "Give each origin as a scheme, a hostname and an optional port, with no path or query, for example `https://intranet.example.com`. Citation frame hosts take `http` or `https`, and a bare hostname with a dot in it is taken as `https://`. Content security sources take `http`, `https`, `ws` or `wss`, and may start the hostname with `*.` to cover its subdomains. Give a tracking script as an `https://` URL. Each entry in `errors` points at a value at fault and says what that member takes. A content security source the list already holds may be sent back as it was read.",
+  },
 };
 
 // Codes the server's routing sends that no operation declares, because they are about the address, not an operation:
