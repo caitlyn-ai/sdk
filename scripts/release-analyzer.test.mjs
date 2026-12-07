@@ -79,6 +79,15 @@ test('only a commit that changed a package input makes a release: a fix to the d
   assert.equal(run([commit('tests', 'fix: a flaky test')]), null);
   assert.equal(run([commit('docs', 'feat!: drop a page')]), null);
   assert.equal(run([commit('docs', 'docs(model): the model of app commit e2b58500d962, which changes no package')]), null);
+  // model:main's commit for a model whose documentation alone changed changes the packages' doc comments, and says
+  // Release: none (scripts/model-main.sh): no release of its own, and no bump to anything else's
+  const docsOnly = "docs(model): the model of app commit e2b58500d962, which changes only documentation\n\nPulled by the model:main job.\n\nRelease: none (only the model's documentation changed)";
+  assert.equal(run([commit('rust', docsOnly)]), null);
+  assert.equal(run([commit('rust', docsOnly), commit('python', 'fix(python): retry a 503')]), 'patch');
+  assert.equal(run([commit('rust', docsOnly.replace(/\n\nRelease: none.*$/, ''))]), 'patch', 'without the trailer it would count');
+  // The trailer is model:main's own: on any other commit (a person's, a squash message edited at merge) it is ignored
+  assert.equal(run([commit('python', "feat(python): pages\n\nRelease: none (only the model's documentation changed)")]), 'minor');
+  assert.equal(run([commit('rust', 'docs(model): the model of app commit e2b58500d962, which changes no package\n\nRelease: none')]), 'patch');
   assert.equal(run([]), null);
 });
 

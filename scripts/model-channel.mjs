@@ -16,11 +16,17 @@
 //                                                                  when there are none)
 //   node scripts/model-channel.mjs stable-digest <model> <lock>    a digest of the stable channel's prepared model:
 //                                                                  two snapshots with the same one give the same
-//                                                                  stable output (model:main's Stable-Release trailer)
+//                                                                  stable output. A debugging aid: no job runs it;
+//                                                                  model:main decides with stable-change
+//   node scripts/model-channel.mjs stable-change <old model> <old lock> <new model> <new lock>
+//                                                                  how the stable channel's prepared model changed:
+//                                                                  same, documentation (only, as documentationOnly
+//                                                                  says) or changed (model:main's Stable-Release
+//                                                                  trailer)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { assemble, containedOperations, reachable, stabilityOf } from './model-diff.mjs';
+import { assemble, canonical, containedOperations, documentationOnly, reachable, stabilityOf } from './model-diff.mjs';
 
 export const root = path.resolve(import.meta.dirname, '..');
 const STABILITY = 'ai.caitlyn.traits#stability';
@@ -109,15 +115,32 @@ export function prepared(ast, { stampNext = null, forChannel = 'beta' } = {}) {
   return forChannel === 'stable' ? stableModel(copy) : { ast: copy, removed: [] };
 }
 
-/** A digest of the stable channel's prepared model: the same digest, the same stable output from the same generators. */
+/**
+ * A digest of the stable channel's prepared model: the same digest, the same stable output from the same generators.
+ * It reads the model as scripts/model-diff.mjs canonical does: key order ignored only where no generator reads it, so
+ * a reordered `members` map or the keys inside a trait's value (the order of a struct's fields, of the CLI's
+ * @filterable) give another digest. Nothing keeps a digest: model:main compares two in one run.
+ */
 export function stableDigest(ast, lock) {
   const { ast: stable } = prepared(ast, { stampNext: lock.stampNext || null, forChannel: 'stable' });
-  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
-  return crypto.createHash('sha256').update(JSON.stringify(sorted(stable))).digest('hex');
+  return crypto.createHash('sha256').update(canonical(stable)).digest('hex');
+}
+
+/**
+ * How the stable channel changes from one snapshot to another: 'same' (the same stable output), 'documentation' (its
+ * prepared models differ only in documentation, scripts/model-diff.mjs documentationOnly, so a stable release's
+ * packages would differ only in doc comments and help text) or 'changed'. model:main's beta says Stable-Release: none
+ * unless it is 'changed', so the next stable release counts no beta that changes, for the stable channel, only
+ * experimental operations or documentation.
+ */
+export function stableChange(oldAst, oldLock, newAst, newLock) {
+  if (stableDigest(oldAst, oldLock) === stableDigest(newAst, newLock)) return 'same';
+  const stable = (ast, lock) => prepared(ast, { stampNext: lock.stampNext || null, forChannel: 'stable' }).ast;
+  return documentationOnly(stable(oldAst, oldLock), stable(newAst, newLock)) ? 'documentation' : 'changed';
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(import.meta.filename)) {
-  const [cmd, a, b] = process.argv.slice(2);
+  const [cmd, a, b, c, d] = process.argv.slice(2);
   const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
   if (cmd === 'generated') {
     console.log(GENERATED.join('\n'));
@@ -129,8 +152,10 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(impo
     process.exit(ops.length ? 0 : 1);
   } else if (cmd === 'stable-digest' && a && b) {
     console.log(stableDigest(readJson(a), readJson(b)));
+  } else if (cmd === 'stable-change' && a && b && c && d) {
+    console.log(stableChange(readJson(a), readJson(b), readJson(c), readJson(d)));
   } else {
-    console.error('Usage: node scripts/model-channel.mjs channel | experimental [model.json] | stable-digest <model.json> <model.lock.json>');
+    console.error('Usage: node scripts/model-channel.mjs channel | experimental [model.json] | stable-digest <model.json> <model.lock.json> | stable-change <old model> <old lock> <new model> <new lock>');
     process.exit(2);
   }
 }

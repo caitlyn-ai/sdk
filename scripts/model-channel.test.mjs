@@ -10,7 +10,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { GENERATED, channel, experimentalOperations, stableDigest, stableModel } from './model-channel.mjs';
+import { GENERATED, channel, experimentalOperations, stableChange, stableDigest, stableModel } from './model-channel.mjs';
 import { OWN, SHARED, withExperimental } from './model-channel-fixture.mjs';
 import { analyze } from './release-analyzer.mjs';
 
@@ -79,6 +79,46 @@ test("a beta that only adds an experimental operation leaves the stable model as
   const changed = withExperimental();
   changed.shapes['ai.caitlyn.v3#GetCaller'].traits['smithy.api#documentation'] += ' Now with more.';
   assert.notEqual(stableDigest(changed, lock), before, 'a change to a preview operation left the stable channel alone');
+});
+
+// stableChange decides model:main's Stable-Release trailer: `same` and `documentation` give Stable-Release: none
+test('stableChange: same, documentation only, or changed, as the stable channel\'s generators would see it', () => {
+  const doc = 'smithy.api#documentation';
+  const base = withExperimental();
+  const edit = (f) => {
+    const m = withExperimental();
+    f(m);
+    return m;
+  };
+  const change = (m) => stableChange(base, lock, m, lock);
+  // The same stable model, or one whose only change is to the experimental operation: same
+  assert.equal(change(withExperimental()), 'same');
+  assert.equal(change(edit((m) => (m.shapes[OP].traits['smithy.api#title'] = 'Another title'))), 'same');
+  // A stable operation's description reworded: documentation, alone or beside an experimental change
+  assert.equal(change(edit((m) => (m.shapes['ai.caitlyn.v3#GetCaller'].traits[doc] += ' Now with more.'))), 'documentation');
+  assert.equal(change(edit((m) => {
+    m.shapes['ai.caitlyn.v3#GetCaller'].traits[doc] += ' Now with more.';
+    m.shapes[OP].traits['smithy.api#title'] = 'Another title';
+  })), 'documentation');
+  // A real stable change, alone or with a description change: changed
+  assert.equal(change(edit((m) => (m.shapes['ai.caitlyn.v3#GetCaller'].traits['smithy.api#title'] = 'The caller'))), 'changed');
+  assert.equal(change(edit((m) => {
+    m.shapes['ai.caitlyn.v3#GetCaller'].traits[doc] += ' Now with more.';
+    m.shapes['ai.caitlyn.v3#GetCaller'].traits['smithy.api#title'] = 'The caller';
+  })), 'changed');
+  // Promoting the experimental operation: changed
+  assert.equal(change(edit((m) => (m.shapes[OP].traits['ai.caitlyn.traits#stability'] = 'preview'))), 'changed');
+  // Order a generator reads: a stable structure's members reordered, or the keys inside an object-valued trait
+  const output = 'ai.caitlyn.v3#GetCallerOutput';
+  assert.equal(change(edit((m) => (m.shapes[output].members = Object.fromEntries(Object.entries(m.shapes[output].members).reverse())))), 'changed');
+  assert.equal(change(edit((m) => (m.shapes['ai.caitlyn.v3#GetCaller'].traits['smithy.api#http'] = Object.fromEntries(Object.entries(m.shapes['ai.caitlyn.v3#GetCaller'].traits['smithy.api#http']).reverse())))), 'changed');
+  // Order nothing reads: a traits map or the shapes map reordered is the same
+  assert.equal(change(edit((m) => (m.shapes['ai.caitlyn.v3#GetCaller'].traits = Object.fromEntries(Object.entries(m.shapes['ai.caitlyn.v3#GetCaller'].traits).reverse())))), 'same');
+  assert.equal(change(edit((m) => (m.shapes = Object.fromEntries(Object.entries(m.shapes).reverse())))), 'same');
+  // The stamp a lock gives @since("next") is part of the stable model
+  const next = edit((m) => (m.shapes['ai.caitlyn.v3#GetCaller'].traits['ai.caitlyn.traits#since'] = 'next'));
+  assert.equal(stableChange(next, { ...lock, stampNext: '5.200.0' }, next, { ...lock, stampNext: '5.201.0' }), 'changed');
+  assert.equal(stableChange(next, { ...lock, stampNext: '5.200.0' }, next, { ...lock, stampNext: '5.200.0' }), 'same');
 });
 
 test("model:main's Stable-Release: none beta is no stable release, and the promotion after it is", () => {

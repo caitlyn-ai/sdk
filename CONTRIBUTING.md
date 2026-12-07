@@ -299,7 +299,7 @@ this repository: model:main (scripts/model-main.sh)
       no, and nothing in model/ but the lock: stop, nothing to commit
   → the TypeScript, Python, Go and Rust suites at once, and the conformance check
   → only if every one passes: commit to main, and tag v<next>-beta.<n> if a package changed
-      (no package changed: the commit is docs(model), with no tag)
+      (no package changed, or only the model's documentation did: the commit is docs(model), with no tag)
   ▼
 the beta tag: PyPI and crates.io from the GitHub mirror, and go/v<next>-beta.<n> for Go
 ```
@@ -308,11 +308,31 @@ the beta tag: PyPI and crates.io from the GitHub mirror, and go/v<next>-beta.<n>
   already merged, and it is pushed only once every suite has passed on it. `model:main` runs one at a time, and
   never alongside the `release` job (both are in the `main-push` resource group), and starts from the newest `main`.
 - **A beta only when a package changed** ("What makes a release", below). It generates at `main`'s version and
-  compares each package's inputs with `main`. A package differs: the beta. None does, but the model does (a trait
-  only the docs read, a new `model/changes/` file): the snapshot is committed untagged as `docs(model): …`, so the
-  docs read it, and nothing is released. Neither: only the lock's record of where the model came from would change,
-  so the job commits nothing and passes; the lock already describes that model. The first `model:main` run tagged
-  `v0.12.0-beta.1` for a model byte for byte main's (SHA-256 86a466e5), because the lock had changed.
+  compares each package's inputs with `main`:
+  - A package differs: the beta.
+  - A package differs, but the model changed only in its documentation (`smithy.api#documentation` and
+    `smithy.api#examples`): the packages differ only in their doc comments and help text (the SDKs' comments and
+    docstrings, the CLI's `--help`, `caitlyn describe`, its usage-error example hints and `--skeleton` comments). The
+    snapshot and the regenerated code are committed untagged as `docs(model): …, which changes only documentation`,
+    with a `Release: none` trailer: the docs read the new descriptions, no beta is cut, and no stable release counts
+    the commit. The comments ship with the next release something else makes. `scripts/model-diff.mjs`
+    `documentationOnly` decides it. It compares the two models with those traits taken off, each side's
+    `@since("next")` stamped with its lock's `stampNext` and the lint metadata (`validators`, `suppressions`) left out,
+    as the generators see them. It ignores the order of the model's own keys, `shapes`, each shape's and member's
+    keys, each `traits` map and `metadata`'s keys, and nothing else: member order, the order inside every trait's
+    value (the CLI copies `@filterable` and `@sortable` in it; the SDKs build their named scopes in `@scopeAliases`'
+    order) and array order all count. It keeps what a generator reads out of documentation for behaviour
+    (`DOCUMENTATION_READS`: today, the upload purpose an `@uploadTarget` member names, "`purpose: {agentAvatar:
+    true}`", which the upload helpers send), read on the model as Smithy assembles it, so a description applied to a
+    member, or inherited from a mixin, counts. Changing such a phrase is a beta. So is a documentation-only change
+    while `main` holds a stable release (its `VERSION` is no pre-release) and the model has an experimental
+    operation: `main` then has the stable channel's code, without that operation, and this job generates the beta
+    channel's, so the packages differ by more than doc comments ("Channels: beta and stable", below).
+  - No package differs, but the model does (a trait only the docs read, a new `model/changes/` file): the snapshot is
+    committed untagged as `docs(model): …`, so the docs read it, and nothing is released.
+  - Neither: only the lock's record of where the model came from would change, so the job commits nothing and
+    passes; the lock already describes that model. The first `model:main` run tagged `v0.12.0-beta.1` for a model
+    byte for byte main's (SHA-256 86a466e5), because the lock had changed.
 - **The suites run at once** (`scripts/model-main-suites.sh`), each to its end with its own log, printed in turn
   and kept as the job's artifacts (`build/model-main/`); the job fails, naming them, if any fails. Each conformance
   harness's mock server has its own range of ports, and `scripts/prepare-model.mjs` writes `build/model/model.json`
@@ -383,9 +403,10 @@ The docs build always reads the beta channel's model, and says which operations 
   `build/stable-removed.txt`). With no experimental operation the stable channel's code is the beta's byte for byte,
   so it only stamps.
 - **An experimental-only change is a beta, not a stable release.** `model:main` tags the beta as usual, and when the
-  stable channel's model is unchanged its commit carries `Stable-Release: none`; `scripts/release-analyzer.mjs`
-  doesn't count such a commit, and the release notes leave it out. The stable release changes once the operation is
-  promoted to `preview` or `ga`: that beta changes the stable model too.
+  stable channel's model is unchanged, or changed only in its documentation (`scripts/model-channel.mjs`
+  `stable-change`, which uses `documentationOnly`), its commit carries `Stable-Release: none`;
+  `scripts/release-analyzer.mjs` doesn't count such a commit, and the release notes leave it out. The stable release
+  changes once the operation is promoted to `preview` or `ga`: that beta changes the stable model too.
 - **Tests**: `scripts/model-channel.test.mjs` (the filter, the byte-identical case, the trailer, the release commit's
   deletions) and `scripts/channel-check.sh` (the CI job `generate:channels`: the generators on both channels, with
   the fixture operation in `scripts/model-channel-fixture.mjs`).
@@ -397,6 +418,13 @@ generated or hand-written, in any language, the files a package ships with them 
 tools that shape a build's output (the npm build and its lock file), or the CLI's binary and what is published with
 it. A change to the docs, the tests or test data, the tooling, CI or the model alone releases nothing.
 
+One exception: a change to the model's documentation alone (its descriptions and examples) releases nothing either,
+though the generated doc comments and help text it changes are package inputs. `model:main` commits it as
+`docs(model)` with a `Release: none` trailer and no tag, and the docs publish it from `main`; the comments reach
+users with the next release something else makes. The trailer is `model:main`'s alone: it counts only on that job's
+`docs(model): the model of app commit …, which changes only documentation` subject
+(`scripts/package-inputs.mjs` `noRelease`), so never write it by hand. On any other commit it is ignored.
+
 `scripts/package-inputs.mjs` says what each package is built from (`node scripts/package-inputs.mjs list`), from the
 packages' own manifests where they say it, and the `release:package-inputs` job checks it against what the
 packaging tools report each package ships (`cargo package --list`, `uv build`, `go list`). The rule holds in three
@@ -405,9 +433,12 @@ places:
 - **The stable release** (`release`, semantic-release): `scripts/release-analyzer.mjs` counts only the commits since
   the last release that changed a package input, and their types set the bump (feat minor, fix, perf and revert
   patch, a breaking change minor before 1.0). No such commit, no release; the release notes leave out the others.
-- **Betas** (`model:main`): a beta only when a regenerated package differs from `main` ("How a model change reaches
-  the SDK"). **Betas by hand** (`release:beta`): a beta only when the release notes since the last beta or stable
-  release have an entry and a package input changed ("Betas", below).
+  A `model:main` commit with a `Stable-Release: none` trailer, or its documentation-only `docs(model)` commit with
+  `Release: none`, never counts (`scripts/package-inputs.mjs` `noRelease`).
+- **Betas** (`model:main`): a beta only when a regenerated package differs from `main`, and not when the model
+  changed only in its documentation ("How a model change reaches the SDK"). **Betas by hand** (`release:beta`): a
+  beta only when the release notes since the last beta or stable release have an entry and a package input changed
+  ("Betas", below).
 - **Merge request titles** (`changes:check`): a releasing title (feat, fix, perf, revert, or `!`) must change a
   package input, and a change to one needs a releasing title, with its change file (`changes/README.md`).
 

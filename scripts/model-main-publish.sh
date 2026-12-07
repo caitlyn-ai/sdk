@@ -7,7 +7,11 @@
 #
 # <version> is the beta (0.12.0-beta.1), <base> the commit of <branch> the job started from, and <push-url> the
 # repository it pushes to. `-` in place of a version commits a model change that changes no package as
-# `docs(model): …`, with no tag: a release happens only when a package changes (scripts/package-inputs.mjs). scripts/model-main-publish.test.mjs runs it against a local bare repository.
+# `docs(model): …`, with no tag: a release happens only when a package changes (scripts/package-inputs.mjs). With
+# DOCUMENTATION_ONLY=yes (scripts/model-main.sh), the model changed only in its documentation and the packages only in
+# their doc comments: the commit is docs(model) too, with no tag, and its `Release: none` trailer keeps every release
+# from counting it (scripts/package-inputs.mjs noRelease). scripts/model-main-publish.test.mjs runs it against a local
+# bare repository.
 #
 # The beta's commit and tag say they came from an app commit (APP_COMMIT) unless the caller says otherwise:
 # BETA_SUBJECT, BETA_BODY and BETA_TAG_MESSAGE are the commit's subject and body and the tag's message, and RETRY_NOTE
@@ -51,16 +55,24 @@ if [ -n "$unstaged" ]; then
   exit 1
 fi
 
-if [ "$version" = - ]; then
+if [ "$version" = - ] && [ "${DOCUMENTATION_ONLY:-}" = yes ]; then
+  git commit -q -m "docs(model): the model of app commit ${APP_COMMIT:0:12}, which changes only documentation" \
+    -m "Pulled by the model:main job (pipeline ${CI_PIPELINE_ID:-local}); every suite passed. Only the model's documentation changed (smithy.api#documentation and #examples, scripts/model-diff.mjs documentationOnly), so the packages differ from main only in their doc comments: there is no beta, the docs read the new model, and the next release ships the comments with whatever else it has." \
+    -m "Release: none (only the model's documentation changed)"
+  refs=("HEAD:refs/heads/${branch}")
+elif [ "$version" = - ]; then
   git commit -q -m "docs(model): the model of app commit ${APP_COMMIT:0:12}, which changes no package" \
     -m "Pulled by the model:main job (pipeline ${CI_PIPELINE_ID:-local}); every suite passed. No package's inputs changed (scripts/package-inputs.mjs), so there is no beta: the docs read the new model."
   refs=("HEAD:refs/heads/${branch}")
 else
   # STABLE_RELEASE=none (scripts/model-main.sh): the beta changes only experimental operations, which the stable
-  # channel leaves out, so scripts/release-analyzer.mjs doesn't count this commit for a stable release
+  # channel leaves out, and, for the stable channel, at most documentation (STABLE_RELEASE_REASON=documentation), so
+  # scripts/release-analyzer.mjs doesn't count this commit for a stable release
   trailers="Beta: v${version}"
+  reason="only experimental operations changed, which a stable release leaves out"
+  [ "${STABLE_RELEASE_REASON:-}" != documentation ] || reason="for the stable channel, only documentation changed"
   [ "${STABLE_RELEASE:-}" != none ] || trailers="${trailers}
-Stable-Release: none (only experimental operations changed, which a stable release leaves out)"
+Stable-Release: none (${reason})"
   app="${APP_COMMIT:-}"
   subject="feat(model): regenerate the SDKs from app commit ${app:0:12}"
   body="Built from the app's model by the model:main job (pipeline ${CI_PIPELINE_ID:-local}); every suite passed."

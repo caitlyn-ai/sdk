@@ -646,9 +646,10 @@ model:version-check:
 # other job that pushes to main, so neither moves main under the other. A main that moves anyway (a merge request
 # merging while the suites run) makes it push nothing, with neither the commit nor the tag: scripts/model-main-publish.sh
 # checks main before an atomic push, and the job is retried. A beta only when a package changed: an app model that
-# changes none is committed untagged as docs(model), or not at all when only its lock would change
-# (scripts/model-main.sh). The four suites run at once (scripts/model-main-suites.sh): about 220 s on this runner,
-# against about 620 s one after another (pipeline 160320).
+# changes none, or changes only the model's documentation (and so only the packages' doc comments and help text), is
+# committed untagged as docs(model), or not at all when only its lock would change (scripts/model-main.sh). The four
+# suites run at once (scripts/model-main-suites.sh): about 220 s on this runner, against about 620 s one after another
+# (pipeline 160320).
 model:main:
   # On the Graviton runner, as generate and the suites' own jobs: what it commits is the generated code and the
   # snapshot, which don't depend on the architecture (generate checks the committed tree on arm64 every pipeline).
