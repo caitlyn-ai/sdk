@@ -197,7 +197,7 @@ Full detail on this page, including renaming and replacing credentials later, is
 
 **Solutions**:
 
-1. Confirm the person holds the right Auth0 role or group, then have them sign out and back in.
+1. Confirm the person holds the right Auth0 role or group, then have them sign out and back in (**Log out of this account** when their profile menu lists more than one account).
 2. Confirm the **Send groups to Caitlyn** Action is deployed and is in the **post-login** flow, and that the Client ID in its code matches the application's **Client ID** in Auth0.
 3. Confirm the names mapped in Caitlyn are spelt exactly as in Auth0, including capital letters and spaces.
 

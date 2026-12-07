@@ -65,14 +65,54 @@ That is it. The widget loads the chat surface from your workspace and renders it
 
 Only the `<div id="caitlyn-chat">` container and the `<script>` tag are required; every `data-*` attribute below is optional.
 
-| Attribute             | Purpose                                                                           | Required   |
-| --------------------- | --------------------------------------------------------------------------------- | ---------- |
-| `data-agent-id`       | The agent to load. Omit to use the workspace's default agent.                     | _Optional_ |
-| `data-agent-alias-id` | The agent alias to load. Pair with `data-agent-id`.                               | _Optional_ |
-| `data-path`           | Path appended to the widget URL (e.g. `live-avatar`) to load a specific surface.  | _Optional_ |
-| `data-chat-height`    | `contained` fills the container at 100%; `auto` grows with the content (default). | _Optional_ |
+| Attribute             | Purpose                                                                                                   | Required   |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ---------- |
+| `data-agent-id`       | The agent to load. Omit to use the workspace's default agent. When set, visitors cannot switch agent.     | _Optional_ |
+| `data-agent-alias-id` | The agent alias to load. Pair with `data-agent-id`.                                                       | _Optional_ |
+| `data-path`           | Path appended to the widget URL (e.g. `live-avatar`) to load a specific surface.                          | _Optional_ |
+| `data-chat-height`    | `contained` fills the container at 100%; `auto` grows with the content (default).                         | _Optional_ |
+| `data-question`       | A question sent for the visitor as soon as the chat loads.                                                | _Optional_ |
+| `data-draft`          | Text placed in the message box, unsent, for the visitor to edit or send.                                  | _Optional_ |
 
 > **Note**: The agent and alias IDs are the ones the app shows today. The v3 API names an agent's configurations as versions (`draft`, `live` or a version name) rather than aliases; its attributes and event names may change when the embed moves onto the v3 API, and this page will say so first.
+
+### Start with a question
+
+Set `data-question` to open the chat with that question already asked, or `data-draft` to leave it in the message box for the visitor to finish. Both are trimmed and cut to 1,000 characters, and both apply only to a new conversation.
+
+```html tab="HTML"
+<div id="caitlyn-chat" data-question="What are your opening hours?"></div>
+<script src="https://your-company.caitlyn.ai/scripts/caitlyn-chat.js" defer></script>
+```
+```jsx tab="React"
+import {useEffect} from 'react';
+
+export const CaitlynEmbed = () => {
+  useEffect(() => {
+    const script = document.createElement('script');
+    script.src = 'https://your-company.caitlyn.ai/scripts/caitlyn-chat.js';
+    script.defer = true;
+    document.body.appendChild(script);
+    return () => script.remove();
+  }, []);
+
+  return <div id="caitlyn-chat" data-question="What are your opening hours?" />;
+};
+```
+```jsx tab="Next.js"
+import Script from 'next/script';
+
+export default function CaitlynEmbed() {
+  return (
+    <>
+      <div id="caitlyn-chat" data-question="What are your opening hours?" />
+      <Script src="https://your-company.caitlyn.ai/scripts/caitlyn-chat.js" strategy="afterInteractive" />
+    </>
+  );
+}
+```
+
+If you embed the chat in a plain `<iframe>` instead (see [Iframe integration](/embed/iframe/)), add the same values to its address as `?q=` (sent on load) or `?draft=` (left unsent), URL-encoded: for example `https://your-company.caitlyn.ai/?q=What%20are%20your%20opening%20hours%3F`.
 
 ## Listening to events
 
@@ -122,7 +162,11 @@ The `session.*` and `*.utterance` events fire only for live-avatar agents.
 
 An administrator can turn on pause and resume for a live-avatar agent version (see **Live Avatar** in Caitlyn's Help). One conversation then keeps the same `sessionId` from `session.started` to `session.ended`, however many times it is paused, and `agent.utterance` and `user.utterance` carry that same id throughout. A pause sends `session.paused`, not `session.ended`, and a resume sends `session.resumed`, not a second `session.started`.
 
+There is one exception. A pause during the avatar's opening introduction keeps nothing, so its resume starts a new conversation: it sends `session.paused` with the first `sessionId`, then, on resume, `session.ended` with that id and `session.started` with a new one, and no `session.resumed`. Utterances after it carry the new id.
+
 A paused conversation sends `session.ended` when the person ends it, when its time to resume runs out, or when `startLiveAvatarChat` replaces it with a new conversation. Treat `session.ended` as the end of the conversation in every case, and `session.paused` as a gap that may still be followed by `session.resumed`.
+
+`session.paused` does not always mean the person pressed Pause. A conversation is also paused when its session stops on its own in a way that can be carried on: the connection drops, nobody speaks for a while, or the avatar service has a problem. A session that stops for a reason that cannot be carried on sends `session.ended`. Both events have the same payload.
 
 ```js title="pause-tracking.js"
 // Tracks how long each live-avatar conversation spent paused
@@ -149,17 +193,25 @@ window.addEventListener('caitlyn:session.ended', (e) => {
 
 The widget exposes a small API on `window.caitlyn` once the embed script has loaded. Today it provides a single method for live-avatar surfaces.
 
-```js title="api.js"
-// window.caitlyn is available once the embed script has loaded.
-// Starts a live-avatar conversation (pair with data-path="live-avatar"),
-// forwarding dynamic variables through to the avatar for personalisation.
-window.caitlyn.startLiveAvatarChat({
-  customerName: 'Ada',
-  plan: 'enterprise',
+`startLiveAvatarChat(variables)` forwards the supplied key-value pairs to the live-avatar surface (`data-path="live-avatar"`) for personalisation. Call it once `widget.ready` has fired: before then the live avatar is not listening, and the call is lost. Add the listener before the chat loads, in a script that runs before the embed script or in the embed script tag's `onload`. `window.caitlyn` always exists by the time `widget.ready` fires.
+
+```js title="live-avatar.js"
+// {once: true}, as widget.ready fires again whenever the chat inside the frame loads again.
+window.addEventListener(
+  'caitlyn:widget.ready',
+  () => {
+    window.caitlyn.startLiveAvatarChat({customerName: 'Ada', plan: 'enterprise'});
+  },
+  {once: true}
+);
+
+// session.started fires when the new conversation begins.
+window.addEventListener('caitlyn:session.started', (e) => {
+  console.log('Conversation started:', e.detail.sessionId);
 });
 ```
 
-`startLiveAvatarChat(variables)` forwards the supplied key-value pairs to the live-avatar surface for personalisation. Call it after the script has loaded; it is a no-op (with a console warning) if the chat iframe is not ready yet. It always starts a new conversation. A paused one is ended first, with a `session.ended` event, so it can no longer be resumed.
+It always starts a new conversation. A paused one is ended first, with a `session.ended` event, so it can no longer be resumed.
 
 To hand one person's details to the live avatar without putting them in the page, issue a share link for them from your server instead. See [Live Avatar Share Links](/guides-in-the-app/). When a visitor arrives from a share link that carries variables, the live avatar uses the link's variables and ignores any passed to `startLiveAvatarChat` or on the page's address.
 
