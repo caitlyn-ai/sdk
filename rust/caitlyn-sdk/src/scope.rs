@@ -49,8 +49,8 @@ impl Client {
         ))
     }
 
-    /// The workspace hostname.
-    pub fn workspace(&self) -> &str {
+    /// The workspace hostname, as `auth().workspace()` gives it too.
+    pub fn workspace_host(&self) -> &str {
         self.core.workspace()
     }
 

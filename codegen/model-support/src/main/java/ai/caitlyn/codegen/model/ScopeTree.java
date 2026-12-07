@@ -40,6 +40,26 @@ public final class ScopeTree {
     public static final ShapeId LOW_LEVEL = ShapeId.from("ai.caitlyn.traits#lowLevel");
     public static final ShapeId IF_MATCH_OPTIONAL = ShapeId.from("ai.caitlyn.traits#ifMatchOptional");
 
+    /**
+     * The names the client keeps for its own members in some SDK, in the model's lower camel case: the sign-in
+     * ({@code auth}), the transport ({@code client}, {@code endpoint}), the server's version, the workspace's hostname
+     * and the client's life cycle. A collection, scope, namespace or call at the top of the tree may not take one,
+     * because every SDK spells a node the same way and one of them would have to rename it (Rust's
+     * {@code Client::workspace()} once took the hostname, and a {@code workspace} area could not compile). Add a name
+     * here when a generator gives its client a member of its own.
+     */
+    public static final Map<String, String> CLIENT_OWN = Map.ofEntries(
+            Map.entry("auth", "the sign-in session (every SDK)"),
+            Map.entry("client", "TypeScript's transport, Caitlyn.client"),
+            Map.entry("endpoint", "the base URL (Go's Endpoint(), Rust's endpoint())"),
+            Map.entry("serverVersion", "the server's Caitlyn-Api-Version (Go's ServerVersion(), Rust's server_version())"),
+            Map.entry("serverApiVersion", "the server's Caitlyn-Api-Version (Python's server_api_version)"),
+            Map.entry("workspaceHost", "the workspace hostname (Rust's workspace_host())"),
+            Map.entry("new", "Rust's Client::new"),
+            Map.entry("builder", "Rust's Client::builder"),
+            Map.entry("close", "Python's Caitlyn.close()"),
+            Map.entry("aclose", "Python's AsyncCaitlyn.aclose()"));
+
     /** What a node is in the client. */
     public enum Kind {
         /** The client itself. */
@@ -647,6 +667,21 @@ public final class ScopeTree {
                 for (Method m : n.methods) {
                     if (n.children.containsKey(m.name)) throw new CodegenException(n.path() + "." + m.name + " is both a method and a property");
                 }
+            }
+            // The top of the tree beside the client's own members: a property, a call, or a collection's singular (Go's
+            // and Rust's c.KnowledgeBase(id)).
+            List<String> taken = new ArrayList<>();
+            for (Node c : tree.root.children.values()) {
+                for (String name : c.kind == Kind.COLLECTION ? List.of(c.name, c.singular) : List.of(c.name)) {
+                    if (CLIENT_OWN.containsKey(name)) taken.add(c.path() + (name.equals(c.name) ? "" : " (its singular " + name + ")") + ": " + CLIENT_OWN.get(name));
+                }
+            }
+            for (Method m : tree.root.methods) {
+                if (CLIENT_OWN.containsKey(m.name)) taken.add("caitlyn." + m.name + " (" + m.operation.getId().getName() + "): " + CLIENT_OWN.get(m.name));
+            }
+            if (!taken.isEmpty()) {
+                throw new CodegenException("the top of the client takes a name the client keeps for itself; rename it in the model "
+                        + "(@scope's collection or singular, or the operation): " + String.join("; ", taken));
             }
             // Every SDK names a scope's type <Resource>Scope (Go and Rust exactly so; TypeScript and Python may prefix
             // the parent). A model shape of that name would collide with it, and a generator would rename one of them.
