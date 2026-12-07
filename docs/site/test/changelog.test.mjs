@@ -470,6 +470,25 @@ test('each beta is its own entry, newest first, with only its own changes, and t
   assert.doesNotMatch(feed, /merged since the beta|unreleased-in-beta/i);
 });
 
+// A beta with no entry, as 0.13.0-beta.8 was: its model changed only in a description. It says so plainly, and not the
+// stable release's "No change to the SDKs themselves", which reads as though the beta were a stable release.
+test('a beta with no entry says it has no changes to list since the beta before it; a stable release is as it was', () => {
+  const [empty] = parseChangelog(`# [0.13.0-beta.8](https://github.com/caitlyn-ai/sdk/compare/v0.13.0-beta.7...v0.13.0-beta.8) (2026-12-06)\n`);
+  assert.ok(empty.beta);
+  const releases = [empty, ...parseChangelog(SAMPLE)];
+  const { siteBody } = changelogPage(releases, []);
+  const row = siteBody.split('<section ').slice(1).find((r) => /In beta: 0\.13\.0-beta\.8/.test(r));
+  assert.ok(row, siteBody);
+  assert.match(row, /A beta, not a stable release\. It has no changes to list since 0\.13\.0-beta\.7\. See <a href="\/getting-started\/#install-a-beta">Install a beta<\/a>\./);
+  assert.doesNotMatch(row, /user-visible/);
+  assert.doesNotMatch(row, /No change to the SDKs themselves|the changes since/);
+  const [view] = releaseViews(releases, []).views;
+  assert.equal(view.intro, 'A beta, not a stable release. It has no changes to list since 0.13.0-beta.7. See [Install a beta](/getting-started/#install-a-beta).');
+  // With no beta or release before it to name, it names none
+  const [first] = parseChangelog('# 0.13.0-beta.1 (2026-12-01)\n');
+  assert.equal(releaseViews([first], []).views[0].intro, 'A beta, not a stable release. It has no changes to list. See [Install a beta](/getting-started/#install-a-beta).');
+});
+
 // Three betas tagged on one day, as 0.13.0's were (04:20, 11:20 and 20:15 UTC), above the stable release before them
 const SAME_DAY = ['3', '2', '1']
   .map((n) => `# [0.13.0-beta.${n}](https://github.com/caitlyn-ai/sdk/compare/v0.12.0...v0.13.0-beta.${n}) (2026-12-01)\n\n\n### Features\n\n* beta ${n} adds a thing ([${n.repeat(7)}](https://github.com/caitlyn-ai/sdk/commit/${n.repeat(7)}))\n`)

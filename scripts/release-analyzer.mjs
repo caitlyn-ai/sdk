@@ -8,9 +8,12 @@
 //   - A package change under any other type (chore, ci, build, …) is still a release, a patch: changes:check refuses
 //     such a title, so this only happens when a commit reaches main without a merge request.
 // A merge commit changes nothing of its own: its changes are its parents' commits, which are counted. A model:main beta
-// that changed only experimental operations carries `Stable-Release: none` and isn't counted either: the stable
-// release leaves those operations out, so its packages are the same (scripts/model-channel.mjs).
-import { betaOnly, commitFiles, touched } from './package-inputs.mjs';
+// that changed only experimental operations (and, for the stable channel, at most documentation) carries
+// `Stable-Release: none` and isn't counted either: the stable release leaves those operations out, so its packages
+// are the same, apart from doc comments (scripts/model-channel.mjs). Nor is a model:main
+// `docs(model)` commit that says `Release: none`: its model changed only in its documentation, so its packages differ
+// only in their doc comments, which ship with the next release that something else makes (scripts/model-main.sh).
+import { commitFiles, noRelease, touched } from './package-inputs.mjs';
 import { parseCommit } from './release-notes.mjs';
 
 const ORDER = [null, 'patch', 'minor', 'major'];
@@ -38,7 +41,7 @@ export function analyze(commits, { filesOf = commitFiles, lastVersion = null } =
   let type = null;
   for (const c of commits) {
     const subject = c.message.split('\n')[0];
-    const packages = betaOnly(c.message) ? [] : touched(filesOf(c.hash)).map((p) => p.name);
+    const packages = noRelease(c.message) ? [] : touched(filesOf(c.hash)).map((p) => p.name);
     if (!packages.length) {
       skipped.push({ hash: c.hash, subject });
       continue;

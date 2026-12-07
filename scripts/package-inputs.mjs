@@ -2,7 +2,9 @@
 // or beta, happens if and only if one of them changed (CONTRIBUTING.md, "What makes a release"):
 //   - scripts/release-analyzer.mjs, semantic-release's commit analyzer, releases only when a commit since the last
 //     release changed a package input, and then at least a patch;
-//   - scripts/model-main.sh tags a beta only when a regenerated package differs from main;
+//   - scripts/model-main.sh tags a beta only when a regenerated package differs from main, and not when the model
+//     changed only in its documentation, so the packages differ only in their doc comments and help text: that is
+//     committed as docs(model) with a `Release: none` trailer (noRelease), which no release counts;
 //   - changes:check (scripts/release-notes.mjs check) fails a releasing title that changes no package input, and a
 //     non-releasing title that changes one.
 // Tests, test data, docs, tooling and CI are never package inputs. The versions are one line for every package
@@ -94,10 +96,24 @@ export function packages() {
 
 /**
  * Whether a commit's message says it changes only the beta channel: model:main's `Stable-Release: none` trailer, on a
- * beta whose only change is to experimental operations, which a stable release leaves out (scripts/model-channel.mjs).
+ * beta whose only change is to experimental operations, which a stable release leaves out (scripts/model-channel.mjs),
+ * and, for the stable channel, at most to documentation.
  * A stable release doesn't count such a commit (scripts/release-analyzer.mjs, the release notes).
  */
 export const betaOnly = (message) => /^Stable-Release: none\b/m.test(message);
+
+/** The subject of model:main's commit for a model whose documentation alone changed (scripts/model-main-publish.sh). */
+export const DOCUMENTATION_ONLY_SUBJECT = /^docs\(model\): the model of app commit [0-9a-f]+, which changes only documentation$/;
+
+/**
+ * Whether no release counts a commit, whatever files it changed: one that changes only the beta channel (betaOnly), or
+ * model:main's own documentation-only commit (DOCUMENTATION_ONLY_SUBJECT) with its `Release: none` trailer, whose
+ * model changed only in its documentation, so its packages differ only in their doc comments and help text
+ * (scripts/model-main.sh). The next release ships those with whatever else it has. The trailer counts only on that
+ * subject: on any other commit, a person's or a squash message edited at merge, it is ignored.
+ */
+export const noRelease = (message) =>
+  betaOnly(message) || (DOCUMENTATION_ONLY_SUBJECT.test(message.split('\n')[0]) && /^Release: none\b/m.test(message));
 
 /** Whether `file` (a path from the repository root) is one of `pkg`'s inputs. */
 export function isInput(pkg, file) {

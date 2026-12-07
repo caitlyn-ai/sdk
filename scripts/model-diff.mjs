@@ -5,6 +5,9 @@
 // one being released, which works whether the snapshot was pulled from a published model or from a local build.
 //
 //   node scripts/model-diff.mjs OLD_MODEL.json NEW_MODEL.json     prints the changes as JSON
+//   node scripts/model-diff.mjs documentation-only OLD NEW OLD_LOCK NEW_LOCK
+//                                                                  prints yes when NEW differs from OLD only in
+//                                                                  documentation (documentationOnly), else no
 //
 // Only the public surface counts, as in CaitlynChanges: shapes a GA, preview or experimental operation reaches
 // (through members, input, output and errors, mixins, and the shape ids the model's traits name), and the errors
@@ -309,12 +312,172 @@ export function modelChanges(oldAst, newAst) {
   });
 }
 
+/** The traits that describe the API to a reader: the docs, the SDKs' doc comments and the CLI's help come from them. */
+export const DOCUMENTATION_TRAITS = ['smithy.api#documentation', 'smithy.api#examples'];
+
+/**
+ * What a generator reads out of documentation text for behaviour, not for a comment or help. Each is kept, as the
+ * text it finds, when withoutDocumentation takes the documentation off, so changing one is a real change. Every one
+ * today:
+ *   - the upload purpose an @uploadTarget member's documentation names, "`purpose: {agentAvatar: true}`" (PROTOCOL.md
+ *     10), which the upload helpers send when they reserve the upload:
+ *       Go (codegen/go/.../UploadTarget.java): the member's documentation, else its target's; whitespace collapsed
+ *         before matching; no backticks needed.
+ *       Rust (codegen/rust/.../UploadTargets.java): the member's, else its target's; one literal space; backticks.
+ *       TypeScript (codegen/typescript/.../FacadeGenerator.java uploadPurpose): the member's only; one literal
+ *         space; backticks.
+ *       Python (codegen/python/.../ServiceGenerator.java nestedUploadSetup): the member's only; one literal space;
+ *         true or false; no backticks needed.
+ * The pattern here finds the phrase with any whitespace, backticks or not, true or false, and keeps the raw text it
+ * matched, whitespace and backticks included. So any change one of them would see (a line break inside the phrase,
+ * which Rust, TypeScript and Python then miss; backticks dropped; another purpose) is a change here.
+ * Nothing reads @examples for behaviour: the CLI's command manifest (codegen/cli/.../CommandManifest.java) turns them
+ * into help, `caitlyn describe` and usage-error hints, and scripts/gen-example-cases.mjs into conformance cases,
+ * which are tests.
+ */
+export const DOCUMENTATION_READS = [{ name: 'uploadPurpose', pattern: /`?purpose:\s+\{\w+:\s+(?:true|false)\}`?/g }];
+// The trait withoutDocumentation keeps them in, which no model has
+const READ_FROM_DOCUMENTATION = '#readFromDocumentation';
+const DOC = 'smithy.api#documentation';
+
+/** The raw text DOCUMENTATION_READS find in a documentation text, in order: { uploadPurpose: ['`purpose: {…}`'] }. */
+export function documentationReads(text) {
+  if (typeof text !== 'string') return {};
+  const out = {};
+  for (const { name, pattern } of DOCUMENTATION_READS) {
+    const found = [...text.matchAll(pattern)].map((m) => m[0]);
+    if (found.length) out[name] = found;
+  }
+  return out;
+}
+
+/**
+ * What each shape and member's documentation gives the generators (DOCUMENTATION_READS), worked out on the model as
+ * Smithy assembles it (assemble: `apply` statements merged, mixins flattened), so a member a structure inherits from
+ * a mixin, or whose description an `apply X$m` sets, counts as the generators see it. For a member, the reads of the
+ * text Go and Rust read (getMemberTrait: the member's own, else its target shape's) and which of the two it came
+ * from, so a member gaining or losing its own documentation over a target that names a purpose is a change; TypeScript
+ * and Python read the member's own, which `from: 'member'` covers. { 'ns#Shape': reads, 'ns#Shape$member': reads }.
+ */
+export function documentationReadsOf(ast) {
+  const shapes = assemble(ast ?? {});
+  const out = {};
+  for (const [id, s] of Object.entries(shapes)) {
+    const own = documentationReads(s.traits?.[DOC]);
+    if (Object.keys(own).length) out[id] = own;
+    for (const [name, m] of Object.entries(memberMap(s) ?? {})) {
+      const mine = m.traits?.[DOC];
+      const from = typeof mine === 'string' ? 'member' : 'target';
+      const reads = documentationReads(from === 'member' ? mine : shapes[m.target]?.traits?.[DOC]);
+      if (Object.keys(reads).length) out[`${id}$${name}`] = { ...reads, from };
+    }
+  }
+  return out;
+}
+
+/**
+ * The model with every documentation trait (DOCUMENTATION_TRAITS) taken off its shapes and members, its `apply`
+ * statements too, and an `apply` left with no trait dropped. What a generator reads from the documentation
+ * (documentationReadsOf) stays, under a key of its own. Everything else, metadata included, is as it was.
+ */
+export function withoutDocumentation(ast) {
+  const strip = (holder) => {
+    if (!holder?.traits) return;
+    for (const t of DOCUMENTATION_TRAITS) delete holder.traits[t];
+    if (!Object.keys(holder.traits).length) delete holder.traits;
+  };
+  const out = structuredClone(ast ?? {});
+  for (const [id, s] of Object.entries(out.shapes ?? {})) {
+    for (const m of Object.values(memberMap(s) ?? {})) strip(m);
+    strip(s);
+    if (s.type === 'apply' && !s.traits) delete out.shapes[id];
+  }
+  const reads = documentationReadsOf(ast);
+  if (Object.keys(reads).length) out[READ_FROM_DOCUMENTATION] = reads;
+  return out;
+}
+
+const SINCE = 'ai.caitlyn.traits#since';
+/**
+ * The model with each @since("next") stamped as `next`, as scripts/prepare-model.mjs stamps it with the lock's
+ * stampNext before generating: the stamped release reaches the SDKs' code (Python's SINCE and SDK_MODEL, sent as
+ * Caitlyn-Sdk-Model; the TypeScript client plugin's sdkModel and since). Without a `next`, it is left as it is.
+ */
+export function stampedNext(ast, next) {
+  if (!next) return ast;
+  const out = structuredClone(ast ?? {});
+  for (const s of Object.values(out.shapes ?? {})) {
+    for (const holder of [s, ...Object.values(s.members ?? {})]) if (holder?.traits?.[SINCE] === 'next') holder.traits[SINCE] = next;
+  }
+  return out;
+}
+
+/**
+ * The model without the metadata the generators never see: `validators` and `suppressions` name the app's lint
+ * rules, and scripts/prepare-model.mjs (and scripts/model-channel.mjs prepared) take them off before generating.
+ */
+export function withoutLint(ast) {
+  if (!ast?.metadata || !('validators' in ast.metadata || 'suppressions' in ast.metadata)) return ast;
+  const out = structuredClone(ast);
+  delete out.metadata.validators;
+  delete out.metadata.suppressions;
+  return out;
+}
+
+// The model as JSON with the keys sorted where their order means nothing to a generator, so two models compare by
+// what they say, not the order they say it in: the model's own keys, `shapes`, each shape's and member's keys, each
+// `traits` map, the keys of `metadata`, and the reads withoutDocumentation keeps. Everything else keeps the model's
+// order: a `members` map (the order of a Go or Rust struct's fields, a Python constructor's parameters, an enum's
+// variants), and every trait's value and everything inside one (the CLI copies @filterable and @sortable into its
+// command manifest in that order; the SDKs build their named scopes in @scopeAliases' order). Arrays keep theirs.
+const sortKeys = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => cmp(a, b)));
+const withSorted = (o, keys) => {
+  const out = { ...o };
+  for (const k of keys) if (out[k] && typeof out[k] === 'object' && !Array.isArray(out[k])) out[k] = sortKeys(out[k]);
+  return sortKeys(out);
+};
+const canonicalMember = (m) => (m && typeof m === 'object' ? withSorted(m, ['traits']) : m);
+function canonicalShape(s) {
+  if (!s || typeof s !== 'object') return s;
+  const out = withSorted(s, ['traits']);
+  if (out.members && typeof out.members === 'object') out.members = Object.fromEntries(Object.entries(out.members).map(([n, m]) => [n, canonicalMember(m)]));
+  for (const k of ['member', 'key', 'value']) if (out[k]) out[k] = canonicalMember(out[k]);
+  return out;
+}
+export const canonical = (ast) => {
+  if (!ast || typeof ast !== 'object') return JSON.stringify(ast);
+  const out = { ...ast };
+  if (out.shapes) out.shapes = sortKeys(Object.fromEntries(Object.entries(out.shapes).map(([id, s]) => [id, canonicalShape(s)])));
+  if (out.metadata && typeof out.metadata === 'object') out.metadata = sortKeys(out.metadata);
+  if (out[READ_FROM_DOCUMENTATION]) out[READ_FROM_DOCUMENTATION] = sortKeys(out[READ_FROM_DOCUMENTATION]);
+  return JSON.stringify(sortKeys(out));
+};
+
+/**
+ * Whether `newAst` differs from `oldAst` only in documentation (DOCUMENTATION_TRAITS): the two differ, and are the
+ * same once those traits and the lint metadata (withoutLint) are taken off, keeping what generators read from them
+ * (documentationReadsOf), and once each side's @since("next") is stamped with its lock's stampNext (`oldNext`,
+ * `newNext`), as the generators see it. Then what the generators make from them differs only in doc comments and
+ * help text, so model:main commits it with no beta (scripts/model-main.sh). Any other change (a member, its order, a
+ * trait, an HTTP binding, other metadata, an upload purpose, whether or not it is on the public surface modelChanges
+ * reports) is not documentation.
+ */
+export function documentationOnly(oldAst, newAst, { oldNext = null, newNext = null } = {}) {
+  if (canonical(oldAst) === canonical(newAst)) return false;
+  const plain = (ast, next) => canonical(withoutDocumentation(withoutLint(stampedNext(ast, next))));
+  return plain(oldAst, oldNext) === plain(newAst, newNext);
+}
+
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(import.meta.filename)) {
-  const [oldFile, newFile] = process.argv.slice(2);
-  if (!oldFile || !newFile) {
-    console.error('Usage: node scripts/model-diff.mjs OLD_MODEL.json NEW_MODEL.json');
+  const args = process.argv.slice(2);
+  const docs = args[0] === 'documentation-only';
+  const [oldFile, newFile, oldLock, newLock] = docs ? args.slice(1) : args;
+  if (!oldFile || !newFile || (docs && (!oldLock || !newLock))) {
+    console.error('Usage: node scripts/model-diff.mjs OLD_MODEL.json NEW_MODEL.json\n       node scripts/model-diff.mjs documentation-only OLD_MODEL.json NEW_MODEL.json OLD_LOCK.json NEW_LOCK.json');
     process.exit(2);
   }
   const read = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
-  process.stdout.write(`${JSON.stringify(modelChanges(read(oldFile), read(newFile)), null, 2)}\n`);
+  // documentation-only prints yes or no (scripts/model-main.sh), so a failure to read a model fails the job
+  if (docs) process.stdout.write(`${documentationOnly(read(oldFile), read(newFile), { oldNext: read(oldLock).stampNext ?? null, newNext: read(newLock).stampNext ?? null }) ? 'yes' : 'no'}\n`);
+  else process.stdout.write(`${JSON.stringify(modelChanges(read(oldFile), read(newFile)), null, 2)}\n`);
 }

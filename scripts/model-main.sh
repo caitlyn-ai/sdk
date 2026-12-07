@@ -6,7 +6,14 @@
 #
 # A beta only when a package changed (scripts/package-inputs.mjs): after generating, it compares what each package
 # is built from with main.
-#   - A package differs: the beta, as above.
+#   - A package differs: the beta, as above. Unless the model changed only in its documentation:
+#   - A package differs, but only because the model's documentation did (scripts/model-diff.mjs documentationOnly:
+#     the models are the same once smithy.api#documentation and #examples are taken off, keeping what a generator
+#     reads from them, such as an upload purpose, and once each side's @since("next") is stamped with its lock's
+#     stampNext), so the packages differ only in their doc comments and help text: the snapshot and the regenerated
+#     code are committed with no tag, as docs(model), once the suites pass, so the docs read it. Its `Release: none`
+#     trailer keeps the next stable release from counting it (scripts/release-analyzer.mjs), which ships the comments
+#     with whatever else it has. No release.
 #   - No package differs, but the model does (model/ apart from its lock, such as a trait only the docs read): the
 #     snapshot is committed with no tag, as docs(model), once the suites pass, so the docs read it. No release.
 #   - Neither differs (the app's model is main's, and only the lock's record of where it came from would change):
@@ -14,7 +21,8 @@
 #
 # It builds the beta channel, every public operation, experimental ones too (scripts/model-channel.mjs), whatever
 # VERSION is: main holds the stable channel's output after a release. When the beta changes only what the stable
-# channel leaves out (an experimental operation's), the commit says so with a `Stable-Release: none` trailer, and
+# channel leaves out (an experimental operation's), or, for the stable channel, only documentation (scripts/
+# model-channel.mjs stable-change), the commit says so with a `Stable-Release: none` trailer, and
 # scripts/release-analyzer.mjs doesn't count it: the stable release changes only once the operation is promoted.
 #
 # The model belongs to the app; this job is the only way a model change reaches the SDK's main. A change to the
@@ -62,6 +70,9 @@ git -C "$app" remote add origin "$app_repo"
 git -C "$app" sparse-checkout set --no-cone /smithy/ /package.json
 git -C "$app" fetch -q --depth 1 origin "$APP_COMMIT"
 git -C "$app" checkout -q FETCH_HEAD
+# The commit itself, lower-case hex, whatever named it (a branch, an upper-case sha, when started by hand): the commit
+# subjects carry it, and scripts/package-inputs.mjs matches the documentation-only one by it
+APP_COMMIT="$(git -C "$app" rev-parse HEAD)"
 (cd "$app" && bash smithy/scripts/build.sh)
 
 scripts/model-pull.sh --prerelease "$app/smithy"
@@ -70,22 +81,56 @@ scripts/generate.sh
 # The CLI's description of itself for the docs (docs/cli/tree.json), which names the commands the model gives it
 scripts/cli-tree.sh
 changed="$(node scripts/package-inputs.mjs changed "$base")"
-if [ -n "$changed" ]; then
+mkdir -p build/model-main
+git show "${base}:model/model.json" > build/model-main/base-model.json
+git show "${base}:model/model.lock.json" > build/model-main/base-model.lock.json
+# Only the model's documentation changed: the packages differ from main only in their doc comments. Only an exact
+# `yes` skips the beta: any other answer cuts one, as before this check existed.
+docs_only=no
+[ -z "$changed" ] || docs_only="$(node scripts/model-diff.mjs documentation-only build/model-main/base-model.json model/model.json \
+  build/model-main/base-model.lock.json model/model.lock.json)"
+# This job generates the beta channel. After a stable release, main holds the stable channel's code (VERSION is a
+# release), which leaves out experimental operations: with one in the model, the packages differ from main by that
+# operation's code too, not only doc comments, so it is a beta, as before. With no experimental operation the two
+# channels' code is the same byte for byte (scripts/model-channel.mjs), and a model that differs only in documentation
+# has the same operations on both sides, so this one check decides it. Only `experimental` exiting 1 (none) counts as
+# none.
+if [ "$docs_only" = yes ] && [ "$(SDK_CHANNEL='' node scripts/model-channel.mjs channel)" != beta ]; then
+  experimental=0
+  node scripts/model-channel.mjs experimental model/model.json > /dev/null || experimental=$?
+  if [ "$experimental" != 1 ]; then
+    docs_only=no
+    echo "Only the model's documentation changed, but main holds the stable channel's code (VERSION $(cat VERSION)) and"
+    echo "the model has an experimental operation, which this job generates: the packages differ by more than doc comments."
+  fi
+fi
+if [ -n "$changed" ] && [ "$docs_only" != yes ]; then
   # From the release tags' names (scripts/next-beta.sh, which release:beta shares)
   version="$(scripts/next-beta.sh "$push_url" | sed -n 1p)"
   echo "Beta ${version}, from app commit ${APP_COMMIT}. The packages it changes:"
   while IFS= read -r line; do echo "  $line"; done <<<"$changed"
-  # Does the stable channel change too? The same stable model gives the same stable output from these generators.
-  mkdir -p build/model-main
-  git show "${base}:model/model.json" > build/model-main/base-model.json
-  git show "${base}:model/model.lock.json" > build/model-main/base-model.lock.json
-  if [ "$(node scripts/model-channel.mjs stable-digest build/model-main/base-model.json build/model-main/base-model.lock.json)" = \
-       "$(node scripts/model-channel.mjs stable-digest model/model.json model/model.lock.json)" ]; then
+  # Does the stable channel change too? The same stable model gives the same stable output from these generators; one
+  # that differs only in documentation gives stable packages that differ only in doc comments, which make no release
+  # of their own (as a docs(model) commit's don't).
+  stable="$(node scripts/model-channel.mjs stable-change build/model-main/base-model.json \
+    build/model-main/base-model.lock.json model/model.json model/model.lock.json)"
+  if [ "$stable" = same ]; then
     export STABLE_RELEASE=none
     echo "It changes only the beta channel (experimental operations): the commit says Stable-Release: none, and the"
     echo "next stable release doesn't count it."
+  elif [ "$stable" = documentation ]; then
+    export STABLE_RELEASE=none STABLE_RELEASE_REASON=documentation
+    echo "For the stable channel it changes only documentation (the rest is experimental operations, or code main's"
+    echo "stable channel lacks): the commit says Stable-Release: none, and the next stable release doesn't count it."
   fi
   node scripts/version.mjs release "$version"
+elif [ -n "$changed" ] && [ "$docs_only" = yes ]; then
+  version=-
+  export DOCUMENTATION_ONLY=yes
+  echo "App commit ${APP_COMMIT} changes only the model's documentation, so these packages differ from main only in"
+  echo "their doc comments:"
+  while IFS= read -r line; do echo "  $line"; done <<<"$changed"
+  echo "It is committed as docs(model), with no beta, and says Release: none, so no stable release counts it."
 elif ! git diff --quiet -- model ':(exclude)model/model.lock.json' || [ -n "$(git ls-files --others --exclude-standard -- model)" ]; then
   version=-
   echo "App commit ${APP_COMMIT} changes the model but no package: it is committed as docs(model), with no beta."

@@ -520,7 +520,7 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
         kind: 'Beta',
         version: r.version,
         date: r.date,
-        intro: `${BETA_INTRO(r.version, previous)}${groups.length ? '' : ' No change to the SDKs themselves.'}`,
+        intro: groups.length ? BETA_INTRO(r.version, previous) : EMPTY_BETA_INTRO(previous),
         compare: r.compare ? { link: r.compare, text: 'Show diff', label: previous ? `The code changes since ${previous}, on GitHub` : 'The code changes in this beta, on GitHub' } : null,
         groups,
       };
@@ -552,6 +552,9 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
 
 // What an In beta entry says above its entries: what a beta is, and where its install commands are (Getting started)
 const BETA_INTRO = (version, since) => `A beta, not a stable release${since ? `: the changes since ${since} that this beta has` : ''}. See [Install a beta](${INSTALL_BETA}).`;
+// A beta with no entry. It says only what is true of every such beta: nothing to list. It may still change behaviour
+// the API's change list can't name (an HTTP binding, an upload purpose), so never "no user-visible changes".
+const EMPTY_BETA_INTRO = (since) => `A beta, not a stable release. It has no changes to list${since ? ` since ${since}` : ''}. See [Install a beta](${INSTALL_BETA}).`;
 
 // What a merge request's preview says above its Unreleased entry
 // What main has since the newest beta: no install commands, since nothing installs it yet
