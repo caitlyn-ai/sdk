@@ -251,7 +251,41 @@ final class ScopeWriter {
             }
             uploads(w);
             sync(w);
+            checkMethods(w.toString());
         });
+    }
+
+    private static final java.util.regex.Pattern IMPL = java.util.regex.Pattern.compile("^impl (\\w+) \\{$");
+    private static final java.util.regex.Pattern FN = java.util.regex.Pattern.compile("^    (?:pub(?:\\(crate\\))? )?(?:async )?fn (\\w+)\\b");
+
+    /**
+     * Fails when a type of src/scope.rs would have two methods of one name, across all its {@code impl} blocks: a node
+     * of the tree, a call, a watch's own methods or the client's hand-written ones meeting. Rust refuses that (E0592),
+     * so this says which, at generation, instead of the crate failing to compile.
+     */
+    static void checkMethods(String source) {
+        Map<String, Set<String>> methods = new HashMap<>();
+        List<String> twice = new ArrayList<>();
+        String type = null;
+        for (String line : source.split("\n", -1)) {
+            java.util.regex.Matcher impl = IMPL.matcher(line);
+            if (impl.matches()) {
+                type = impl.group(1);
+                continue;
+            }
+            if (line.equals("}")) {
+                type = null;
+                continue;
+            }
+            java.util.regex.Matcher fn = type == null ? null : FN.matcher(line);
+            if (fn != null && fn.find() && !methods.computeIfAbsent(type, k -> new HashSet<>()).add(fn.group(1))) {
+                twice.add(type + "::" + fn.group(1));
+            }
+        }
+        if (!twice.isEmpty()) {
+            throw new CodegenException("src/scope.rs would give two methods one name: " + String.join(", ", twice)
+                    + ". Rename the node or call in the model; the client's own members are ScopeTree.CLIENT_OWN");
+        }
     }
 
     /** A collection with no calls of its own (conversations, which are listed from an agent): only its scope is offered. */
@@ -551,7 +585,9 @@ final class ScopeWriter {
         w.l("    pub fn builder(workspace: impl Into<String>, auth: impl Into<rt::Auth>) -> ClientBuilder {\n"
                 + "        ClientBuilder(rt::ClientBuilder::new(\n            rt::SdkInfo { version: crate::SDK_VERSION, model_version: crate::MODEL_VERSION, error_shapes: crate::error::ERROR_SHAPES },\n"
                 + "            workspace,\n            auth.into(),\n        ))\n    }\n\n");
-        w.l("    /// The workspace hostname.\n    pub fn workspace(&self) -> &str {\n        self.core.workspace()\n    }\n\n");
+        // Not `workspace()`: the model's `workspace` area takes that name, as `client.workspace` does in every SDK, and
+        // the client's own members keep clear of the tree's names (ScopeTree.CLIENT_OWN).
+        w.l("    /// The workspace hostname, as `auth().workspace()` gives it too.\n    pub fn workspace_host(&self) -> &str {\n        self.core.workspace()\n    }\n\n");
         w.l("    /// The base URL requests are sent to: `https://<workspace>/api`, or the `endpoint` override.\n"
                 + "    pub fn endpoint(&self) -> &str {\n        self.core.endpoint()\n    }\n\n");
         w.l("    /// Sign-in: the current token, and the `oauth` mode's sign-in steps.\n    pub fn auth(&self) -> &rt::AuthSession {\n        self.core.auth()\n    }\n\n");

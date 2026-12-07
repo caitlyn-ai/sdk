@@ -6870,7 +6870,7 @@ fn auth_case<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "auth.workspace" => Box::pin(async move {
             let plain = Client::new("https://your-company.caitlyn.ai/", Auth::token(PAT)).map_err(s)?;
             ensure!(
-                plain.auth().workspace() == WORKSPACE && plain.workspace() == WORKSPACE,
+                plain.auth().workspace() == WORKSPACE && plain.workspace_host() == WORKSPACE,
                 "workspace {}",
                 plain.auth().workspace()
             );
