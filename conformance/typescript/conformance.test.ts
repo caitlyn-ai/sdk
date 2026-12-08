@@ -1865,6 +1865,18 @@ test('[wait.started-work] a call that starts work returns its result and somethi
   assert.ok(seen.includes('job.progress'));
   const replaced = await kb.documents('doc-0001').replace(UploadFile.fromBytes(enc('%PDF 2027'), { name: 'policy-1.pdf' })).wait();
   assert.equal(replaced.version, 2, 'the new version is the current one');
+  // The scope a create awaited to follows the job the create started, as create(…).wait() does: a job that failed
+  // before the wait began is still raised, not taken for history.
+  await faults({ jobOutcomes: { document_ingestion: 'failed', folder_change: 'failed' }, jobError: { code: 'CONTENT_REJECTED', detail: 'The file is not a PDF.' } });
+  const rejected = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'rejected.pdf' }), { folder: '/hr/' });
+  for await (const event of kb.documents(rejected.documentId).watch()) if (event.type === 'job.finished') break;
+  const failed = await expectError(rejected.wait());
+  assert.ok(failed instanceof UnprocessableContentError, `the document's wait: got ${failed.name}`);
+  assert.equal(failed.code, 'CONTENT_REJECTED');
+  const folder = await kb.folders.create('/hr/rejected/');
+  for await (const event of kb.folders('/hr/rejected/').watch()) if (event.type === 'job.finished') break;
+  const folderFailed = await expectError(folder.wait());
+  assert.equal(folderFailed.code, 'CONTENT_REJECTED', `the folder's wait: got ${folderFailed.name}`);
 });
 
 test('[wait.busy-status] wait() treats a busy status as busy even when no job is listed, and returns once it has moved on', async () => {

@@ -1790,7 +1790,7 @@ function makeAgentDraftUnattendedRunsNamespace(c: CaitlynClient, ids: Ids): Agen
     create: (input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent> => new WorkPromise(ops.createUnattendedRun(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRun>[1], options).then((out) => withCreated(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) as Out<UnattendedRun>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
       };
     }),
@@ -1851,7 +1851,7 @@ function makeAgentVersionUnattendedRunsNamespace(c: CaitlynClient, ids: Ids): Ag
     create: (input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent> => new WorkPromise(ops.createUnattendedRun(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRun>[1], options).then((out) => withCreated(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) as Out<UnattendedRun>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
       };
     }),
@@ -1887,7 +1887,7 @@ function makeAgentLiveUnattendedRunsNamespace(c: CaitlynClient, ids: Ids): Agent
     create: (input: Omit<Parameters<typeof ops.createUnattendedRun>[1], "agentId" | "version" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent> => new WorkPromise(ops.createUnattendedRun(c, { ...input, agentId: ids.agentId, version: ids.version } as Parameters<typeof ops.createUnattendedRun>[1], options).then((out) => withCreated(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) as Out<UnattendedRun>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
       };
     }),
@@ -1940,7 +1940,7 @@ function makeKnowledgeBasesCollection(c: CaitlynClient, ids: Ids): KnowledgeBase
     create: (input: Omit<CreateKnowledgeBaseInput, "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<KnowledgeBaseScope, Out<KnowledgeBase>>, Out<KnowledgeBase>, KnowledgeBaseEvent> => new WorkPromise(ops.createKnowledgeBase(c, { ...input } as Parameters<typeof ops.createKnowledgeBase>[1], options).then((out) => withCreated(makeKnowledgeBaseScope(c, { ...ids, knowledgeBaseId: out.id }), out) as unknown as Created<KnowledgeBaseScope, Out<KnowledgeBase>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specKnowledgeBaseScope(c, { ...ids, knowledgeBaseId: out.id }) }, o)) as Out<KnowledgeBase>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchKnowledgeBase(c, { knowledgeBaseId: ({ ...ids, knowledgeBaseId: out.id } as Ids).knowledgeBaseId } as Parameters<typeof ops.watchKnowledgeBase>[1], o),
       };
     }),
@@ -1989,10 +1989,10 @@ function makeKnowledgeBaseAccessScope(c: CaitlynClient, ids: Ids): KnowledgeBase
 function makeKnowledgeBaseDocumentsCollection(c: CaitlynClient, ids: Ids): KnowledgeBaseDocumentsCollection {
   return Object.assign((documentId: string) => makeKnowledgeBaseDocumentScope(c, { ...ids, documentId }), {
     list: (input?: Omit<ListDocumentsInput, "knowledgeBaseId">, options?: CallOptions): ReturnType<typeof ops.listDocuments> => ops.listDocuments(c, { ...input, knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.listDocuments>[1], options),
-    create: Object.assign((file: FileInput | { uploadId: string }, input: Omit<CreateDocumentInput, "knowledgeBaseId" | "idempotencyKey" | "uploadId">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<KnowledgeBaseDocumentScope, Out<CreateDocumentResult>>, Out<Document>, KnowledgeBaseEvent> => new WorkPromise(ops.createDocument(c, { ...input, ...("uploadId" in Object(file) ? (file as object) : { file }), knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.createDocument>[1], options).then((out) => withCreated(makeKnowledgeBaseDocumentScope(c, { ...ids, documentId: out.document!.id }), out) as unknown as Created<KnowledgeBaseDocumentScope, Out<CreateDocumentResult>>), (created) => {
+    create: Object.assign((file: FileInput | { uploadId: string }, input: Omit<CreateDocumentInput, "knowledgeBaseId" | "idempotencyKey" | "uploadId">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<KnowledgeBaseDocumentScope, Out<CreateDocumentResult>>, Out<Document>, KnowledgeBaseEvent> => new WorkPromise(ops.createDocument(c, { ...input, ...("uploadId" in Object(file) ? (file as object) : { file }), knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.createDocument>[1], options).then((out) => withCreated(Object.assign(makeKnowledgeBaseDocumentScope(c, { ...ids, documentId: out.document!.id }), { wait: async (o?: WaitOptions) => (await waitFor({ ...specKnowledgeBaseDocumentScope(c, { ...ids, documentId: out.document!.id }), jobId: out.operation?.id }, o)) as Out<Document> }), out) as unknown as Created<KnowledgeBaseDocumentScope, Out<CreateDocumentResult>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specKnowledgeBaseDocumentScope(c, { ...ids, documentId: out.document!.id }), jobId: out.operation?.id }, o)) as Out<Document>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchKnowledgeBase(c, { knowledgeBaseId: ({ ...ids, documentId: out.document!.id } as Ids).knowledgeBaseId, document: ({ ...ids, documentId: out.document!.id } as Ids).documentId } as Parameters<typeof ops.watchKnowledgeBase>[1], o),
       };
     }), {
@@ -2092,10 +2092,9 @@ function makeKnowledgeBaseFieldScope(c: CaitlynClient, ids: Ids): KnowledgeBaseF
 function makeKnowledgeBaseFoldersCollection(c: CaitlynClient, ids: Ids): KnowledgeBaseFoldersCollection {
   return Object.assign((folderPath: string) => makeKnowledgeBaseFolderScope(c, { ...ids, folderPath }), {
     list: (input?: Omit<ListFoldersInput, "knowledgeBaseId">, options?: CallOptions): ReturnType<typeof ops.listFolders> => ops.listFolders(c, { ...input, knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.listFolders>[1], options),
-    create: (path: CreateFolderInput["path"], options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<KnowledgeBaseFolderScope, Out<CreateFolderResult>>, NonNullable<KnowledgeBaseSnapshot["folder"]>, KnowledgeBaseEvent> => new WorkPromise(ops.createFolder(c, { path, knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.createFolder>[1], options).then((out) => withCreated(makeKnowledgeBaseFolderScope(c, { ...ids, folderPath: path }), out) as unknown as Created<KnowledgeBaseFolderScope, Out<CreateFolderResult>>), (created) => {
-      const out = created.created;
+    create: (path: CreateFolderInput["path"], options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<KnowledgeBaseFolderScope, Out<CreateFolderResult>>, NonNullable<KnowledgeBaseSnapshot["folder"]>, KnowledgeBaseEvent> => new WorkPromise(ops.createFolder(c, { path, knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.createFolder>[1], options).then((out) => withCreated(Object.assign(makeKnowledgeBaseFolderScope(c, { ...ids, folderPath: path }), { wait: async (o?: WaitOptions) => (await waitFor({ ...specKnowledgeBaseFolderScope(c, { ...ids, folderPath: path }), jobId: out.operation?.id }, o)) as NonNullable<KnowledgeBaseSnapshot["folder"]> }), out) as unknown as Created<KnowledgeBaseFolderScope, Out<CreateFolderResult>>), (created) => {
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specKnowledgeBaseFolderScope(c, { ...ids, folderPath: path }), jobId: out.operation?.id }, o)) as NonNullable<KnowledgeBaseSnapshot["folder"]>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchKnowledgeBase(c, { knowledgeBaseId: ({ ...ids, folderPath: path } as Ids).knowledgeBaseId, folder: ({ ...ids, folderPath: path } as Ids).folderPath } as Parameters<typeof ops.watchKnowledgeBase>[1], o),
       };
     }),
@@ -2142,7 +2141,7 @@ function makeKnowledgeBaseIngestionBatchesCollection(c: CaitlynClient, ids: Ids)
     create: (input?: Omit<CreateIngestionBatchInput, "knowledgeBaseId" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<KnowledgeBaseIngestionBatchScope, Out<IngestionBatch>>, Out<IngestionBatch>, KnowledgeBaseEvent> => new WorkPromise(ops.createIngestionBatch(c, { ...input, knowledgeBaseId: ids.knowledgeBaseId } as Parameters<typeof ops.createIngestionBatch>[1], options).then((out) => withCreated(makeKnowledgeBaseIngestionBatchScope(c, { ...ids, ingestionBatchId: out.id }), out) as unknown as Created<KnowledgeBaseIngestionBatchScope, Out<IngestionBatch>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specKnowledgeBaseIngestionBatchScope(c, { ...ids, ingestionBatchId: out.id }) }, o)) as Out<IngestionBatch>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => watchKnowledgeBaseIngestionBatchScope(c, ({ ...ids, ingestionBatchId: out.id } as Ids), o),
       };
     }),
@@ -2272,7 +2271,7 @@ function makeUnattendedRunScope(c: CaitlynClient, ids: Ids): UnattendedRunScope 
     replay: (input?: Omit<ReplayUnattendedRunInput, "unattendedRunId" | "idempotencyKey">, options?: CallOptions & { idempotencyKey?: string }): WorkPromise<Created<UnattendedRunScope, Out<UnattendedRun>>, Out<UnattendedRun>, UnattendedRunEvent> => new WorkPromise(ops.replayUnattendedRun(c, { ...input, unattendedRunId: ids.unattendedRunId } as Parameters<typeof ops.replayUnattendedRun>[1], options).then((out) => withCreated(makeUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }), out) as unknown as Created<UnattendedRunScope, Out<UnattendedRun>>), (created) => {
       const out = created.created;
       return {
-        wait: async (o?: WaitOptions) => (await waitFor({ ...specUnattendedRunScope(c, { ...ids, unattendedRunId: out.id }) }, o)) as Out<UnattendedRun>,
+        wait: (o?: WaitOptions) => created.wait(o),
         watch: (o?: CallOptions) => ops.watchUnattendedRun(c, { unattendedRunId: ({ ...ids, unattendedRunId: out.id } as Ids).unattendedRunId } as Parameters<typeof ops.watchUnattendedRun>[1], o),
       };
     }),

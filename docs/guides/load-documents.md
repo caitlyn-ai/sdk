@@ -161,7 +161,7 @@ let created = kb
     .folder("/policies/")
     .send()
     .await?;
-// The new document's scope, with the response as `output`; its processing runs in the background.
+// The new document's scope, with the response as `created()`; its processing runs in the background.
 println!("{} {}", created.id(), created.created().document.status);
 ```
 

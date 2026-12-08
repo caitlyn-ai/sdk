@@ -17,10 +17,12 @@ summary: what a `create` returns is the new thing's scope, with the new thing on
   not its scope, as `(await create(…)).wait()` and every other SDK do: after
   `const doc = await kb.documents.create(file).wait()`, `doc.status` reads as before, `doc.documentId` becomes
   `doc.id`, and a call moves to the document's scope, so `doc.replace(file)` becomes
-  `kb.documents(doc.id).replace(file)`. See [Handles](/sdk/sdk-types/handles/).
+  `kb.documents(doc.id).replace(file)`. Because `created` is not enumerable, `JSON.stringify` and `console.log` of
+  what a `create` returned no longer show the thing's fields: log `run.created`. See
+  [Handles](/sdk/sdk-types/handles/).
 - **Python:** `run.result` (the whole new thing) becomes `run.created`, and a field read on the scope moves to it:
-  `run.status` becomes `run.created.status`, and a new document's `created.document` becomes
-  `created.created.document`. See [Handles](/sdk/sdk-types/handles/).
+  `run.status` becomes `run.created.status`, and a new document's `doc.document` becomes `doc.created.document`.
+  See [Handles](/sdk/sdk-types/handles/).
 - **Go:** the `Result` field of a `Created…` type becomes `Created`: `run.Result.Status` becomes
   `run.Created.Status`. See [Handles](/sdk/sdk-types/handles/).
 - **Rust:** `Created::result()` becomes `created()`, and `into_result()` becomes `into_created()`:

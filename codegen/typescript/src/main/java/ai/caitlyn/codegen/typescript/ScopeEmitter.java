@@ -379,15 +379,21 @@ final class ScopeEmitter {
                 String job = jobExpr(p.op, "out");
                 String spec = "{ ...spec" + nameOf(scope) + "(c, " + newIds + ")" + (job == null ? "" : ", jobId: " + job) + " }";
                 String event = eventsType(scope.watch.get().watch());
-                // Its wait() returns the thing once the work is done, as the new scope's own wait() does and as a
-                // create's wait does in every SDK: `create(…).wait()` and `(await create(…)).wait()` read the same.
+                // Its wait() returns the thing once the work is done, as a create's wait does in every SDK. Where the
+                // create started a job (a document's or a folder's operation), the new scope's own wait() follows that
+                // job, so a job that fails before the wait opens is raised; the handle's wait() is the scope's, so
+                // `create(…).wait()` and `(await create(…)).wait()` are one wait.
                 String waitType = specType(scope);
+                if (job != null) {
+                    fields = "withCreated(Object.assign(" + make + ", { wait: async (o?: WaitOptions) => (await waitFor(" + spec + ", o)) as " + waitType + " }), out)";
+                }
                 type = "WorkPromise<" + created + ", " + waitType + ", " + event + ">";
+                String watch = watchCall(scope, newIds, "o");
                 body = "new WorkPromise(" + p.call(ids) + ".then((out) => " + fields + " as unknown as " + created + "), (created) => {\n"
-                    + "      const out = created.created;\n"
+                    + (watch.matches("(?s).*\\bout\\b.*") ? "      const out = created.created;\n" : "")
                     + "      return {\n"
-                    + "        wait: async (o?: WaitOptions) => (await waitFor(" + spec + ", o)) as " + waitType + ",\n"
-                    + "        watch: (o?: CallOptions) => " + watchCall(scope, newIds, "o") + ",\n"
+                    + "        wait: (o?: WaitOptions) => created.wait(o),\n"
+                    + "        watch: (o?: CallOptions) => " + watch + ",\n"
                     + "      };\n    })";
             } else {
                 type = "Promise<" + created + ">";
