@@ -102,11 +102,11 @@ export async function createAgentWithPicture(caitlyn: Caitlyn, picture: FileInpu
   // #region create-agent-picture
   // A PNG, JPEG or WebP of at most 1 MB: a path, a File or UploadFile.fromBytes(…) where the identifier goes
   const agent = await caitlyn.agents.create({ name: 'HR assistant', avatar: { colour: 'sage', mark: { pictureUploadId: picture } } });
-  console.log(agent.id, agent.avatar?.mark?.pictureUrl);
+  console.log(agent.created.id, agent.created.avatar?.mark?.pictureUrl);
   // #endregion
   // #region update-agent-picture
   // A new picture later: the same, on update, with the agent's ETag. The look is not versioned: it changes at once
-  const updated = await agent.update({ avatar: { colour: 'sage', mark: { pictureUploadId: picture } } }, { ifMatch: agent.etag });
+  const updated = await agent.update({ avatar: { colour: 'sage', mark: { pictureUploadId: picture } } }, { ifMatch: agent.created.etag });
   // #endregion
   return updated;
 }

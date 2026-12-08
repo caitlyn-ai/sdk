@@ -50,14 +50,14 @@ func waitRun(t *testing.T, run *caitlyn.UnattendedRunScope) *caitlyn.UnattendedR
 var unattendedCases = map[string]func(t *testing.T, m mock){
 	"unattended.wait-succeeded": func(t *testing.T, m mock) {
 		run := startRun(t, client(t, m))
-		if run.Result.Status != caitlyn.UnattendedRunStatusPending {
-			t.Fatalf("created %s", run.Result.Status)
+		if run.Created.Status != caitlyn.UnattendedRunStatusPending {
+			t.Fatalf("created %s", run.Created.Status)
 		}
 		done := waitRun(t, run.UnattendedRunScope)
-		if done.Status != caitlyn.UnattendedRunStatusSucceeded || done.ID != run.Result.ID || done.Result == nil || done.Result.Text != runAnswer {
+		if done.Status != caitlyn.UnattendedRunStatusSucceeded || done.ID != run.Created.ID || done.Result == nil || done.Result.Text != runAnswer {
 			t.Fatalf("got %+v", done)
 		}
-		if n := len(runWatches(t, m, run.Result.ID)); n != 1 {
+		if n := len(runWatches(t, m, run.Created.ID)); n != 1 {
 			t.Fatalf("%d watches", n)
 		}
 	},
@@ -65,7 +65,7 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 	"unattended.wait-ended-before-watch": func(t *testing.T, m mock) {
 		m.faults(t, map[string]any{"unattendedRun": map[string]any{"status": "succeeded", "endedAtCreate": true}})
 		c := client(t, m)
-		id := startRun(t, c).Result.ID
+		id := startRun(t, c).Created.ID
 		before := len(m.api(t))
 		done := waitRun(t, c.UnattendedRun(id))
 		if done.Status != caitlyn.UnattendedRunStatusSucceeded || done.Result == nil || done.Result.Text != runAnswer {
@@ -105,8 +105,8 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		if text.String() != runAnswer {
 			t.Fatalf("text %q", text.String())
 		}
-		watches := runWatches(t, m, run.Result.ID)
-		if len(watches) != 2 || watches[0].Headers["last-event-id"] != "" || watches[1].Headers["last-event-id"] != run.Result.ID+":6" {
+		watches := runWatches(t, m, run.Created.ID)
+		if len(watches) != 2 || watches[0].Headers["last-event-id"] != "" || watches[1].Headers["last-event-id"] != run.Created.ID+":6" {
 			t.Fatalf("watches %+v", watches)
 		}
 		if waitRun(t, run.UnattendedRunScope).Status != caitlyn.UnattendedRunStatusSucceeded {
@@ -124,8 +124,8 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		}
 		first := startRun(t, c, caitlyn.WithIdempotencyKey("contract-42"))
 		again := startRun(t, c, caitlyn.WithIdempotencyKey("contract-42"))
-		if again.Result.ID != first.Result.ID {
-			t.Fatalf("two runs: %s, %s", first.Result.ID, again.Result.ID)
+		if again.Created.ID != first.Created.ID {
+			t.Fatalf("two runs: %s, %s", first.Created.ID, again.Created.ID)
 		}
 	},
 
@@ -173,7 +173,7 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		if err != nil {
 			t.Fatal(err)
 		}
-		if started.Result.ID != run.Result.ID {
+		if started.Result.ID != run.Created.ID {
 			t.Fatalf("cancelled %s", started.Result.ID)
 		}
 		out, err := started.Wait(within(t), caitlyn.WithTimeout(10*time.Second))
@@ -192,8 +192,8 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		if err != nil {
 			t.Fatal(err)
 		}
-		if again.Result.ID == run.Result.ID || again.Result.ReplayedFrom == nil || *again.Result.ReplayedFrom != run.Result.ID || again.Result.Agent.Version != "draft" {
-			t.Fatalf("replayed %+v", again.Result)
+		if again.Created.ID == run.Created.ID || again.Created.ReplayedFrom == nil || *again.Created.ReplayedFrom != run.Created.ID || again.Created.Agent.Version != "draft" {
+			t.Fatalf("replayed %+v", again.Created)
 		}
 		if waitRun(t, again.UnattendedRunScope).Status != caitlyn.UnattendedRunStatusSucceeded {
 			t.Fatal("the new run's scope")
@@ -204,14 +204,14 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		}
 		var bodies []string
 		for _, r := range m.matching(t, func(r logged) bool {
-			return r.Method == "POST" && r.Path == "/v3/unattended-runs/"+run.Result.ID+"/replay"
+			return r.Method == "POST" && r.Path == "/v3/unattended-runs/"+run.Created.ID+"/replay"
 		}) {
 			var b map[string]any
 			json.Unmarshal([]byte(r.Body), &b)
 			bodies = append(bodies, fmt.Sprint(b))
 		}
-		if fmt.Sprint(bodies) != "[map[] map[version:v12]]" || named.Result.Agent.Version != "v12" {
-			t.Fatalf("bodies %v, version %s", bodies, named.Result.Agent.Version)
+		if fmt.Sprint(bodies) != "[map[] map[version:v12]]" || named.Created.Agent.Version != "v12" {
+			t.Fatalf("bodies %v, version %s", bodies, named.Created.Agent.Version)
 		}
 	},
 

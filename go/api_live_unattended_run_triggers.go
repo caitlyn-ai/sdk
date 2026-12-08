@@ -49,7 +49,7 @@ func newLiveUnattendedRunTriggers(c *Client, agentID string) *LiveUnattendedRunT
 // version and no other, for as long as the trigger exists: the version cannot be deleted while the
 // trigger uses it, and a later version given the same name is never run in its place.
 //
-// It returns the new unattended run trigger's scope, with the response as Result.
+// It returns the new unattended run trigger's scope, with what the call returned as Created.
 //
 // Since Caitlyn 5.163.0; preview.
 func (s *LiveUnattendedRunTriggers) Create(ctx context.Context, in *CreateUnattendedRunTriggerInput, opts ...CallOption) (*CreatedUnattendedRunTrigger, error) {
@@ -80,5 +80,5 @@ func (s *LiveUnattendedRunTriggers) Create(ctx context.Context, in *CreateUnatte
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedUnattendedRunTrigger{UnattendedRunTriggerScope: newUnattendedRunTriggerScope(s.c, out.ID), Result: out}, nil
+	return &CreatedUnattendedRunTrigger{UnattendedRunTriggerScope: newUnattendedRunTriggerScope(s.c, out.ID), Created: out}, nil
 }

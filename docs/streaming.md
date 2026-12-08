@@ -229,7 +229,7 @@ try {
   await events.opened(); // the response headers have arrived: the stream is listening
   const conversation = await caitlyn.agents(agentId).draft.conversations.create();
   for await (const event of events) {
-    if (event.type === 'conversation.created' && event.data.id === conversation.id) {
+    if (event.type === 'conversation.created' && event.data.id === conversation.created.id) {
       console.log(`created ${event.data.id} at ${event.occurredAt}; carry on from ${event.eventId}`);
       return { conversation, created: event };
     }

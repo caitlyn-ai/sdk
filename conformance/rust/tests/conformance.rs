@@ -1196,7 +1196,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let versions: Vec<AgentVersion> = c.agent(AGENT).versions().list().collect().await.map_err(s)?;
             let created: Created<caitlyn_sdk::scope::KnowledgeBaseScope, KnowledgeBase> =
                 c.knowledge_bases().create("Policies").await.map_err(s)?;
-            let new_kb: &KnowledgeBase = created.result();
+            let new_kb: &KnowledgeBase = created.created();
             let mut watch = c.knowledge_base(KB).watch().await.map_err(s)?;
             let first = watch.next().await.ok_or("no snapshot")?.map_err(s)?;
             let KnowledgeBaseEvent::Snapshot(snap) = first else {
@@ -1254,11 +1254,11 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let created = c.knowledge_bases().create("Policies").await.map_err(s)?;
             ensure!(
                 created
-                    .result()
+                    .created()
                     .response_metadata()
                     .is_some_and(|m| m.http_status_code == 202 && m.request_id.is_some()),
                 "create {:?}",
-                created.result().response_metadata()
+                created.created().response_metadata()
             );
             let listed = c.knowledge_bases().list().collect().await.map_err(s)?;
             ensure!(listed.iter().all(|k| k.response_metadata().is_none()), "a list item has metadata");
@@ -2435,15 +2435,15 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let c = client(m);
             let agent = c.agents().create("HR assistant").await.map_err(s)?;
             ensure!(
-                agent.id() == agent.result().id && agent.result().name == "HR assistant",
+                agent.id() == agent.created().id && agent.created().name == "HR assistant",
                 "agent {agent:?}"
             );
             let draft = agent.draft().get().await.map_err(s)?;
-            ensure!(draft.agent_id == agent.result().id, "draft {draft:?}");
+            ensure!(draft.agent_id == agent.created().id, "draft {draft:?}");
             let kb = c.knowledge_base(KB);
             let doc = kb.documents().create(pdf("leave.pdf", b"leave")).folder("/hr/").await.map_err(s)?;
             ensure!(
-                doc.id() == doc.result().document.id && doc.knowledge_base_id() == KB && doc.result().document.folder == "/hr/",
+                doc.id() == doc.created().document.id && doc.knowledge_base_id() == KB && doc.created().document.folder == "/hr/",
                 "document {doc:?}"
             );
             let folder = kb.folders().create("/hr/leave/").await.map_err(s)?;
@@ -2452,7 +2452,32 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 "folder {folder:?}"
             );
             let conversation = c.agent(AGENT).live().conversations().create().title("Leave").await.map_err(s)?;
-            ensure!(conversation.id() == conversation.result().id, "conversation {conversation:?}");
+            ensure!(conversation.id() == conversation.created().id, "conversation {conversation:?}");
+            // The batch's start mode is created().start; start() stays the call
+            let batch = kb
+                .ingestion()
+                .batches()
+                .create()
+                .start(StartMode::Manual)
+                .await_more_items(true)
+                .await
+                .map_err(s)?;
+            let _call = batch.start();
+            ensure!(batch.created().start == StartMode::Manual, "batch {batch:?}");
+            // A run that has ended when it is created: created().result is the run's answer
+            m.faults(json!({"unattendedRun": {"status": "succeeded", "endedAtCreate": true}}))
+                .await;
+            let run = c
+                .agent(AGENT)
+                .draft()
+                .unattended_runs()
+                .create("Review the attached contract.")
+                .await
+                .map_err(s)?;
+            ensure!(
+                run.created().status.as_str() == "succeeded" && run.created().result.as_ref().map(|r| r.text.as_str()) == Some(ANSWER),
+                "run {run:?}"
+            );
             Ok(())
         }),
         "scope.core" => Box::pin(async move {
@@ -2625,7 +2650,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             ensure!(header(&last, "if-match") == Some(planned.etag.as_str()), "start {last}");
             // A stale ETag: the batch's as the create gave it, before planning changed the batch.
             let (stale, planned) = make("/policies/policy-7.pdf").await?;
-            let created_etag = stale.result().etag.clone();
+            let created_etag = stale.created().etag.clone();
             ensure!(created_etag != planned.etag, "planning left the ETag {created_etag}");
             let r = stale.start().if_match(&created_etag).await;
             ensure!(matches!(r, Err(Error::PreconditionFailed(_))), "stale: got {:?}", r.err());
@@ -2946,7 +2971,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "wait.busy-status" => Box::pin(async move {
             // A knowledge base being created has no job: its status alone says it is busy.
             let kb = client(m).knowledge_bases().create("Contracts").await.map_err(s)?;
-            ensure!(kb.result().status.as_str() == "creating", "created {:?}", kb.result().status);
+            ensure!(kb.created().status.as_str() == "creating", "created {:?}", kb.created().status);
             let ready = kb.wait().await.map_err(s)?;
             ensure!(ready.status.as_str() == "ready", "waited {:?}", ready.status);
             // A document that reads processing with no job listed on it is busy too.
@@ -3703,7 +3728,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 "create {create}"
             );
             ensure!(
-                !doc.result().document.id.is_empty() && doc.id() == doc.result().document.id && !doc.result().operation.id.is_empty(),
+                !doc.created().document.id.is_empty() && doc.id() == doc.created().document.id && !doc.created().operation.id.is_empty(),
                 "the new document's scope {doc:?}"
             );
             // kb.documents(id).replace(file) adds a version the same way: reserve, PUT, then CreateDocumentVersion.
@@ -3756,12 +3781,12 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 "create {create}"
             );
             let url = a
-                .result()
+                .created()
                 .avatar
                 .as_ref()
                 .and_then(|v| v.mark.as_ref())
                 .and_then(|k| k.picture_url.clone());
-            ensure!(url.is_some_and(|u| u.contains(&upload_id)), "agent {:?}", a.result().avatar);
+            ensure!(url.is_some_and(|u| u.contains(&upload_id)), "agent {:?}", a.created().avatar);
             Ok(())
         }),
 
@@ -4441,7 +4466,11 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 .items(vec![ingest_item("/new/a.pdf", b"alpha")])
                 .await
                 .map_err(s)?;
-            ensure!(batch.result().status.as_str() == "planning", "created {:?}", batch.result().status);
+            ensure!(
+                batch.created().status.as_str() == "planning",
+                "created {:?}",
+                batch.created().status
+            );
             let est = batch.estimate_upload().await.map_err(s)?;
             ensure!(est.document_count == 1 && estimate_calls(m).await.len() == 1, "estimate {est:?}");
             let now = batch.get().await.map_err(s)?;
@@ -4548,9 +4577,9 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             };
             let following = when_planned("/new/c.pdf", b"charlie").await?;
             ensure!(
-                following.result().status.as_str() == "planning",
+                following.created().status.as_str() == "planning",
                 "created {:?}",
-                following.result().status
+                following.created().status
             );
             let done = following.upload([("/new/c.pdf", pdf("c.pdf", b"charlie"))]).await.map_err(s)?;
             ensure!(
@@ -6059,11 +6088,11 @@ fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
     Some(match id {
         "unattended.wait-succeeded" => Box::pin(async move {
             let run = start_run(&client(m), None).await.map_err(s)?;
-            ensure!(run.result().status.as_str() == "pending", "created {:?}", run.result().status);
+            ensure!(run.created().status.as_str() == "pending", "created {:?}", run.created().status);
             let done = wait_run(&run).await?;
             ensure!(
                 done.status.as_str() == "succeeded"
-                    && done.id == run.result().id
+                    && done.id == run.created().id
                     && done.result.as_ref().map(|r| r.text.as_str()) == Some(ANSWER),
                 "got {done:?}"
             );
@@ -6085,7 +6114,7 @@ fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             m.faults(json!({"unattendedRun": {"status": "succeeded", "endedAtCreate": true}}))
                 .await;
             let c = client(m);
-            let id = start_run(&c, None).await.map_err(s)?.result().id.clone();
+            let id = start_run(&c, None).await.map_err(s)?.created().id.clone();
             let before = m.api().await.len();
             let done = wait_run(&c.unattended_run(id.clone())).await?;
             ensure!(
@@ -6111,7 +6140,7 @@ fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "unattended.wait-reconnect" => Box::pin(async move {
             m.faults(json!({"dropAfterEvents": 6})).await;
             let run = start_run(&client(m), None).await.map_err(s)?;
-            let id = run.result().id.clone();
+            let id = run.created().id.clone();
             let text = run.watch().send().await.map_err(s)?.text().collect().await.map_err(s)?;
             ensure!(text == ANSWER, "text {text:?}");
             let watches = run_watches(m, &id).await;
@@ -6140,7 +6169,7 @@ fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             );
             let first = start_run(&c, Some("contract-42")).await.map_err(s)?;
             let again = start_run(&c, Some("contract-42")).await.map_err(s)?;
-            ensure!(first.result().id == again.result().id, "two runs");
+            ensure!(first.created().id == again.created().id, "two runs");
             Ok(())
         }),
         "unattended.create-reused-key" => Box::pin(async move {
@@ -6186,7 +6215,7 @@ fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             let waiting = tokio::spawn(async move { scope.wait().timeout(Duration::from_secs(20)).await });
             m.logged("server-holding-stream").await; // the run has started, and its watch is open
             let started = run.cancel().send().await.map_err(s)?;
-            ensure!(started.result().id == run.result().id, "cancelled {:?}", started.result().id);
+            ensure!(started.result().id == run.created().id, "cancelled {:?}", started.result().id);
             let out = started.wait().timeout(Duration::from_secs(10)).await.map_err(s)?;
             ensure!(out.status.as_str() == "cancelled", "got {out:?}");
             let open = waiting.await.map_err(s)?.map_err(s)?;
@@ -6196,20 +6225,20 @@ fn unattended<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "unattended.replay-default-version" => Box::pin(async move {
             let run = start_run(&client(m), None).await.map_err(s)?;
             wait_run(&run).await?;
-            let id = run.result().id.clone();
+            let id = run.created().id.clone();
             let again = run.replay().send().await.map_err(s)?;
             ensure!(
-                again.result().id != id
-                    && again.result().replayed_from.as_deref() == Some(id.as_str())
-                    && again.result().agent.version == "draft",
+                again.created().id != id
+                    && again.created().replayed_from.as_deref() == Some(id.as_str())
+                    && again.created().agent.version == "draft",
                 "replayed {:?}",
-                again.result()
+                again.created()
             );
             ensure!(wait_run(&again).await?.status.as_str() == "succeeded", "the new run's scope");
             let named = run.replay().version("v12").send().await.map_err(s)?;
             let sent = bodies(m, "POST", &format!("/v3/unattended-runs/{id}/replay")).await;
             ensure!(sent == [json!({}), json!({"version": "v12"})], "bodies {sent:?}");
-            ensure!(named.result().agent.version == "v12", "version {}", named.result().agent.version);
+            ensure!(named.created().agent.version == "v12", "version {}", named.created().agent.version);
             Ok(())
         }),
         "unattended.watch-reset" => Box::pin(async move {
@@ -6541,7 +6570,7 @@ async fn call_example(c: &Client, op: &str, input: &Value) -> Option<Result<Valu
                 .send()
                 .await
                 .map(|o| {
-                    let o = o.result();
+                    let o = o.created();
                     with_headers(
                         o,
                         &[
@@ -7647,7 +7676,7 @@ const RUST_CASES: &[(&str, &str)] = &[
     ("rust.into-stream", "a stream is also a futures Stream"),
     (
         "rust.batch-handles",
-        "start, cancel, a batch's create and cancel_processing give handles: result() is the response, wait() follows the thing to its end",
+        "start, cancel and cancel_processing give handles: result() is the response, wait() follows the thing to its end; a batch's create gives a Created, whose wait() follows the batch too",
     ),
 ];
 

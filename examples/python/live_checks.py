@@ -100,9 +100,9 @@ def get_agent_version() -> str | None:
 
 def create_conversation() -> str | None:
     c = ex.create_conversation(caitlyn, agent_id)
-    if c.result.agent_id != agent_id or c.result.version != "draft":
-        return f"conversation for {c.result.agent_id} {c.result.version}"
-    return None if c.result.response_metadata and c.result.response_metadata.http_status_code == 201 else f"status {c.result.response_metadata}"
+    if c.created.agent_id != agent_id or c.created.version != "draft":
+        return f"conversation for {c.created.agent_id} {c.created.version}"
+    return None if c.created.response_metadata and c.created.response_metadata.http_status_code == 201 else f"status {c.created.response_metadata}"
 
 
 def send_message() -> str | None:
@@ -230,7 +230,7 @@ def create_document() -> str | None:
     created = documents.create_document(kb, state["upload"])
     state["document"] = created.id
     remember(created.id)
-    return None if created.document.knowledge_base_id == kb.id else f"document in {created.document.knowledge_base_id}"
+    return None if created.created.document.knowledge_base_id == kb.id else f"document in {created.created.document.knowledge_base_id}"
 
 
 def delete_processing_document() -> str | None:

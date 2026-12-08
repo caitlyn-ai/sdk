@@ -27,9 +27,9 @@ def create_document_from_file(kb: KnowledgeBaseScope, path: Path) -> CreatedDocu
     # #region add-document-from-file
     # The SDK hashes the file, uploads it, then creates the document. A folder path starts and ends in /:
     # "/policies/", or "/" for the knowledge base's top level. Ingestion carries on after the response: the result is
-    # the new document's scope, with the response's fields, and .wait() waits for it.
+    # the new document's scope, with what the call returned as .created, and .wait() waits for it.
     created = kb.documents.create(path, folder="/policies/")
-    print(created.id, created.document.status, created.operation.id)
+    print(created.id, created.created.document.status, created.created.operation.id)
     # #endregion
     return created
 
@@ -74,7 +74,7 @@ def create_document(kb: KnowledgeBaseScope, upload_id: str) -> CreatedDocumentSc
     # #region create-document
     # From an upload already sent (core.uploads.send): its id in place of the file.
     created = kb.documents.create(upload_id=upload_id, folder="/policies/")
-    print(created.id, created.document.status)  # ingestion carries on after the response
+    print(created.id, created.created.document.status)  # ingestion carries on after the response
     # #endregion
     return created
 
@@ -192,5 +192,5 @@ def create_field(kb: KnowledgeBaseScope) -> None:
     # One field at a time, so two people adding fields at once never undo each other. Saving a field fills nothing
     # in: fill_in does that.
     field = kb.fields.create(key="policyOwner", name="Policy owner", type="text", filterable=True)
-    print(field.id, field.key)
+    print(field.id, field.created.key)
     # #endregion

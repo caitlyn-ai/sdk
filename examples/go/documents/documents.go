@@ -291,7 +291,7 @@ func CreateDocumentFromFile(ctx context.Context, client *caitlyn.Client, knowled
 		return nil, err
 	}
 	// Indexing carries on after the call returns: created.Wait(ctx) waits for it
-	fmt.Println(created.ID(), created.Result.Document.Status, created.Result.Operation.ID)
+	fmt.Println(created.ID(), created.Created.Document.Status, created.Created.Operation.ID)
 	// #endregion
 	return created, nil
 }
@@ -381,7 +381,7 @@ func CreateDocumentFromStream(ctx context.Context, client *caitlyn.Client, knowl
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(created.ID(), created.Result.Document.Status)
+	fmt.Println(created.ID(), created.Created.Document.Status)
 	// #endregion
 	return created, nil
 }

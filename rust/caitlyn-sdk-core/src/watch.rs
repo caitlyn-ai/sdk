@@ -193,29 +193,29 @@ impl<T, W, S, Er, P> Deref for Started<T, W, S, Er, P> {
 }
 
 /// What a `create` returns (PROTOCOL.md 10): the new thing's scope (`Deref` reaches it, so `agent.draft()` works on
-/// it at once) and the call's response, [`result`](Self::result): the thing itself for a create that returns one,
+/// it at once) and what the call returned, [`created`](Self::created): the thing itself for a create that returns one,
 /// or its named result (CreateDocument's `{document, operation}`). Where the scope can be waited on,
 /// [`wait`](Self::wait) follows the work the create started.
 #[derive(Debug, Clone)]
 pub struct Created<S, T> {
     scope: S,
-    result: T,
+    created: T,
     job: Option<String>,
 }
 
 impl<S, T> Created<S, T> {
-    pub fn new(scope: S, result: T, job: Option<String>) -> Self {
-        Created { scope, result, job }
+    pub fn new(scope: S, created: T, job: Option<String>) -> Self {
+        Created { scope, created, job }
     }
 
-    /// The call's response: the new thing (a `KnowledgeBase`, an `Agent`…), or the create's named result.
-    pub fn result(&self) -> &T {
-        &self.result
+    /// What the call returned: the new thing (a `KnowledgeBase`, an `Agent`…), or the create's named result.
+    pub fn created(&self) -> &T {
+        &self.created
     }
 
-    /// The call's response, owned.
-    pub fn into_result(self) -> T {
-        self.result
+    /// What the call returned, owned.
+    pub fn into_created(self) -> T {
+        self.created
     }
 
     /// The new thing's scope.
@@ -228,9 +228,9 @@ impl<S, T> Created<S, T> {
         self.scope
     }
 
-    /// The scope and the response, owned.
+    /// The scope and what the call returned, owned.
     pub fn into_parts(self) -> (S, T) {
-        (self.scope, self.result)
+        (self.scope, self.created)
     }
 
     /// The identifier of the job the create started, where it started one.

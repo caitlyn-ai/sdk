@@ -61,15 +61,12 @@ from caitlyn._version import SDK_MODEL, __version__
 from caitlyn.events import ConversationEvent, KnowledgeBaseEvent, OperationEvent, UnattendedRunEvent, WorkspaceEvent
 from caitlyn.models import (
     Access,
-    Actor,
     Agent,
-    AgentAvatar,
     AgentAvatarInput,
     AgentConfiguration,
     AgentGuidance,
     AgentModels,
     AgentVersion,
-    AgentWork,
     AgentWorkflow,
     AnalyticsSettingsChanges,
     AnswerSettings,
@@ -116,7 +113,6 @@ from caitlyn.models import (
     ContextItem,
     Conversation,
     ConversationSettings,
-    ConversationStatus,
     CreateDocumentResult,
     CreateDocumentVersionResult,
     CreateFolderResult,
@@ -132,7 +128,6 @@ from caitlyn.models import (
     DeleteUnattendedRunTriggerResult,
     Document,
     DocumentContent,
-    DocumentCounts,
     DocumentDownload,
     DocumentProcessing,
     DocumentStatus,
@@ -144,19 +139,15 @@ from caitlyn.models import (
     EstimateIngestionResult,
     EstimateLayoutAwareSearchResult,
     EstimateReprocessDocumentsResult,
-    Eta,
     Field,
     FieldInstructions,
     FieldLevel,
     FieldType,
-    FieldWork,
     FillInFieldsResult,
     Folder,
     GuardrailSummary,
     HistoryEntry,
     IngestionBatch,
-    IngestionBatchCounts,
-    IngestionBatchFailure,
     IngestionBatchItem,
     IngestionBatchStatus,
     IngestionBatchUploadPolicy,
@@ -171,7 +162,6 @@ from caitlyn.models import (
     JourneySettings,
     KnowledgeBase,
     KnowledgeBaseBinding,
-    KnowledgeBaseEngine,
     KnowledgeBaseFeatures,
     KnowledgeBaseStatus,
     ListAgentVersionsPage,
@@ -227,20 +217,11 @@ from caitlyn.models import (
     TriggerOwner,
     TriggerSchedule,
     TriggerWebhook,
-    TriggerWebhookDetails,
     UnattendedRun,
-    UnattendedRunAgent,
     UnattendedRunArtefactDownload,
     UnattendedRunAttachmentDownload,
-    UnattendedRunFailure,
-    UnattendedRunHost,
-    UnattendedRunProgress,
-    UnattendedRunStarter,
     UnattendedRunStatus,
     UnattendedRunTrigger,
-    UnattendedRunTriggerKind,
-    UnattendedRunTriggerPausedReason,
-    UnattendedRunUsage,
     UnattendedSettings,
     UpdateDocumentResult,
     UpdateFolderResult,
@@ -336,7 +317,7 @@ class AgentsCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new agent's scope (`caitlyn.agents(agent_id)`), with the response's fields.
+        Returns the new agent's scope (`caitlyn.agents(agent_id)`), with what the call returned as `created`.
         """
         picture_file = file_at(avatar, ("mark", "picture_upload_id"))
         if picture_file is not None:
@@ -669,61 +650,18 @@ class AgentScope:
 
 
 class CreatedAgentScope(AgentScope):
-    """The scope a `create` returns: `caitlyn.agents(agent_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.agents(agent_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: Agent
+    created: Agent
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: Agent) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: Agent) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def name(self) -> str:
-        """What people see the agent called, in the app and in chat. Not versioned."""
-        return self.result.name
-
-    @property
-    def description(self) -> str | None:
-        """What the agent is for. Not versioned. Where a version's handover readers find no description of
-        their own, they use this one.
-        """
-        return self.result.description
-
-    @property
-    def avatar(self) -> AgentAvatar | None:
-        """How the agent looks in lists and in the chat. Not versioned."""
-        return self.result.avatar
-
-    @property
-    def live_version(self) -> str | None:
-        """The name of the version live points at. Absent until the agent's first publish, and when that
-        version has no name.
-        """
-        return self.result.live_version
-
-    @property
-    def live_version_id(self) -> str | None:
-        """The identifier of the version live points at. Absent until the agent's first publish. Added in Caitlyn 5.177.0."""
-        return self.result.live_version_id
-
-    @property
-    def created_at(self) -> datetime:
-        """When the agent was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime | None:
-        """When the agent's name, description or avatar last changed."""
-        return self.result.updated_at
-
-    @property
-    def etag(self) -> str:
-        """The agent's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 class AgentConversationsNamespace:
@@ -1243,7 +1181,7 @@ class DraftConversationsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with the response's fields.
+        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with what the call returned as `created`.
         """
         out = self._core.request(
             _operations.CREATE_CONVERSATION,
@@ -1329,7 +1267,7 @@ class DraftUnattendedRunsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
@@ -1427,7 +1365,7 @@ class DraftUnattendedRunTriggersNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with what the call returned as `created`.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
@@ -2016,7 +1954,7 @@ class VersionConversationsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with the response's fields.
+        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with what the call returned as `created`.
         """
         out = self._core.request(
             _operations.CREATE_CONVERSATION,
@@ -2102,7 +2040,7 @@ class VersionUnattendedRunsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
@@ -2200,7 +2138,7 @@ class VersionUnattendedRunTriggersNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with what the call returned as `created`.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
@@ -2342,7 +2280,7 @@ class LiveConversationsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with the response's fields.
+        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with what the call returned as `created`.
         """
         out = self._core.request(
             _operations.CREATE_CONVERSATION,
@@ -2428,7 +2366,7 @@ class LiveUnattendedRunsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
@@ -2526,7 +2464,7 @@ class LiveUnattendedRunTriggersNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with what the call returned as `created`.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = self._core.request(
@@ -2713,59 +2651,18 @@ class ConversationScope:
 
 
 class CreatedConversationScope(ConversationScope):
-    """The scope a `create` returns: `caitlyn.conversations(conversation_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.conversations(conversation_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: Conversation
+    created: Conversation
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: Conversation) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: Conversation) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def agent_id(self) -> str:
-        """The agent the conversation is with."""
-        return self.result.agent_id
-
-    @property
-    def version(self) -> str:
-        """The version of the agent that answers: `live` or `draft`, or the version by its name now, or by
-        its ID when it has none, however it was asked for.
-        """
-        return self.result.version
-
-    @property
-    def title(self) -> str | None:
-        """The conversation's title, when it has one yet."""
-        return self.result.title
-
-    @property
-    def status(self) -> ConversationStatus:
-        """Whether an answer is being written now."""
-        return self.result.status
-
-    @property
-    def created_at(self) -> datetime:
-        """When the conversation was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime | None:
-        """When the last message was written."""
-        return self.result.updated_at
-
-    @property
-    def latest_work(self) -> AgentWork | None:
-        """What the agent did writing its latest answer: how long it took, its steps, tool calls and
-        phases, and what access control refused. Present once that answer has ended, to a caller who
-        may read the conversation's version, as an agent's builders can.
-
-        Added in Caitlyn 5.163.0.
-        """
-        return self.result.latest_work
+        self.created = created
 
 
 class ConversationMessagesCollection:
@@ -3010,7 +2907,7 @@ class KnowledgeBasesCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new knowledge base's scope (`caitlyn.knowledge_bases(knowledge_base_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new knowledge base's scope (`caitlyn.knowledge_bases(knowledge_base_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = self._core.request(
             _operations.CREATE_KNOWLEDGE_BASE,
@@ -3225,78 +3122,18 @@ class KnowledgeBaseScope:
 
 
 class CreatedKnowledgeBaseScope(KnowledgeBaseScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: KnowledgeBase
+    created: KnowledgeBase
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: KnowledgeBase) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: KnowledgeBase) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def name(self) -> str:
-        """What people see the knowledge base called in the app."""
-        return self.result.name
-
-    @property
-    def description(self) -> str | None:
-        """What the knowledge base holds, in words for the people who use it."""
-        return self.result.description
-
-    @property
-    def agent_description(self) -> str | None:
-        """What the knowledge base holds, in the words an agent reads to decide when to search it. Shown
-        only to callers who may change the knowledge base.
-        """
-        return self.result.agent_description
-
-    @property
-    def status(self) -> KnowledgeBaseStatus:
-        """Where the knowledge base is in its lifecycle."""
-        return self.result.status
-
-    @property
-    def document_counts(self) -> DocumentCounts | None:
-        """How many documents are processing, and how many failed, counting each document's latest
-        attempt. Totals for the whole knowledge base, including documents the caller cannot read.
-        """
-        return self.result.document_counts
-
-    @property
-    def retrieval(self) -> RetrievalDefaults | None:
-        """The search settings an agent uses unless its binding says otherwise."""
-        return self.result.retrieval
-
-    @property
-    def features(self) -> KnowledgeBaseFeatures | None:
-        """Optional search and viewing features."""
-        return self.result.features
-
-    @property
-    def engine(self) -> KnowledgeBaseEngine | None:
-        """How the knowledge base reads and searches its documents. Read-only, and shown only to callers
-        who may change the knowledge base.
-        """
-        return self.result.engine
-
-    @property
-    def created_at(self) -> datetime:
-        """When the knowledge base was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime:
-        """When the knowledge base's settings last changed."""
-        return self.result.updated_at
-
-    @property
-    def etag(self) -> str:
-        """The knowledge base's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 def _follow_knowledge_base_scope(core: SyncClientCore, ids: Mapping[str, Any]) -> Follow[KnowledgeBase]:
@@ -3726,7 +3563,7 @@ class DocumentsCreateMethod:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new document's scope (`caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new document's scope (`caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         if (file is None) == (upload_id is None):
             raise TypeError("pass a file or upload_id, not both")
@@ -4143,27 +3980,18 @@ class DocumentScope:
 
 
 class CreatedDocumentScope(DocumentScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: CreateDocumentResult
+    created: CreateDocumentResult
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: CreateDocumentResult) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: CreateDocumentResult) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def document(self) -> Document:
-        """The document in its initial state."""
-        return self.result.document
-
-    @property
-    def operation(self) -> Operation:
-        """The Operation that tracks ingestion."""
-        return self.result.operation
+        self.created = created
 
     def wait(
         self,
@@ -4174,7 +4002,7 @@ class CreatedDocumentScope(DocumentScope):
         """Waits for the work the call started, and returns it as `get()` does; raises the work's error if it failed.
         `timeout` (seconds, no limit by default) raises `TimeoutError`.
         """
-        out = self.result
+        out = self.created
         return _follow_document_scope(self._core, self._ids).wait(job_id=out.operation.id, timeout=timeout, on_progress=on_progress)
 
 
@@ -4659,7 +4487,7 @@ class FieldsCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new field's scope (`caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`), with the response's fields.
+        Returns the new field's scope (`caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`), with what the call returned as `created`.
         """
         out = self._core.request(
             _operations.CREATE_FIELD,
@@ -4886,88 +4714,18 @@ class FieldScope:
 
 
 class CreatedFieldScope(FieldScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: Field
+    created: Field
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: Field) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: Field) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def name(self) -> str:
-        """The field's name, as people see it."""
-        return self.result.name
-
-    @property
-    def description(self) -> str | None:
-        """What the field holds, for people."""
-        return self.result.description
-
-    @property
-    def type(self) -> FieldType:
-        """How the field's values are entered and checked; a list field offers its `choices`."""
-        return self.result.type
-
-    @property
-    def scope(self) -> FieldLevel | None:
-        """Where the field's values belong. Defaults to `document`. A value that belongs to each
-        passage cannot be set on a document.
-        """
-        return self.result.scope
-
-    @property
-    def choices(self) -> list[MetadataChoice] | None:
-        """For `list`: the values it may take."""
-        return self.result.choices
-
-    @property
-    def partial_dates(self) -> PartialDates | None:
-        """For a `date` field: what is stored when a document gives only a month or a year. Defaults to
-        `start`.
-        """
-        return self.result.partial_dates
-
-    @property
-    def instructions(self) -> FieldInstructions | None:
-        """How ingestion fills the field, and how an agent uses it."""
-        return self.result.instructions
-
-    @property
-    def filterable(self) -> bool | None:
-        """Whether searches can filter on the field. Defaults to false."""
-        return self.result.filterable
-
-    @property
-    def given_to_agent(self) -> bool | None:
-        """Whether the field's value is given to the agent with each passage. Defaults to false."""
-        return self.result.given_to_agent
-
-    @property
-    def visible_on_documents(self) -> bool | None:
-        """Whether the field is shown in a document's settings. Defaults to true."""
-        return self.result.visible_on_documents
-
-    @property
-    def key(self) -> str:
-        """The field's key, as documents' `metadata` names it."""
-        return self.result.key
-
-    @property
-    def needs_work(self) -> FieldWork | None:
-        """How many documents still need work for this field: values to fill in, index writes and new
-        search vectors.
-        """
-        return self.result.needs_work
-
-    @property
-    def etag(self) -> str:
-        """The field's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 class FoldersCollection:
@@ -5054,7 +4812,7 @@ class FoldersCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new folder's scope (`caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new folder's scope (`caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = self._core.request(
             _operations.CREATE_FOLDER,
@@ -5187,28 +4945,24 @@ class FolderScope:
 
 
 class CreatedFolderScope(FolderScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: CreateFolderResult
+    created: CreateFolderResult
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: CreateFolderResult) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: CreateFolderResult) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def operation(self) -> Operation:
-        """The Operation that tracks the folder's creation."""
-        return self.result.operation
+        self.created = created
 
     def wait(self, *, timeout: float | None = None, on_progress: Callable[[Job], object] | None = None) -> Folder:
         """Waits for the work the call started, and returns it; raises the work's error if it failed.
         `timeout` (seconds, no limit by default) raises `TimeoutError`.
         """
-        out = self.result
+        out = self.created
         return _follow_folder_scope(self._core, self._ids).wait(job_id=out.operation.id, timeout=timeout, on_progress=on_progress)
 
 
@@ -5564,7 +5318,7 @@ class BatchesCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new batch's scope (`caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new batch's scope (`caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = self._core.request(
             _operations.CREATE_INGESTION_BATCH,
@@ -5788,129 +5542,18 @@ class BatchScope:
 
 
 class CreatedBatchScope(BatchScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: IngestionBatch
+    created: IngestionBatch
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: IngestionBatch) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: IngestionBatch) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def status(self) -> IngestionBatchStatus:
-        """Where the batch is in its lifecycle."""
-        return self.result.status
-
-    @property
-    def await_more_items(self) -> bool:
-        """While true, the batch stays `draft` and takes more items."""
-        return self.result.await_more_items
-
-    @property
-    def policy(self) -> IngestionPolicy:
-        """The rules that resolve each item's outcome."""
-        return self.result.policy
-
-    @property
-    def scope(self) -> IngestionBoundary | None:
-        """When set, every item must lie inside this folder."""
-        return self.result.scope
-
-    @property
-    def item_count(self) -> int:
-        """How many items the batch holds."""
-        return self.result.item_count
-
-    @property
-    def counts(self) -> IngestionBatchCounts | None:
-        """Items by outcome after planning, and by status after Start."""
-        return self.result.counts
-
-    @property
-    def percent(self) -> int | None:
-        """How far the batch has got, from 0 to 100: its documents' progress, weighted by how long each
-        is expected to take. Never moves back.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.percent
-
-    @property
-    def eta(self) -> Eta | None:
-        """How long is left: the longest of its documents' times left. Added in Caitlyn 5.149.0."""
-        return self.result.eta
-
-    @property
-    def plan_expires_at(self) -> datetime | None:
-        """When the plan goes stale, 5 minutes after planning. A stale plan does not end the batch:
-        StartIngestionBatch on a stale plan plans again first.
-        """
-        return self.result.plan_expires_at
-
-    @property
-    def uploads_expire_at(self) -> datetime | None:
-        """When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of
-        `uploadWindowSeconds` when that is shorter. An item whose bytes
-        have not arrived by then fails with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted
-        when they are reported, however late. A caller watching the batch can read it again after this
-        time to see which items failed. Renewing the upload policy moves it later. Absent when no item
-        is awaiting upload.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.uploads_expire_at
-
-    @property
-    def created_by(self) -> Actor | None:
-        """Who made the batch."""
-        return self.result.created_by
-
-    @property
-    def created_at(self) -> datetime:
-        """When the batch was made."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime:
-        """When the batch last changed."""
-        return self.result.updated_at
-
-    @property
-    def started_at(self) -> datetime | None:
-        """When the batch was started."""
-        return self.result.started_at
-
-    @property
-    def ended_at(self) -> datetime | None:
-        """When the batch reached a final state."""
-        return self.result.ended_at
-
-    @property
-    def failure(self) -> IngestionBatchFailure | None:
-        """Why the batch failed, as a stable code and a fixed message. Present only when `status` is
-        `failed`.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.failure
-
-    @property
-    def upload_window_seconds(self) -> int | None:
-        """How long each upload policy the batch hands out lasts, renewals included, as set when the
-        batch was made.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.upload_window_seconds
-
-    @property
-    def etag(self) -> str:
-        """The batch's ETag."""
-        return self.result.etag
+        self.created = created
 
 
 class BatchUploadMethod:
@@ -6996,7 +6639,7 @@ class UnattendedRunScope:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = self._core.request(
             _operations.REPLAY_UNATTENDED_RUN,
@@ -7078,164 +6721,18 @@ class UnattendedRunScope:
 
 
 class CreatedUnattendedRunScope(UnattendedRunScope):
-    """The scope a `create` returns: `caitlyn.unattended_runs(unattended_run_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.unattended_runs(unattended_run_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: UnattendedRun
+    created: UnattendedRun
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: UnattendedRun) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: UnattendedRun) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def agent(self) -> UnattendedRunAgent:
-        """The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent)."""
-        return self.result.agent
-
-    @property
-    def agent_version(self) -> str | None:
-        """The version the run used, by its name, or by its ID when it has none: for `live`, the version
-        that was live when the run started.
-        """
-        return self.result.agent_version
-
-    @property
-    def run_as(self) -> RunAs | None:
-        """The role the run acts as: its permissions and document access. Absent on a run another agent
-        started for a person whose version names no role: that run acts with the person's own access,
-        narrowed to advancing its workflow.
-        """
-        return self.result.run_as
-
-    @property
-    def started_by(self) -> UnattendedRunStarter | None:
-        """What started the run: a person in the Caitlyn app, a personal access token, an API client or a
-        trigger. Absent on runs started before v3 recorded it.
-        """
-        return self.result.started_by
-
-    @property
-    def authorised_by(self) -> Actor | None:
-        """Whose authority the run was started with: the person behind a personal access token or a
-        browser sign-in, the person who created the API client a service token belongs to (with the
-        client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
-        before v3 recorded it.
-        """
-        return self.result.authorised_by
-
-    @property
-    def host(self) -> UnattendedRunHost | None:
-        """The conversation whose agent started this run for a person, and which the run reports back to
-        when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
-        replays. Whoever may read that conversation may follow the run.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.host
-
-    @property
-    def progress(self) -> UnattendedRunProgress | None:
-        """How far the run has got, when its version counts progress (`unattended.progress` in its
-        configuration). Absent until the run reports any, and on a version that does not count it,
-        when the run shows as working with no count.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.progress
-
-    @property
-    def notice(self) -> str | None:
-        """The notice to show people while the run works: the version's `unattended.notice`, or the
-        platform's. Present only while the run has not ended and someone will be emailed if nobody
-        is watching when it ends.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.notice
-
-    @property
-    def send_email(self) -> bool:
-        """Whether the run sends its version's email when it ends and nobody is watching. A run another
-        agent started always does. It is for the host conversation's owner, and when someone the
-        conversation is shared with replays it, for that person too. Each of them is emailed unless they
-        themselves were watching the run through that conversation, signed in, when it ended. Anyone
-        else the conversation is shared with may watch the run, but does not count.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.send_email
-
-    @property
-    def prompt(self) -> str:
-        """What the run was asked to do."""
-        return self.result.prompt
-
-    @property
-    def title(self) -> str | None:
-        """The run's title."""
-        return self.result.title
-
-    @property
-    def status(self) -> UnattendedRunStatus:
-        """Where the run is. `pending` and `running` mean it has not ended yet."""
-        return self.result.status
-
-    @property
-    def failure(self) -> UnattendedRunFailure | None:
-        """Why the run failed. Present only when `status` is `failed`."""
-        return self.result.failure
-
-    @property
-    def usage(self) -> UnattendedRunUsage | None:
-        """The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
-        counts and the model name are enough to work the cost out.
-        """
-        return self.result.usage
-
-    @property
-    def cost_usd(self) -> float | None:
-        """What the run cost, in US dollars. Present only for callers who may see cost."""
-        return self.result.cost_usd
-
-    @property
-    def work(self) -> AgentWork | None:
-        """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
-        checks that held it back or let it through. Present once the run has ended.
-        """
-        return self.result.work
-
-    @property
-    def replayed_from(self) -> str | None:
-        """The run this one repeats, when it was started with ReplayUnattendedRun."""
-        return self.result.replayed_from
-
-    @property
-    def fields(self) -> dict[str, str] | None:
-        """The start fields the run began with, by field ID. A replay starts with the same ones."""
-        return self.result.fields
-
-    @property
-    def started_at(self) -> datetime:
-        """When the run started."""
-        return self.result.started_at
-
-    @property
-    def heartbeat_at(self) -> datetime | None:
-        """When the server running it last confirmed it was still working. Present while it runs."""
-        return self.result.heartbeat_at
-
-    @property
-    def ended_at(self) -> datetime | None:
-        """When the run ended."""
-        return self.result.ended_at
-
-    @property
-    def etag(self) -> str:
-        """The run's ETag; send it as `If-Match` to rename it."""
-        return self.result.etag
+        self.created = created
 
 
 def _follow_unattended_run_scope(core: SyncClientCore, ids: Mapping[str, Any]) -> Follow[UnattendedRun]:
@@ -7780,128 +7277,18 @@ class UnattendedRunTriggerScope:
 
 
 class CreatedUnattendedRunTriggerScope(UnattendedRunTriggerScope):
-    """The scope a `create` returns: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: UnattendedRunTrigger
+    created: UnattendedRunTrigger
 
-    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], result: UnattendedRunTrigger) -> None:
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any], created: UnattendedRunTrigger) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def agent(self) -> UnattendedRunAgent:
-        """The agent the trigger runs, and its version (UnattendedRunAgent)."""
-        return self.result.agent
-
-    @property
-    def title(self) -> str:
-        """The trigger's name."""
-        return self.result.title
-
-    @property
-    def message(self) -> str:
-        """What each run is asked to do."""
-        return self.result.message
-
-    @property
-    def send_email(self) -> bool:
-        """Whether each run the trigger starts sends its version's email when it ends and nobody is
-        watching.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.send_email
-
-    @property
-    def context(self) -> list[ContextItem] | None:
-        """Structured context each run starts with."""
-        return self.result.context
-
-    @property
-    def attachments(self) -> list[RunAttachment] | None:
-        """The documents each run starts with."""
-        return self.result.attachments
-
-    @property
-    def kind(self) -> UnattendedRunTriggerKind:
-        """How the trigger fires."""
-        return self.result.kind
-
-    @property
-    def schedule(self) -> TriggerSchedule | None:
-        """The schedule, for a `schedule` trigger."""
-        return self.result.schedule
-
-    @property
-    def webhook(self) -> TriggerWebhookDetails | None:
-        """The webhook's address and secret, for a `webhook` trigger."""
-        return self.result.webhook
-
-    @property
-    def enabled(self) -> bool:
-        """Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret."""
-        return self.result.enabled
-
-    @property
-    def paused_reason(self) -> UnattendedRunTriggerPausedReason | None:
-        """Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
-        start these runs. Present only while it is paused for that reason; resuming it clears it.
-        """
-        return self.result.paused_reason
-
-    @property
-    def fields(self) -> dict[str, TriggerFieldValue] | None:
-        """The start fields each run begins with, by field ID."""
-        return self.result.fields
-
-    @property
-    def created_by(self) -> Actor | None:
-        """Who created the trigger. Absent on triggers created before v3 recorded it."""
-        return self.result.created_by
-
-    @property
-    def owner(self) -> Actor | None:
-        """Whose access the trigger's runs start with. Changes only when `owner` is set."""
-        return self.result.owner
-
-    @property
-    def last_edited_by(self) -> Actor | None:
-        """Who last changed the trigger, resuming it included. Absent on a trigger never changed."""
-        return self.result.last_edited_by
-
-    @property
-    def last_edited_at(self) -> datetime | None:
-        """When `lastEditedBy` changed it."""
-        return self.result.last_edited_at
-
-    @property
-    def next_firing_at(self) -> datetime | None:
-        """When a schedule trigger fires next, while it is enabled."""
-        return self.result.next_firing_at
-
-    @property
-    def last_fired_at(self) -> datetime | None:
-        """When the trigger last started a run."""
-        return self.result.last_fired_at
-
-    @property
-    def created_at(self) -> datetime:
-        """When the trigger was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime | None:
-        """When the trigger was last changed."""
-        return self.result.updated_at
-
-    @property
-    def etag(self) -> str:
-        """The trigger's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 class WorkspaceScope:
@@ -8082,7 +7469,7 @@ class AsyncAgentsCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new agent's scope (`caitlyn.agents(agent_id)`), with the response's fields.
+        Returns the new agent's scope (`caitlyn.agents(agent_id)`), with what the call returned as `created`.
         """
         picture_file = file_at(avatar, ("mark", "picture_upload_id"))
         if picture_file is not None:
@@ -8415,61 +7802,18 @@ class AsyncAgentScope:
 
 
 class AsyncCreatedAgentScope(AsyncAgentScope):
-    """The scope a `create` returns: `caitlyn.agents(agent_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.agents(agent_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: Agent
+    created: Agent
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: Agent) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: Agent) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def name(self) -> str:
-        """What people see the agent called, in the app and in chat. Not versioned."""
-        return self.result.name
-
-    @property
-    def description(self) -> str | None:
-        """What the agent is for. Not versioned. Where a version's handover readers find no description of
-        their own, they use this one.
-        """
-        return self.result.description
-
-    @property
-    def avatar(self) -> AgentAvatar | None:
-        """How the agent looks in lists and in the chat. Not versioned."""
-        return self.result.avatar
-
-    @property
-    def live_version(self) -> str | None:
-        """The name of the version live points at. Absent until the agent's first publish, and when that
-        version has no name.
-        """
-        return self.result.live_version
-
-    @property
-    def live_version_id(self) -> str | None:
-        """The identifier of the version live points at. Absent until the agent's first publish. Added in Caitlyn 5.177.0."""
-        return self.result.live_version_id
-
-    @property
-    def created_at(self) -> datetime:
-        """When the agent was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime | None:
-        """When the agent's name, description or avatar last changed."""
-        return self.result.updated_at
-
-    @property
-    def etag(self) -> str:
-        """The agent's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 class AsyncAgentConversationsNamespace:
@@ -8994,7 +8338,7 @@ class AsyncDraftConversationsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with the response's fields.
+        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with what the call returned as `created`.
         """
         out = await self._core.request(
             _operations.CREATE_CONVERSATION,
@@ -9080,7 +8424,7 @@ class AsyncDraftUnattendedRunsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
@@ -9178,7 +8522,7 @@ class AsyncDraftUnattendedRunTriggersNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with what the call returned as `created`.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
@@ -9772,7 +9116,7 @@ class AsyncVersionConversationsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with the response's fields.
+        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with what the call returned as `created`.
         """
         out = await self._core.request(
             _operations.CREATE_CONVERSATION,
@@ -9858,7 +9202,7 @@ class AsyncVersionUnattendedRunsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
@@ -9956,7 +9300,7 @@ class AsyncVersionUnattendedRunTriggersNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with what the call returned as `created`.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
@@ -10103,7 +9447,7 @@ class AsyncLiveConversationsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with the response's fields.
+        Returns the new conversation's scope (`caitlyn.conversations(conversation_id)`), with what the call returned as `created`.
         """
         out = await self._core.request(
             _operations.CREATE_CONVERSATION,
@@ -10189,7 +9533,7 @@ class AsyncLiveUnattendedRunsNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
@@ -10287,7 +9631,7 @@ class AsyncLiveUnattendedRunTriggersNamespace:
             UnauthenticatedError: HTTP 401.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with the response's fields.
+        Returns the new unattended run trigger's scope (`caitlyn.unattended_run_triggers(unattended_run_trigger_id)`), with what the call returned as `created`.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"unattendedRun": {"agentId": self._ids["agentId"], "version": self._ids["version"]}}))) if attachments is not None else None
         out = await self._core.request(
@@ -10474,59 +9818,18 @@ class AsyncConversationScope:
 
 
 class AsyncCreatedConversationScope(AsyncConversationScope):
-    """The scope a `create` returns: `caitlyn.conversations(conversation_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.conversations(conversation_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: Conversation
+    created: Conversation
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: Conversation) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: Conversation) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def agent_id(self) -> str:
-        """The agent the conversation is with."""
-        return self.result.agent_id
-
-    @property
-    def version(self) -> str:
-        """The version of the agent that answers: `live` or `draft`, or the version by its name now, or by
-        its ID when it has none, however it was asked for.
-        """
-        return self.result.version
-
-    @property
-    def title(self) -> str | None:
-        """The conversation's title, when it has one yet."""
-        return self.result.title
-
-    @property
-    def status(self) -> ConversationStatus:
-        """Whether an answer is being written now."""
-        return self.result.status
-
-    @property
-    def created_at(self) -> datetime:
-        """When the conversation was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime | None:
-        """When the last message was written."""
-        return self.result.updated_at
-
-    @property
-    def latest_work(self) -> AgentWork | None:
-        """What the agent did writing its latest answer: how long it took, its steps, tool calls and
-        phases, and what access control refused. Present once that answer has ended, to a caller who
-        may read the conversation's version, as an agent's builders can.
-
-        Added in Caitlyn 5.163.0.
-        """
-        return self.result.latest_work
+        self.created = created
 
 
 class AsyncConversationMessagesCollection:
@@ -10776,7 +10079,7 @@ class AsyncKnowledgeBasesCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new knowledge base's scope (`caitlyn.knowledge_bases(knowledge_base_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new knowledge base's scope (`caitlyn.knowledge_bases(knowledge_base_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = await self._core.request(
             _operations.CREATE_KNOWLEDGE_BASE,
@@ -10991,78 +10294,18 @@ class AsyncKnowledgeBaseScope:
 
 
 class AsyncCreatedKnowledgeBaseScope(AsyncKnowledgeBaseScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: KnowledgeBase
+    created: KnowledgeBase
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: KnowledgeBase) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: KnowledgeBase) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def name(self) -> str:
-        """What people see the knowledge base called in the app."""
-        return self.result.name
-
-    @property
-    def description(self) -> str | None:
-        """What the knowledge base holds, in words for the people who use it."""
-        return self.result.description
-
-    @property
-    def agent_description(self) -> str | None:
-        """What the knowledge base holds, in the words an agent reads to decide when to search it. Shown
-        only to callers who may change the knowledge base.
-        """
-        return self.result.agent_description
-
-    @property
-    def status(self) -> KnowledgeBaseStatus:
-        """Where the knowledge base is in its lifecycle."""
-        return self.result.status
-
-    @property
-    def document_counts(self) -> DocumentCounts | None:
-        """How many documents are processing, and how many failed, counting each document's latest
-        attempt. Totals for the whole knowledge base, including documents the caller cannot read.
-        """
-        return self.result.document_counts
-
-    @property
-    def retrieval(self) -> RetrievalDefaults | None:
-        """The search settings an agent uses unless its binding says otherwise."""
-        return self.result.retrieval
-
-    @property
-    def features(self) -> KnowledgeBaseFeatures | None:
-        """Optional search and viewing features."""
-        return self.result.features
-
-    @property
-    def engine(self) -> KnowledgeBaseEngine | None:
-        """How the knowledge base reads and searches its documents. Read-only, and shown only to callers
-        who may change the knowledge base.
-        """
-        return self.result.engine
-
-    @property
-    def created_at(self) -> datetime:
-        """When the knowledge base was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime:
-        """When the knowledge base's settings last changed."""
-        return self.result.updated_at
-
-    @property
-    def etag(self) -> str:
-        """The knowledge base's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 def _async_follow_knowledge_base_scope(core: AsyncClientCore, ids: Mapping[str, Any]) -> AsyncFollow[KnowledgeBase]:
@@ -11492,7 +10735,7 @@ class AsyncDocumentsCreateMethod:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new document's scope (`caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new document's scope (`caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         if (file is None) == (upload_id is None):
             raise TypeError("pass a file or upload_id, not both")
@@ -11909,27 +11152,18 @@ class AsyncDocumentScope:
 
 
 class AsyncCreatedDocumentScope(AsyncDocumentScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).documents(document_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: CreateDocumentResult
+    created: CreateDocumentResult
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: CreateDocumentResult) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: CreateDocumentResult) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def document(self) -> Document:
-        """The document in its initial state."""
-        return self.result.document
-
-    @property
-    def operation(self) -> Operation:
-        """The Operation that tracks ingestion."""
-        return self.result.operation
+        self.created = created
 
     async def wait(
         self,
@@ -11940,7 +11174,7 @@ class AsyncCreatedDocumentScope(AsyncDocumentScope):
         """Waits for the work the call started, and returns it as `get()` does; raises the work's error if it failed.
         `timeout` (seconds, no limit by default) raises `TimeoutError`.
         """
-        out = self.result
+        out = self.created
         return await _async_follow_document_scope(self._core, self._ids).wait(job_id=out.operation.id, timeout=timeout, on_progress=on_progress)
 
 
@@ -12430,7 +11664,7 @@ class AsyncFieldsCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new field's scope (`caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`), with the response's fields.
+        Returns the new field's scope (`caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`), with what the call returned as `created`.
         """
         out = await self._core.request(
             _operations.CREATE_FIELD,
@@ -12657,88 +11891,18 @@ class AsyncFieldScope:
 
 
 class AsyncCreatedFieldScope(AsyncFieldScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: Field
+    created: Field
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: Field) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: Field) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def name(self) -> str:
-        """The field's name, as people see it."""
-        return self.result.name
-
-    @property
-    def description(self) -> str | None:
-        """What the field holds, for people."""
-        return self.result.description
-
-    @property
-    def type(self) -> FieldType:
-        """How the field's values are entered and checked; a list field offers its `choices`."""
-        return self.result.type
-
-    @property
-    def scope(self) -> FieldLevel | None:
-        """Where the field's values belong. Defaults to `document`. A value that belongs to each
-        passage cannot be set on a document.
-        """
-        return self.result.scope
-
-    @property
-    def choices(self) -> list[MetadataChoice] | None:
-        """For `list`: the values it may take."""
-        return self.result.choices
-
-    @property
-    def partial_dates(self) -> PartialDates | None:
-        """For a `date` field: what is stored when a document gives only a month or a year. Defaults to
-        `start`.
-        """
-        return self.result.partial_dates
-
-    @property
-    def instructions(self) -> FieldInstructions | None:
-        """How ingestion fills the field, and how an agent uses it."""
-        return self.result.instructions
-
-    @property
-    def filterable(self) -> bool | None:
-        """Whether searches can filter on the field. Defaults to false."""
-        return self.result.filterable
-
-    @property
-    def given_to_agent(self) -> bool | None:
-        """Whether the field's value is given to the agent with each passage. Defaults to false."""
-        return self.result.given_to_agent
-
-    @property
-    def visible_on_documents(self) -> bool | None:
-        """Whether the field is shown in a document's settings. Defaults to true."""
-        return self.result.visible_on_documents
-
-    @property
-    def key(self) -> str:
-        """The field's key, as documents' `metadata` names it."""
-        return self.result.key
-
-    @property
-    def needs_work(self) -> FieldWork | None:
-        """How many documents still need work for this field: values to fill in, index writes and new
-        search vectors.
-        """
-        return self.result.needs_work
-
-    @property
-    def etag(self) -> str:
-        """The field's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 class AsyncFoldersCollection:
@@ -12825,7 +11989,7 @@ class AsyncFoldersCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new folder's scope (`caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new folder's scope (`caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = await self._core.request(
             _operations.CREATE_FOLDER,
@@ -12963,22 +12127,18 @@ class AsyncFolderScope:
 
 
 class AsyncCreatedFolderScope(AsyncFolderScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).folders(folder_path)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: CreateFolderResult
+    created: CreateFolderResult
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: CreateFolderResult) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: CreateFolderResult) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def operation(self) -> Operation:
-        """The Operation that tracks the folder's creation."""
-        return self.result.operation
+        self.created = created
 
     async def wait(
         self,
@@ -12989,7 +12149,7 @@ class AsyncCreatedFolderScope(AsyncFolderScope):
         """Waits for the work the call started, and returns it; raises the work's error if it failed.
         `timeout` (seconds, no limit by default) raises `TimeoutError`.
         """
-        out = self.result
+        out = self.created
         return await _async_follow_folder_scope(self._core, self._ids).wait(job_id=out.operation.id, timeout=timeout, on_progress=on_progress)
 
 
@@ -13345,7 +12505,7 @@ class AsyncBatchesCollection:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new batch's scope (`caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new batch's scope (`caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = await self._core.request(
             _operations.CREATE_INGESTION_BATCH,
@@ -13573,129 +12733,18 @@ class AsyncBatchScope:
 
 
 class AsyncCreatedBatchScope(AsyncBatchScope):
-    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.knowledge_bases(knowledge_base_id).ingestion.batches(ingestion_batch_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: IngestionBatch
+    created: IngestionBatch
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: IngestionBatch) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: IngestionBatch) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def status(self) -> IngestionBatchStatus:
-        """Where the batch is in its lifecycle."""
-        return self.result.status
-
-    @property
-    def await_more_items(self) -> bool:
-        """While true, the batch stays `draft` and takes more items."""
-        return self.result.await_more_items
-
-    @property
-    def policy(self) -> IngestionPolicy:
-        """The rules that resolve each item's outcome."""
-        return self.result.policy
-
-    @property
-    def scope(self) -> IngestionBoundary | None:
-        """When set, every item must lie inside this folder."""
-        return self.result.scope
-
-    @property
-    def item_count(self) -> int:
-        """How many items the batch holds."""
-        return self.result.item_count
-
-    @property
-    def counts(self) -> IngestionBatchCounts | None:
-        """Items by outcome after planning, and by status after Start."""
-        return self.result.counts
-
-    @property
-    def percent(self) -> int | None:
-        """How far the batch has got, from 0 to 100: its documents' progress, weighted by how long each
-        is expected to take. Never moves back.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.percent
-
-    @property
-    def eta(self) -> Eta | None:
-        """How long is left: the longest of its documents' times left. Added in Caitlyn 5.149.0."""
-        return self.result.eta
-
-    @property
-    def plan_expires_at(self) -> datetime | None:
-        """When the plan goes stale, 5 minutes after planning. A stale plan does not end the batch:
-        StartIngestionBatch on a stale plan plans again first.
-        """
-        return self.result.plan_expires_at
-
-    @property
-    def uploads_expire_at(self) -> datetime | None:
-        """When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of
-        `uploadWindowSeconds` when that is shorter. An item whose bytes
-        have not arrived by then fails with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted
-        when they are reported, however late. A caller watching the batch can read it again after this
-        time to see which items failed. Renewing the upload policy moves it later. Absent when no item
-        is awaiting upload.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.uploads_expire_at
-
-    @property
-    def created_by(self) -> Actor | None:
-        """Who made the batch."""
-        return self.result.created_by
-
-    @property
-    def created_at(self) -> datetime:
-        """When the batch was made."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime:
-        """When the batch last changed."""
-        return self.result.updated_at
-
-    @property
-    def started_at(self) -> datetime | None:
-        """When the batch was started."""
-        return self.result.started_at
-
-    @property
-    def ended_at(self) -> datetime | None:
-        """When the batch reached a final state."""
-        return self.result.ended_at
-
-    @property
-    def failure(self) -> IngestionBatchFailure | None:
-        """Why the batch failed, as a stable code and a fixed message. Present only when `status` is
-        `failed`.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.failure
-
-    @property
-    def upload_window_seconds(self) -> int | None:
-        """How long each upload policy the batch hands out lasts, renewals included, as set when the
-        batch was made.
-
-        Added in Caitlyn 5.149.0.
-        """
-        return self.result.upload_window_seconds
-
-    @property
-    def etag(self) -> str:
-        """The batch's ETag."""
-        return self.result.etag
+        self.created = created
 
 
 class AsyncBatchUploadMethod:
@@ -14787,7 +13836,7 @@ class AsyncUnattendedRunScope:
             ValidationError: HTTP 400.
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
 
-        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with the response's fields; `.wait()` waits for the work the call started.
+        Returns the new unattended run's scope (`caitlyn.unattended_runs(unattended_run_id)`), with what the call returned as `created`; `.wait()` waits for the work the call started.
         """
         out = await self._core.request(
             _operations.REPLAY_UNATTENDED_RUN,
@@ -14869,164 +13918,18 @@ class AsyncUnattendedRunScope:
 
 
 class AsyncCreatedUnattendedRunScope(AsyncUnattendedRunScope):
-    """The scope a `create` returns: `caitlyn.unattended_runs(unattended_run_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.unattended_runs(unattended_run_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: UnattendedRun
+    created: UnattendedRun
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: UnattendedRun) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: UnattendedRun) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def agent(self) -> UnattendedRunAgent:
-        """The agent that runs, and its version: `live` or `draft`, or the version (UnattendedRunAgent)."""
-        return self.result.agent
-
-    @property
-    def agent_version(self) -> str | None:
-        """The version the run used, by its name, or by its ID when it has none: for `live`, the version
-        that was live when the run started.
-        """
-        return self.result.agent_version
-
-    @property
-    def run_as(self) -> RunAs | None:
-        """The role the run acts as: its permissions and document access. Absent on a run another agent
-        started for a person whose version names no role: that run acts with the person's own access,
-        narrowed to advancing its workflow.
-        """
-        return self.result.run_as
-
-    @property
-    def started_by(self) -> UnattendedRunStarter | None:
-        """What started the run: a person in the Caitlyn app, a personal access token, an API client or a
-        trigger. Absent on runs started before v3 recorded it.
-        """
-        return self.result.started_by
-
-    @property
-    def authorised_by(self) -> Actor | None:
-        """Whose authority the run was started with: the person behind a personal access token or a
-        browser sign-in, the person who created the API client a service token belongs to (with the
-        client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started
-        before v3 recorded it.
-        """
-        return self.result.authorised_by
-
-    @property
-    def host(self) -> UnattendedRunHost | None:
-        """The conversation whose agent started this run for a person, and which the run reports back to
-        when it ends. Present on a run another agent started (`startedBy.type` `agent`), and on its
-        replays. Whoever may read that conversation may follow the run.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.host
-
-    @property
-    def progress(self) -> UnattendedRunProgress | None:
-        """How far the run has got, when its version counts progress (`unattended.progress` in its
-        configuration). Absent until the run reports any, and on a version that does not count it,
-        when the run shows as working with no count.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.progress
-
-    @property
-    def notice(self) -> str | None:
-        """The notice to show people while the run works: the version's `unattended.notice`, or the
-        platform's. Present only while the run has not ended and someone will be emailed if nobody
-        is watching when it ends.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.notice
-
-    @property
-    def send_email(self) -> bool:
-        """Whether the run sends its version's email when it ends and nobody is watching. A run another
-        agent started always does. It is for the host conversation's owner, and when someone the
-        conversation is shared with replays it, for that person too. Each of them is emailed unless they
-        themselves were watching the run through that conversation, signed in, when it ended. Anyone
-        else the conversation is shared with may watch the run, but does not count.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.send_email
-
-    @property
-    def prompt(self) -> str:
-        """What the run was asked to do."""
-        return self.result.prompt
-
-    @property
-    def title(self) -> str | None:
-        """The run's title."""
-        return self.result.title
-
-    @property
-    def status(self) -> UnattendedRunStatus:
-        """Where the run is. `pending` and `running` mean it has not ended yet."""
-        return self.result.status
-
-    @property
-    def failure(self) -> UnattendedRunFailure | None:
-        """Why the run failed. Present only when `status` is `failed`."""
-        return self.result.failure
-
-    @property
-    def usage(self) -> UnattendedRunUsage | None:
-        """The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
-        counts and the model name are enough to work the cost out.
-        """
-        return self.result.usage
-
-    @property
-    def cost_usd(self) -> float | None:
-        """What the run cost, in US dollars. Present only for callers who may see cost."""
-        return self.result.cost_usd
-
-    @property
-    def work(self) -> AgentWork | None:
-        """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
-        checks that held it back or let it through. Present once the run has ended.
-        """
-        return self.result.work
-
-    @property
-    def replayed_from(self) -> str | None:
-        """The run this one repeats, when it was started with ReplayUnattendedRun."""
-        return self.result.replayed_from
-
-    @property
-    def fields(self) -> dict[str, str] | None:
-        """The start fields the run began with, by field ID. A replay starts with the same ones."""
-        return self.result.fields
-
-    @property
-    def started_at(self) -> datetime:
-        """When the run started."""
-        return self.result.started_at
-
-    @property
-    def heartbeat_at(self) -> datetime | None:
-        """When the server running it last confirmed it was still working. Present while it runs."""
-        return self.result.heartbeat_at
-
-    @property
-    def ended_at(self) -> datetime | None:
-        """When the run ended."""
-        return self.result.ended_at
-
-    @property
-    def etag(self) -> str:
-        """The run's ETag; send it as `If-Match` to rename it."""
-        return self.result.etag
+        self.created = created
 
 
 def _async_follow_unattended_run_scope(core: AsyncClientCore, ids: Mapping[str, Any]) -> AsyncFollow[UnattendedRun]:
@@ -15571,128 +14474,18 @@ class AsyncUnattendedRunTriggerScope:
 
 
 class AsyncCreatedUnattendedRunTriggerScope(AsyncUnattendedRunTriggerScope):
-    """The scope a `create` returns: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`, with the call's result.
+    """The scope a `create` returns: `caitlyn.unattended_run_triggers(unattended_run_trigger_id)`, with what the call returned.
 
-    `result` is what the call returned (the new thing itself, where the call returns one);
-    its fields are also readable here, except where the scope has a name of its own.
+    `created` is what the call returned: the new thing itself, where the call returns one, else the
+    call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides
+    a call of the same name.
     """
 
-    result: UnattendedRunTrigger
+    created: UnattendedRunTrigger
 
-    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], result: UnattendedRunTrigger) -> None:
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any], created: UnattendedRunTrigger) -> None:
         super().__init__(core, ids)
-        self.result = result
-
-    @property
-    def agent(self) -> UnattendedRunAgent:
-        """The agent the trigger runs, and its version (UnattendedRunAgent)."""
-        return self.result.agent
-
-    @property
-    def title(self) -> str:
-        """The trigger's name."""
-        return self.result.title
-
-    @property
-    def message(self) -> str:
-        """What each run is asked to do."""
-        return self.result.message
-
-    @property
-    def send_email(self) -> bool:
-        """Whether each run the trigger starts sends its version's email when it ends and nobody is
-        watching.
-
-        Added in Caitlyn 5.166.0.
-        """
-        return self.result.send_email
-
-    @property
-    def context(self) -> list[ContextItem] | None:
-        """Structured context each run starts with."""
-        return self.result.context
-
-    @property
-    def attachments(self) -> list[RunAttachment] | None:
-        """The documents each run starts with."""
-        return self.result.attachments
-
-    @property
-    def kind(self) -> UnattendedRunTriggerKind:
-        """How the trigger fires."""
-        return self.result.kind
-
-    @property
-    def schedule(self) -> TriggerSchedule | None:
-        """The schedule, for a `schedule` trigger."""
-        return self.result.schedule
-
-    @property
-    def webhook(self) -> TriggerWebhookDetails | None:
-        """The webhook's address and secret, for a `webhook` trigger."""
-        return self.result.webhook
-
-    @property
-    def enabled(self) -> bool:
-        """Whether the trigger fires. A trigger that is not enabled keeps its schedule and secret."""
-        return self.result.enabled
-
-    @property
-    def paused_reason(self) -> UnattendedRunTriggerPausedReason | None:
-        """Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
-        start these runs. Present only while it is paused for that reason; resuming it clears it.
-        """
-        return self.result.paused_reason
-
-    @property
-    def fields(self) -> dict[str, TriggerFieldValue] | None:
-        """The start fields each run begins with, by field ID."""
-        return self.result.fields
-
-    @property
-    def created_by(self) -> Actor | None:
-        """Who created the trigger. Absent on triggers created before v3 recorded it."""
-        return self.result.created_by
-
-    @property
-    def owner(self) -> Actor | None:
-        """Whose access the trigger's runs start with. Changes only when `owner` is set."""
-        return self.result.owner
-
-    @property
-    def last_edited_by(self) -> Actor | None:
-        """Who last changed the trigger, resuming it included. Absent on a trigger never changed."""
-        return self.result.last_edited_by
-
-    @property
-    def last_edited_at(self) -> datetime | None:
-        """When `lastEditedBy` changed it."""
-        return self.result.last_edited_at
-
-    @property
-    def next_firing_at(self) -> datetime | None:
-        """When a schedule trigger fires next, while it is enabled."""
-        return self.result.next_firing_at
-
-    @property
-    def last_fired_at(self) -> datetime | None:
-        """When the trigger last started a run."""
-        return self.result.last_fired_at
-
-    @property
-    def created_at(self) -> datetime:
-        """When the trigger was created."""
-        return self.result.created_at
-
-    @property
-    def updated_at(self) -> datetime | None:
-        """When the trigger was last changed."""
-        return self.result.updated_at
-
-    @property
-    def etag(self) -> str:
-        """The trigger's ETag; send it as `If-Match` to change it."""
-        return self.result.etag
+        self.created = created
 
 
 class AsyncWorkspaceScope:

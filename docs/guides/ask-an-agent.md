@@ -114,7 +114,7 @@ so a retried request does not start a second conversation.
 ```ts tab="TypeScript"
 // The version you start it from answers, for the whole conversation
 const conversation = await caitlyn.agents(agentId).live.conversations.create({ title: 'Annual leave' });
-console.log(conversation.id, conversation.createdAt);
+console.log(conversation.created.id, conversation.created.createdAt);
 ```
 <!-- example: examples/python/conversations.py#create-conversation -->
 ```python tab="Python"
@@ -145,7 +145,7 @@ let conversation = client
 println!(
     "{} created at {}",
     conversation.id(),
-    conversation.result().created_at
+    conversation.created().created_at
 );
 ```
 

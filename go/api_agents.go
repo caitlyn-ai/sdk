@@ -60,7 +60,7 @@ func (s *Agents) ListPage(ctx context.Context, in *ListAgentsInput, opts ...Call
 // UpdateDraftVersion or ReplaceDraftVersion, then publish it with PublishAgentVersion. Returns the
 // agent, and `Location` names it.
 //
-// It returns the new agent's scope, with the response as Result.
+// It returns the new agent's scope, with what the call returned as Created.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *Agents) Create(ctx context.Context, in *CreateAgentInput, opts ...CallOption) (*CreatedAgent, error) {
@@ -87,7 +87,7 @@ func (s *Agents) Create(ctx context.Context, in *CreateAgentInput, opts ...CallO
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedAgent{AgentScope: newAgentScope(s.c, out.ID), Result: out}, nil
+	return &CreatedAgent{AgentScope: newAgentScope(s.c, out.ID), Created: out}, nil
 }
 
 // CreateAgentInput is what the caller gives CreateAgent; the scope it is called on fills the

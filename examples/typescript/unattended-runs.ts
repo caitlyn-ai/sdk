@@ -84,7 +84,7 @@ export async function scheduleTrigger(caitlyn: Caitlyn, agentId: string) {
     message: 'Review the supplier contracts that arrived overnight.',
     schedule: { expression: 'cron(0 7 ? * MON-FRI *)', timeZone: 'Pacific/Auckland' },
   });
-  console.log(trigger.nextFiringAt);
+  console.log(trigger.created.nextFiringAt);
   // #endregion
   return trigger;
 }
@@ -98,7 +98,7 @@ export async function webhookTrigger(caitlyn: Caitlyn, agentId: string) {
     webhook: { maxDeliveriesPerMinute: 30 },
   });
   // The signing secret is in this response only: keep it where your sending system can read it
-  console.log(trigger.webhook?.url, trigger.webhook?.secret);
+  console.log(trigger.created.webhook?.url, trigger.created.webhook?.secret);
   // #endregion
   return trigger;
 }

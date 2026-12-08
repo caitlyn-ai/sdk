@@ -1202,32 +1202,45 @@ test('[scope.from-scope] an operation with @fromScope sends the member filled fr
   assert.equal((await api())[3].method, 'PUT');
 });
 
-test("[scope.create-returns-scope] create returns the new thing's scope, with the response's fields and its identifier", async () => {
+test("[scope.create-returns-scope] create returns the new thing's scope with its identifier, and what the call returned only as created", async () => {
   const c = client();
   const agent = await c.agents.create({ name: 'Policy helper' });
-  assert.equal(agent.agentId, agent.id);
-  assert.equal(agent.name, 'Policy helper');
+  assert.equal(agent.agentId, agent.created.id);
+  assert.equal(agent.created.name, 'Policy helper');
+  // created is not enumerable, like $metadata, and none of the agent's fields is on the scope
+  assert.ok(!Object.keys(agent).includes('created'));
+  assert.ok(!('name' in agent) && !('id' in agent));
   await agent.draft.get(); // agent.draft at once, with no second lookup
   const kb = c.knowledgeBases(KB);
   const doc = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }), { folder: '/hr/' });
-  assert.equal(doc.documentId, doc.id);
-  assert.equal(doc.status, 'pending');
+  assert.equal(doc.documentId, doc.created.document.id);
+  assert.equal(doc.created.document.status, 'pending');
   await doc.get();
   const folder = await kb.folders.create('/hr/cases/');
   assert.equal(folder.folderPath, '/hr/cases/');
-  assert.ok(folder.operation.id);
+  assert.ok(folder.created.operation.id);
   await folder.access.get();
   const conversation = await c.agents(AGENT).live.conversations.create({ title: 'Leave' });
-  assert.equal(conversation.conversationId, conversation.id);
-  assert.equal(conversation.version, 'live');
+  assert.equal(conversation.conversationId, conversation.created.id);
+  assert.equal(conversation.created.version, 'live');
   await conversation.get();
   const sent = (await api()).filter((r) => r.method === 'GET').map((r) => `${r.path}${r.query}`);
   assert.deepEqual(sent, [
-    `/v3/agents/${agent.id}/versions/draft`,
-    `${KB_PATH}/documents/${doc.id}`,
+    `/v3/agents/${agent.agentId}/versions/draft`,
+    `${KB_PATH}/documents/${doc.documentId}`,
     `${KB_PATH}/access?folder=%2Fhr%2Fcases%2F`,
-    `/v3/conversations/${conversation.id}`,
+    `/v3/conversations/${conversation.conversationId}`,
   ]);
+  // The batch's start mode is created.start; start() stays the call
+  const batch = await kb.ingestion.batches.create({ start: 'manual', awaitMoreItems: true });
+  assert.equal(batch.created.start, 'manual');
+  assert.equal(typeof batch.start, 'function');
+  // A run that has ended when it is created: created.result is the run's answer
+  await faults({ unattendedRun: { status: 'succeeded', endedAtCreate: true } });
+  const run = await c.agents(AGENT).draft.unattendedRuns.create({ message: 'Review the attached contract.' });
+  assert.equal(run.created.status, 'succeeded');
+  assert.equal(run.created.result?.text, 'Staff receive 20 days of annual leave.');
+  assert.ok(!('result' in run) && !('status' in run));
 });
 
 test('[scope.core] the building blocks are under core and take their identifiers as leading arguments', async () => {
@@ -1235,7 +1248,7 @@ test('[scope.core] the building blocks are under core and take their identifiers
   const up = await c.core.uploads.reserve({ fileName: 'a.pdf', contentType: 'application/pdf', byteSize: PDF.length, sha256: await sha256(PDF) });
   await c.core.uploads(up.id).get();
   const batch = await c.knowledgeBases(KB).ingestion.batches.create({ start: 'manual', awaitMoreItems: true });
-  const added = await c.core.ingestion.addItems(KB, batch.id, [{ path: '/hr/a.pdf', sha256: await sha256(PDF), byteSize: PDF.length, contentType: 'application/pdf' }], { last: true });
+  const added = await c.core.ingestion.addItems(KB, batch.created.id, [{ path: '/hr/a.pdf', sha256: await sha256(PDF), byteSize: PDF.length, contentType: 'application/pdf' }], { last: true });
   assert.equal(added.results[0]?.status, 'created');
   const { job } = await c.knowledgeBases(KB).fields.fillIn(['policyOwner']);
   const op = await c.core.operations(KB, job.id).get();
@@ -1248,7 +1261,7 @@ test('[scope.core] the building blocks are under core and take their identifiers
     'POST /v3/uploads',
     `GET /v3/uploads/${up.id}`,
     `POST ${BATCHES}`,
-    `POST ${BATCHES}/${batch.id}/items:batch-create`,
+    `POST ${BATCHES}/${batch.created.id}/items:batch-create`,
     `POST ${KB_PATH}/fields:fill-in`,
     `GET ${KB_PATH}/operations/${job.id}`,
   ]);
@@ -1443,7 +1456,7 @@ test('the model’s long-running batch calls return handles: create and start of
   const files = handFiles(1);
   const [p, bytes] = Object.entries(files)[0];
   const batch = await kb.ingestion.batches.create({ start: 'manual', items: [{ path: p, sha256: await sha256(bytes), byteSize: bytes.length, contentType: 'application/pdf' }] });
-  assert.ok(batch.id && typeof batch.start === 'function');
+  assert.ok(batch.created.id && typeof batch.start === 'function');
   await batch.planned();
   const start = batch.start();
   const started = await start;
@@ -1459,10 +1472,10 @@ test('[wait.cancel-returns] the wait of a call that cancels returns the thing on
   const batch = await handBatch(handFiles(2));
   await batch.planned();
   const cancel = batch.cancel();
-  assert.equal((await cancel).id, batch.id);
+  assert.equal((await cancel).id, batch.created.id);
   const cancelled: IngestionBatch = await cancel.wait();
   assert.equal(cancelled.status, 'cancelled');
-  assert.equal(cancelled.id, batch.id);
+  assert.equal(cancelled.id, batch.created.id);
   // Any other wait on that batch still raises CANCELLED.
   assert.equal((await expectError(batch.wait())).code, 'CANCELLED');
   // A document's cancelProcessing(): its running job ends cancelled, and wait() gives the document as it then stands.
@@ -1529,8 +1542,8 @@ test('[result.thing] get, update, create and wait() return the thing itself; lis
   const updated: KnowledgeBase = await kb.update({ description: 'HR policies' }, { ifMatch: read.etag });
   assert.equal(updated.description, 'HR policies');
   const created = await c.knowledgeBases.create({ name: 'Leave policies' });
-  const asThing: KnowledgeBase = created;
-  assert.ok(asThing.id && !('knowledgeBase' in created));
+  const asThing: KnowledgeBase = created.created;
+  assert.ok(asThing.id && !('knowledgeBase' in created.created));
   const ready: KnowledgeBase = await created.wait();
   assert.equal(ready.status, 'ready');
   for await (const item of c.knowledgeBases.list()) {
@@ -1559,7 +1572,7 @@ test('[result.thing-metadata] a thing from one response carries its metadata, no
   const updated = await kb.update({ description: 'HR policies' }, { ifMatch: read.etag });
   assert.equal(updated.$metadata.httpStatusCode, 200);
   const created = await client().knowledgeBases.create({ name: 'Leave policies' });
-  assert.equal(created.$metadata.httpStatusCode, 202, 'a knowledge base is created in the background');
+  assert.equal(created.created.$metadata.httpStatusCode, 202, 'a knowledge base is created in the background');
   assert.ok(!Object.keys(created).includes('$metadata'));
   const ready = await created.wait();
   assert.equal(ready.$metadata.httpStatusCode, 200, 'wait() ends with a read');
@@ -1812,22 +1825,30 @@ test('[wait.gone] wait() after a delete returns when the thing is gone; on any o
 test('[wait.delete-processing] a document still being processed can be deleted: delete().wait() ends on the gone rule, with no CANCELLED, and the document stays gone', async () => {
   const kb = client().knowledgeBases(KB);
   const doc = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }), { folder: '/hr/' });
-  assert.equal(doc.status, 'pending');
+  assert.equal(doc.created.document.status, 'pending');
   const deleted = doc.delete();
   await deleted; // accepted, no 409
   assert.equal(await deleted.wait(), undefined);
-  const gone = await expectError(kb.documents(doc.id).get());
+  const gone = await expectError(kb.documents(doc.created.document.id).get());
   assert.equal(gone.status, 404);
-  assert.ok(!(await collect(kb.documents.list())).some((d) => d.id === doc.id), 'it does not come back');
+  assert.ok(!(await collect(kb.documents.list())).some((d) => d.id === doc.created.document.id), 'it does not come back');
 });
 
 test('[wait.started-work] a call that starts work returns its result and something to wait on, and its wait() follows that work', async () => {
   const kb = client().knowledgeBases(KB);
-  // One await: the document, once indexed, as its scope.
-  const doc = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }), { folder: '/hr/' }).wait();
+  // One await: the document once indexed, the thing itself, as in every SDK.
+  const doc: CaitlynDocument = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }), { folder: '/hr/' }).wait();
   assert.equal(doc.status, 'indexed');
-  assert.equal(doc.documentId, doc.id);
-  assert.equal(typeof doc.replace, 'function');
+  assert.equal(doc.folder, '/hr/');
+  assert.ok(!('created' in doc) && !('replace' in doc), 'the document, not its scope');
+  // Two awaits read the same: the scope the create returned, then its own wait().
+  const made = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }), { folder: '/pay/' });
+  const waited: CaitlynDocument = await made.wait();
+  assert.equal(waited.id, made.created.document.id);
+  assert.equal(waited.status, 'indexed');
+  // A created knowledge base, chained: the knowledge base once it is ready.
+  const kbReady: KnowledgeBase = await client().knowledgeBases.create({ name: 'Pay policies' }).wait();
+  assert.equal(kbReady.status, 'ready');
   // Awaiting alone gives the response.
   const started = await kb.fields.fillIn(['policyOwner']);
   assert.equal(started.job.status, 'queued');
@@ -1861,7 +1882,7 @@ test('[wait.busy-status] wait() treats a busy status as busy even when no job is
   assert.equal(doc.status, 'indexed');
   // A knowledge base being created has no job either: its wait() returns once it is ready.
   const created = await client().knowledgeBases.create({ name: 'Leave policies' });
-  assert.equal(created.status, 'creating');
+  assert.equal(created.created.status, 'creating');
   const ready = await created.wait();
   assert.equal(ready.status, 'ready');
 });
@@ -1903,12 +1924,12 @@ const runWatches = async (id: string) => (await api()).filter((r) => r.method ==
 
 test('[unattended.wait-succeeded] a run’s wait() follows its watch and returns the run, succeeded, with its result', async () => {
   const run = await startRun();
-  assert.equal(run.status, 'pending');
+  assert.equal(run.created.status, 'pending');
   const done = await run.wait();
   assert.equal(done.status, 'succeeded');
-  assert.equal(done.id, run.id);
+  assert.equal(done.id, run.created.id);
   assert.equal(done.result?.text, ANSWER);
-  assert.equal((await runWatches(run.id)).length, 1, 'one watch');
+  assert.equal((await runWatches(run.created.id)).length, 1, 'one watch');
 });
 
 for (const [status, extra] of [
@@ -1932,7 +1953,7 @@ for (const [status, extra] of [
 
 test('[unattended.wait-ended-before-watch] caitlyn.unattendedRuns(id).wait() on a run that had already ended returns it at once', async () => {
   await faults({ unattendedRun: { status: 'succeeded', endedAtCreate: true } });
-  const { id } = await startRun();
+  const { id } = (await startRun()).created;
   const before = (await api()).length;
   const done = await client().unattendedRuns(id).wait();
   assert.equal(done.status, 'succeeded');
@@ -1948,10 +1969,10 @@ test('[unattended.wait-reconnect] a run’s watch dropped mid-answer reconnects 
   const run = await startRun();
   const text = (await collect(run.watch().text())).join('');
   assert.equal(text, ANSWER, 'each delta once');
-  const watches = await runWatches(run.id);
+  const watches = await runWatches(run.created.id);
   assert.equal(watches.length, 2, 'one reconnect');
   assert.equal(watches[0].headers['last-event-id'], undefined);
-  assert.equal(watches[1].headers['last-event-id'], `${run.id}:6`);
+  assert.equal(watches[1].headers['last-event-id'], `${run.created.id}:6`);
   assert.equal((await run.wait()).status, 'succeeded');
 });
 
@@ -1965,7 +1986,7 @@ test('[unattended.create-idempotent] create sends one Idempotency-Key, kept acro
   assert.equal(typeof run.wait, 'function', 'the run’s scope');
   const first = await startRun({ idempotencyKey: 'contract-42' });
   const again = await startRun({ idempotencyKey: 'contract-42' });
-  assert.equal(again.id, first.id, 'one run');
+  assert.equal(again.created.id, first.created.id, 'one run');
   assert.equal((await api()).filter((r) => r.headers?.['idempotency-key'] === 'contract-42').length, 2);
 });
 
@@ -1994,7 +2015,7 @@ test('[unattended.cancel] run.cancel().wait() returns the run ended cancelled, a
   await logged('server-holding-stream'); // the run has started, and its watch is open
   const cancel = run.cancel();
   const accepted = await cancel;
-  assert.equal(accepted.id, run.id);
+  assert.equal(accepted.id, run.created.id);
   const out = await cancel.wait();
   assert.equal(out.status, 'cancelled');
   assert.equal((await watching).status, 'cancelled', 'a wait already open ends too');
@@ -2004,14 +2025,14 @@ test('[unattended.replay-default-version] run.replay() sends no version, so the 
   const run = await startRun();
   await run.wait();
   const again = await run.replay();
-  assert.notEqual(again.id, run.id);
-  assert.equal(again.replayedFrom, run.id);
-  assert.equal(again.agent.version, 'draft');
+  assert.notEqual(again.created.id, run.created.id);
+  assert.equal(again.created.replayedFrom, run.created.id);
+  assert.equal(again.created.agent.version, 'draft');
   assert.equal((await again.wait()).status, 'succeeded', 'the new run’s scope');
   const named = await run.replay({ version: 'v12' });
-  const bodies = (await api()).filter((r) => r.method === 'POST' && r.path === `/v3/unattended-runs/${run.id}/replay`).map((r) => JSON.parse(r.body ?? '{}'));
+  const bodies = (await api()).filter((r) => r.method === 'POST' && r.path === `/v3/unattended-runs/${run.created.id}/replay`).map((r) => JSON.parse(r.body ?? '{}'));
   assert.deepEqual(bodies, [{}, { version: 'v12' }]);
-  assert.equal(named.agent.version, 'v12');
+  assert.equal(named.created.agent.version, 'v12');
 });
 
 test('[unattended.watch-reset] a run’s watch that gets stream.reset after a reconnect carries on to unattended_run.ended; wait() returns the run', async () => {
@@ -2082,7 +2103,7 @@ test('[core.content-redirect] core.documents.content() returns the 302 as its su
 test('[send.attachments] send(text, {attachments}) uploads each file for the conversation, in order, then one SendMessage names them', async () => {
   const c = client();
   const conversation = await c.agents(AGENT).live.conversations.create();
-  const id = conversation.id;
+  const id = conversation.created.id;
   const already = await c.core.uploads.send(UploadFile.fromBytes(enc('%PDF earlier'), { name: 'earlier.pdf' }), { purpose: { conversationId: id } });
   await fetch(`${BASE}/__mock/requests`); // the log keeps everything; read from here on
   const before = (await reservations()).length;
@@ -2113,7 +2134,7 @@ test('[send.attachments] send(text, {attachments}) uploads each file for the con
 test('[send.attachments-only] send({attachments}), and send(undefined, {attachments}), send the attachments alone, with no message member; neither is a 400 at /message', async () => {
   const c = client();
   const conversation = await c.agents(AGENT).live.conversations.create();
-  const id = conversation.id;
+  const id = conversation.created.id;
   const leave = () => UploadFile.fromBytes(enc('%PDF leave form'), { name: 'leave-form.pdf' });
   // The input alone, and the same with undefined in the text's place
   await collect(conversation.send({ attachments: [leave()] }));
@@ -2224,7 +2245,7 @@ test('[wait.deadline-reread] a batch past its uploadsExpireAt (plus 30 s) and st
       break;
     }
   }
-  assert.equal(ended?.batch.id, watched.id);
+  assert.equal(ended?.batch.id, watched.created.id);
   assert.ok((await batchReads()) > before, 'GetIngestionBatch was sent');
   await readOncePerDeadline();
 });
@@ -2358,12 +2379,12 @@ test('[wait.planned] batch.planned() waits until the batch is planned or past it
   await faults({ planningReads: 3 });
   const kb = client().knowledgeBases(KB);
   const batch = await kb.ingestion.batches.create({ start: 'manual', items: [{ path: '/hr/a.pdf', sha256: await sha256(PDF), byteSize: PDF.length, contentType: 'application/pdf' }] });
-  assert.equal(batch.status, 'planning');
-  const planned = await kb.ingestion.batches(batch.id).planned();
+  assert.equal(batch.created.status, 'planning');
+  const planned = await kb.ingestion.batches(batch.created.id).planned();
   assert.equal(planned.status, 'planned');
   assert.ok(planned.etag);
   const [w] = await watches();
-  assert.deepEqual(Object.fromEntries(new URLSearchParams(w.query)), { batch: batch.id });
+  assert.deepEqual(Object.fromEntries(new URLSearchParams(w.query)), { batch: batch.created.id });
 });
 
 test('[send.eager] conversation.send(message) sends the message when it is called, whether or not its stream is read', async () => {
@@ -3091,10 +3112,10 @@ test('[files.put-retry] a presigned PUT answered 503 is retried and then succeed
 test("[upload-target.top-level] kb.documents.create(file) reserves, PUTs, creates the document with the upload id and returns its scope; doc.replace(file) adds a version the same way", async () => {
   const kb = client().knowledgeBases('KB4T7YQ2WL');
   const doc = await kb.documents.create(UploadFile.fromBytes(PDF, { name: 'leave-policy.pdf' }), { folder: '/hr/' });
-  assert.equal(doc.name, 'leave-policy.pdf');
-  assert.equal(doc.folder, '/hr/');
-  assert.ok(doc.operation.id);
-  assert.equal(doc.documentId, doc.id, 'the new document’s scope');
+  assert.equal(doc.created.document.name, 'leave-policy.pdf');
+  assert.equal(doc.created.document.folder, '/hr/');
+  assert.ok(doc.created.operation.id);
+  assert.equal(doc.documentId, doc.created.document.id, 'the new document’s scope');
   assert.equal(typeof doc.replace, 'function');
   const log = (await requests()).filter((r) => r.method !== 'OPTIONS');
   assert.deepEqual(log.map((r) => `${r.method} ${r.path.replace(/[0-9a-f-]{36}/, '{id}')}`), ['POST /v3/uploads', 'PUT /__s3/{id}', 'POST /v3/knowledge-bases/KB4T7YQ2WL/documents']);
@@ -3105,7 +3126,7 @@ test("[upload-target.top-level] kb.documents.create(file) reserves, PUTs, create
   // An upload id still works in place of the file.
   const up = await client().core.uploads.send(UploadFile.fromBytes(enc('%PDF second'), { name: 'second.pdf' }));
   const second = await kb.documents.create({ uploadId: up.id }, { folder: '/hr/' });
-  assert.equal(second.name, 'second.pdf');
+  assert.equal(second.created.document.name, 'second.pdf');
   // replace(file): the same reservation and PUT, then CreateDocumentVersion with the upload id.
   await fetch(`${BASE}/__mock/reset`, { method: 'POST' });
   const replaced = await client().knowledgeBases('KB4T7YQ2WL').documents('doc-0001').replace(UploadFile.fromBytes(enc('%PDF the 2027 edition'), { name: 'policy-1.pdf' }), { note: 'The 2027 edition' });
@@ -3121,7 +3142,7 @@ test('[upload-target.nested] agents.create with a file at avatar.mark.pictureUpl
   const c = client();
   const png = enc('\x89PNG\r\n\x1a\n a small avatar');
   const agent = await c.agents.create({ name: 'HR assistant', avatar: { colour: 'sage', mark: { pictureUploadId: UploadFile.fromBytes(png, { name: 'hr.png' }) } } });
-  assert.ok(agent.avatar?.mark?.pictureUrl);
+  assert.ok(agent.created.avatar?.mark?.pictureUrl);
   const [reserved] = await reservations();
   assert.deepEqual(reserved.purpose, { agentAvatar: true });
   assert.equal(reserved.contentType, 'image/png');
@@ -3129,7 +3150,7 @@ test('[upload-target.nested] agents.create with a file at avatar.mark.pictureUpl
   const create = (await api()).find((r) => r.method === 'POST' && r.path === '/v3/agents');
   assert.deepEqual(JSON.parse(create.body), { name: 'HR assistant', avatar: { colour: 'sage', mark: { pictureUploadId: uploadId } } });
   // UpdateAgent takes one the same way, on the agent's scope.
-  const updated = await agent.update({ avatar: { mark: { pictureUploadId: new File([png as BlobPart], 'hr-2.png', { type: 'image/png' }) } } }, { ifMatch: agent.etag });
+  const updated = await agent.update({ avatar: { mark: { pictureUploadId: new File([png as BlobPart], 'hr-2.png', { type: 'image/png' }) } } }, { ifMatch: agent.created.etag });
   assert.ok(updated.avatar?.mark?.pictureUrl);
   assert.equal((await reservations())[1].purpose.agentAvatar, true);
 });
@@ -3642,7 +3663,7 @@ test('[batch-estimate.draft] a draft batch raises INGESTION_BATCH_NOT_PLANNED, s
 test('[batch-estimate.planning] a planning batch is waited on until it is planned, then priced', async () => {
   await faults({ planningReads: 2 });
   const batch = await handBatch(handFiles(2));
-  assert.equal(batch.status, 'planning');
+  assert.equal(batch.created.status, 'planning');
   const estimate = await batch.upload.estimate();
   assert.equal(estimate.documentCount, 2);
   assert.equal((await estimatesSent()).length, 1);
@@ -3699,7 +3720,7 @@ test('[batch-upload.not-started] upload() on a batch not started raises INGESTIO
   await fetch(`${BASE}/__mock/reset`, { method: 'POST' });
   await faults({ planningReads: 2 });
   const auto = await handBatch(files, { start: 'when_planned' });
-  assert.equal(auto.status, 'planning');
+  assert.equal(auto.created.status, 'planning');
   const uploaded = await auto.upload(asUploads(files));
   assert.deepEqual(uploaded.items.map((i) => i.status), ['ingesting', 'ingesting']);
   assert.equal((await forms()).length, 2);
@@ -3859,7 +3880,7 @@ test('[batch-upload.upload-failed] an upload that fails after its retries is UPL
   const seen: IngestionBatchItem[] = [];
   const uploaded = await client({ maxRetryDelayMs: 10 })
     .knowledgeBases(KB)
-    .ingestion.batches(batch.id)
+    .ingestion.batches(batch.created.id)
     .upload(asUploads(files), { onItem: (i) => seen.push(i) });
   const by = Object.fromEntries(uploaded.items.map((i) => [i.path, i]));
   assert.equal(by[b].status, 'failed');
@@ -3936,14 +3957,14 @@ test('[batch-upload.result] awaiting upload() gives {batch, items, notGiven, unm
   const work = batch.upload(asUploads(files));
   const uploaded: BatchUpload<IngestionBatch, IngestionBatchItem> = await work;
   assert.deepEqual(Object.keys(uploaded).sort(), ['batch', 'items', 'notGiven', 'unmatched']);
-  assert.equal(uploaded.batch.id, batch.id);
+  assert.equal(uploaded.batch.id, batch.created.id);
   assert.equal(uploaded.batch.status, 'running');
   assert.ok(uploaded.batch.etag && uploaded.batch.createdAt instanceof Date, 'an IngestionBatch, as reading it gives it');
   assert.ok(!('batchId' in uploaded));
   assert.deepEqual(uploaded.items.map((i) => i.status), ['ingesting', 'ingesting']);
   assert.ok(uploaded.items.every((i) => i.id && i.path));
   const finished: IngestionBatch = await work.wait();
-  assert.equal(finished.id, batch.id);
+  assert.equal(finished.id, batch.created.id);
   assert.equal(finished.status, 'succeeded');
   assert.equal(finished.counts?.byStatus?.indexed, 2);
   // One call does both.
@@ -4313,7 +4334,9 @@ for (const ex of EXAMPLES) {
       assert.equal(error, undefined, `unexpected error: ${String(error)}`);
       if (ex.expected.output && !ex.response.stream) {
         const want = ex.expected.output as Record<string, unknown>;
-        assertSubset(want, output);
+        // What a create returned is its scope's non-enumerable created
+        const created = output !== null && typeof output === 'object' ? Object.getOwnPropertyDescriptor(output, 'created') : undefined;
+        assertSubset(want, created && !created.enumerable ? created.value : output);
       }
     }
   });
@@ -4565,8 +4588,8 @@ test('[errors.409-retry-after] a 409 carries retryAfterSeconds from its Retry-Af
   assert.equal(created.retryAfterSeconds, 30);
   assert.equal((await api()).filter((r) => r.method === 'POST' && r.path === `/v3/knowledge-bases/${KB}/documents`).length, 1, 'a 409 is not retried');
   const other = await kb.documents.create(UploadFile.fromBytes(enc('%PDF other'), { name: 'other.pdf' }), { folder: '/reserved/' });
-  const current = await kb.documents(other.id).get();
-  const renamed = await expectError(kb.documents(other.id).update({ name: 'file-1.pdf' }, { ifMatch: current.etag! }));
+  const current = await kb.documents(other.created.document.id).get();
+  const renamed = await expectError(kb.documents(other.created.document.id).update({ name: 'file-1.pdf' }, { ifMatch: current.etag! }));
   assert.ok(renamed instanceof ConflictError, renamed.name);
   assert.equal(renamed.code, 'TARGET_IN_USE');
   assert.equal(renamed.retryAfterSeconds, 30);
@@ -4583,7 +4606,7 @@ test('[telemetry.batch-item] each item an upload helper sends has a caitlyn.batc
   const items = exporter.getFinishedSpans().filter((s) => s.name === 'caitlyn.batch.item');
   assert.equal(items.length, 3);
   for (const s of items) {
-    assert.equal(s.attributes['caitlyn.ingestion_batch.id'], batch.id);
+    assert.equal(s.attributes['caitlyn.ingestion_batch.id'], batch.created.id);
     assert.ok(s.attributes['caitlyn.ingestion_batch.item.id']);
     const p = String(s.attributes['caitlyn.ingestion_batch.item.path']);
     const events = s.events.map((e) => e.name);

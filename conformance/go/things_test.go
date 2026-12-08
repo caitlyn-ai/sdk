@@ -123,7 +123,7 @@ func init() {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var thing *caitlyn.KnowledgeBase = created.Result
+		var thing *caitlyn.KnowledgeBase = created.Created
 		if thing.ID == "" || thing.Name != "Finance" {
 			t.Fatalf("created %+v", thing)
 		}
@@ -148,7 +148,7 @@ func init() {
 			t.Fatal(err)
 		}
 		// CreateDocument's output is not a thing ({document, operation}): it keeps its named result
-		var named *caitlyn.CreateDocumentResult = newDoc.Result
+		var named *caitlyn.CreateDocumentResult = newDoc.Created
 		if doc = &named.Document; doc.ID == "" || doc.Name != "leave-policy.pdf" {
 			t.Fatalf("created document %+v", doc)
 		}
@@ -185,7 +185,7 @@ func init() {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if md := created.Result.ResponseMetadata(); md.HTTPStatusCode != 202 || md.RequestID != lastAPI(t, m).RequestID {
+		if md := created.Created.ResponseMetadata(); md.HTTPStatusCode != 202 || md.RequestID != lastAPI(t, m).RequestID {
 			t.Fatalf("create's metadata %+v", md)
 		}
 		waited, err := created.Wait(ctx)

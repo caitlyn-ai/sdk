@@ -78,9 +78,9 @@ def schedule_trigger(caitlyn: Caitlyn, agent_id: str) -> UnattendedRunTrigger:
         message="Review the supplier contracts that arrived overnight.",
         schedule={"expression": "cron(0 7 ? * MON-FRI *)", "timeZone": "Pacific/Auckland"},
     )
-    print(trigger.result.next_firing_at)
+    print(trigger.created.next_firing_at)
     # #endregion
-    return trigger.result
+    return trigger.created
 
 
 def webhook_trigger(caitlyn: Caitlyn, agent_id: str) -> UnattendedRunTrigger:
@@ -91,7 +91,7 @@ def webhook_trigger(caitlyn: Caitlyn, agent_id: str) -> UnattendedRunTrigger:
         webhook={"maxDeliveriesPerMinute": 30},
     )
     # The signing secret is in this response only: keep it where your sending system can read it
-    if trigger.result.webhook:
-        print(trigger.result.webhook.url, trigger.result.webhook.secret)
+    if trigger.created.webhook:
+        print(trigger.created.webhook.url, trigger.created.webhook.secret)
     # #endregion
-    return trigger.result
+    return trigger.created

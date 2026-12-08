@@ -31,7 +31,7 @@ func newLiveConversations(c *Client, agentID string) *LiveConversations {
 // with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
 // created it: the person, or the API client's own credential.
 //
-// It returns the new conversation's scope, with the response as Result.
+// It returns the new conversation's scope, with what the call returned as Created.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *LiveConversations) Create(ctx context.Context, in *CreateConversationInput, opts ...CallOption) (*CreatedConversation, error) {
@@ -45,5 +45,5 @@ func (s *LiveConversations) Create(ctx context.Context, in *CreateConversationIn
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedConversation{ConversationScope: newConversationScope(s.c, out.ID), Result: out}, nil
+	return &CreatedConversation{ConversationScope: newConversationScope(s.c, out.ID), Created: out}, nil
 }

@@ -1073,7 +1073,7 @@ let batch = client
 let added = client
     .core()
     .ingestion()
-    .add_items(knowledge_base_id, &batch.result().id, rest)
+    .add_items(knowledge_base_id, &batch.created().id, rest)
     .last(true)
     .await?;
 for r in added

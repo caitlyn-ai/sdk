@@ -9,7 +9,7 @@ export async function createDocument(caitlyn: Caitlyn, knowledgeBaseId: string, 
   // `file` is a path, a File or Blob, or an UploadFile (fromPath, fromBytes, fromStream). The SDK hashes it,
   // uploads it and then creates the document. A folder is a path from the root that starts and ends in /.
   const document = await caitlyn.knowledgeBases(knowledgeBaseId).documents.create(file, { folder: '/policies/' });
-  console.log(`${document.name} is ${document.status}; operation ${document.operation.id}`);
+  console.log(`${document.created.document.name} is ${document.created.document.status}; operation ${document.created.operation.id}`);
   // #endregion
   return document;
 }

@@ -61,7 +61,7 @@ async function askLive(set) {
   const answers = {};
   for (const q of set.questions) {
     const conversation = await caitlyn.agents(agent).live.conversations.create({ title: `CLI evaluation: ${q.id}` });
-    const message = await caitlyn.conversations(conversation.id).send(q.question).finalMessage();
+    const message = await caitlyn.conversations(conversation.created.id).send(q.question).finalMessage();
     answers[q.id] = { text: message.text, citations: (message.citations ?? []).map((c) => ({ sourceUrl: c.sourceUrl, documentName: c.documentName })) };
   }
   return answers;

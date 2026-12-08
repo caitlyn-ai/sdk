@@ -133,9 +133,9 @@ func ScheduleTrigger(ctx context.Context, client *caitlyn.Client, agentID string
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(trigger.Result.NextFiringAt)
+	fmt.Println(trigger.Created.NextFiringAt)
 	// #endregion
-	return trigger.Result, nil
+	return trigger.Created, nil
 }
 
 // WebhookTrigger starts a run each time your own system sends a signed webhook.
@@ -150,9 +150,9 @@ func WebhookTrigger(ctx context.Context, client *caitlyn.Client, agentID string)
 		return nil, err
 	}
 	// The signing secret is in this response only: keep it where your sending system can read it
-	if w := trigger.Result.Webhook; w != nil {
+	if w := trigger.Created.Webhook; w != nil {
 		fmt.Println(w.URL, *w.Secret)
 	}
 	// #endregion
-	return trigger.Result, nil
+	return trigger.Created, nil
 }

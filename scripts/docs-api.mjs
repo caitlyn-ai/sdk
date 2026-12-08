@@ -472,8 +472,8 @@ function tsSimplify(src, t) {
   if (g.name === 'Awaited') return tsSimplify(src, a).replace(/^Promise<(.*)>$/, '$1');
   if (['WithRaw', 'Out'].includes(g.name)) return tsSimplify(src, a.replace(/ & __MetadataBearer$/, ''));
   if (g.name === 'NonNullable') return tsSimplify(src, a);
-  // Created<Scope, Thing> is the scope with the new thing's fields: `KnowledgeBaseFieldScope & Field`
-  if (g.name === 'Created') return b ? `${tsSimplify(src, a)} & ${tsSimplify(src, b)}` : tsSimplify(src, a);
+  // Created<Scope, Thing>: the new thing's scope, whose `created` is what the call returned
+  if (g.name === 'Created') return b ? `Created<${tsSimplify(src, a)}, ${tsSimplify(src, b)}>` : tsSimplify(src, a);
   if (g.name === 'SseStream') return `SseStream<${tsSimplify(src, a)}${b && b !== 'never' ? `, ${tsSimplify(src, b)}` : ''}>`;
   if (g.name === 'WorkPromise') return `WorkPromise<${tsSimplify(src, a)}, ${tsSimplify(src, b)}>`;
   return `${g.name}<${g.args.map((x) => tsSimplify(src, x)).join(', ')}>`;
@@ -603,16 +603,24 @@ export function sdkReturns({ ast, ops, tree, typePages, sdkSlug }) {
       const g = generic(ts);
       const own = new Set([`${op.name}Output`]);
       const link = linker('typescript', own);
+      // A new thing's scope, whose `created` (non-enumerable) is what the call returned: the thing itself, where there is one
+      const created = (t) => {
+        const c = generic(t);
+        return c?.name === 'Created' ? `${typeHtml(c.args[0], link)}, whose <code>.created</code> is ${typeHtml(c.args[1], link)}` : typeHtml(t, link);
+      };
       if (g?.name === 'WorkPromise') {
         const [now, done] = g.args;
         own.add(now);
-        ret.typescript = `returns ${typeHtml(`WorkPromise`, link)}: awaits to ${typeHtml(now, link)}; <code>.wait()</code> gives ${done === 'void' ? 'nothing once it is gone' : typeHtml(done, link)}`;
+        ret.typescript = `returns ${typeHtml(`WorkPromise`, link)}: awaits to ${created(now)}; <code>.wait()</code> gives ${done === 'void' ? 'nothing once it is gone' : created(done)}`;
       } else if (g?.name === 'SseStream') ret.typescript = `returns ${typeHtml(ts, link)}`;
       else if (g?.name === 'AsyncIterable' || g?.name === 'Paginated') ret.typescript = `returns ${typeHtml(ts, link)}`;
       else {
         const inner = g?.name === 'Promise' ? g.args[0] : ts;
         own.add(inner);
-        ret.typescript = `returns ${typeHtml(g?.name === 'Promise' ? ts : `Promise<${ts}>`, link)}`;
+        const c = generic(inner);
+        ret.typescript = c?.name === 'Created'
+          ? `returns ${typeHtml(`Promise<${c.args[0]}>`, link)}, whose <code>.created</code> is ${typeHtml(c.args[1], link)}`
+          : `returns ${typeHtml(g?.name === 'Promise' ? ts : `Promise<${ts}>`, link)}`;
       }
     }
 
@@ -628,9 +636,9 @@ export function sdkReturns({ ast, ops, tree, typePages, sdkSlug }) {
       } else {
         if (!g) own.add(py);
         ret.python = `returns ${typeHtml(py, link)}`;
-        // A new thing's scope carries what the call returned as `result` (the new thing itself, where there is one)
-        const created = /Scope$/.test(py) && new RegExp(`^class ${py}\\([\\s\\S]*?^ {4}result: (\\w+)`, 'm').exec(src.py.join('\n').slice(src.py.join('\n').search(new RegExp(`^class ${py}\\(`, 'm'))))?.[1];
-        if (created) ret.python += `, whose <code>.result</code> is ${typeHtml(created, link)}`;
+        // A new thing's scope carries what the call returned as `created` (the new thing itself, where there is one)
+        const created = /Scope$/.test(py) && new RegExp(`^class ${py}\\([\\s\\S]*?^ {4}created: (\\w+)`, 'm').exec(src.py.join('\n').slice(src.py.join('\n').search(new RegExp(`^class ${py}\\(`, 'm'))))?.[1];
+        if (created) ret.python += `, whose <code>.created</code> is ${typeHtml(created, link)}`;
         // A new scope for work the call started: its wait() (the scope's class's) says what waiting gives
         const base = op.shape.traits?.['ai.caitlyn.traits#longRunning'] && new RegExp(`^class ${py}\\((\\w+)\\)`, 'm').exec(src.py.join('\n'))?.[1];
         const wait = base && pyMethod(src, base, 'wait');
@@ -650,9 +658,9 @@ export function sdkReturns({ ast, ops, tree, typePages, sdkSlug }) {
       const linkGo = (n) => (n === 'caitlyn' ? null : link(n));
       const events = eventsUnion(ast, op);
       const of = events && /Stream$/.test(go.type) ? ` of ${typeHtml(name(local(events.id)), linkGo)}` : '';
-      // A new thing's handle carries the call's result as Result (the new thing itself, where there is one)
-      const result = plain && /^Created/.test(plain) && new RegExp(`^type ${plain} struct \\{[^}]*?\\n\\s+Result (\\*?\\w+)`, 'm').exec(src.go)?.[1];
-      const carries = result ? `, whose <code>Result</code> is ${typeHtml(name(result), linkGo)}` : '';
+      // A new thing's handle carries what the call returned as Created (the new thing itself, where there is one)
+      const result = plain && /^Created/.test(plain) && new RegExp(`^type ${plain} struct \\{[^}]*?\\n\\s+Created (\\*?\\w+)`, 'm').exec(src.go)?.[1];
+      const carries = result ? `, whose <code>Created</code> is ${typeHtml(name(result), linkGo)}` : '';
       ret.go = `returns ${typeHtml(name(go.type), linkGo)}${carries}${of}${handle ? `; <code>Wait</code> ${go.wait ? `gives ${typeHtml(name(go.wait), linkGo)}` : 'returns once it is gone'}` : ''}`;
     }
 
@@ -757,8 +765,8 @@ export function addIngestionIntro(pages) {
 // has a page per family, and each type an anchor on it, read from the generated SDKs and their runtime cores (the type's
 // doc comment and its public methods), so the response pane can link every type it names.
 export const SDK_TYPE_FAMILIES = [
-  { key: 'handles', title: 'Handles', lead: 'What a call that starts work returns: the call\'s response, with `wait()` for the work to finish and `watch()` for its events. A handle for a new thing is also that thing\'s scope.' },
-  { key: 'scopes', title: 'Scopes', lead: 'A scope is one thing in the client, `caitlyn.knowledgeBases(kbId).documents(documentId)`, with every call about it. Making a scope sends nothing. The scope a `create` returns also carries the response\'s fields.' },
+  { key: 'handles', title: 'Handles', lead: 'What a call that starts work returns: the call\'s response, with `wait()` for the work to finish and `watch()` for its events. What a `create` returns is the new thing\'s scope, with what the call returned as `created` (Go `Created`, Rust `created()`): the thing\'s fields are read from it, never from the scope.' },
+  { key: 'scopes', title: 'Scopes', lead: 'A scope is one thing in the client, `caitlyn.knowledgeBases(kbId).documents(documentId)`, with every call about it. Making a scope sends nothing. The scope a `create` returns also has what the call returned as `created` (Go `Created`, Rust `created()`): the new thing is read from `created`.' },
   { key: 'streams', title: 'Streams', lead: 'What a stream or a watch returns: its events in order, one at a time, reconnecting by itself when a connection drops. A stream with a final event (an answer) also gives that final message.' },
   { key: 'lists', title: 'Lists and pages', lead: 'What a list returns: every item, fetching each page as it is needed; the pages themselves; or one page, from a cursor.' },
   { key: 'requests', title: 'Request builders', lead: 'In Rust, a call returns a request builder: set any options on it, then await it (or call `send()`) to make the request.' },

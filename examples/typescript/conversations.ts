@@ -39,7 +39,7 @@ export async function createConversation(caitlyn: Caitlyn, agentId: string) {
   // #region create-conversation
   // The version you start it from answers, for the whole conversation
   const conversation = await caitlyn.agents(agentId).live.conversations.create({ title: 'Annual leave' });
-  console.log(conversation.id, conversation.createdAt);
+  console.log(conversation.created.id, conversation.created.createdAt);
   // #endregion
   return conversation;
 }
@@ -100,7 +100,7 @@ export async function watchWorkspaceEvents(caitlyn: Caitlyn, agentId: string) {
     await events.opened(); // the response headers have arrived: the stream is listening
     const conversation = await caitlyn.agents(agentId).draft.conversations.create();
     for await (const event of events) {
-      if (event.type === 'conversation.created' && event.data.id === conversation.id) {
+      if (event.type === 'conversation.created' && event.data.id === conversation.created.id) {
         console.log(`created ${event.data.id} at ${event.occurredAt}; carry on from ${event.eventId}`);
         return { conversation, created: event };
       }

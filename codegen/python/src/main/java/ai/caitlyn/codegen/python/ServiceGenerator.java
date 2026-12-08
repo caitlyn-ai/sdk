@@ -558,7 +558,7 @@ final class ServiceGenerator {
     private void writeClient() {
         nameClasses();
         this.upload = uploads();
-        // The scopes a create returns, each with a class carrying the response's fields.
+        // The scopes a create returns, each with a class holding what the call returned as `created`.
         for (ScopeTree.Node n : tree.root.walk()) {
             for (ScopeTree.Method m : n.methods) {
                 createdScope(m).ifPresent(s -> createdScopes.put(s, s));
@@ -1045,7 +1045,7 @@ final class ServiceGenerator {
                 writeDef(w, async, pyName, c.params, returns);
                 w.indent();
                 String extra = created.map(s -> "\n\nReturns the new " + Names.snake(s.parent.singular.isEmpty() ? s.name : s.parent.singular).replace('_', ' ')
-                        + "'s scope (`" + pyPath(s) + "`), with the response's fields" + (s.watch.isPresent() && m.longRunning.isPresent()
+                        + "'s scope (`" + pyPath(s) + "`), with what the call returned as `created`" + (s.watch.isPresent() && m.longRunning.isPresent()
                         ? "; `.wait()` waits for the work the call started." : ".")).orElse("")
                         + thing.map(t -> "\n\nReturns the response with `.wait()`, which waits for the work the call started, and `.watch()`.").orElse("")
                         + (m.ifMatchOptional ? "\n\n`if_match` is optional here: without it, the change applies to the resource as it is." : "")
@@ -1288,7 +1288,7 @@ final class ServiceGenerator {
         }
     }
 
-    /** The scope a create returns: the new thing's scope, with the response's fields, waiting on the work it started. */
+    /** The scope a create returns: the new thing's scope, with what the call returned as `created`, waiting on the work it started. */
     private void writeCreated(PythonWriter w, ScopeTree.Node scope, ScopeTree.Method m, boolean async) {
         OperationInfo o = info(m);
         String result = typeOf(o.output, w);
@@ -1296,36 +1296,13 @@ final class ServiceGenerator {
         w.write("class $L($L):", createdCls(scope, async), cls(scope, async));
         w.indent();
         w.write("$D\n", "The scope a `create` returns: `" + pyPath(scope)
-                + "`, with the call's result.\n\n`result` is what the call returned (the new thing itself, where the call returns one);\n"
-                + "its fields are also readable here, except where the scope has a name of its own.");
-        w.write("result: $L", result);
+                + "`, with what the call returned.\n\n`created` is what the call returned: the new thing itself, where the call returns one, else the\n"
+                + "call's response. Read the thing's fields from it (`created.id`): they are not on the scope, so none hides\n"
+                + "a call of the same name.");
+        w.write("created: $L", result);
         w.write("");
-        w.write("def __init__(self, core: $L, ids: Mapping[str, Any], result: $L) -> None:", core, result);
-        w.indent().write("super().__init__(core, ids)").write("self.result = result").dedent();
-        java.util.Set<String> names = namesOn(scope);
-        names.add("id");
-        scope.identifiers.forEach(i -> names.add(pyName(i.name())));
-        names.add("result");
-        for (MemberShape member : shapeOf(o.output).getAllMembers().values()) {
-            if (member.hasTrait(HttpHeaderTrait.class)) {
-                continue;
-            }
-            String attr = Names.field(member.getMemberName());
-            if (names.contains(attr)) {
-                continue;
-            }
-            String type = hints.of(member, TypeHints.Mode.MODEL, w) + (member.isRequired() ? "" : " | None");
-            w.write("");
-            w.write("@property");
-            w.write("def $L(self) -> $L:", attr, type);
-            w.indent();
-            String d = CaitlynPythonCodegen.memberDocs(member, false);
-            if (!d.isEmpty()) {
-                w.write("$D", d);
-            }
-            w.write("return self.result.$L", attr);
-            w.dedent();
-        }
+        w.write("def __init__(self, core: $L, ids: Mapping[str, Any], created: $L) -> None:", core, result);
+        w.indent().write("super().__init__(core, ids)").write("self.created = created").dedent();
         Optional<String> job = jobExpr(shapeOf(o.output));
         if (scope.watch.isPresent() && m.longRunning.isPresent() && job.isPresent()) {
             String type = waitType(scope, w);
@@ -1334,7 +1311,7 @@ final class ServiceGenerator {
             w.indent();
             w.write("$D", "Waits for the work the call started, and returns it" + (method(scope, "get").isPresent() ? " as `get()` does" : "")
                     + "; raises the work's error if it failed.\n`timeout` (seconds, no limit by default) raises `TimeoutError`.");
-            w.write("out = self.result");
+            w.write("out = self.created");
             w.write("return $L$L(self._core, self._ids).wait(job_id=$L, timeout=timeout, on_progress=on_progress)", async ? "await " : "",
                     followFn(scope, async), job.get());
             w.dedent();
