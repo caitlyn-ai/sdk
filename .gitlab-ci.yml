@@ -1264,7 +1264,7 @@ release:go:
 .cli-signing:
   id_tokens:
     GITLAB_OIDC_TOKEN:
-      aud: https://git.customd.com
+      aud: caitlyn-cli-signing
   variables:
     AWS_ROLE_ARN: $CLI_SIGNING_ROLE_ARN
     AWS_ROLE_SESSION_NAME: cli-release-$CI_JOB_ID
