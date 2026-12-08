@@ -65,8 +65,8 @@ func (s *Folders) ListPage(ctx context.Context, in *ListFoldersInput, opts ...Ca
 // Returns 202 with the Operation that tracks it, and `Location` names the Operation. A folder that
 // already exists is refused with 409 `ALREADY_EXISTS`.
 //
-// It returns the new folder's scope, with the response as Result. Wait follows the work the call
-// started.
+// It returns the new folder's scope, with what the call returned as Created. Wait follows the work the
+// call started.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *Folders) Create(ctx context.Context, in *CreateFolderInput, opts ...CallOption) (*CreatedFolder, error) {
@@ -79,7 +79,7 @@ func (s *Folders) Create(ctx context.Context, in *CreateFolderInput, opts ...Cal
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedFolder{FolderScope: newFolderScope(s.c, s.knowledgeBaseID, p.Path), Result: out, job: out.Operation.ID}, nil
+	return &CreatedFolder{FolderScope: newFolderScope(s.c, s.knowledgeBaseID, p.Path), Created: out, job: out.Operation.ID}, nil
 }
 
 // CreateFolderInput is what the caller gives CreateFolder; the scope it is called on fills the

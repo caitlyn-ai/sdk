@@ -60,7 +60,7 @@ func AvatarPicture(ctx context.Context, client *caitlyn.Client, path string) (*c
 	if err != nil {
 		return nil, err
 	}
-	fmt.Println(agent.ID(), agent.Result.Name)
+	fmt.Println(agent.ID(), agent.Created.Name)
 	// #endregion
 	return agent, nil
 }

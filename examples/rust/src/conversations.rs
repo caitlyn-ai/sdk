@@ -158,7 +158,7 @@ pub async fn draft_conversation(client: &Client, agent_id: &str) -> Result<Messa
     println!(
         "{} created at {}",
         conversation.id(),
-        conversation.result().created_at
+        conversation.created().created_at
     );
     // #endregion
     // #region send-message

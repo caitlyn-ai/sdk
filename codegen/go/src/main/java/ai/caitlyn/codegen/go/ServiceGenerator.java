@@ -1127,7 +1127,7 @@ final class ServiceGenerator {
             Node scope = m.creates.get().collection().scope;
             String created = createdType(scope);
             w.l(methodDoc(op, name, "It returns the new " + Names.words(m.creates.get().collection().singular).stream().reduce((a, b) -> a + " " + b).orElse("")
-                    + "'s scope, with the response as Result." + (m.longRunning.isPresent() ? " Wait follows the work the call started." : "")));
+                    + "'s scope, with what the call returned as Created." + (m.longRunning.isPresent() ? " Wait follows the work the call started." : "")));
             w.l("func (" + r + " *" + type + ") " + name + "(" + sig.params() + ") (*" + created + ", error) {\n");
             fillParams(w, n, m, op, op, NIL);
             w.l("\tout, err := " + client(n) + ".call" + op.name + "(ctx, p, opts)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n");
@@ -1140,7 +1140,7 @@ final class ServiceGenerator {
                 args.append(", ").append(i == ids.size() - 1 ? newID : r + "." + ids.get(i));
             }
             w.l("\treturn &" + created + "{" + scopes.type(scope) + ": new" + scopes.type(scope) + "(" + client(n) + args + "), "
-                    + "Result: out" + (scope.watch.isPresent() ? jobField(op, "out") : "") + "}, nil\n}\n\n");
+                    + "Created: out" + (scope.watch.isPresent() ? jobField(op, "out") : "") + "}, nil\n}\n\n");
             createdTypes.computeIfAbsent(created, k -> new ArrayList<>()).add(new Created(scope, op, m));
             return;
         }
@@ -1217,7 +1217,7 @@ final class ServiceGenerator {
     }
 
     /**
-     * Created…: the new thing's scope, embedded, and the create's response as Result (PROTOCOL.md 16): the thing itself
+     * Created…: the new thing's scope, embedded, and what the create returned as Created (PROTOCOL.md 16): the thing itself
      * when the call returns one (KnowledgeBase), else its named result (CreateDocumentResult).
      */
     private void createdType(GoWriter w, Created c) {
@@ -1226,15 +1226,12 @@ final class ServiceGenerator {
         String result = resultType(c.op());
         boolean thing = payload(c.op()).isPresent();
         w.l(Names.comment(type + " is what " + c.op().name + " returns: the new thing's scope (" + scopeType + "), embedded, and "
-                + (thing ? "the new " + result + ", with the response's metadata," : "the response (" + result + ")") + " as Result.", ""));
-        if (c.scope().children.containsKey("result") || methodsOf.get(c.scope()).stream().anyMatch(m -> Names.exported(m.name).equals("Result"))) {
-            throw new CodegenException(type + ": the scope has a member named Result");
-        }
-        w.l("type " + type + " struct {\n\t*" + scopeType + "\n\t// Result is " + (thing ? "the new " + result + ", as the call returned it." : "the call's response.")
-                + "\n\tResult *" + result + "\n" + (c.scope().watch.isPresent() ? "\n\tjob string\n" : "") + "}\n\n");
+                + (thing ? "the new " + result + ", with the response's metadata," : "the response (" + result + ")") + " as Created.", ""));
+        w.l("type " + type + " struct {\n\t*" + scopeType + "\n\t// Created is " + (thing ? "the new " + result + ", as the call returned it." : "the call's response.")
+                + "\n\tCreated *" + result + "\n" + (c.scope().watch.isPresent() ? "\n\tjob string\n" : "") + "}\n\n");
         w.imp("encoding/json");
         w.l(thing ? "// MarshalJSON writes the new " + result + ".\n" : "// MarshalJSON writes the response, as " + c.op().name + " answered it.\n");
-        w.l("func (s *" + type + ") MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }\n\n");
+        w.l("func (s *" + type + ") MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }\n\n");
         if (c.scope().watch.isPresent()) {
             String waitType = waitType(c.scope());
             w.l("// Wait waits until the work " + c.op().name + " started is done, then returns the " + waitWhat(c.scope())

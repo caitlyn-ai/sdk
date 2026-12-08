@@ -368,7 +368,7 @@ const trigger = await caitlyn.agents(agentId).live.unattendedRunTriggers.create(
   message: 'Review the supplier contracts that arrived overnight.',
   schedule: { expression: 'cron(0 7 ? * MON-FRI *)', timeZone: 'Pacific/Auckland' },
 });
-console.log(trigger.nextFiringAt);
+console.log(trigger.created.nextFiringAt);
 ```
 <!-- example: examples/python/unattended_runs.py#schedule-trigger -->
 ```python tab="Python"
@@ -377,7 +377,7 @@ trigger = caitlyn.agents(agent_id).live.unattended_run_triggers.create(
     message="Review the supplier contracts that arrived overnight.",
     schedule={"expression": "cron(0 7 ? * MON-FRI *)", "timeZone": "Pacific/Auckland"},
 )
-print(trigger.result.next_firing_at)
+print(trigger.created.next_firing_at)
 ```
 <!-- example: examples/go/unattended/unattended.go#schedule-trigger -->
 ```go tab="Go"
@@ -389,7 +389,7 @@ trigger, err := client.Agent(agentID).Live().UnattendedRunTriggers.Create(ctx, &
 if err != nil {
 	return nil, err
 }
-fmt.Println(trigger.Result.NextFiringAt)
+fmt.Println(trigger.Created.NextFiringAt)
 ```
 <!-- example: examples/rust/src/unattended.rs#schedule-trigger -->
 ```rust tab="Rust"
@@ -407,7 +407,7 @@ let trigger = client
         ..Default::default()
     })
     .await?;
-println!("{:?}", trigger.result().next_firing_at);
+println!("{:?}", trigger.created().next_firing_at);
 ```
 
 ## Start runs from a webhook
@@ -423,7 +423,7 @@ const trigger = await caitlyn.agents(agentId).live.unattendedRunTriggers.create(
   webhook: { maxDeliveriesPerMinute: 30 },
 });
 // The signing secret is in this response only: keep it where your sending system can read it
-console.log(trigger.webhook?.url, trigger.webhook?.secret);
+console.log(trigger.created.webhook?.url, trigger.created.webhook?.secret);
 ```
 <!-- example: examples/python/unattended_runs.py#webhook-trigger -->
 ```python tab="Python"
@@ -433,8 +433,8 @@ trigger = caitlyn.agents(agent_id).live.unattended_run_triggers.create(
     webhook={"maxDeliveriesPerMinute": 30},
 )
 # The signing secret is in this response only: keep it where your sending system can read it
-if trigger.result.webhook:
-    print(trigger.result.webhook.url, trigger.result.webhook.secret)
+if trigger.created.webhook:
+    print(trigger.created.webhook.url, trigger.created.webhook.secret)
 ```
 <!-- example: examples/go/unattended/unattended.go#webhook-trigger -->
 ```go tab="Go"
@@ -447,7 +447,7 @@ if err != nil {
 	return nil, err
 }
 // The signing secret is in this response only: keep it where your sending system can read it
-if w := trigger.Result.Webhook; w != nil {
+if w := trigger.Created.Webhook; w != nil {
 	fmt.Println(w.URL, *w.Secret)
 }
 ```
@@ -467,7 +467,7 @@ let trigger = client
     })
     .await?;
 // The signing secret is in this response only: keep it where your sending system can read it
-if let Some(webhook) = &trigger.result().webhook {
+if let Some(webhook) = &trigger.created().webhook {
     println!("{} {:?}", webhook.url, webhook.secret);
 }
 ```

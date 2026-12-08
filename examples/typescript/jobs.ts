@@ -187,7 +187,7 @@ export async function avatarPicture(caitlyn: Caitlyn, picture: FileInput) {
   // #region avatar-picture
   // A PNG, JPEG or WebP of at most 1 MB: a path, a File, or UploadFile.fromBytes(…), where the identifier goes
   const agent = await caitlyn.agents.create({ name: 'HR assistant', avatar: { colour: 'sage', mark: { pictureUploadId: picture } } });
-  await agent.update({ avatar: { colour: 'sage', mark: { pictureUploadId: picture } } }, { ifMatch: agent.etag });
+  await agent.update({ avatar: { colour: 'sage', mark: { pictureUploadId: picture } } }, { ifMatch: agent.created.etag });
   // #endregion
   return agent;
 }

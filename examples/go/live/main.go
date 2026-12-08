@@ -84,16 +84,16 @@ func main() {
 		if err != nil {
 			return err
 		}
-		if conversation.ID() == "" || conversation.Result.AgentID != agentID {
-			return fmt.Errorf("conversation %q with agent %q", conversation.ID(), conversation.Result.AgentID)
+		if conversation.ID() == "" || conversation.Created.AgentID != agentID {
+			return fmt.Errorf("conversation %q with agent %q", conversation.ID(), conversation.Created.AgentID)
 		}
 		conversationID = conversation.ID()
 		return nil
 	})
 	check("conversation.chat", 3*time.Minute, func(ctx context.Context) error {
 		conversation, err := conversations.Chat(ctx, client, agentID)
-		if err == nil && conversation.Result.Version != "live" {
-			err = fmt.Errorf("a conversation with %q, want live", conversation.Result.Version)
+		if err == nil && conversation.Created.Version != "live" {
+			err = fmt.Errorf("a conversation with %q, want live", conversation.Created.Version)
 		}
 		return err
 	})

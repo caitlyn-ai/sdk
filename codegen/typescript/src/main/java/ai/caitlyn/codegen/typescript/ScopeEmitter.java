@@ -46,9 +46,9 @@ import software.amazon.smithy.typescript.codegen.TypeScriptCodegenContext;
  *       optional ones beside it), that member first ({@code kb.fields.fillIn(keys)},
  *       {@code conversation.send(message, {context})}); then an object of the other members; then the call options
  *       ({@code ifMatch}, {@code idempotencyKey}, {@code signal}).</li>
- *   <li>{@code create} returns the new thing's scope with the response's fields. A call that starts work
- *       ({@code @longRunning}) returns a WorkPromise: awaiting it gives the response, {@code .wait()} the thing once
- *       the work is done. An estimate is {@code job.estimate(sameArguments)}.</li>
+ *   <li>{@code create} returns the new thing's scope with what the call returned as {@code created}. A call that
+ *       starts work ({@code @longRunning}) returns a WorkPromise: awaiting it gives the response (for a create, the new
+ *       scope), {@code .wait()} the thing once the work is done. An estimate is {@code job.estimate(sameArguments)}.</li>
  * </ul>
  */
 final class ScopeEmitter {
@@ -125,7 +125,7 @@ final class ScopeEmitter {
         boolean sync = g.hasSyncOperations();
         StringBuilder out = new StringBuilder(FacadeGenerator.HEADER)
             .append("import { CaitlynClient } from \"../CaitlynClient\";\n")
-            .append("import { clientConfig, createAuth, getCaitlynAuthPlugin, getCaitlynConnectionErrorPlugin, getCaitlynTelemetryPlugin, WorkPromise, waitFor, waitForJob, readers, trimFolder, withFields, eager, primaryArgs, describeFile")
+            .append("import { clientConfig, createAuth, getCaitlynAuthPlugin, getCaitlynConnectionErrorPlugin, getCaitlynTelemetryPlugin, WorkPromise, waitFor, waitForJob, readers, trimFolder, withCreated, eager, primaryArgs, describeFile")
             .append(usesReread ? ", rereadAtDeadline" : "")
             .append(sync ? ", thingOf, batchUpload, estimateUpload, type BatchFiles, type BatchUpload, type BatchUploadOptions, sync as runSync, estimateSync, type SyncDeps, type SyncItemInput, type SyncOptions, type SyncPlan, type SyncReport" : "")
             .append(", type AuthSession, type CaitlynOptions, type CallOptions, type FileInput, type ReadersShorthand, type UploadDescription, type ScopeWatchAccessor, type SseStream, type WaitOptions, type WaitSpec, type WithRaw } from \"@caitlyn-ai/sdk-core\";\n")
@@ -141,8 +141,11 @@ final class ScopeEmitter {
         if (!eventTypes.isEmpty()) out.append("import type { ").append(String.join(", ", eventTypes)).append(" } from \"./events\";\n");
         out.append("\n/** The identifiers a scope holds, by name. */\ntype Ids = Record<string, string>;\n")
             .append("/** A response, as every call returns it. */\ntype Out<T> = WithRaw<T & __MetadataBearer>;\n")
-            .append("/** What a create returns: the new thing's scope, with the thing's fields (KnowledgeBaseScope & KnowledgeBase). */\n")
-            .append("export type Created<S, T> = S & Omit<T, keyof S>;\n\n")
+            .append("/**\n * What a create returns: the new thing's scope, and what the call returned as `created` (non-enumerable, like\n"
+                + " * `$metadata`): the new thing itself where the call returns one, else the call's response. The thing's fields are\n"
+                + " * read from `created`, never from the scope, so a field never hides a call of the same name (`batch.created.start`\n"
+                + " * is the batch's start mode, `batch.start()` the call).\n */\n")
+            .append("export type Created<S, T> = S & { readonly created: T };\n\n")
             .append("/** Creates the client the standalone operation functions take as their first argument. */\n")
             .append("export function createCaitlynClient(options: CaitlynOptions, auth: AuthSession = createAuth(options)): CaitlynClient {\n")
             .append("  const client = new CaitlynClient(clientConfig(options, auth));\n")
@@ -361,30 +364,29 @@ final class ScopeEmitter {
         if (m.creates.isPresent()) {
             Node scope = m.creates.get().collection().scope;
             String source = m.creates.get().source();
-            // A create that returns the thing (one type per thing) resolves to the scope and the thing; one whose
-            // response holds the thing beside other members (a document and its operation) to the scope, the thing and
-            // those members.
+            // A create that returns the thing (one type per thing) names the new scope from the thing's own id; one
+            // whose response holds the thing beside other members (a document and its operation) from that member's.
             boolean returnsThing = g.thingOf(p.op).isPresent();
             String thingKey = thingMember(source);
             if (returnsThing && thingKey != null) source = "output:" + source.substring(("output:" + thingKey + ".").length());
-            if (returnsThing) thingKey = null;
-            String out0 = "Out<" + p.outName + ">";
-            String thingType = returnsThing || thingKey == null ? out0
-                : "NonNullable<" + out0 + "[" + str(thingKey) + "]> & Omit<" + out0 + ", " + str(thingKey) + ">";
-            String created = "Created<" + nameOf(scope) + ", " + thingType + ">";
+            // `created` is what the call returned, as in every SDK: the thing itself, or the response that holds it.
+            String created = "Created<" + nameOf(scope) + ", Out<" + p.outName + ">>";
             String newIds = "{ ..." + ids + ", " + ownId(scope).orElseThrow() + ": " + sourceExpr(source, "out", "input", p) + " }";
             String make = "make" + nameOf(scope) + "(c, " + newIds + ")";
-            String fields = "withFields(" + make + ", out" + (thingKey == null ? "" : ", out." + thingKey) + ")";
+            String fields = "withCreated(" + make + ", out)";
             if (m.longRunning.isPresent()) {
                 if (scope.watch.isEmpty()) throw new CodegenException(p.op.getId() + ": a long-running create of " + scope.path() + ", which has no watch");
                 String job = jobExpr(p.op, "out");
                 String spec = "{ ...spec" + nameOf(scope) + "(c, " + newIds + ")" + (job == null ? "" : ", jobId: " + job) + " }";
                 String event = eventsType(scope.watch.get().watch());
-                type = "WorkPromise<" + created + ", " + created + ", " + event + ">";
+                // Its wait() returns the thing once the work is done, as the new scope's own wait() does and as a
+                // create's wait does in every SDK: `create(…).wait()` and `(await create(…)).wait()` read the same.
+                String waitType = specType(scope);
+                type = "WorkPromise<" + created + ", " + waitType + ", " + event + ">";
                 body = "new WorkPromise(" + p.call(ids) + ".then((out) => " + fields + " as unknown as " + created + "), (created) => {\n"
-                    + "      const out = created as unknown as Out<" + p.outName + ">;\n"
+                    + "      const out = created.created;\n"
                     + "      return {\n"
-                    + "        wait: async (o?: WaitOptions) => withFields(" + make + ", out, (await waitFor(" + spec + ", o)) ?? " + (thingKey == null ? "out" : "out." + thingKey) + ") as unknown as " + created + ",\n"
+                    + "        wait: async (o?: WaitOptions) => (await waitFor(" + spec + ", o)) as " + waitType + ",\n"
                     + "        watch: (o?: CallOptions) => " + watchCall(scope, newIds, "o") + ",\n"
                     + "      };\n    })";
             } else {

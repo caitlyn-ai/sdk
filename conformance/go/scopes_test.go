@@ -184,9 +184,9 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		if err != nil {
 			t.Fatal(err)
 		}
-		// The new agent as Result, and its scope at once: no second lookup.
-		if a.ID() == "" || a.Result.ID != a.ID() || a.Result.Name != "HR assistant" {
-			t.Fatalf("created %+v", a.Result)
+		// The new agent as Created, and its scope at once: no second lookup.
+		if a.ID() == "" || a.Created.ID != a.ID() || a.Created.Name != "HR assistant" {
+			t.Fatalf("created %+v", a.Created)
 		}
 		if _, err := a.Draft().Get(ctx); err != nil {
 			t.Fatal(err)
@@ -213,6 +213,24 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 		}
 		if r := lastAPI(t, m); r.Query != "?folder=%2Fhr%2Fleave%2F" {
 			t.Fatalf("the new folder's access: ?%s", r.Query)
+		}
+		// The batch's start mode is Created.Start; Start stays the call
+		b, err := c.KnowledgeBase(kb).Ingestion.Batches.Create(ctx, &caitlyn.CreateIngestionBatchInput{Start: caitlyn.Ptr(caitlyn.StartModeManual), AwaitMoreItems: caitlyn.Ptr(true)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var start func(context.Context, ...caitlyn.CallOption) (*caitlyn.StartIngestionBatchStarted, error) = b.Start
+		if b.Created.Start != caitlyn.StartModeManual || start == nil {
+			t.Fatalf("batch start %q", b.Created.Start)
+		}
+		// A run that has ended when it is created: Created.Result is the run's answer
+		m.faults(t, map[string]any{"unattendedRun": map[string]any{"status": "succeeded", "endedAtCreate": true}})
+		run, err := c.Agent(agent).Draft().UnattendedRuns.Create(ctx, &caitlyn.CreateUnattendedRunInput{Message: "Review the attached contract."})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if run.Created.Status != caitlyn.UnattendedRunStatusSucceeded || run.Created.Result == nil || run.Created.Result.Text != runAnswer {
+			t.Fatalf("created run %+v", run.Created)
 		}
 	},
 

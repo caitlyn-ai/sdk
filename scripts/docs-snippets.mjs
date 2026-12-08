@@ -646,7 +646,7 @@ export function rustConformanceCalls(ast, cases) {
     for (const [name] of outside) lines.push(`i.${names.rust(name)} = field(input, ${JSON.stringify(name)});`);
     const out = ast.shapes[op.shape.output?.target]?.members ?? {};
     // A response that is a thing (an @httpPayload member) is that thing in Rust, which carries only the headers it has as
-    // members of its own (its etag). A create's scope and a started call's handle give the response as result().
+    // members of its own (its etag). A create's scope gives what the call returned as created(), and a started call's handle its response as result().
     // (An estimate is placed on its job's method, but starts nothing.)
     const handle = !parts.place.estimate && !!(parts.place.method.creates || parts.place.method.longRunning);
     const payload = Object.values(out).find((m) => binding(m).in === 'payload');
@@ -659,7 +659,7 @@ export function rustConformanceCalls(ast, cases) {
     const k = kind(ast, op);
     if (k === 'stream') lines.push(`drain(${call}\n    .send()\n    .await)\n.await`);
     else if (k === 'list') lines.push(`match ${call}\n    .page()\n    .await\n{\n    Ok(o) => Ok(with_headers(&o, ${h})),\n    Err(e) => Err(e),\n}`);
-    else if (handle) lines.push(`${call}\n    .send()\n    .await\n    .map(|o| {\n        let o = o.result();\n        with_headers(o, ${h})\n    })`);
+    else if (handle) lines.push(`${call}\n    .send()\n    .await\n    .map(|o| {\n        let o = o.${parts.place.method.creates ? 'created' : 'result'}();\n        with_headers(o, ${h})\n    })`);
     else lines.push(`${call}\n    .send()\n    .await\n    .map(|o| with_headers(&o, ${h}))`);
     arms.push(`        ${JSON.stringify(ex.id)} => {\n${indent(lines.join('\n'), 12)}\n        }`);
   }

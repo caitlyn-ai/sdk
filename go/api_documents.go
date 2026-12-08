@@ -79,8 +79,8 @@ func (s *Documents) ListPage(ctx context.Context, in *ListDocumentsInput, opts .
 // and access to the folder; it does not need update access to the knowledge base, which is for the
 // knowledge base's own configuration.
 //
-// It returns the new document's scope, with the response as Result. Wait follows the work the call
-// started.
+// It returns the new document's scope, with what the call returned as Created. Wait follows the work
+// the call started.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *Documents) Create(ctx context.Context, file File, in *CreateDocumentInput, opts ...CallOption) (*CreatedDocument, error) {
@@ -103,7 +103,7 @@ func (s *Documents) Create(ctx context.Context, file File, in *CreateDocumentInp
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedDocument{DocumentScope: newDocumentScope(s.c, s.knowledgeBaseID, out.Document.ID), Result: out, job: out.Operation.ID}, nil
+	return &CreatedDocument{DocumentScope: newDocumentScope(s.c, s.knowledgeBaseID, out.Document.ID), Created: out, job: out.Operation.ID}, nil
 }
 
 // EstimateCreate estimates what adding documents would take and cost, before anything is uploaded.

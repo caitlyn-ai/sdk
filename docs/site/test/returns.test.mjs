@@ -80,9 +80,9 @@ test('a call that creates a scope or starts work shows the handle, not the body'
   assert.match(returned.GetKnowledgeBase.returns.go, /\*caitlyn\.<a href="\/sdk\/types\/knowledge-base\/">KnowledgeBase<\/a>/);
   // A create that returns a thing shows the scope and the thing, each linked, in each language's spelling
   const field = returned.CreateField.returns;
-  assert.match(field.typescript, /KnowledgeBaseFieldScope<\/a> &amp; <a href="\/sdk\/types\/field\/">Field<\/a>/);
-  assert.match(field.python, /CreatedFieldScope<\/a><\/code>, whose <code>\.result<\/code> is <code><a href="\/sdk\/types\/field\/">Field<\/a>/);
-  assert.match(field.go, /CreatedField<\/a><\/code>, whose <code>Result<\/code> is <code>\*caitlyn\.<a href="\/sdk\/types\/field\/">Field<\/a>/);
+  assert.match(field.typescript, /KnowledgeBaseFieldScope<\/a>&gt;<\/code>, whose <code>\.created<\/code> is <code><a href="\/sdk\/types\/field\/">Field<\/a>/);
+  assert.match(field.python, /CreatedFieldScope<\/a><\/code>, whose <code>\.created<\/code> is <code><a href="\/sdk\/types\/field\/">Field<\/a>/);
+  assert.match(field.go, /CreatedField<\/a><\/code>, whose <code>Created<\/code> is <code>\*caitlyn\.<a href="\/sdk\/types\/field\/">Field<\/a>/);
   assert.match(field.rust, /Created<\/a>&lt;<a href="[^"]+">FieldScope<\/a>, <a href="\/sdk\/types\/field\/">Field<\/a>&gt;/);
 });
 
@@ -103,9 +103,9 @@ test('every type name in a return line is a link of its own, inside generics and
   const BUILT_IN = new Set(['Promise', 'iter', 'Seq2', 'error', 'None', 'caitlyn']);
   for (const [name, r] of Object.entries(returned)) {
     for (const [lang, html] of Object.entries(r.returns)) {
-      // Every code span but the accessors named beside a type (Result, .result, Wait, .wait(), .items())
+      // Every code span but the accessors named beside a type (Result, Created, .result, .created, Wait, .wait(), .items())
       for (const [, code] of html.matchAll(/<code>([\s\S]*?)<\/code>/g)) {
-        if (/^(Result|\.result|Wait|\.wait\(\)|\.items\(\))$/.test(code)) continue;
+        if (/^(Result|Created|\.result|\.created|Wait|\.wait\(\)|\.items\(\))$/.test(code)) continue;
         const plain = code.replace(/<a [^>]*>[^<]*<\/a>/g, ' ').replace(/&[a-z]+;/g, ' ');
         for (const [word] of plain.matchAll(/\b[A-Za-z_]\w*\b/g)) assert.ok(BUILT_IN.has(word), `${name} in ${lang}: ${word} is not linked`);
       }

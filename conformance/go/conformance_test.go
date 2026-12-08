@@ -1767,7 +1767,7 @@ func result[O any](out *O, err error) (any, error) {
 	return response(out), nil
 }
 
-// response is a Created… or …Started handle's Result (PROTOCOL.md 16), or v itself.
+// response is a Created… handle's Created or a …Started handle's Result (PROTOCOL.md 16), or v itself.
 func response(v any) any {
 	rv := reflect.ValueOf(v)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() || rv.Elem().Kind() != reflect.Struct {
@@ -1777,8 +1777,11 @@ func response(v any) any {
 	if !strings.HasPrefix(typ.Name(), "Created") && !strings.HasSuffix(typ.Name(), "Started") {
 		return v
 	}
-	if f := rv.Elem().FieldByName("Result"); f.IsValid() {
-		return f.Interface()
+	// A Created… holds what the call returned as Created; a …Started its response as Result
+	for _, name := range []string{"Created", "Result"} {
+		if f := rv.Elem().FieldByName(name); f.IsValid() {
+			return f.Interface()
+		}
 	}
 	return v
 }

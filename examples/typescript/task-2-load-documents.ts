@@ -9,7 +9,7 @@ export async function load(knowledgeBaseId: string): Promise<void> {
   console.log(doc.id, doc.status);
 
   // A new edition: a new version of the same document, which keeps its identifier and history
-  await doc.replace('leave-policy-2027.pdf').wait();
+  await kb.documents(doc.id).replace('leave-policy-2027.pdf').wait();
 
   // A whole folder, kept in step: new and changed files are uploaded, missing ones removed
   const report = await kb.ingestion.sync('./policies', { folder: '/policies/', removeMissing: true });

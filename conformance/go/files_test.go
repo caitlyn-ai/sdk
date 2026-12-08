@@ -335,7 +335,7 @@ var filesCases = map[string]func(t *testing.T, m mock){
 			t.Fatal(err)
 		}
 		// The new document's scope, carrying the response: its calls fill the new document's identifier.
-		if doc.ID() == "" || doc.Result.Operation.ID == "" || doc.DocumentScope == nil {
+		if doc.ID() == "" || doc.Created.Operation.ID == "" || doc.DocumentScope == nil {
 			t.Fatalf("result %+v", doc)
 		}
 		if !reflect.DeepEqual(*in, caitlyn.CreateDocumentInput{Folder: "/hr/"}) {

@@ -336,7 +336,7 @@ func (r *syncRun) plan(ctx context.Context, planOnly bool) (*SyncPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	r.batch, r.etag = created.BatchScope, created.Result.ETag
+	r.batch, r.etag = created.BatchScope, created.Created.ETag
 	r.progress(IngestionProgress{Phase: SyncPhasePlanning, Total: len(items)})
 	for start := SyncItemsPerCall; start < len(items); start += SyncItemsPerCall {
 		end := min(len(items), start+SyncItemsPerCall)

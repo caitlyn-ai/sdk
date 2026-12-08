@@ -127,15 +127,15 @@ knowledge base's root that starts and ends in `/`, such as `/policies/`.
 // `file` is a path, a File or Blob, or an UploadFile (fromPath, fromBytes, fromStream). The SDK hashes it,
 // uploads it and then creates the document. A folder is a path from the root that starts and ends in /.
 const document = await caitlyn.knowledgeBases(knowledgeBaseId).documents.create(file, { folder: '/policies/' });
-console.log(`${document.name} is ${document.status}; operation ${document.operation.id}`);
+console.log(`${document.created.document.name} is ${document.created.document.status}; operation ${document.created.operation.id}`);
 ```
 <!-- example: examples/python/documents.py#add-document-from-file -->
 ```python tab="Python"
 # The SDK hashes the file, uploads it, then creates the document. A folder path starts and ends in /:
 # "/policies/", or "/" for the knowledge base's top level. Ingestion carries on after the response: the result is
-# the new document's scope, with the response's fields, and .wait() waits for it.
+# the new document's scope, with what the call returned as .created, and .wait() waits for it.
 created = kb.documents.create(path, folder="/policies/")
-print(created.id, created.document.status, created.operation.id)
+print(created.id, created.created.document.status, created.created.operation.id)
 ```
 <!-- example: examples/go/documents/documents.go#add-document-from-file -->
 ```go tab="Go"
@@ -150,7 +150,7 @@ if err != nil {
 	return nil, err
 }
 // Indexing carries on after the call returns: created.Wait(ctx) waits for it
-fmt.Println(created.ID(), created.Result.Document.Status, created.Result.Operation.ID)
+fmt.Println(created.ID(), created.Created.Document.Status, created.Created.Operation.ID)
 ```
 <!-- example: examples/rust/src/documents.rs#add-document-from-file -->
 ```rust tab="Rust"
@@ -162,7 +162,7 @@ let created = kb
     .send()
     .await?;
 // The new document's scope, with the response as `output`; its processing runs in the background.
-println!("{} {}", created.id(), created.result().document.status);
+println!("{} {}", created.id(), created.created().document.status);
 ```
 
 A file can be at most 2 GB; a larger one fails with `FILE_TOO_LARGE` before anything is sent. If a file on disk
@@ -208,7 +208,7 @@ created, err := client.KnowledgeBase(knowledgeBaseID).Documents.Create(ctx, file
 if err != nil {
 	return nil, err
 }
-fmt.Println(created.ID(), created.Result.Document.Status)
+fmt.Println(created.ID(), created.Created.Document.Status)
 ```
 <!-- example: examples/rust/src/documents.rs#add-document-from-stream -->
 ```rust tab="Rust"
@@ -227,7 +227,7 @@ let created = client
     .create(file)
     .folder("/finance/")
     .await?;
-println!("{} {}", created.id(), created.result().document.status);
+println!("{} {}", created.id(), created.created().document.status);
 ```
 
 ## Wait until it is indexed

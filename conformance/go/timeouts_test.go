@@ -321,7 +321,7 @@ func init() {
 		if err != nil {
 			t.Fatal(err)
 		}
-		current, err := c.KnowledgeBase(kb).Document(other.Result.Document.ID).Get(ctx)
+		current, err := c.KnowledgeBase(kb).Document(other.Created.Document.ID).Get(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}

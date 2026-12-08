@@ -103,8 +103,8 @@ await check('GetAgentVersion', 30, async () => {
 });
 await check('CreateConversation', 30, async () => {
   const conversation = await examples.createConversation(caitlyn, agentId);
-  expect(conversation.id && conversation.agentId === agentId && conversation.version === 'draft', `conversation ${JSON.stringify(conversation)}`);
-  conversationId = conversation.id;
+  expect(conversation.created.id && conversation.created.agentId === agentId && conversation.created.version === 'draft', `conversation ${JSON.stringify(conversation)}`);
+  conversationId = conversation.created.id;
 });
 /** SendMessage's answer, and when it finished: the conversation's earlier answer when WatchConversation runs. */
 let earlier: { id: string; finishedAt: number } | undefined;
@@ -150,7 +150,7 @@ await check('WatchConversation', 180, async (signal) => {
 });
 await check('WatchWorkspaceEvents', 60, async () => {
   const { conversation, created } = await examples.watchWorkspaceEvents(caitlyn, agentId);
-  expect(created?.data.id === conversation.id, `no conversation.created for ${conversation.id}`);
+  expect(created?.data.id === conversation.created.id, `no conversation.created for ${conversation.created.id}`);
 });
 await check('stream.reset', 60, async () => {
   const twoDaysAgo = uuidv7(Date.now() - 2 * 24 * 60 * 60 * 1000);
@@ -209,9 +209,9 @@ await check('GetUpload', 30, async () => {
 await check('CreateDocument', 60, async () => {
   noKnowledgeBase();
   const document = await documents.createDocument(caitlyn, knowledgeBaseId!, leavePolicy());
-  expect(document.id && document.knowledgeBaseId === knowledgeBaseId, `document ${JSON.stringify(document)}`);
-  documentId = document.id;
-  created.add(document.id);
+  expect(document.created.document.id && document.created.document.knowledgeBaseId === knowledgeBaseId, `document ${JSON.stringify(document.created)}`);
+  documentId = document.created.document.id;
+  created.add(document.created.document.id);
 });
 // A document still being processed can be deleted: a third document is deleted the moment it is created, while it is
 // pending. The delete is accepted, its processing stops, and once the wait ends it is gone and stays gone.
@@ -219,7 +219,7 @@ await check('DeleteDocument.processing', 300, async (signal) => {
   noKnowledgeBase();
   const kb = caitlyn.knowledgeBases(knowledgeBaseId!);
   const third = await kb.documents.create(leavePolicy('-3'), { folder: '/policies/' });
-  created.add(third.id);
+  created.add(third.created.document.id);
   const deleting = third.delete();
   const deleted = await deleting;
   expect(!!deleted.etag, 'the delete was not accepted');
@@ -227,8 +227,8 @@ await check('DeleteDocument.processing', 300, async (signal) => {
   const gone = await third.get().then(() => undefined, (e) => e);
   expect(gone instanceof NotFoundError, `GetDocument after the delete: ${gone ? (gone as Error).name : 'found'}`);
   const listed = await documents.listDocuments(caitlyn, knowledgeBaseId!);
-  expect(!listed.includes(third.id), `${third.id} came back in ListDocuments`);
-  created.delete(third.id);
+  expect(!listed.includes(third.created.document.id), `${third.created.document.id} came back in ListDocuments`);
+  created.delete(third.created.document.id);
 });
 await check('GetDocument', 30, async () => {
   noKnowledgeBase();
@@ -304,19 +304,19 @@ await check('BatchDeleteDocuments', 900, async (signal) => {
   noKnowledgeBase();
   // A second document, from a new upload, deleted together with an identifier that does not exist
   const second = await caitlyn.knowledgeBases(knowledgeBaseId!).documents.create(leavePolicy('-2'), { folder: '/policies/' });
-  created.add(second.id);
+  created.add(second.created.document.id);
   const missing = `doc-missing-${Date.now()}`;
-  const stopLogging = logStatusChanges(knowledgeBaseId!, second.id, signal);
-  const results = await documents.batchDeleteDocuments(caitlyn, knowledgeBaseId!, [second.id, missing]);
-  expect(results.length === 2 && results[0]!.documentId === second.id && results[1]!.documentId === missing, `results not in request order: ${JSON.stringify(results)}`);
-  expect(results[0]!.status === 'accepted', `${second.id}: ${results[0]!.status} ${results[0]!.code ?? ''}`);
+  const stopLogging = logStatusChanges(knowledgeBaseId!, second.created.document.id, signal);
+  const results = await documents.batchDeleteDocuments(caitlyn, knowledgeBaseId!, [second.created.document.id, missing]);
+  expect(results.length === 2 && results[0]!.documentId === second.created.document.id && results[1]!.documentId === missing, `results not in request order: ${JSON.stringify(results)}`);
+  expect(results[0]!.status === 'accepted', `${second.created.document.id}: ${results[0]!.status} ${results[0]!.code ?? ''}`);
   expect(results[1]!.status === 'failed' && results[1]!.code === 'NOT_FOUND', `${missing}: ${results[1]!.status} ${results[1]!.code ?? ''}`);
   try {
-    await caitlyn.knowledgeBases(knowledgeBaseId!).documents(second.id).delete().wait({ signal });
+    await caitlyn.knowledgeBases(knowledgeBaseId!).documents(second.created.document.id).delete().wait({ signal });
   } finally {
     stopLogging();
   }
-  created.delete(second.id);
+  created.delete(second.created.document.id);
 });
 await check('DeleteDocument.wait', 900, async () => {
   noKnowledgeBase();

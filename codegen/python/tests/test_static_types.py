@@ -89,7 +89,7 @@ CASES: dict[str, tuple[str, bool]] = {  # (code, is a type error)
     "create returns the new thing's scope": (
         'd = c.knowledge_bases("k").documents.create("a.pdf", folder="/hr/")\n'
         'i: str = d.id\n'
-        's: str = d.document.status\n'
+        's: str = d.created.document.status\n'
         'w: str = d.wait().status',
         False,
     ),

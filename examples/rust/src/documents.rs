@@ -50,7 +50,7 @@ pub async fn add_document_from_stream(
         .create(file)
         .folder("/finance/")
         .await?;
-    println!("{} {}", created.id(), created.result().document.status);
+    println!("{} {}", created.id(), created.created().document.status);
     // #endregion
     Ok(created.into_scope())
 }
@@ -357,7 +357,7 @@ pub async fn one_document(
         .send()
         .await?;
     // The new document's scope, with the response as `output`; its processing runs in the background.
-    println!("{} {}", created.id(), created.result().document.status);
+    println!("{} {}", created.id(), created.created().document.status);
     // #endregion
     let document_id = created.id().to_owned();
     // #region get-document

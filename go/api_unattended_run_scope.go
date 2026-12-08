@@ -141,8 +141,8 @@ func (r *CancelUnattendedRunStarted) Wait(ctx context.Context, opts ...WaitOptio
 // left as
 // it was, and the new run's `replayedFrom` names it.
 //
-// It returns the new unattended run's scope, with the response as Result. Wait follows the work the
-// call started.
+// It returns the new unattended run's scope, with what the call returned as Created. Wait follows the
+// work the call started.
 //
 // Since Caitlyn 5.163.0; preview.
 func (s *UnattendedRunScope) Replay(ctx context.Context, in *ReplayUnattendedRunInput, opts ...CallOption) (*CreatedUnattendedRun, error) {
@@ -156,7 +156,7 @@ func (s *UnattendedRunScope) Replay(ctx context.Context, in *ReplayUnattendedRun
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedUnattendedRun{UnattendedRunScope: newUnattendedRunScope(s.c, out.ID), Result: out}, nil
+	return &CreatedUnattendedRun{UnattendedRunScope: newUnattendedRunScope(s.c, out.ID), Created: out}, nil
 }
 
 // Watch watches an unattended run: how it stands, the answer being written, and each change of status,

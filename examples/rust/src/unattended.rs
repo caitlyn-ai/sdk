@@ -132,9 +132,9 @@ pub async fn schedule_trigger(
             ..Default::default()
         })
         .await?;
-    println!("{:?}", trigger.result().next_firing_at);
+    println!("{:?}", trigger.created().next_firing_at);
     // #endregion
-    Ok(trigger.into_result())
+    Ok(trigger.into_created())
 }
 
 /// A run each time your own system sends a signed webhook.
@@ -157,9 +157,9 @@ pub async fn webhook_trigger(
         })
         .await?;
     // The signing secret is in this response only: keep it where your sending system can read it
-    if let Some(webhook) = &trigger.result().webhook {
+    if let Some(webhook) = &trigger.created().webhook {
         println!("{} {:?}", webhook.url, webhook.secret);
     }
     // #endregion
-    Ok(trigger.into_result())
+    Ok(trigger.into_created())
 }

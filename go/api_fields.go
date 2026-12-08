@@ -60,7 +60,7 @@ func (s *Fields) ListPage(ctx context.Context, in *ListFieldsInput, opts ...Call
 // Existing documents have no value for it until a fill-in fills them (`kb.fields.fillIn([key])`).
 // A key the knowledge base already defines is refused with 409 `ALREADY_EXISTS`.
 //
-// It returns the new field's scope, with the response as Result.
+// It returns the new field's scope, with what the call returned as Created.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *Fields) Create(ctx context.Context, in *CreateFieldInput, opts ...CallOption) (*CreatedField, error) {
@@ -83,7 +83,7 @@ func (s *Fields) Create(ctx context.Context, in *CreateFieldInput, opts ...CallO
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedField{FieldScope: newFieldScope(s.c, s.knowledgeBaseID, p.Key), Result: out}, nil
+	return &CreatedField{FieldScope: newFieldScope(s.c, s.knowledgeBaseID, p.Key), Created: out}, nil
 }
 
 // FillIn fills in metadata fields for the documents that still need them; the work continues after the

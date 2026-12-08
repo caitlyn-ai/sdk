@@ -1875,7 +1875,11 @@ async def test_example(mock: Mock, ex: dict[str, Any]) -> None:
                 result = await out.page()
             else:
                 result = await out
-                result = getattr(result, "result", None) or result
+                # What a create returned is its scope's created; a call that starts work gives its response as result
+                if type(result).__name__.startswith(("Created", "AsyncCreated")):
+                    result = result.created
+                elif type(result).__name__ in ("Started", "AsyncStarted"):
+                    result = result.result
     except CaitlynError as e:
         error = e
     served = mock.example_result()
@@ -2078,19 +2082,28 @@ async def test_scope_from_scope(mock: Mock, case_id: str) -> None:
 async def test_scope_create_returns_scope(mock: Mock, tmp_path: Path, case_id: str) -> None:
     c = client(mock)
     agent = await c.agents.create("HR assistant", configuration={"guidance": {"instructions": "Answer from the HR policies."}})
-    assert agent.id and agent.name == "HR assistant" and agent.result.id == agent.id
+    assert agent.agent_id == agent.created.id and agent.created.name == "HR assistant"
+    # What the call returned is only created: none of the agent's fields is on the scope
+    assert not hasattr(agent, "name") and not hasattr(agent, "result")
     draft = await agent.draft.get()  # at once, with no second lookup
-    assert api_paths(mock)[-1] == ("GET", f"/v3/agents/{agent.id}/versions/draft") and draft.etag
+    assert api_paths(mock)[-1] == ("GET", f"/v3/agents/{agent.agent_id}/versions/draft") and draft.etag
     f = tmp_path / "leave-policy.pdf"
     f.write_bytes(b"%PDF-1.7 leave policy")
     kb = c.knowledge_bases(KB)
     doc = await kb.documents.create(f, folder="/hr/")
-    assert doc.id == doc.document.id and doc.knowledge_base_id == KB and doc.operation.id
-    assert (await doc.get()).id == doc.id
+    assert doc.document_id == doc.created.document.id and doc.knowledge_base_id == KB and doc.created.operation.id
+    assert (await doc.get()).id == doc.document_id
     folder = await kb.folders.create("/hr/leave/")
-    assert folder.id == "/hr/leave/" and folder.operation.id
+    assert folder.folder_path == "/hr/leave/" and folder.created.operation.id
     access = await folder.access.get()
     assert query_of(mock.api()[-1]) == {"folder": "/hr/leave/"} and access.etag
+    # The batch's start mode is created.start; start() stays the call
+    batch = await kb.ingestion.batches.create(start="manual", await_more_items=True)
+    assert batch.created.start == "manual" and callable(batch.start)
+    # A run that has ended when it is created: created.result is the run's answer
+    mock.faults(unattendedRun={"status": "succeeded", "endedAtCreate": True})
+    run = await c.agents(AGENT).draft.unattended_runs.create("Review the attached contract.")
+    assert run.created.status == "succeeded" and run.created.result is not None and run.created.result.text == "Staff receive 20 days of annual leave."
 
 
 @case("scope.core")
@@ -2103,8 +2116,8 @@ async def test_scope_core(mock: Mock, case_id: str) -> None:
     added = await c.core.ingestion.add_items(KB, batch.id, [item], last=True)
     assert added.results[0].status == "created"
     folder = await c.knowledge_bases(KB).folders.create("/hr/core/")
-    job = await c.core.operations(KB, folder.operation.id).get()
-    assert job.id == folder.operation.id
+    job = await c.core.operations(KB, folder.created.operation.id).get()
+    assert job.id == folder.created.operation.id
     paths = api_paths(mock)
     assert ("POST", "/v3/uploads") in paths and ("GET", f"/v3/uploads/{up.id}") in paths
     assert ("POST", f"/v3/knowledge-bases/{KB}/ingestion-batches/{batch.id}/items:batch-create") in paths
@@ -2210,7 +2223,7 @@ async def test_result_thing(mock: Mock, tmp_path: Path, case_id: str) -> None:
     assert all(type(d) is Document for d in await collect(kb.documents.list()))
     assert all(type(k) is KnowledgeBase for k in await collect(c.knowledge_bases.list()))
     created = await c.knowledge_bases.create(name="Pay policies")
-    assert type(created.result) is KnowledgeBase and created.id == created.result.id
+    assert type(created.created) is KnowledgeBase and created.id == created.created.id
     async with kb.documents("doc-0002").watch() as stream:
         async for event in stream:
             assert event.type == "snapshot" and type(event.document) is Document
@@ -2428,7 +2441,7 @@ async def test_wait_delete_processing(mock: Mock, tmp_path: Path, case_id: str) 
     f.write_bytes(b"%PDF-1.7 leave policy")
     kb = client(mock).knowledge_bases(KB)
     made = await kb.documents.create(f, folder="/hr/")
-    assert str(made.document.status) in ("pending", "processing")
+    assert str(made.created.document.status) in ("pending", "processing")
     deleted = await made.delete()
     assert await deleted.wait(timeout=10) is None
     with pytest.raises(NotFoundError):
@@ -2447,7 +2460,7 @@ async def test_wait_started_work(mock: Mock, tmp_path: Path, case_id: str) -> No
     f.write_bytes(b"%PDF-1.7 leave policy")
     kb = client(mock).knowledge_bases(KB)
     made = await kb.documents.create(f, folder="/hr/")
-    assert str(made.document.status) in ("pending", "processing")  # awaiting the call gives the response
+    assert str(made.created.document.status) in ("pending", "processing")  # awaiting the call gives the response
     doc = await made.wait(timeout=10)
     assert doc.id == made.id and str(doc.status) == "indexed"
     replaced = await kb.documents(doc.id).replace(UploadFile.from_bytes(b"%PDF-1.7 the 2027 edition", name="leave-policy.pdf"))
@@ -2871,7 +2884,7 @@ def run_watches(mock: Mock, run_id: str) -> list[dict[str, Any]]:
 @case("unattended.wait-succeeded")
 async def test_unattended_wait_succeeded(mock: Mock, case_id: str) -> None:
     run = await start_run(client(mock))
-    assert run.result.status == "pending"
+    assert run.created.status == "pending"
     done = await run.wait(timeout=10)
     assert (done.status, done.id) == ("succeeded", run.id)
     assert done.result is not None and done.result.text == ANSWER
@@ -2982,13 +2995,13 @@ async def test_unattended_replay_default_version(mock: Mock, case_id: str) -> No
     await run.wait(timeout=10)
     again = await run.replay()
     assert again.id != run.id
-    assert again.result.replayed_from == run.id
-    assert again.result.agent.version == "draft"
+    assert again.created.replayed_from == run.id
+    assert again.created.agent.version == "draft"
     assert (await again.wait(timeout=10)).status == "succeeded"
     named = await run.replay(version="v12")
     bodies = [json.loads(r.get("body") or "{}") for r in mock.api() if r.get("method") == "POST" and r.get("path") == f"/v3/unattended-runs/{run.id}/replay"]
     assert bodies == [{}, {"version": "v12"}]
-    assert named.result.agent.version == "v12"
+    assert named.created.agent.version == "v12"
 
 
 @case("unattended.watch-reset")
@@ -3285,8 +3298,8 @@ async def test_upload_target_top_level(mock: Mock, tmp_path: Path, case_id: str)
     f.write_bytes(b"%PDF-1.7 leave policy")
     kb = client(mock).knowledge_bases(KB)
     made = await kb.documents.create(f, folder="/hr/")
-    assert made.document.name == "leave-policy.pdf" and made.document.folder == "/hr/" and made.operation.id
-    assert made.id == made.document.id, "it returns the new document's scope"
+    assert made.created.document.name == "leave-policy.pdf" and made.created.document.folder == "/hr/" and made.created.operation.id
+    assert made.id == made.created.document.id, "it returns the new document's scope"
     reserve, create = [r for r in mock.api() if r["method"] == "POST"]
     upload_id = next(r for r in mock.requests() if r["method"] == "PUT")["path"].removeprefix("/__s3/")
     [put] = puts(mock)
@@ -3318,7 +3331,7 @@ async def test_upload_target_nested(mock: Mock, case_id: str) -> None:
     create = [r for r in mock.api() if r["method"] == "POST" and r["path"] == "/v3/agents"][-1]
     upload_id = puts(mock)[0]["path"].removeprefix("/__s3/")
     assert json.loads(create["body"])["avatar"] == {"colour": "sage", "mark": {"pictureUploadId": upload_id}}
-    assert agent.avatar is not None
+    assert agent.created.avatar is not None
     assert avatar.mark is not None and avatar.mark.picture_upload_id is picture, "the caller's input is not changed"
     # Without a file, nothing is uploaded.
     before = len(reservations(mock))

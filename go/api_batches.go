@@ -72,8 +72,8 @@ func (s *Batches) ListPage(ctx context.Context, in *ListIngestionBatchesInput, o
 // through StartIngestionBatch or by itself under `start: when_planned`, so the permission is checked
 // per item, not once on the call.
 //
-// It returns the new batch's scope, with the response as Result. Wait follows the work the call
-// started.
+// It returns the new batch's scope, with what the call returned as Created. Wait follows the work the
+// call started.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *Batches) Create(ctx context.Context, in *CreateIngestionBatchInput, opts ...CallOption) (*CreatedBatch, error) {
@@ -91,7 +91,7 @@ func (s *Batches) Create(ctx context.Context, in *CreateIngestionBatchInput, opt
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedBatch{BatchScope: newBatchScope(s.c, s.knowledgeBaseID, out.ID), Result: out}, nil
+	return &CreatedBatch{BatchScope: newBatchScope(s.c, s.knowledgeBaseID, out.ID), Created: out}, nil
 }
 
 // CreateIngestionBatchInput is what the caller gives CreateIngestionBatch; the scope it is called on

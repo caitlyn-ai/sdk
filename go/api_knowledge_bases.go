@@ -59,8 +59,8 @@ func (s *KnowledgeBases) ListPage(ctx context.Context, in *ListKnowledgeBasesInp
 // Returns 202 with the knowledge base in `creating`, and `Location` names it; documents can be added
 // once it is `ready`. Where its documents are stored is decided by Caitlyn and never exposed.
 //
-// It returns the new knowledge base's scope, with the response as Result. Wait follows the work the
-// call started.
+// It returns the new knowledge base's scope, with what the call returned as Created. Wait follows the
+// work the call started.
 //
 // Since Caitlyn 5.149.0; preview.
 func (s *KnowledgeBases) Create(ctx context.Context, in *CreateKnowledgeBaseInput, opts ...CallOption) (*CreatedKnowledgeBase, error) {
@@ -76,7 +76,7 @@ func (s *KnowledgeBases) Create(ctx context.Context, in *CreateKnowledgeBaseInpu
 	if err != nil {
 		return nil, err
 	}
-	return &CreatedKnowledgeBase{KnowledgeBaseScope: newKnowledgeBaseScope(s.c, out.ID), Result: out}, nil
+	return &CreatedKnowledgeBase{KnowledgeBaseScope: newKnowledgeBaseScope(s.c, out.ID), Created: out}, nil
 }
 
 // CreateKnowledgeBaseInput is what the caller gives CreateKnowledgeBase; the scope it is called on

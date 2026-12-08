@@ -443,39 +443,39 @@ func (c *Client) describeFile(ctx context.Context, file File) (*UploadDescriptio
 func WithHints(h *IngestionHints) FileOption { return core.WithHints(h) }
 
 // CreatedAgent is what CreateAgent returns: the new thing's scope (AgentScope), embedded, and the new
-// Agent, with the response's metadata, as Result.
+// Agent, with the response's metadata, as Created.
 type CreatedAgent struct {
 	*AgentScope
-	// Result is the new Agent, as the call returned it.
-	Result *Agent
+	// Created is the new Agent, as the call returned it.
+	Created *Agent
 }
 
 // MarshalJSON writes the new Agent.
-func (s *CreatedAgent) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedAgent) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // CreatedConversation is what CreateConversation returns: the new thing's scope (ConversationScope),
-// embedded, and the new Conversation, with the response's metadata, as Result.
+// embedded, and the new Conversation, with the response's metadata, as Created.
 type CreatedConversation struct {
 	*ConversationScope
-	// Result is the new Conversation, as the call returned it.
-	Result *Conversation
+	// Created is the new Conversation, as the call returned it.
+	Created *Conversation
 }
 
 // MarshalJSON writes the new Conversation.
-func (s *CreatedConversation) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedConversation) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // CreatedUnattendedRun is what CreateUnattendedRun returns: the new thing's scope
-// (UnattendedRunScope), embedded, and the new UnattendedRun, with the response's metadata, as Result.
+// (UnattendedRunScope), embedded, and the new UnattendedRun, with the response's metadata, as Created.
 type CreatedUnattendedRun struct {
 	*UnattendedRunScope
-	// Result is the new UnattendedRun, as the call returned it.
-	Result *UnattendedRun
+	// Created is the new UnattendedRun, as the call returned it.
+	Created *UnattendedRun
 
 	job string
 }
 
 // MarshalJSON writes the new UnattendedRun.
-func (s *CreatedUnattendedRun) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedUnattendedRun) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // Wait waits until the work CreateUnattendedRun started is done, then returns the thing as Get returns it, as UnattendedRunScope.Wait does.
 func (s *CreatedUnattendedRun) Wait(ctx context.Context, opts ...WaitOption) (*UnattendedRun, error) {
@@ -484,28 +484,28 @@ func (s *CreatedUnattendedRun) Wait(ctx context.Context, opts ...WaitOption) (*U
 
 // CreatedUnattendedRunTrigger is what CreateUnattendedRunTrigger returns: the new thing's scope
 // (UnattendedRunTriggerScope), embedded, and the new UnattendedRunTrigger, with the response's
-// metadata, as Result.
+// metadata, as Created.
 type CreatedUnattendedRunTrigger struct {
 	*UnattendedRunTriggerScope
-	// Result is the new UnattendedRunTrigger, as the call returned it.
-	Result *UnattendedRunTrigger
+	// Created is the new UnattendedRunTrigger, as the call returned it.
+	Created *UnattendedRunTrigger
 }
 
 // MarshalJSON writes the new UnattendedRunTrigger.
-func (s *CreatedUnattendedRunTrigger) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedUnattendedRunTrigger) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // CreatedKnowledgeBase is what CreateKnowledgeBase returns: the new thing's scope
-// (KnowledgeBaseScope), embedded, and the new KnowledgeBase, with the response's metadata, as Result.
+// (KnowledgeBaseScope), embedded, and the new KnowledgeBase, with the response's metadata, as Created.
 type CreatedKnowledgeBase struct {
 	*KnowledgeBaseScope
-	// Result is the new KnowledgeBase, as the call returned it.
-	Result *KnowledgeBase
+	// Created is the new KnowledgeBase, as the call returned it.
+	Created *KnowledgeBase
 
 	job string
 }
 
 // MarshalJSON writes the new KnowledgeBase.
-func (s *CreatedKnowledgeBase) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedKnowledgeBase) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // Wait waits until the work CreateKnowledgeBase started is done, then returns the thing as Get returns it, as KnowledgeBaseScope.Wait does.
 func (s *CreatedKnowledgeBase) Wait(ctx context.Context, opts ...WaitOption) (*KnowledgeBase, error) {
@@ -513,17 +513,17 @@ func (s *CreatedKnowledgeBase) Wait(ctx context.Context, opts ...WaitOption) (*K
 }
 
 // CreatedDocument is what CreateDocument returns: the new thing's scope (DocumentScope), embedded, and
-// the response (CreateDocumentResult) as Result.
+// the response (CreateDocumentResult) as Created.
 type CreatedDocument struct {
 	*DocumentScope
-	// Result is the call's response.
-	Result *CreateDocumentResult
+	// Created is the call's response.
+	Created *CreateDocumentResult
 
 	job string
 }
 
 // MarshalJSON writes the response, as CreateDocument answered it.
-func (s *CreatedDocument) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedDocument) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // Wait waits until the work CreateDocument started is done, then returns the thing as Get returns it, as DocumentScope.Wait does.
 func (s *CreatedDocument) Wait(ctx context.Context, opts ...WaitOption) (*Document, error) {
@@ -531,28 +531,28 @@ func (s *CreatedDocument) Wait(ctx context.Context, opts ...WaitOption) (*Docume
 }
 
 // CreatedField is what CreateField returns: the new thing's scope (FieldScope), embedded, and the new
-// Field, with the response's metadata, as Result.
+// Field, with the response's metadata, as Created.
 type CreatedField struct {
 	*FieldScope
-	// Result is the new Field, as the call returned it.
-	Result *Field
+	// Created is the new Field, as the call returned it.
+	Created *Field
 }
 
 // MarshalJSON writes the new Field.
-func (s *CreatedField) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedField) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // CreatedFolder is what CreateFolder returns: the new thing's scope (FolderScope), embedded, and the
-// response (CreateFolderResult) as Result.
+// response (CreateFolderResult) as Created.
 type CreatedFolder struct {
 	*FolderScope
-	// Result is the call's response.
-	Result *CreateFolderResult
+	// Created is the call's response.
+	Created *CreateFolderResult
 
 	job string
 }
 
 // MarshalJSON writes the response, as CreateFolder answered it.
-func (s *CreatedFolder) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedFolder) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // Wait waits until the work CreateFolder started is done, then returns the thing as the watch's snapshot shows it, as FolderScope.Wait does.
 func (s *CreatedFolder) Wait(ctx context.Context, opts ...WaitOption) (*Folder, error) {
@@ -560,17 +560,17 @@ func (s *CreatedFolder) Wait(ctx context.Context, opts ...WaitOption) (*Folder, 
 }
 
 // CreatedBatch is what CreateIngestionBatch returns: the new thing's scope (BatchScope), embedded, and
-// the new IngestionBatch, with the response's metadata, as Result.
+// the new IngestionBatch, with the response's metadata, as Created.
 type CreatedBatch struct {
 	*BatchScope
-	// Result is the new IngestionBatch, as the call returned it.
-	Result *IngestionBatch
+	// Created is the new IngestionBatch, as the call returned it.
+	Created *IngestionBatch
 
 	job string
 }
 
 // MarshalJSON writes the new IngestionBatch.
-func (s *CreatedBatch) MarshalJSON() ([]byte, error) { return json.Marshal(s.Result) }
+func (s *CreatedBatch) MarshalJSON() ([]byte, error) { return json.Marshal(s.Created) }
 
 // Wait waits until the work CreateIngestionBatch started is done, then returns the thing as Get returns it, as BatchScope.Wait does.
 func (s *CreatedBatch) Wait(ctx context.Context, opts ...WaitOption) (*IngestionBatch, error) {

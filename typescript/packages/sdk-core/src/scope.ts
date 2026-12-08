@@ -471,20 +471,12 @@ export function trimFolder(path: string): string {
 }
 
 /**
- * The fields of what a create returned, for its new scope: every member of `response` and of the thing in it, less
- * those the scope's own methods and properties take (a batch's `start` mode is its start() method).
+ * What a create returns: its new scope, with what the call returned as a non-enumerable `created` (like `$metadata`),
+ * so the thing's fields never sit on the scope beside its calls (a batch's `start` mode and its `start()`).
  */
-export function withFields<S extends object>(scope: S, response: Json, thing: Json = response): S {
-  const out: Json = {};
-  for (const source of [response, thing]) {
-    for (const [k, v] of Object.entries(source ?? {})) if (!(k in scope)) out[k] = v;
-  }
-  // The thing's JSON and the response's metadata stay hidden, as on the thing itself (PROTOCOL.md 4.2).
-  for (const k of ['raw', '$metadata']) {
-    const v = thing?.[k] ?? response?.[k];
-    if (v !== undefined) Object.defineProperty(out, k, { value: v, enumerable: false, configurable: true });
-  }
-  return Object.assign(out, scope) as S;
+export function withCreated<S extends object>(scope: S, response: Json): S {
+  Object.defineProperty(scope, 'created', { value: response, enumerable: false, configurable: true });
+  return scope;
 }
 
 /**

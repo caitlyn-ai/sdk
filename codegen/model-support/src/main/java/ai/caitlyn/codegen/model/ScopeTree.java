@@ -59,6 +59,23 @@ public final class ScopeTree {
             Map.entry("close", "Python's Caitlyn.close()"),
             Map.entry("aclose", "Python's AsyncCaitlyn.aclose()"));
 
+    /**
+     * The names the scope a {@code create} returns keeps for its own members in some SDK, in the model's lower camel
+     * case: what the call returned ({@code created}) and the accessors beside it. The created scope holds them beside
+     * every call, collection, named scope and namespace of the new thing's scope, so none of those may take one: it
+     * would hide the accessor (TypeScript, Python), not compile (Go), or be hidden by it (Rust's {@code Deref}). The
+     * thing's own fields are not checked: they are read from {@code created}, never from the scope. Add a name here
+     * when a generator gives a created scope a member of its own.
+     */
+    public static final Map<String, String> CREATED_OWN = Map.ofEntries(
+            Map.entry("created", "what the create returned (every SDK)"),
+            Map.entry("scope", "Rust's Created::scope()"),
+            Map.entry("intoCreated", "Rust's Created::into_created()"),
+            Map.entry("intoScope", "Rust's Created::into_scope()"),
+            Map.entry("intoParts", "Rust's Created::into_parts()"),
+            Map.entry("jobId", "Rust's Created::job_id()"),
+            Map.entry("wait", "the wait for the work the create started (TypeScript's WorkPromise, Python, Go and Rust)"));
+
     /** What a node is in the client. */
     public enum Kind {
         /** The client itself. */
@@ -681,6 +698,32 @@ public final class ScopeTree {
             if (!taken.isEmpty()) {
                 throw new CodegenException("the top of the client takes a name the client keeps for itself; rename it in the model "
                         + "(@scope's collection or singular, or the operation): " + String.join("; ", taken));
+            }
+            // A created scope's own accessors beside the new thing's scope's members (CREATED_OWN).
+            java.util.Map<Node, String> createdBy = new LinkedHashMap<>();
+            for (Node n : tree.root.walk()) {
+                for (Method m : n.methods) {
+                    m.creates.ifPresent(c -> createdBy.putIfAbsent(c.collection().scope, m.operation.getId().getName()));
+                }
+            }
+            List<String> createdTaken = new ArrayList<>();
+            createdBy.forEach((scope, op) -> {
+                for (Node c : scope.children.values()) {
+                    for (String name : c.kind == Kind.COLLECTION ? List.of(c.name, c.singular) : List.of(c.name)) {
+                        if (CREATED_OWN.containsKey(name)) {
+                            createdTaken.add(c.path() + (name.equals(c.name) ? "" : " (its singular " + name + ")") + ", on what " + op + " returns: " + CREATED_OWN.get(name));
+                        }
+                    }
+                }
+                for (Method m : scope.methods) {
+                    if (CREATED_OWN.containsKey(m.name)) {
+                        createdTaken.add(scope.path() + "." + m.name + " (" + m.operation.getId().getName() + "), on what " + op + " returns: " + CREATED_OWN.get(m.name));
+                    }
+                }
+            });
+            if (!createdTaken.isEmpty()) {
+                throw new CodegenException("a created scope takes a name it keeps for itself; rename it in the model "
+                        + "(@scope's collection or singular, @clientMethod, or the operation): " + String.join("; ", createdTaken));
             }
             // Every SDK names a scope's type <Resource>Scope (Go and Rust exactly so; TypeScript and Python may prefix
             // the parent). A model shape of that name would collide with it, and a generator would rename one of them.
