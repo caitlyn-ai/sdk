@@ -482,8 +482,8 @@ impl ErrorCode {
     pub const NO_FINAL_EVENT: &'static str = "NO_FINAL_EVENT";
     /// `REDIRECT_UNREADABLE`: raised by the SDK itself, with status 0. A browser hid a redirect's address from the page.
     pub const REDIRECT_UNREADABLE: &'static str = "REDIRECT_UNREADABLE";
-    /// `SERIALIZATION_FAILED`: raised by the SDK itself, with status 0. A request could not be serialised.
-    pub const SERIALIZATION_FAILED: &'static str = "SERIALIZATION_FAILED";
+    /// `SERIALISATION_FAILED`: raised by the SDK itself, with status 0. A request could not be serialised.
+    pub const SERIALISATION_FAILED: &'static str = "SERIALISATION_FAILED";
     /// `STREAM_LOST`: raised by the SDK itself, with status 0. A stream or watch dropped and could not be resumed.
     pub const STREAM_LOST: &'static str = "STREAM_LOST";
     /// `UPLOAD_FAILED`: raised by the SDK itself, with status 0. A file's upload still failed after its retries; only its item fails.

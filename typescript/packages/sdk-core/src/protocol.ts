@@ -298,7 +298,7 @@ export class CaitlynRestJsonProtocol {
       return await this.serialize(op, rawInput, context);
     } catch (cause) {
       if (isCaitlynError(cause)) throw cause;
-      throw this.sdkError('SERIALIZATION_FAILED', 'The request could not be serialised', `The ${op.name} request could not be serialised: ${(cause as Error)?.message ?? cause}`, cause);
+      throw this.sdkError('SERIALISATION_FAILED', 'The request could not be serialised', `The ${op.name} request could not be serialised: ${(cause as Error)?.message ?? cause}`, cause);
     }
   }
 

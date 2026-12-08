@@ -101,7 +101,7 @@ def build_request(
 ) -> httpx.Request:
     """The request for one attempt. The URL is absolute (``endpoint`` plus the operation's path), so the
     client's endpoint applies whatever ``http``'s own ``base_url`` is. A value that cannot be serialised is
-    ``SERIALIZATION_FAILED``, and a request the HTTP client cannot make ``HTTP_CLIENT_FAILED`` (PROTOCOL.md 6.3)."""
+    ``SERIALISATION_FAILED``, and a request the HTTP client cannot make ``HTTP_CLIENT_FAILED`` (PROTOCOL.md 6.3)."""
     try:
         request = _build_request(http, endpoint, spec, params, headers)
     except CaitlynError:
@@ -109,7 +109,7 @@ def build_request(
     except (httpx.InvalidURL, httpx.UnsupportedProtocol) as e:
         raise sdk_error("HTTP_CLIENT_FAILED", "The HTTP client could not make the request", f"{spec.name}: {e}") from e
     except (TypeError, ValueError, OverflowError) as e:
-        raise sdk_error("SERIALIZATION_FAILED", "The request could not be serialised", f"{spec.name}: {e}") from e
+        raise sdk_error("SERIALISATION_FAILED", "The request could not be serialised", f"{spec.name}: {e}") from e
     check_ranges(spec.ranges, request, spec.errors.get(400, CaitlynError))
     return request
 

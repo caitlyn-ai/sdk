@@ -77,7 +77,7 @@ impl Request {
     /// Serialises `body` (an input whose HTTP-bound members are skipped) as the JSON body.
     pub fn json_body<T: Serialize>(&mut self, body: &T) -> Result<(), Error> {
         let b = serde_json::to_vec(body)
-            .map_err(|e| Error::sdk("SERIALIZATION_FAILED", "The input could not be serialised", Some(Box::new(e))))?;
+            .map_err(|e| Error::sdk("SERIALISATION_FAILED", "The input could not be serialised", Some(Box::new(e))))?;
         self.body = Some(b);
         self.content_type = Some("application/json");
         Ok(())

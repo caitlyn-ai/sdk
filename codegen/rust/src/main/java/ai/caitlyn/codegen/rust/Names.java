@@ -14,8 +14,12 @@ final class Names {
             "trait", "true", "type", "unsafe", "use", "where", "while", "abstract", "become", "box", "do", "final", "gen",
             "macro", "override", "priv", "try", "typeof", "unsized", "virtual", "yield");
 
-    /** Keywords that cannot be raw identifiers, and names generated code uses for its own locals. */
-    private static final Set<String> RESERVED = Set.of("self", "super", "crate", "Self", "input", "opts", "core", "req", "resp", "out", "this");
+    /**
+     * Keywords that cannot be raw identifiers. The generated code's own locals ({@code input}, {@code opts}, {@code resp},
+     * {@code out}…) are not here: a model member keeps its name, and where a member does become a local or a parameter,
+     * the generator names its own locals so they never meet it, or refuses the clash.
+     */
+    private static final Set<String> RESERVED = Set.of("self", "super", "crate", "Self");
 
     private Names() {}
 

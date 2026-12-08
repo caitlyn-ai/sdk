@@ -197,52 +197,76 @@ export function words(name) {
   return out;
 }
 
-const GO_INITIALISMS = {
-  id: 'ID', ids: 'IDs', url: 'URL', uri: 'URI', api: 'API', http: 'HTTP', https: 'HTTPS', json: 'JSON', sha256: 'SHA256',
-  etag: 'ETag', uuid: 'UUID', sse: 'SSE', ip: 'IP', html: 'HTML', sql: 'SQL', ttl: 'TTL', oauth: 'OAuth', kms: 'KMS',
+// The naming lists are read from the generators' own Names.java (Go's INITIALISMS and KEYWORDS, Python's KEYWORDS,
+// Rust's KEYWORDS and RESERVED), so the docs name things as the SDKs do. Each is read on first use, so
+// a script that names nothing never reads them, and a list that can't be found throws rather than going empty.
+const javaSource = (lang) => fs.readFileSync(path.join(root, `codegen/${lang}/src/main/java/ai/caitlyn/codegen/${lang}/Names.java`), 'utf8');
+const lazy = (read) => {
+  let value;
+  return () => (value ??= read());
 };
-const PY_KEYWORDS = new Set(['False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def',
-  'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if', 'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or',
-  'pass', 'raise', 'return', 'try', 'while', 'with', 'yield', 'match', 'case']);
-const RUST_KEYWORDS = new Set(['as', 'async', 'await', 'break', 'const', 'continue', 'dyn', 'else', 'enum', 'extern', 'false', 'fn', 'for',
-  'if', 'impl', 'in', 'let', 'loop', 'match', 'mod', 'move', 'mut', 'pub', 'ref', 'return', 'static', 'struct', 'trait', 'true', 'type',
-  'unsafe', 'use', 'where', 'while', 'abstract', 'become', 'box', 'do', 'final', 'gen', 'macro', 'override', 'priv', 'try', 'typeof',
-  'unsized', 'virtual', 'yield']);
-const RUST_RESERVED = new Set(['self', 'super', 'crate', 'Self', 'input', 'opts', 'core', 'req', 'resp', 'out', 'this']);
+function javaStrings(lang, field) {
+  const body = new RegExp(`(?<![A-Z_])${field} = (?:Set\\.of|Map\\.ofEntries)\\(([\\s\\S]*?)\\);`).exec(javaSource(lang))?.[1];
+  const list = [...(body ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  if (!list.length) throw new Error(`docs-model: no ${field} in codegen/${lang}/.../Names.java`);
+  return list;
+}
+const javaSet = (lang, field) => lazy(() => new Set(javaStrings(lang, field)));
+const goInitialisms = lazy(() => {
+  const list = javaStrings('go', 'INITIALISMS');
+  if (list.length % 2) throw new Error('docs-model: Go INITIALISMS is not Map.entry("word", "Initialism") pairs');
+  return Object.fromEntries(list.flatMap((w, i) => (i % 2 ? [] : [[w, list[i + 1]]])));
+});
+const goKeywords = javaSet('go', 'KEYWORDS');
+const pyKeywords = javaSet('python', 'KEYWORDS');
+const rustKeywords = javaSet('rust', 'KEYWORDS');
+const rustReserved = javaSet('rust', 'RESERVED');
+/** The generators' naming lists, read from their Names.java (for tests and checks). */
+export const namingLists = { goInitialisms, goKeywords, pyKeywords, rustKeywords, rustReserved };
+const goWord = (w) => goInitialisms()[w] ?? w[0].toUpperCase() + w.slice(1);
+const pySnake = (n) => {
+  let out = '';
+  const isUpper = (ch) => ch >= 'A' && ch <= 'Z';
+  const isLower = (ch) => ch >= 'a' && ch <= 'z';
+  for (let i = 0; i < n.length; i++) {
+    const ch = n[i];
+    if (isUpper(ch)) {
+      const prevLower = i > 0 && (isLower(n[i - 1]) || (n[i - 1] >= '0' && n[i - 1] <= '9'));
+      const nextLower = i + 1 < n.length && isLower(n[i + 1]);
+      const prevUpper = i > 0 && isUpper(n[i - 1]);
+      if (i > 0 && (prevLower || (prevUpper && nextLower)) && !out.endsWith('_')) out += '_';
+      out += ch.toLowerCase();
+    } else out += '-. '.includes(ch) ? '_' : ch;
+  }
+  return out;
+};
 
 /** The name of a model member or method in each language. */
 export const names = {
   ts: (n) => n,
-  /** Python Names.snake (then member(): a keyword gets a trailing underscore). */
+  /**
+   * Python Names.member, for parameters and calls: snake case, a keyword with a trailing underscore. The docs write
+   * Python names only as arguments and calls, never as a model's attributes, so Names.field's MODEL_RESERVED (json ->
+   * json_ on a model) does not apply.
+   */
   python(n) {
-    let out = '';
-    const isUpper = (ch) => ch >= 'A' && ch <= 'Z';
-    const isLower = (ch) => ch >= 'a' && ch <= 'z';
-    for (let i = 0; i < n.length; i++) {
-      const ch = n[i];
-      if (isUpper(ch)) {
-        const prevLower = i > 0 && (isLower(n[i - 1]) || (n[i - 1] >= '0' && n[i - 1] <= '9'));
-        const nextLower = i + 1 < n.length && isLower(n[i + 1]);
-        const prevUpper = i > 0 && isUpper(n[i - 1]);
-        if (i > 0 && (prevLower || (prevUpper && nextLower)) && !out.endsWith('_')) out += '_';
-        out += ch.toLowerCase();
-      } else out += '-. '.includes(ch) ? '_' : ch;
-    }
-    return PY_KEYWORDS.has(out) ? `${out}_` : out;
+    const out = pySnake(n);
+    return pyKeywords().has(out) ? `${out}_` : out;
   },
   /** Go Names.exported: knowledgeBaseId -> KnowledgeBaseID. */
-  go: (n) => words(n).map((w) => GO_INITIALISMS[w] ?? w[0].toUpperCase() + w.slice(1)).join(''),
-  /** Go Names.unexported, for method parameters. */
+  go: (n) => words(n).map(goWord).join(''),
+  /** Go Names.unexported, for method parameters: conversationId -> conversationID; type -> type_. */
   goParam(n) {
     const ws = words(n);
-    return ws[0] + ws.slice(1).map((w) => GO_INITIALISMS[w] ?? w[0].toUpperCase() + w.slice(1)).join('');
+    const out = ws[0] + ws.slice(1).map(goWord).join('');
+    return goKeywords().has(out) ? `${out}_` : out;
   },
   /** Rust Names.snake. */
   rust(n) {
     let s = words(n).join('_');
     if (!s || /^\d/.test(s)) s = `v_${s}`;
-    if (RUST_RESERVED.has(s)) return `${s}_`;
-    return RUST_KEYWORDS.has(s) ? `r#${s}` : s;
+    if (rustReserved().has(s)) return `${s}_`;
+    return rustKeywords().has(s) ? `r#${s}` : s;
   },
   /** Rust Names.pascal, for enum variants. */
   rustPascal(n) {

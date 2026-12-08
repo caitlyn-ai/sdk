@@ -39,7 +39,7 @@ from caitlyn import (
     Caitlyn,
     Interceptor,
     SyncCancelledError,
-    SyncFile,
+    LocalFile,
     SyncInterrupted,
     IngestionItemInput,
     IngestionPolicy,
@@ -282,12 +282,16 @@ async def test_pagination_page(mock: Mock, case_id: str) -> None:
 @case("pagination.next-page")
 async def test_pagination_next_page(mock: Mock, case_id: str) -> None:
     first = await client(mock).knowledge_bases("KB4T7YQ2WL").documents.list(limit=3).page()
+    # The asynchronous client's pages are their own classes, whose next_page() is a coroutine.
+    assert isinstance(first, caitlyn.AsyncListDocumentsPage) and isinstance(first, caitlyn_core.AsyncCaitlynPage)
+    assert not isinstance(first, caitlyn.ListDocumentsPage)
+    assert inspect.iscoroutinefunction(type(first).next_page)
     assert first.has_next_page
-    second = await first.next_page_async()
+    second = await first.next_page()
     assert second is not None and second.has_next_page and len(second.items) == 3
-    third = await second.next_page_async()
+    third = await second.next_page()
     assert third is not None and len(third.items) == 1 and not third.has_next_page
-    assert await third.next_page_async() is None
+    assert await third.next_page() is None
     reqs = mock.api()
     assert len(reqs) == 3, "one request a page, and none after the last"
     assert urllib.parse.parse_qs(reqs[1]["query"].lstrip("?"))["cursor"] == [first.next_cursor]
@@ -2277,7 +2281,7 @@ async def test_estimate_caller_hints(mock: Mock, case_id: str) -> None:
     [replace_hinted, replace_plain] = [b["file"] for b in bodies.of("EstimateDocumentVersion")]
     assert replace_hinted["hints"] == {"pageCount": 12} and "hints" not in replace_plain
     # sync.estimate: each document's own hints; batch items carry none.
-    files = [SyncFile("a.pdf", UploadFile.from_bytes(b"%PDF a", name="a.pdf", hints={"pageCount": 2})), SyncFile("b.md", UploadFile.from_bytes(b"b", name="b.md"))]
+    files = [LocalFile("a.pdf", UploadFile.from_bytes(b"%PDF a", name="a.pdf", hints={"pageCount": 2})), LocalFile("b.md", UploadFile.from_bytes(b"b", name="b.md"))]
     await kb.ingestion.sync.estimate(files, folder="/hints/")
     documents = bodies.of("EstimateIngestion")[-1]["documents"]
     assert [d.get("hints") for d in documents] == [{"pageCount": 2}, None]
@@ -3375,7 +3379,7 @@ async def test_sync_flow(mock: Mock, tmp_path: Path, case_id: str) -> None:
 
 @case("sync.many-items")
 async def test_sync_many_items(mock: Mock, case_id: str) -> None:
-    files = [SyncFile(f"f{n:05}.md", UploadFile.from_bytes(f"file {n}".encode(), name=f"f{n:05}.md")) for n in range(10_050)]
+    files = [LocalFile(f"f{n:05}.md", UploadFile.from_bytes(f"file {n}".encode(), name=f"f{n:05}.md")) for n in range(10_050)]
     bodies = Bodies()
     plans: list[Any] = []
 
@@ -3408,7 +3412,7 @@ async def test_sync_concurrency(mock: Mock, tmp_path: Path, case_id: str) -> Non
 
 @case("sync.complete-groups")
 async def test_sync_complete_groups(mock: Mock, case_id: str) -> None:
-    files = [SyncFile(f"f{n:03}.md", UploadFile.from_bytes(f"file {n}".encode(), name=f"f{n:03}.md")) for n in range(250)]
+    files = [LocalFile(f"f{n:03}.md", UploadFile.from_bytes(f"file {n}".encode(), name=f"f{n:03}.md")) for n in range(250)]
     await client(mock).knowledge_bases(KB).ingestion.sync(files, folder="/many/")
     sizes = [len(json.loads(r["body"])["itemIds"]) for r in calls(mock, "/complete-uploads")]
     assert max(sizes) <= 100 and sum(sizes) == 250
@@ -4070,7 +4074,7 @@ async def test_batch_upload_short_window(mock: Mock, case_id: str) -> None:
     # and then on each of the keep-alive's ticks.
     mock.faults(shortWindows=True, uploadDelayMs=2500)
     c = client(mock)
-    files = [SyncFile("annual-leave.pdf", UploadFile.from_bytes(b"%PDF annual", name="annual-leave.pdf"))]
+    files = [LocalFile("annual-leave.pdf", UploadFile.from_bytes(b"%PDF annual", name="annual-leave.pdf"))]
     report = await c.knowledge_bases(KB).ingestion.sync(files, folder="/window/", upload_window_seconds=60)
     assert str(report.batch.status) == "succeeded"
     created = [r for r in mock.api() if r["method"] == "POST" and str(r["path"]).endswith("/ingestion-batches")][0]

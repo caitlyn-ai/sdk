@@ -1017,7 +1017,7 @@ type SpeechToTextProvider string
 // SpeechToTextProvider values known to this SDK.
 const (
 	SpeechToTextProviderDeepgram   SpeechToTextProvider = "deepgram"
-	SpeechToTextProviderAssemblyAi SpeechToTextProvider = "assembly_ai"
+	SpeechToTextProviderAssemblyAI SpeechToTextProvider = "assembly_ai"
 	SpeechToTextProviderGladia     SpeechToTextProvider = "gladia"
 	SpeechToTextProviderElevenlabs SpeechToTextProvider = "elevenlabs"
 )
@@ -1025,7 +1025,7 @@ const (
 // Known reports whether v is one of the values known to this SDK.
 func (v SpeechToTextProvider) Known() bool {
 	switch v {
-	case SpeechToTextProviderDeepgram, SpeechToTextProviderAssemblyAi, SpeechToTextProviderGladia, SpeechToTextProviderElevenlabs:
+	case SpeechToTextProviderDeepgram, SpeechToTextProviderAssemblyAI, SpeechToTextProviderGladia, SpeechToTextProviderElevenlabs:
 		return true
 	}
 	return false
@@ -2217,7 +2217,7 @@ type PhaseTool struct {
 	// An MCP server whose tools the phase may use. Exactly one of `name` and `mcpServerId`. With no
 	// `tools`, every tool on the server, including tools it adds later; otherwise only those
 	// listed. Exported as a template variable. The caller must be able to read the server.
-	McpServerID *string `json:"mcpServerId,omitempty"`
+	MCPServerID *string `json:"mcpServerId,omitempty"`
 	// With `mcpServerId`: only these of the server's tools.
 	Tools []string `json:"tools,omitzero"`
 	// With `mcpServerId` and no `tools`: the server's tools the phase may not use.

@@ -19,7 +19,10 @@ final class Names {
             Map.entry("api", "API"), Map.entry("http", "HTTP"), Map.entry("https", "HTTPS"), Map.entry("json", "JSON"),
             Map.entry("sha256", "SHA256"), Map.entry("etag", "ETag"), Map.entry("uuid", "UUID"), Map.entry("sse", "SSE"),
             Map.entry("ip", "IP"), Map.entry("html", "HTML"), Map.entry("sql", "SQL"), Map.entry("ttl", "TTL"),
-            Map.entry("oauth", "OAuth"), Map.entry("kms", "KMS"));
+            Map.entry("oauth", "OAuth"), Map.entry("kms", "KMS"), Map.entry("rbac", "RBAC"), Map.entry("mcp", "MCP"),
+            Map.entry("ai", "AI"), Map.entry("aws", "AWS"), Map.entry("iam", "IAM"), Map.entry("llm", "LLM"),
+            Map.entry("pdf", "PDF"), Map.entry("acl", "ACL"), Map.entry("cpu", "CPU"), Map.entry("dns", "DNS"),
+            Map.entry("tls", "TLS"), Map.entry("ui", "UI"), Map.entry("xml", "XML"));
 
     private Names() {}
 

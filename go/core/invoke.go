@@ -69,7 +69,7 @@ func NewRequest(path string) *Request {
 func (r *Request) JSONBody(v any) error {
 	b, err := json.Marshal(v)
 	if err != nil {
-		return sdkError("SERIALIZATION_FAILED", "The request could not be serialised", err)
+		return sdkError("SERIALISATION_FAILED", "The request could not be serialised", err)
 	}
 	r.Body, r.ContentType = b, "application/json"
 	return nil

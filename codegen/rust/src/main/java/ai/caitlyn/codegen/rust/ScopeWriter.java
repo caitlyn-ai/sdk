@@ -445,6 +445,12 @@ final class ScopeWriter {
         }
         for (OperationInfo.Param p : g.positional(op, m, file || g.topLevelTarget(op).isPresent())) {
             String v = p.field();
+            if (v.equals("input")) {
+                // The method's own local: a member is never renamed for it. (A method that takes a file takes no
+                // positional members, so `file` never meets its file parameter.)
+                throw new CodegenException(op.op.getId() + ": positional member " + p.member().getMemberName()
+                        + " clashes with the generated method's own " + v);
+            }
             if (p.member().isRequired()) {
                 params.add(v + ": " + g.paramType(p.member()));
                 body.append("        input.").append(p.field()).append(" = ").append(g.convert(p.member(), v)).append(";\n");

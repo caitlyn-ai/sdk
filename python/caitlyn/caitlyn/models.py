@@ -3,7 +3,15 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from caitlyn_core import CaitlynModel, CaitlynPage, CaitlynResult, FieldError as FieldError, OpenEnum, UploadFile
+from caitlyn_core import (
+    AsyncCaitlynPage,
+    CaitlynModel,
+    CaitlynPage,
+    CaitlynResult,
+    FieldError as FieldError,
+    OpenEnum,
+    UploadFile,
+)
 from pydantic import JsonValue
 
 class ReadersKind(OpenEnum):
@@ -1311,7 +1319,7 @@ class Phase(CaitlynModel):
     """Checks each tool call against a rule before it runs."""
     attribution_checks: AttributionChecks | None = None
     """Checks that each answer's claims are supported by what it cites."""
-    fields_: list[PhaseField] | None = None
+    fields: list[PhaseField] | None = None
     """For `gather_info` and `take_action`: what the phase asks for or needs."""
     next: str | None = None
     """For `gather_info`, `take_action` and `policy_review`: the phase to move to when this one is
@@ -1704,11 +1712,67 @@ class ListHistoryEntriesPage(CaitlynPage):
     """
 
 
+class AsyncListHistoryEntriesPage(AsyncCaitlynPage):
+    """One page of results. Lists an agent's live history, newest first: every time live moved to another version.
+
+    Each entry names the version live pointed at after the change and before it, what kind of change
+    it was, who made it and when, and which members differ between the two versions. Read the
+    configuration live had with GetHistoryEntry. Entries are never edited or deleted. Needs the
+    agent's `history` grant.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[HistoryEntry]
+    """This page of entries, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class ListAgentsPage(CaitlynPage):
     """One page of results. Lists the agents the caller may see, one page at a time.
 
     Each agent says which version live points at; read a version's configuration with
     GetAgentVersion.
+    """
+
+    items: list[Agent]
+    """This page of agents."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListAgentsPage(AsyncCaitlynPage):
+    """One page of results. Lists the agents the caller may see, one page at a time.
+
+    Each agent says which version live points at; read a version's configuration with
+    GetAgentVersion.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Agent]
@@ -1881,6 +1945,33 @@ class ListConversationsPage(CaitlynPage):
 
     Each says which version it is with. Only the caller's own conversations, and those shared with
     it, are listed.
+    """
+
+    items: list[Conversation]
+    """This page of conversations, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListConversationsPage(AsyncCaitlynPage):
+    """One page of results. Lists the caller's conversations with one agent, newest first, across its versions.
+
+    Each says which version it is with. Only the caller's own conversations, and those shared with
+    it, are listed.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Conversation]
@@ -2294,7 +2385,7 @@ class UnattendedRun(CaitlynModel):
     """
     replayed_from: str | None = None
     """The run this one repeats, when it was started with ReplayUnattendedRun."""
-    fields_: dict[str, str] | None = None
+    fields: dict[str, str] | None = None
     """The start fields the run began with, by field ID. A replay starts with the same ones."""
     started_at: datetime
     """When the run started."""
@@ -2442,7 +2533,7 @@ class UnattendedRunTrigger(CaitlynModel):
     """Why the trigger was paused by Caitlyn rather than by a person: its owner can no longer
     start these runs. Present only while it is paused for that reason; resuming it clears it.
     """
-    fields_: dict[str, TriggerFieldValue] | None = None
+    fields: dict[str, TriggerFieldValue] | None = None
     """The start fields each run begins with, by field ID."""
     created_by: Actor | None = None
     """Who created the trigger. Absent on triggers created before v3 recorded it."""
@@ -2512,6 +2603,41 @@ class ListAgentVersionsPage(CaitlynPage):
     in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
     gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
     theirs to see.
+    """
+
+    items: list[AgentVersion]
+    """This page of versions, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListAgentVersionsPage(AsyncCaitlynPage):
+    """One page of results. Lists an agent's named versions, newest first.
+
+    Each entry says how the version was made, who made it, its status (`live` on the version live
+    points at), and which members differ from the version it was made from. Versions in `draft`,
+    `published` and `live` status are listed unless `status` says otherwise; archived versions only
+    when `status` names `archived`. The draft and live are not entries of their own: read them with
+    `draft` and `live`.
+
+    Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
+    in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
+    gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
+    theirs to see.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[AgentVersion]
@@ -3043,6 +3169,32 @@ class ListMessagesPage(CaitlynPage):
     """One page of results. Lists a conversation's messages, oldest first: the caller's and the agent's.
 
     An answer still being written is not listed until it ends; follow it with WatchConversation.
+    """
+
+    items: list[Message]
+    """This page of messages, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListMessagesPage(AsyncCaitlynPage):
+    """One page of results. Lists a conversation's messages, oldest first: the caller's and the agent's.
+
+    An answer still being written is not listed until it ends; follow it with WatchConversation.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Message]
@@ -3925,6 +4077,34 @@ class ListDocumentVersionsPage(CaitlynPage):
     """
 
 
+class AsyncListDocumentVersionsPage(AsyncCaitlynPage):
+    """One page of results. Lists a document's versions, newest first.
+
+    Each version's `status` says where it stands against the one search uses (`current`, `newer` or
+    `older`), and its `processingStatus` where it is in processing. The first version listed is the
+    latest. A caller who may not add versions sees only the current version.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[DocumentVersion]
+    """This page of versions, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class IngestionHints(CaitlynModel):
     """What a client read of a file before uploading it."""
 
@@ -4099,6 +4279,37 @@ class ListDocumentsPage(CaitlynPage):
     documents whose name contains the text. The list can be sorted by `folder`, `name`, `updatedAt`
     (when the document last changed) and `byteSize`. With no `sort`, documents come by folder, then
     name.
+    """
+
+    items: list[Document]
+    """This page of documents."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListDocumentsPage(AsyncCaitlynPage):
+    """One page of results. Lists the documents in a knowledge base, one page at a time.
+
+    Documents are returned in a stable order that does not change between pages. Filters combine
+    with AND, and an unknown filter is refused with 400 `UNKNOWN_FILTER`. With `filter[folder][eq]`,
+    the documents directly in that folder; with `deep` as well, every document below it. `q` keeps
+    documents whose name contains the text. The list can be sorted by `folder`, `name`, `updatedAt`
+    (when the document last changed) and `byteSize`. With no `sort`, documents come by folder, then
+    name.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Document]
@@ -4591,6 +4802,33 @@ class ListFieldsPage(CaitlynPage):
     """
 
 
+class AsyncListFieldsPage(AsyncCaitlynPage):
+    """One page of results. Lists a knowledge base's metadata fields, each with how much work it still needs.
+
+    `needsWork` says how many documents still need a value, an index write or new search vectors for
+    the field; `fillIn` does that work.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[Field]
+    """This page of fields."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class CreateFolderResult(CaitlynResult):
     """The result: Creates a folder; it appears once the work finishes, after the response.
 
@@ -4671,6 +4909,35 @@ class ListFoldersPage(CaitlynPage):
     default order, which is not yet recorded here. With `filter[parent][eq]`, the folders directly in that folder; with `deep` as well, every folder
     below it. `q` keeps folders whose name contains the text. List the documents in a folder with
     ListDocuments.
+    """
+
+    items: list[Folder]
+    """This page of folders."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListFoldersPage(AsyncCaitlynPage):
+    """One page of results. Lists the folders in a knowledge base, one page at a time.
+
+    Folders come back in a stable order that does not change between pages; the server decides the
+    default order, which is not yet recorded here. With `filter[parent][eq]`, the folders directly in that folder; with `deep` as well, every folder
+    below it. `q` keeps folders whose name contains the text. List the documents in a folder with
+    ListDocuments.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Folder]
@@ -5121,10 +5388,64 @@ class ListIngestionBatchItemsPage(CaitlynPage):
     """
 
 
+class AsyncListIngestionBatchItemsPage(AsyncCaitlynPage):
+    """One page of results. Lists a batch's items, in the order they were added.
+
+    Filter by action, outcome, status or resolution: for example `filter[status][eq]=awaiting_upload`
+    for the items to upload after Start, or `filter[resolution][eq]=unresolved` for those that need a
+    decision.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[IngestionBatchItem]
+    """This page of items."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class ListIngestionBatchesPage(CaitlynPage):
     """One page of results. Lists one knowledge base's ingestion batches, newest first.
 
     Narrow the list by status.
+    """
+
+    items: list[IngestionBatch]
+    """This page of batches, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListIngestionBatchesPage(AsyncCaitlynPage):
+    """One page of results. Lists one knowledge base's ingestion batches, newest first.
+
+    Narrow the list by status.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[IngestionBatch]
@@ -5213,6 +5534,35 @@ class ListKnowledgeBasesPage(CaitlynPage):
     """
 
 
+class AsyncListKnowledgeBasesPage(AsyncCaitlynPage):
+    """One page of results. Lists the knowledge bases the caller may see, in every state, in a stable order that does not
+    change between pages. The server decides the default order; it is not yet recorded here.
+
+    Knowledge bases still being created, being moved, that failed or that are being deleted are
+    listed too, each with its `status`. Document operations on a knowledge base that is not `ready`
+    are refused with 409 `CONFLICT`.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[KnowledgeBase]
+    """This page of knowledge bases."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class ListOperationsPage(CaitlynPage):
     """One page of results. Lists the Operations on one knowledge base, or one thing in it, newest first.
 
@@ -5220,6 +5570,35 @@ class ListOperationsPage(CaitlynPage):
     the status. Rows are filtered to the Operations a direct GetOperation would return for this
     caller: an Operation whose target the caller could not read is left out, not shown with its
     details removed.
+    """
+
+    items: list[Operation]
+    """This page of Operations, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListOperationsPage(AsyncCaitlynPage):
+    """One page of results. Lists the Operations on one knowledge base, or one thing in it, newest first.
+
+    The caller needs read access to the knowledge base. Narrow the list with the target, the kind and
+    the status. Rows are filtered to the Operations a direct GetOperation would return for this
+    caller: an Operation whose target the caller could not read is left out, not shown with its
+    details removed.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Operation]
@@ -5290,6 +5669,34 @@ class ListGuardrailsPage(CaitlynPage):
     """
 
 
+class AsyncListGuardrailsPage(AsyncCaitlynPage):
+    """One page of results. Lists the guardrails an agent version can screen attached documents with.
+
+    The list holds the platform default and the guardrails available to the workspace. An agent's
+    `contentSafety.guardrail` names one of these by its `id`, or says `default` or `none`. Guardrails
+    are created and changed outside Caitlyn.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[GuardrailSummary]
+    """This page of guardrails."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class MemoryStoreSummary(CaitlynModel):
     """A memory store an agent can remember people in."""
 
@@ -5303,6 +5710,32 @@ class ListMemoryStoresPage(CaitlynPage):
     """One page of results. Lists the memory stores an agent can remember people in.
 
     An agent's `memory.memoryStoreId` names one of these.
+    """
+
+    items: list[MemoryStoreSummary]
+    """This page of memory stores."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListMemoryStoresPage(AsyncCaitlynPage):
+    """One page of results. Lists the memory stores an agent can remember people in.
+
+    An agent's `memory.memoryStoreId` names one of these.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[MemoryStoreSummary]
@@ -5387,6 +5820,35 @@ class ListModelsPage(CaitlynPage):
     """
 
 
+class AsyncListModelsPage(AsyncCaitlynPage):
+    """One page of results. Lists the models an agent can use, with the settings each one accepts.
+
+    Each model says whether it reasons, which reasoning effort levels it offers, which sampling
+    settings it accepts and how many tokens it can write, so an editor shows only the settings that
+    apply. An agent configuration that names a model or setting this list does not offer is refused
+    with 400 `VALIDATION_FAILED`.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[ModelSummary]
+    """This page of models."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class ToolSummary(CaitlynModel):
     """One of Caitlyn's own tools."""
 
@@ -5400,6 +5862,32 @@ class ListToolsPage(CaitlynPage):
     """One page of results. Lists Caitlyn's own tools, which an agent's phases can use.
 
     A phase names one of these tools with `tools[].name`. Tools on an MCP server are not in this list.
+    """
+
+    items: list[ToolSummary]
+    """This page of tools."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListToolsPage(AsyncCaitlynPage):
+    """One page of results. Lists Caitlyn's own tools, which an agent's phases can use.
+
+    A phase names one of these tools with `tools[].name`. Tools on an MCP server are not in this list.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[ToolSummary]
@@ -5437,6 +5925,32 @@ class ListVoicesPage(CaitlynPage):
     """One page of results. Lists the cloud voices an agent can speak its answers in.
 
     An agent's `voice.voiceId` names one of these when `voice.provider` is `cloud`.
+    """
+
+    items: list[VoiceSummary]
+    """This page of voices."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListVoicesPage(AsyncCaitlynPage):
+    """One page of results. Lists the cloud voices an agent can speak its answers in.
+
+    An agent's `voice.voiceId` names one of these when `voice.provider` is `cloud`.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[VoiceSummary]
@@ -5575,11 +6089,62 @@ class ListUnattendedRunPolicyReviewsPage(CaitlynPage):
     """
 
 
+class AsyncListUnattendedRunPolicyReviewsPage(AsyncCaitlynPage):
+    """One page of results. Lists the policy reviews an unattended run wrote: its structured findings, one per report.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[PolicyReviewSummary]
+    """This page of policy reviews, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class ListUnattendedRunsPage(CaitlynPage):
     """One page of results. Lists unattended runs, newest first, across the agents the caller may see.
 
     Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
     `triggerId`) and a window on `startedAt`.
+    """
+
+    items: list[UnattendedRun]
+    """This page of runs, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListUnattendedRunsPage(AsyncCaitlynPage):
+    """One page of results. Lists unattended runs, newest first, across the agents the caller may see.
+
+    Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
+    `triggerId`) and a window on `startedAt`.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[UnattendedRun]
@@ -5646,6 +6211,30 @@ class ListUnattendedRunArtefactsPage(CaitlynPage):
     """
 
 
+class AsyncListUnattendedRunArtefactsPage(AsyncCaitlynPage):
+    """One page of results. Lists the files an unattended run produced, such as a report, oldest first.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[Artefact]
+    """This page of artefacts, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class UnattendedRunAttachmentDownload(CaitlynResult):
     """The result: Gets a short-lived address for an attachment's bytes, as JSON.
 
@@ -5692,9 +6281,58 @@ class ListUnattendedRunAttachmentsPage(CaitlynPage):
     """
 
 
+class AsyncListUnattendedRunAttachmentsPage(AsyncCaitlynPage):
+    """One page of results. Lists the documents an unattended run started with, in the order they were attached.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
+
+    items: list[RunAttachment]
+    """This page of attachments, in the order they were attached."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class ListUnattendedRunMessagesPage(CaitlynPage):
     """One page of results. Lists an unattended run's messages, oldest first: the message it started from and the agent's
     answers.
+    """
+
+    items: list[Message]
+    """This page of messages, oldest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListUnattendedRunMessagesPage(AsyncCaitlynPage):
+    """One page of results. Lists an unattended run's messages, oldest first: the message it started from and the agent's
+    answers.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
     """
 
     items: list[Message]
@@ -5734,6 +6372,30 @@ class DeleteUnattendedRunTriggerResult(CaitlynResult):
 
 class ListUnattendedRunTriggersPage(CaitlynPage):
     """One page of results. Lists triggers, newest first, across the agents the caller may see."""
+
+    items: list[UnattendedRunTrigger]
+    """This page of triggers, newest first."""
+    next_cursor: str | None = None
+    """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class AsyncListUnattendedRunTriggersPage(AsyncCaitlynPage):
+    """One page of results. Lists triggers, newest first, across the agents the caller may see.
+
+    From the asynchronous client: `await page.next_page()` reads the page after it.
+    """
 
     items: list[UnattendedRunTrigger]
     """This page of triggers, newest first."""

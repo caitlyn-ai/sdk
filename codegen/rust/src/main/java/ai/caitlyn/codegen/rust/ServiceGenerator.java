@@ -373,6 +373,7 @@ final class ServiceGenerator {
         }
         w.l("async fn read_" + fnName(op) + "(resp: rt::Response) -> Result<" + result + ", rt::Error> {\n");
         StringBuilder headers = new StringBuilder();
+        Set<String> headerLocals = new HashSet<>();
         for (HttpBinding b : bindings.values()) {
             if (b.getLocation() != HttpBinding.Location.HEADER) {
                 continue;
@@ -382,8 +383,14 @@ final class ServiceGenerator {
                 throw new CodegenException(m.getId() + ": non-string response headers are not supported yet");
             }
             String field = Names.snake(m.getMemberName());
-            w.l("    let " + field + " = resp.header(" + Names.str(b.getLocationName().toLowerCase(java.util.Locale.ROOT)) + ");\n");
-            headers.append("    out.").append(field).append(" = ").append(field).append(m.isRequired() ? ".unwrap_or_default()" : "").append(";\n");
+            // The header's local is prefixed, so a member named like this function's own locals (resp, out, metadata)
+            // keeps its name.
+            String local = "header_" + field.replace("r#", "");
+            if (!headerLocals.add(local)) {
+                throw new CodegenException(m.getId() + ": two header members of " + op.name + " would both be read into " + local);
+            }
+            w.l("    let " + local + " = resp.header(" + Names.str(b.getLocationName().toLowerCase(java.util.Locale.ROOT)) + ");\n");
+            headers.append("    out.").append(field).append(" = ").append(local).append(m.isRequired() ? ".unwrap_or_default()" : "").append(";\n");
         }
         w.l("    let metadata = resp.metadata();\n");
         w.l(body ? "    let mut out: " + result + " = resp.json().await?;\n" : "    drop(resp);\n    let mut out = " + result + "::default();\n");

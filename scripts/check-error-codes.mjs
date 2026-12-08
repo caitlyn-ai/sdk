@@ -11,6 +11,7 @@
 //   Go          caitlyn.ErrorCode<Pascal>    go/client.go
 //   Rust        ErrorCode::<CODE>            rust/caitlyn-sdk/src/error.rs
 import { ROUTING_CODES } from '../docs/error-codes.mjs';
+import { names } from './docs-model.mjs';
 import fs from 'node:fs';
 
 const root = new URL('../', import.meta.url);
@@ -95,21 +96,20 @@ for (const e of sdkEntries) {
       layout.push(`${lang}: ${at} raises ${e.code}, whose case SdkErrorCodes says cannot happen in ${lang}`);
   }
 }
-const pascal = (code) => code.toLowerCase().split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const found = {
   typescript: [...read('typescript/packages/sdk/src/sdk/errorCodes.ts').matchAll(/^  (\w+): "(\w+)",$/gm)].map(([, k, v]) => [k, v]),
   python: [...read('python/caitlyn/caitlyn/errors.py').matchAll(/^    (\w+) = "(\w+)"$/gm)].map(([, k, v]) => [k, v]),
   go: [...read('go/client.go').matchAll(/^\tErrorCode(\w+)\s+ErrorCode = "(\w+)"$/gm)].map(([, k, v]) => [k, v]),
   rust: [...read('rust/caitlyn-sdk/src/error.rs').matchAll(/^    pub const (\w+): &'static str = "(\w+)";$/gm)].map(([, k, v]) => [k, v]),
 };
-const name = { typescript: (c) => c, python: (c) => c, go: pascal, rust: (c) => c };
+// Go's names follow the Go generator's rule, initialisms included (ErrorCodeRBACNotGuestSafe, ErrorCodeHTTPClientFailed).
+const name = { typescript: (c) => c, python: (c) => c, go: (c) => names.go(c), rust: (c) => c };
 const problems = [];
 for (const [lang, pairs] of Object.entries(found)) {
   const byValue = new Map(pairs.map(([k, v]) => [v, k]));
   for (const code of codes) {
     if (!byValue.has(code)) problems.push(`${lang}: no constant for ${code}`);
-    // Go's names keep initialisms upper-case (HTTPClientFailed), so its names compare without case.
-    else if (lang === 'go' ? byValue.get(code).toLowerCase() !== name.go(code).toLowerCase() : byValue.get(code) !== name[lang](code)) problems.push(`${lang}: ${code}'s constant is ${byValue.get(code)}, not ${name[lang](code)}`);
+    else if (byValue.get(code) !== name[lang](code)) problems.push(`${lang}: ${code}'s constant is ${byValue.get(code)}, not ${name[lang](code)}`);
   }
   for (const [k, v] of pairs) if (!codes.has(v)) problems.push(`${lang}: constant ${k} is ${v}, which is not a known code`);
 }

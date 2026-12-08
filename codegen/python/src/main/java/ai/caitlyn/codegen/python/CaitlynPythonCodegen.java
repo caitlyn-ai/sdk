@@ -125,8 +125,7 @@ final class CaitlynPythonCodegen implements DirectedCodegen<GenerationContext, P
         ctx.writerDelegator().useShapeWriter(shape, w -> {
             // A call's result also carries the response it was read from (PROTOCOL.md 4.2).
             // A page of a list (PROTOCOL.md 10) also carries the way to the page after it.
-            boolean page = result && ctx.model().getOperationShapesWithTrait(software.amazon.smithy.model.traits.PaginatedTrait.class).stream()
-                .anyMatch(o -> o.getOutputShape().equals(shape.getId()));
+            boolean page = facts.isPage(shape.getId());
             String base = page ? "CaitlynPage" : result ? "CaitlynResult" : "CaitlynModel";
             w.importFrom("caitlyn_core", base);
             w.write("class $L($L):", className, base);
@@ -145,6 +144,16 @@ final class CaitlynPythonCodegen implements DirectedCodegen<GenerationContext, P
             }
             w.dedent();
             w.write("\n");
+            if (page) {
+                // The asynchronous client's page: the same members, and `await page.next_page()` reads the next one.
+                w.importFrom("caitlyn_core", "AsyncCaitlynPage");
+                w.write("class $L(AsyncCaitlynPage):", ModelFacts.asyncPage(className));
+                w.indent();
+                w.write("$D\n", (doc.isEmpty() ? "" : doc + "\n\n") + "From the asynchronous client: `await page.next_page()` reads the page after it.");
+                writeFields(ctx, w, members, false);
+                w.dedent();
+                w.write("\n");
+            }
         });
     }
 

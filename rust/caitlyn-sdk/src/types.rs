@@ -3441,7 +3441,7 @@ pub struct PhaseOpening {
     pub message: Option<String>,
     /// A form, buttons or choices shown with the message, as `input.requested` carries one.
     #[serde(rename = "input", skip_serializing_if = "Option::is_none")]
-    pub input_: Option<serde_json::Value>,
+    pub input: Option<serde_json::Value>,
     /// When true, the opening is shown whenever the conversation enters the phase, not only when a
     /// conversation starts in it. Defaults to false.
     #[serde(rename = "onEveryEntry", skip_serializing_if = "Option::is_none")]

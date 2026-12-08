@@ -1099,7 +1099,8 @@ function errorPage(ast, code, err, ops) {
   out.push('');
   out.push('## What to do', '', text.action.trim(), '');
   // Each code the model lists has a constant in every SDK (scripts/check-error-codes.mjs); the plain string compares the same.
-  const pascal = code.toLowerCase().split('_').map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+  // The Go constant as the generator writes it (Names.exported, with its initialisms): ErrorCodeRBACNotGuestSafe.
+  const pascal = names.go(code);
   out.push('## Check for it', '');
   out.push(`Each SDK has a constant for this code. It is the code itself, so comparing with \`"${code}"\` works the same.`, '');
   out.push('```ts tab="TypeScript"', `import { CaitlynError, ErrorCode } from '@caitlyn-ai/sdk';`, '', `if (err instanceof CaitlynError && err.code === ErrorCode.${code}) {`, '  // …', '}', '```');

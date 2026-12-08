@@ -15,7 +15,7 @@ from ._client import (
 from ._errors import CaitlynConnectionError, CaitlynError, NotSupportedByServer, StreamLostError
 from ._hooks import CallContext, Interceptor
 from .auth import AsyncAuthSession, Auth, CaitlynAuthError, SyncAuthSession
-from ._models import CaitlynEvent, CaitlynModel, CaitlynPage, CaitlynResult, FieldError, OpenEnum, ResponseMetadata
+from ._models import AsyncCaitlynPage, CaitlynEvent, CaitlynModel, CaitlynPage, CaitlynResult, FieldError, OpenEnum, ResponseMetadata
 from ._pagination import AsyncPaginator, Paginator
 from ._retry import RetryPolicy
 from ._spec import Member, OperationSpec
@@ -34,7 +34,7 @@ from ._scopes import (
     trim_slashes,
 )
 from ._files import CONTENT_TYPES, MAX_FILE_SIZE, ByteStream, FileInput, PreparedFile, UploadFile, content_type_for, url_safe_sha256
-from ._sync import AsyncHelperCore, BatchFiles, BatchUpload, SyncApi, batch_upload_async, batch_upload_estimate_async, SyncCancelledError, SyncInterrupted, SyncFile, SyncHelperCore, SyncPlan, IngestionProgress, SyncReport, run_sync, sync_async, sync_estimate_async, walk
+from ._sync import AsyncHelperCore, BatchFiles, BatchUpload, SyncApi, batch_upload_async, batch_upload_estimate_async, SyncCancelledError, SyncInterrupted, LocalFile, SyncHelperCore, SyncPlan, IngestionProgress, SyncReport, run_sync, sync_async, sync_estimate_async, walk
 from ._uploads import UploadId, attachment_refs, attachment_refs_async, file_at, with_upload_id
 
 __version__ = "0.13.0-beta.9"
@@ -48,7 +48,7 @@ __all__ = [
     "SyncApi",
     "SyncCancelledError",
     "SyncInterrupted",
-    "SyncFile",
+    "LocalFile",
     "SyncHelperCore",
     "SyncPlan",
     "IngestionProgress",
@@ -72,6 +72,7 @@ __all__ = [
     "AsyncAuthSession",
     "AsyncClientCore",
     "AsyncEventStream",
+    "AsyncCaitlynPage",
     "AsyncFollow",
     "AsyncPaginator",
     "AsyncStarted",

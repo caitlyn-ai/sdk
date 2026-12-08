@@ -44,12 +44,15 @@ const KEEP_ALIVE_FLOOR: Duration = Duration::from_secs(1);
 /// A file found in the folder, as the caller's functions see it.
 #[derive(Debug, Clone)]
 pub struct LocalFile {
-    /// Where it is on disk.
-    pub path: PathBuf,
     /// Its path under the folder, with `/` between the parts (`hr/leave-policy.pdf`).
     pub relative_path: String,
+    /// The document's path in the knowledge base: the target folder followed by `relative_path`
+    /// (`/policies/hr/leave-policy.pdf`).
+    pub path: String,
+    /// Where it is on disk.
+    pub disk_path: PathBuf,
     /// Its size in bytes, when it was found.
-    pub size: u64,
+    pub byte_size: u64,
 }
 
 /// One item of a list given to `sync` instead of a folder.
@@ -601,8 +604,8 @@ fn segment_matches(g: &[u8], s: &[u8]) -> bool {
 }
 
 /// The files under `root`, sorted by relative path, without following symbolic links, filtered by `.caitlynignore`
-/// and the globs.
-pub async fn walk(root: &Path, include: &[String], exclude: &[String]) -> std::io::Result<Vec<LocalFile>> {
+/// and the globs. Each file's document `path` is `folder` followed by its relative path.
+pub(crate) async fn walk(root: &Path, folder: &str, include: &[String], exclude: &[String]) -> std::io::Result<Vec<LocalFile>> {
     let mut ignore: Vec<String> = exclude.to_vec();
     if let Ok(text) = tokio::fs::read_to_string(root.join(".caitlynignore")).await {
         ignore.extend(
@@ -637,9 +640,10 @@ pub async fn walk(root: &Path, include: &[String], exclude: &[String]) -> std::i
                 continue;
             }
             out.push(LocalFile {
-                path: entry.path(),
+                path: format!("{folder}{relative}"),
                 relative_path: relative,
-                size: meta.len(),
+                disk_path: entry.path(),
+                byte_size: meta.len(),
             });
         }
     }
@@ -879,7 +883,7 @@ where
     let mut to_hash: Vec<(String, UploadFile, Value)> = Vec::new();
     let scope = match &input.source {
         Source::Dir(dir) => {
-            let files = walk(dir, &input.include, &input.exclude).await.map_err(|e| {
+            let files = walk(dir, &input.folder, &input.include, &input.exclude).await.map_err(|e| {
                 Error::sdk(
                     "FILE_UNREADABLE",
                     &format!("{} could not be read", dir.display()),
@@ -887,7 +891,7 @@ where
                 )
             })?;
             for f in files {
-                let doc_path = format!("{}{}", input.folder, f.relative_path);
+                let doc_path = f.path.clone();
                 // Keyed by the relative path unless the caller says otherwise (PROTOCOL.md 15).
                 let mut item = json!({"action": "ingest", "path": doc_path, "externalId": f.relative_path});
                 if let Some(x) = input.external_id.as_ref().and_then(|g| g(&f)) {
@@ -899,10 +903,10 @@ where
                 if let Some(x) = input.metadata.as_ref().and_then(|g| g(&f)) {
                     item["metadata"] = Value::Object(x);
                 }
-                let file = UploadFile::from_path(&f.path).map_err(|e| {
+                let file = UploadFile::from_path(&f.disk_path).map_err(|e| {
                     Error::sdk(
                         "FILE_UNREADABLE",
-                        &format!("{} could not be read", f.path.display()),
+                        &format!("{} could not be read", f.disk_path.display()),
                         Some(Box::new(e)),
                     )
                 })?;
@@ -987,7 +991,7 @@ where
     }
     if let Some(p) = &input.policy {
         body["policy"] = serde_json::to_value(p)
-            .map_err(|e| Error::sdk("SERIALIZATION_FAILED", "The policy could not be serialised", Some(Box::new(e))))?;
+            .map_err(|e| Error::sdk("SERIALISATION_FAILED", "The policy could not be serialised", Some(Box::new(e))))?;
     }
     if let Some(folder) = &scope {
         body["scope"] = json!({"folderPath": folder});
@@ -2214,6 +2218,24 @@ mod tests {
     }
 
     use super::*;
+
+    /// A walked file's `path` is the document's path in the knowledge base (the folder, then the relative path), as
+    /// TypeScript's and Go's `LocalFile.path` is; where it is on disk is `disk_path`.
+    #[tokio::test]
+    async fn walked_files_carry_their_document_path() {
+        let dir = std::env::temp_dir().join(format!("caitlyn-walk-test-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(dir.join("hr")).unwrap();
+        std::fs::write(dir.join("hr/a.pdf"), b"%PDF a").unwrap();
+        std::fs::write(dir.join("b.md"), b"b").unwrap();
+        let files = walk(&dir, "/policies/", &[], &[]).await.unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        let got: Vec<_> = files
+            .iter()
+            .map(|f| (f.relative_path.as_str(), f.path.as_str(), f.byte_size))
+            .collect();
+        assert_eq!(got, vec![("b.md", "/policies/b.md", 1), ("hr/a.pdf", "/policies/hr/a.pdf", 6)]);
+        assert_eq!(files[1].disk_path, dir.join("hr").join("a.pdf"));
+    }
 
     #[test]
     fn globs() {

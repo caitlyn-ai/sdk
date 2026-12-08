@@ -322,7 +322,7 @@ class ErrorCode(OpenEnum):
     """Raised by the SDK itself, with status 0. A stream ended without its final event."""
     REDIRECT_UNREADABLE = "REDIRECT_UNREADABLE"
     """Raised by the SDK itself, with status 0. A browser hid a redirect's address from the page."""
-    SERIALIZATION_FAILED = "SERIALIZATION_FAILED"
+    SERIALISATION_FAILED = "SERIALISATION_FAILED"
     """Raised by the SDK itself, with status 0. A request could not be serialised."""
     STREAM_LOST = "STREAM_LOST"
     """Raised by the SDK itself, with status 0. A stream or watch dropped and could not be resumed."""
