@@ -3,7 +3,7 @@
   "tree": {
     "schemaVersion": 1,
     "cli": {
-      "version": "0.13.0-beta.10",
+      "version": "0.13.0-beta.11",
       "modelVersion": "5.181.0"
     },
     "agentMode": {
