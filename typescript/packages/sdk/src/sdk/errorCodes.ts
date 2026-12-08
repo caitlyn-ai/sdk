@@ -147,8 +147,8 @@ export const ErrorCode = {
   NO_FINAL_EVENT: "NO_FINAL_EVENT",
   /** `REDIRECT_UNREADABLE`: raised by the SDK itself, with status 0. A browser hid a redirect's address from the page. */
   REDIRECT_UNREADABLE: "REDIRECT_UNREADABLE",
-  /** `SERIALIZATION_FAILED`: raised by the SDK itself, with status 0. A request could not be serialised. */
-  SERIALIZATION_FAILED: "SERIALIZATION_FAILED",
+  /** `SERIALISATION_FAILED`: raised by the SDK itself, with status 0. A request could not be serialised. */
+  SERIALISATION_FAILED: "SERIALISATION_FAILED",
   /** `STREAM_LOST`: raised by the SDK itself, with status 0. A stream or watch dropped and could not be resumed. */
   STREAM_LOST: "STREAM_LOST",
   /** `UPLOAD_FAILED`: raised by the SDK itself, with status 0. A file's upload still failed after its retries; only its item fails. */

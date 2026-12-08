@@ -1088,6 +1088,12 @@ final class ServiceGenerator {
                     throw new CodegenException(o.op.getId() + ": nested pagination paths are not supported yet");
                 }
                 String page = typeOf(o.output, w);
+                if (async) {
+                    // The asynchronous client's pages, whose next_page() is a coroutine.
+                    Symbol ps = symbols.toSymbol(shapeOf(o.output));
+                    page = ModelFacts.asyncPage(ps.getName());
+                    w.importFrom(ps.getNamespace(), page);
+                }
                 MemberShape items = p.getItemsMemberPath().get(0);
                 if (!(model.expectShape(items.getTarget()) instanceof ListShape list)) {
                     throw new CodegenException(o.op.getId() + ": paginated items must be a list");
@@ -1466,7 +1472,7 @@ final class ServiceGenerator {
         String item = syncItemType(found, w);
         String estimate = typeOf(found.get("EstimateIngestion").output, w);
         String policy = hints.of(found.get("CreateIngestionBatch").param("policy").orElseThrow().member(), TypeHints.Mode.INPUT, w);
-        for (String s : List.of("SyncFile", "SyncPlan", "IngestionProgress", "SyncReport", "sync_async", "sync_estimate_async",
+        for (String s : List.of("LocalFile", "SyncPlan", "IngestionProgress", "SyncReport", "sync_async", "sync_estimate_async",
                 async ? "AsyncHelperCore" : "SyncHelperCore")) {
             w.importFrom(CORE, s);
         }
@@ -1481,15 +1487,15 @@ final class ServiceGenerator {
         String plan = "SyncPlan[" + batch + ", " + item + ", " + estimate + "]";
         String maybe = async ? " | Awaitable[%s]" : "";
         List<String> common = List.of(
-                "source: str | PathLike[str] | Sequence[SyncFile]",
+                "source: str | PathLike[str] | Sequence[LocalFile]",
                 "*",
                 "folder: str = \"/\"",
                 "policy: " + policy + " | None = None",
                 "include: Sequence[str] = ()",
                 "exclude: Sequence[str] = ()",
-                "key: Callable[[SyncFile], str | None] | None = None",
-                "source_url: Callable[[SyncFile], str | None] | None = None",
-                "metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None",
+                "key: Callable[[LocalFile], str | None] | None = None",
+                "source_url: Callable[[LocalFile], str | None] | None = None",
+                "metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None",
                 "remove_missing: bool = False",
                 "upload_window_seconds: int | None = None");
         List<String> sig = new ArrayList<>(common);
@@ -1515,7 +1521,7 @@ final class ServiceGenerator {
                 + "`concurrency` at once, and reports them; waits until the batch finishes; and returns a report of every item.\n\n"
                 + "Args:\n"
                 + "    source: a folder (walked without following symbolic links, filtered by `include`, `exclude` and each\n"
-                + "        folder's `.caitlynignore`), or a list of `SyncFile`.\n"
+                + "        folder's `.caitlynignore`), or a list of `LocalFile`.\n"
                 + "    folder: the knowledge base folder the files' relative paths are under (default `/`).\n"
                 + "    policy: the rules that resolve each item's outcome (`IngestionPolicy`).\n"
                 + "    key: a function of each file giving its item's `externalId`; by default its relative path.\n"
@@ -1916,7 +1922,7 @@ final class ServiceGenerator {
             w.write("$D\n", "The " + title + " Python SDK.\n\n"
                     + "```python\nfrom caitlyn import Caitlyn\nfrom caitlyn.auth import Token\n\n"
                     + "caitlyn = Caitlyn(workspace=\"your-company.caitlyn.ai\", auth=Token(os.environ[\"CAITLYN_TOKEN\"]))\n```");
-            for (String n : List.of("AsyncCaitlyn", "Caitlyn")) {
+            for (String n : ModelFacts.CLIENTS) {
                 w.importFrom(module("_client"), n);
                 names.add(n);
             }
@@ -1946,10 +1952,7 @@ final class ServiceGenerator {
                 w.importFrom(module("_version"), n);
                 names.add(n);
             }
-            for (String n : List.of("AsyncEventStream", "AsyncPaginator", "CaitlynAuthError", "CaitlynConnectionError", "CaitlynError", "CallContext", "EventStream",
-                    "FileInput", "Interceptor", "NotSupportedByServer", "Paginator", "ReadersShorthand", "ReadersSpecific",
-                    "ResponseMetadata", "RetryPolicy", "Started", "AsyncStarted", "BatchFiles", "BatchUpload", "StreamLostError", "SyncCancelledError", "SyncFile", "SyncInterrupted", "SyncPlan", "IngestionProgress", "WaitTimeoutError",
-                    "SyncReport", "UploadFile", "UploadId")) {
+            for (String n : ModelFacts.CORE_EXPORTS) {
                 w.importFrom(CORE, n);
                 names.add(n);
             }
@@ -1957,7 +1960,13 @@ final class ServiceGenerator {
                 if (s.isStructureShape() && s.hasTrait(software.amazon.smithy.model.traits.ErrorTrait.class) && inService(s)) {
                     add(w, names, symbols.toSymbol(s));
                 } else if (s.isStructureShape() && facts.isGenerated((StructureShape) s) && inService(s)) {
-                    add(w, names, symbols.toSymbol(s));
+                    Symbol sym = symbols.toSymbol(s);
+                    add(w, names, sym);
+                    if (facts.isPage(s.getId())) {
+                        String asyncPage = ModelFacts.asyncPage(sym.getName());
+                        w.importFrom(sym.getNamespace(), asyncPage);
+                        names.add(asyncPage);
+                    }
                 } else if ((s.isEnumShape() || s.isIntEnumShape()) && inService(s)) {
                     add(w, names, symbols.toSymbol(s));
                 } else if (s.isUnionShape() && facts.sseUnions.contains(s.getId())) {

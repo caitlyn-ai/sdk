@@ -33,6 +33,8 @@ import software.amazon.smithy.model.traits.MixinTrait;
  */
 final class ModelFacts {
     final Map<ShapeId, String> resultNames;
+    /** The results of paginated operations: the pages, each with an asynchronous twin. */
+    private final Set<ShapeId> pageResults = new HashSet<>();
     /** Result classes that another operation's result already generates. */
     final Set<ShapeId> duplicateResults;
     /** Outputs that return a thing (ResultNames.payloadOf): the call returns the payload's own type. */
@@ -78,6 +80,24 @@ final class ModelFacts {
         sse = new SseEvents(model, service);
         sseUnions = sse.unions().keySet();
         apiVersion = Versions.modelVersion(model, service);
+        // A page of a list (PROTOCOL.md 10): a paginated operation's result. Each has an asynchronous twin, Async<Page>,
+        // which must not take a name the model or another result already has.
+        Set<String> taken = new HashSet<>(resultNames.values());
+        taken.addAll(CORE_EXPORTS);
+        taken.addAll(CLIENTS);
+        model.shapes().forEach(sh -> taken.add(sh.getId().getName()));
+        for (OperationShape op : TopDownIndex.of(model).getContainedOperations(service)) {
+            ShapeId out = op.getOutputShape();
+            if (!op.hasTrait(software.amazon.smithy.model.traits.PaginatedTrait.class) || !resultNames.containsKey(out)) {
+                continue;
+            }
+            String twin = asyncPage(resultNames.get(out));
+            if (taken.contains(twin)) {
+                throw new CodegenException(op.getId() + ": its page's asynchronous class " + twin
+                        + " has the name of a shape, a result or a name the package already exports");
+            }
+            pageResults.add(out);
+        }
         tree = ai.caitlyn.codegen.model.ScopeTree.of(model, service);
         problemFields.addAll(ProblemDetails.memberNames(model, service));
         problemFields.add("retryAfterSeconds");
@@ -181,6 +201,26 @@ final class ModelFacts {
 
     static int compareVersions(String a, String b) {
         return Versions.compare(a, b);
+    }
+
+    /** The two clients' classes, which the package exports. */
+    static final java.util.List<String> CLIENTS = java.util.List.of("AsyncCaitlyn", "Caitlyn");
+
+    /** The runtime's (caitlyn_core's) names the package re-exports beside the generated ones. */
+    static final java.util.List<String> CORE_EXPORTS = java.util.List.of("AsyncEventStream", "AsyncPaginator", "CaitlynAuthError",
+            "CaitlynConnectionError", "CaitlynError", "CallContext", "EventStream", "FileInput", "Interceptor", "NotSupportedByServer",
+            "Paginator", "ReadersShorthand", "ReadersSpecific", "ResponseMetadata", "RetryPolicy", "Started", "AsyncStarted", "BatchFiles",
+            "BatchUpload", "StreamLostError", "SyncCancelledError", "LocalFile", "SyncInterrupted", "SyncPlan", "IngestionProgress",
+            "WaitTimeoutError", "SyncReport", "UploadFile", "UploadId");
+
+    /** The asynchronous client's class for a page of a list: {@code ListAgentsPage -> AsyncListAgentsPage}. */
+    static String asyncPage(String pageClass) {
+        return "Async" + pageClass;
+    }
+
+    /** Whether the shape is a page of a list, so it has an asynchronous twin (asyncPage). */
+    boolean isPage(ShapeId id) {
+        return pageResults.contains(id);
     }
 
     boolean isGenerated(StructureShape s) {

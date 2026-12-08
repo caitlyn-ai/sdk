@@ -18,6 +18,13 @@ class NamesTest {
     }
 
     @Test
+    void aMemberIsNeverRenamedForTheGeneratedCodesOwnLocals() {
+        for (String local : new String[] {"input", "opts", "core", "req", "resp", "out", "this"}) {
+            assertEquals(local, Names.snake(local));
+        }
+    }
+
+    @Test
     void fencedModelProseNeverRunsAsADoctest() {
         assertEquals("/// Example:\n/// ```text\n/// a b\n/// ```\n", Names.doc("Example:\n```\na b\n```", ""));
     }

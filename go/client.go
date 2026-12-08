@@ -280,8 +280,8 @@ const (
 	ErrorCodePrimaryWorkspaceRequired ErrorCode = "PRIMARY_WORKSPACE_REQUIRED"
 	// ErrorCodeRateLimited is RATE_LIMITED, raised as *TooManyRequestsError (429).
 	ErrorCodeRateLimited ErrorCode = "RATE_LIMITED"
-	// ErrorCodeRbacNotGuestSafe is RBAC_NOT_GUEST_SAFE, raised as *UnprocessableContentError (422).
-	ErrorCodeRbacNotGuestSafe ErrorCode = "RBAC_NOT_GUEST_SAFE"
+	// ErrorCodeRBACNotGuestSafe is RBAC_NOT_GUEST_SAFE, raised as *UnprocessableContentError (422).
+	ErrorCodeRBACNotGuestSafe ErrorCode = "RBAC_NOT_GUEST_SAFE"
 	// ErrorCodeRetired is RETIRED, raised as *GoneError (410).
 	ErrorCodeRetired ErrorCode = "RETIRED"
 	// ErrorCodeRunAsRequired is RUN_AS_REQUIRED, raised as *PermissionDeniedError (403).
@@ -356,8 +356,8 @@ const (
 	ErrorCodeNoFinalEvent ErrorCode = "NO_FINAL_EVENT"
 	// ErrorCodeRedirectUnreadable is REDIRECT_UNREADABLE, raised by the SDK itself with Status 0. A browser hid a redirect's address from the page.
 	ErrorCodeRedirectUnreadable ErrorCode = "REDIRECT_UNREADABLE"
-	// ErrorCodeSerializationFailed is SERIALIZATION_FAILED, raised by the SDK itself with Status 0. A request could not be serialised.
-	ErrorCodeSerializationFailed ErrorCode = "SERIALIZATION_FAILED"
+	// ErrorCodeSerialisationFailed is SERIALISATION_FAILED, raised by the SDK itself with Status 0. A request could not be serialised.
+	ErrorCodeSerialisationFailed ErrorCode = "SERIALISATION_FAILED"
 	// ErrorCodeStreamLost is STREAM_LOST, raised by the SDK itself with Status 0. A stream or watch dropped and could not be resumed.
 	ErrorCodeStreamLost ErrorCode = "STREAM_LOST"
 	// ErrorCodeUploadFailed is UPLOAD_FAILED, raised by the SDK itself with Status 0. A file's upload still failed after its retries; only its item fails.

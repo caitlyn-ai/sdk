@@ -214,12 +214,12 @@ fn build_batch_create_ingestion_batch_items(input: &BatchCreateIngestionBatchIte
 }
 
 async fn read_batch_create_ingestion_batch_items(resp: rt::Response) -> Result<BatchCreateIngestionBatchItemsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: BatchCreateIngestionBatchItemsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -354,12 +354,12 @@ fn build_batch_delete_documents(input: &BatchDeleteDocumentsInput) -> Result<rt:
 }
 
 async fn read_batch_delete_documents(resp: rt::Response) -> Result<BatchDeleteDocumentsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: BatchDeleteDocumentsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -1346,12 +1346,12 @@ fn build_compare_agent_versions(input: &CompareAgentVersionsInput) -> Result<rt:
 }
 
 async fn read_compare_agent_versions(resp: rt::Response) -> Result<CompareAgentVersionsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: CompareAgentVersionsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -1487,12 +1487,12 @@ fn build_complete_ingestion_batch_uploads(input: &CompleteIngestionBatchUploadsI
 }
 
 async fn read_complete_ingestion_batch_uploads(resp: rt::Response) -> Result<CompleteIngestionBatchUploadsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: CompleteIngestionBatchUploadsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -2301,16 +2301,16 @@ fn build_create_document(input: &CreateDocumentInput) -> Result<rt::Request, rt:
 }
 
 async fn read_create_document(resp: rt::Response) -> Result<CreateDocumentResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
-    let etag = resp.header("etag");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
+    let header_etag = resp.header("etag");
     let metadata = resp.metadata();
     let mut out: CreateDocumentResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
-    out.etag = etag.unwrap_or_default();
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
+    out.etag = header_etag.unwrap_or_default();
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -2549,14 +2549,14 @@ fn build_create_document_version(input: &CreateDocumentVersionInput) -> Result<r
 }
 
 async fn read_create_document_version(resp: rt::Response) -> Result<CreateDocumentVersionResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: CreateDocumentVersionResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -2986,14 +2986,14 @@ fn build_create_folder(input: &CreateFolderInput) -> Result<rt::Request, rt::Err
 }
 
 async fn read_create_folder(resp: rt::Response) -> Result<CreateFolderResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: CreateFolderResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -3372,14 +3372,14 @@ fn build_create_ingestion_batch_upload_policy(input: &CreateIngestionBatchUpload
 }
 
 async fn read_create_ingestion_batch_upload_policy(resp: rt::Response) -> Result<IngestionBatchUploadPolicy, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: IngestionBatchUploadPolicy = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -4280,14 +4280,14 @@ fn build_create_upload(input: &CreateUploadInput) -> Result<rt::Request, rt::Err
 }
 
 async fn read_create_upload(resp: rt::Response) -> Result<CreateUploadResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: CreateUploadResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -4414,13 +4414,13 @@ fn build_delete_agent(input: &DeleteAgentInput) -> Result<rt::Request, rt::Error
 }
 
 async fn read_delete_agent(resp: rt::Response) -> Result<DeleteAgentResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     drop(resp);
     let mut out = DeleteAgentResult::default();
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -4566,13 +4566,13 @@ fn build_delete_agent_version(input: &DeleteAgentVersionInput) -> Result<rt::Req
 }
 
 async fn read_delete_agent_version(resp: rt::Response) -> Result<DeleteAgentVersionResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     drop(resp);
     let mut out = DeleteAgentVersionResult::default();
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -4890,13 +4890,13 @@ fn build_delete_document_version(input: &DeleteDocumentVersionInput) -> Result<r
 }
 
 async fn read_delete_document_version(resp: rt::Response) -> Result<DeleteDocumentVersionResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     drop(resp);
     let mut out = DeleteDocumentVersionResult::default();
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5030,13 +5030,13 @@ fn build_delete_field(input: &DeleteFieldInput) -> Result<rt::Request, rt::Error
 }
 
 async fn read_delete_field(resp: rt::Response) -> Result<DeleteFieldResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     drop(resp);
     let mut out = DeleteFieldResult::default();
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5166,14 +5166,14 @@ fn build_delete_folder(input: &DeleteFolderInput) -> Result<rt::Request, rt::Err
 }
 
 async fn read_delete_folder(resp: rt::Response) -> Result<DeleteFolderResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: DeleteFolderResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5325,14 +5325,14 @@ fn build_delete_knowledge_base(input: &DeleteKnowledgeBaseInput) -> Result<rt::R
 }
 
 async fn read_delete_knowledge_base(resp: rt::Response) -> Result<DeleteKnowledgeBaseResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: DeleteKnowledgeBaseResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5481,13 +5481,13 @@ fn build_delete_unattended_run(input: &DeleteUnattendedRunInput) -> Result<rt::R
 }
 
 async fn read_delete_unattended_run(resp: rt::Response) -> Result<DeleteUnattendedRunResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     drop(resp);
     let mut out = DeleteUnattendedRunResult::default();
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5598,13 +5598,13 @@ fn build_delete_unattended_run_trigger(input: &DeleteUnattendedRunTriggerInput) 
 }
 
 async fn read_delete_unattended_run_trigger(resp: rt::Response) -> Result<DeleteUnattendedRunTriggerResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     drop(resp);
     let mut out = DeleteUnattendedRunTriggerResult::default();
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5725,14 +5725,14 @@ fn build_enable_layout_aware_search(input: &EnableLayoutAwareSearchInput) -> Res
 }
 
 async fn read_enable_layout_aware_search(resp: rt::Response) -> Result<EnableLayoutAwareSearchResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: EnableLayoutAwareSearchResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -5973,12 +5973,12 @@ fn build_estimate_document_version(input: &EstimateDocumentVersionInput) -> Resu
 }
 
 async fn read_estimate_document_version(resp: rt::Response) -> Result<EstimateDocumentVersionResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: EstimateDocumentVersionResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -6130,12 +6130,12 @@ fn build_estimate_fill_in_fields(input: &EstimateFillInFieldsInput) -> Result<rt
 }
 
 async fn read_estimate_fill_in_fields(resp: rt::Response) -> Result<EstimateFillInFieldsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: EstimateFillInFieldsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -6307,12 +6307,12 @@ fn build_estimate_ingestion(input: &EstimateIngestionInput) -> Result<rt::Reques
 }
 
 async fn read_estimate_ingestion(resp: rt::Response) -> Result<EstimateIngestionResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: EstimateIngestionResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -6451,12 +6451,12 @@ fn build_estimate_layout_aware_search(input: &EstimateLayoutAwareSearchInput) ->
 }
 
 async fn read_estimate_layout_aware_search(resp: rt::Response) -> Result<EstimateLayoutAwareSearchResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: EstimateLayoutAwareSearchResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -6582,12 +6582,12 @@ fn build_estimate_reprocess_documents(input: &EstimateReprocessDocumentsInput) -
 }
 
 async fn read_estimate_reprocess_documents(resp: rt::Response) -> Result<EstimateReprocessDocumentsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: EstimateReprocessDocumentsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -6716,12 +6716,12 @@ fn build_fill_in_fields(input: &FillInFieldsInput) -> Result<rt::Request, rt::Er
 }
 
 async fn read_fill_in_fields(resp: rt::Response) -> Result<FillInFieldsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: FillInFieldsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -7278,12 +7278,12 @@ fn build_get_caller(input: &GetCallerInput) -> Result<rt::Request, rt::Error> {
 }
 
 async fn read_get_caller(resp: rt::Response) -> Result<Caller, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: Caller = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -7663,14 +7663,14 @@ fn build_get_document_content(input: &GetDocumentContentInput) -> Result<rt::Req
 }
 
 async fn read_get_document_content(resp: rt::Response) -> Result<DocumentContent, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: DocumentContent = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.location = location.unwrap_or_default();
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.location = header_location.unwrap_or_default();
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -7815,12 +7815,12 @@ fn build_get_document_download(input: &GetDocumentDownloadInput) -> Result<rt::R
 }
 
 async fn read_get_document_download(resp: rt::Response) -> Result<DocumentDownload, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: DocumentDownload = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -9116,12 +9116,12 @@ fn build_get_unattended_run_artefact_download(input: &GetUnattendedRunArtefactDo
 }
 
 async fn read_get_unattended_run_artefact_download(resp: rt::Response) -> Result<UnattendedRunArtefactDownload, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: UnattendedRunArtefactDownload = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -9256,12 +9256,12 @@ fn build_get_unattended_run_attachment_download(input: &GetUnattendedRunAttachme
 }
 
 async fn read_get_unattended_run_attachment_download(resp: rt::Response) -> Result<UnattendedRunAttachmentDownload, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: UnattendedRunAttachmentDownload = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -9725,12 +9725,12 @@ fn build_list_agents(input: &ListAgentsInput) -> Result<rt::Request, rt::Error> 
 }
 
 async fn read_list_agents(resp: rt::Response) -> Result<ListAgentsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListAgentsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -9905,12 +9905,12 @@ fn build_list_agent_versions(input: &ListAgentVersionsInput) -> Result<rt::Reque
 }
 
 async fn read_list_agent_versions(resp: rt::Response) -> Result<ListAgentVersionsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListAgentVersionsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -10085,12 +10085,12 @@ fn build_list_conversations(input: &ListConversationsInput) -> Result<rt::Reques
 }
 
 async fn read_list_conversations(resp: rt::Response) -> Result<ListConversationsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListConversationsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -10343,12 +10343,12 @@ fn build_list_documents(input: &ListDocumentsInput) -> Result<rt::Request, rt::E
 }
 
 async fn read_list_documents(resp: rt::Response) -> Result<ListDocumentsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListDocumentsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -10598,12 +10598,12 @@ fn build_list_document_versions(input: &ListDocumentVersionsInput) -> Result<rt:
 }
 
 async fn read_list_document_versions(resp: rt::Response) -> Result<ListDocumentVersionsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListDocumentVersionsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -10775,12 +10775,12 @@ fn build_list_fields(input: &ListFieldsInput) -> Result<rt::Request, rt::Error> 
 }
 
 async fn read_list_fields(resp: rt::Response) -> Result<ListFieldsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListFieldsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -10968,12 +10968,12 @@ fn build_list_folders(input: &ListFoldersInput) -> Result<rt::Request, rt::Error
 }
 
 async fn read_list_folders(resp: rt::Response) -> Result<ListFoldersPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListFoldersPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -11151,12 +11151,12 @@ fn build_list_guardrails(input: &ListGuardrailsInput) -> Result<rt::Request, rt:
 }
 
 async fn read_list_guardrails(resp: rt::Response) -> Result<ListGuardrailsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListGuardrailsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -11321,12 +11321,12 @@ fn build_list_history_entries(input: &ListHistoryEntriesInput) -> Result<rt::Req
 }
 
 async fn read_list_history_entries(resp: rt::Response) -> Result<ListHistoryEntriesPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListHistoryEntriesPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -11509,12 +11509,12 @@ fn build_list_ingestion_batches(input: &ListIngestionBatchesInput) -> Result<rt:
 }
 
 async fn read_list_ingestion_batches(resp: rt::Response) -> Result<ListIngestionBatchesPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListIngestionBatchesPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -11738,12 +11738,12 @@ fn build_list_ingestion_batch_items(input: &ListIngestionBatchItemsInput) -> Res
 }
 
 async fn read_list_ingestion_batch_items(resp: rt::Response) -> Result<ListIngestionBatchItemsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListIngestionBatchItemsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -11939,12 +11939,12 @@ fn build_list_knowledge_bases(input: &ListKnowledgeBasesInput) -> Result<rt::Req
 }
 
 async fn read_list_knowledge_bases(resp: rt::Response) -> Result<ListKnowledgeBasesPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListKnowledgeBasesPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -12107,12 +12107,12 @@ fn build_list_memory_stores(input: &ListMemoryStoresInput) -> Result<rt::Request
 }
 
 async fn read_list_memory_stores(resp: rt::Response) -> Result<ListMemoryStoresPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListMemoryStoresPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -12277,12 +12277,12 @@ fn build_list_messages(input: &ListMessagesInput) -> Result<rt::Request, rt::Err
 }
 
 async fn read_list_messages(resp: rt::Response) -> Result<ListMessagesPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListMessagesPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -12442,12 +12442,12 @@ fn build_list_models(input: &ListModelsInput) -> Result<rt::Request, rt::Error> 
 }
 
 async fn read_list_models(resp: rt::Response) -> Result<ListModelsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListModelsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -12640,12 +12640,12 @@ fn build_list_operations(input: &ListOperationsInput) -> Result<rt::Request, rt:
 }
 
 async fn read_list_operations(resp: rt::Response) -> Result<ListOperationsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListOperationsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -12829,12 +12829,12 @@ fn build_list_tools(input: &ListToolsInput) -> Result<rt::Request, rt::Error> {
 }
 
 async fn read_list_tools(resp: rt::Response) -> Result<ListToolsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListToolsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -12995,12 +12995,12 @@ fn build_list_unattended_run_artefacts(input: &ListUnattendedRunArtefactsInput) 
 }
 
 async fn read_list_unattended_run_artefacts(resp: rt::Response) -> Result<ListUnattendedRunArtefactsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListUnattendedRunArtefactsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -13172,12 +13172,12 @@ fn build_list_unattended_run_attachments(input: &ListUnattendedRunAttachmentsInp
 }
 
 async fn read_list_unattended_run_attachments(resp: rt::Response) -> Result<ListUnattendedRunAttachmentsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListUnattendedRunAttachmentsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -13349,12 +13349,12 @@ fn build_list_unattended_run_messages(input: &ListUnattendedRunMessagesInput) ->
 }
 
 async fn read_list_unattended_run_messages(resp: rt::Response) -> Result<ListUnattendedRunMessagesPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListUnattendedRunMessagesPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -13523,12 +13523,12 @@ fn build_list_unattended_run_policy_reviews(input: &ListUnattendedRunPolicyRevie
 }
 
 async fn read_list_unattended_run_policy_reviews(resp: rt::Response) -> Result<ListUnattendedRunPolicyReviewsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListUnattendedRunPolicyReviewsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -13781,12 +13781,12 @@ fn build_list_unattended_runs(input: &ListUnattendedRunsInput) -> Result<rt::Req
 }
 
 async fn read_list_unattended_runs(resp: rt::Response) -> Result<ListUnattendedRunsPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListUnattendedRunsPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -14012,12 +14012,12 @@ fn build_list_unattended_run_triggers(input: &ListUnattendedRunTriggersInput) ->
 }
 
 async fn read_list_unattended_run_triggers(resp: rt::Response) -> Result<ListUnattendedRunTriggersPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListUnattendedRunTriggersPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -14180,12 +14180,12 @@ fn build_list_voices(input: &ListVoicesInput) -> Result<rt::Request, rt::Error> 
 }
 
 async fn read_list_voices(resp: rt::Response) -> Result<ListVoicesPage, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ListVoicesPage = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -14359,14 +14359,14 @@ fn build_publish_agent_version(input: &PublishAgentVersionInput) -> Result<rt::R
 }
 
 async fn read_publish_agent_version(resp: rt::Response) -> Result<PublishAgentVersionResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let etag = resp.header("etag");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_etag = resp.header("etag");
     let metadata = resp.metadata();
     let mut out: PublishAgentVersionResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.etag = etag.unwrap_or_default();
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.etag = header_etag.unwrap_or_default();
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -15510,12 +15510,12 @@ fn build_reprocess_documents(input: &ReprocessDocumentsInput) -> Result<rt::Requ
 }
 
 async fn read_reprocess_documents(resp: rt::Response) -> Result<ReprocessDocumentsResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
     let metadata = resp.metadata();
     let mut out: ReprocessDocumentsResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -15989,14 +15989,14 @@ fn build_retry_document(input: &RetryDocumentInput) -> Result<rt::Request, rt::E
 }
 
 async fn read_retry_document(resp: rt::Response) -> Result<RetryDocumentResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let etag = resp.header("etag");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_etag = resp.header("etag");
     let metadata = resp.metadata();
     let mut out: RetryDocumentResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.etag = etag.unwrap_or_default();
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.etag = header_etag.unwrap_or_default();
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -16646,14 +16646,14 @@ fn build_start_ingestion_batch(input: &StartIngestionBatchInput) -> Result<rt::R
 }
 
 async fn read_start_ingestion_batch(resp: rt::Response) -> Result<StartIngestionBatchResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let etag = resp.header("etag");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_etag = resp.header("etag");
     let metadata = resp.metadata();
     let mut out: StartIngestionBatchResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.etag = etag.unwrap_or_default();
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.etag = header_etag.unwrap_or_default();
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -17729,14 +17729,14 @@ fn build_update_document(input: &UpdateDocumentInput) -> Result<rt::Request, rt:
 }
 
 async fn read_update_document(resp: rt::Response) -> Result<UpdateDocumentResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let etag = resp.header("etag");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_etag = resp.header("etag");
     let metadata = resp.metadata();
     let mut out: UpdateDocumentResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.etag = etag.unwrap_or_default();
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.etag = header_etag.unwrap_or_default();
     out.response_metadata = metadata;
     Ok(out)
 }
@@ -18874,16 +18874,16 @@ fn build_update_folder(input: &UpdateFolderInput) -> Result<rt::Request, rt::Err
 }
 
 async fn read_update_folder(resp: rt::Response) -> Result<UpdateFolderResult, rt::Error> {
-    let api_version = resp.header("caitlyn-api-version");
-    let request_id = resp.header("caitlyn-request-id");
-    let etag = resp.header("etag");
-    let location = resp.header("location");
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let header_etag = resp.header("etag");
+    let header_location = resp.header("location");
     let metadata = resp.metadata();
     let mut out: UpdateFolderResult = resp.json().await?;
-    out.api_version = api_version;
-    out.request_id = request_id;
-    out.etag = etag.unwrap_or_default();
-    out.location = location;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.etag = header_etag.unwrap_or_default();
+    out.location = header_location;
     out.response_metadata = metadata;
     Ok(out)
 }

@@ -326,7 +326,7 @@ as the connection error's is. Every SDK raises each of them wherever its case ca
 | `CANCELLED` | The work a wait followed was cancelled, or a sync's plan was declined. |
 | `VALIDATION_FAILED` | A value is outside the range its member declares (a `limit` of 500 where the most is 100): refused before anything is sent, as the same validation error the server's 400 raises, but with `status` 0, and one entry in `errors` per value naming the query parameter (`parameter`) or the body value (`pointer`) as the server would. One check handles both. |
 | `DECODE_FAILED` | A response or an event could not be read as the operation's output. |
-| `SERIALIZATION_FAILED` | A request could not be serialised. |
+| `SERIALISATION_FAILED` | A request could not be serialised. |
 | `HTTP_CLIENT_FAILED` | The HTTP client could not be built, or could not make the request. Not in TypeScript, which sends with `fetch`. |
 | `JOB_FAILED` | A job ended failed without an error code of its own. |
 | `INGESTION_BATCH_FAILED` | An ingestion batch ended failed without a failure code of its own. |

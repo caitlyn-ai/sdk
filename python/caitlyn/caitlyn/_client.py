@@ -28,6 +28,7 @@ from caitlyn_core import (
     Follow,
     IngestionProgress,
     Interceptor,
+    LocalFile,
     Paginator,
     ReadersShorthand,
     Resume,
@@ -35,7 +36,6 @@ from caitlyn_core import (
     Started,
     SyncAuthSession,
     SyncClientCore,
-    SyncFile,
     SyncHelperCore,
     SyncPlan,
     SyncReport,
@@ -74,6 +74,30 @@ from caitlyn.models import (
     AnalyticsSettingsChanges,
     AnswerSettings,
     Artefact,
+    AsyncListAgentVersionsPage,
+    AsyncListAgentsPage,
+    AsyncListConversationsPage,
+    AsyncListDocumentVersionsPage,
+    AsyncListDocumentsPage,
+    AsyncListFieldsPage,
+    AsyncListFoldersPage,
+    AsyncListGuardrailsPage,
+    AsyncListHistoryEntriesPage,
+    AsyncListIngestionBatchItemsPage,
+    AsyncListIngestionBatchesPage,
+    AsyncListKnowledgeBasesPage,
+    AsyncListMemoryStoresPage,
+    AsyncListMessagesPage,
+    AsyncListModelsPage,
+    AsyncListOperationsPage,
+    AsyncListToolsPage,
+    AsyncListUnattendedRunArtefactsPage,
+    AsyncListUnattendedRunAttachmentsPage,
+    AsyncListUnattendedRunMessagesPage,
+    AsyncListUnattendedRunPolicyReviewsPage,
+    AsyncListUnattendedRunTriggersPage,
+    AsyncListUnattendedRunsPage,
+    AsyncListVoicesPage,
     AttachmentReference,
     AttachmentSettings,
     BatchCreateIngestionBatchItemsResult,
@@ -5325,15 +5349,15 @@ class IngestionSyncMethod:
 
     def __call__(
         self,
-        source: str | PathLike[str] | Sequence[SyncFile],
+        source: str | PathLike[str] | Sequence[LocalFile],
         *,
         folder: str = "/",
         policy: IngestionPolicy | None = None,
         include: Sequence[str] = (),
         exclude: Sequence[str] = (),
-        key: Callable[[SyncFile], str | None] | None = None,
-        source_url: Callable[[SyncFile], str | None] | None = None,
-        metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None,
+        key: Callable[[LocalFile], str | None] | None = None,
+        source_url: Callable[[LocalFile], str | None] | None = None,
+        metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None,
         remove_missing: bool = False,
         upload_window_seconds: int | None = None,
         confirm: Callable[[SyncPlan[IngestionBatch, IngestionBatchItem, EstimateIngestionResult]], bool] | None = None,
@@ -5351,7 +5375,7 @@ class IngestionSyncMethod:
 
         Args:
             source: a folder (walked without following symbolic links, filtered by `include`, `exclude` and each
-                folder's `.caitlynignore`), or a list of `SyncFile`.
+                folder's `.caitlynignore`), or a list of `LocalFile`.
             folder: the knowledge base folder the files' relative paths are under (default `/`).
             policy: the rules that resolve each item's outcome (`IngestionPolicy`).
             key: a function of each file giving its item's `externalId`; by default its relative path.
@@ -5399,15 +5423,15 @@ class IngestionSyncMethod:
 
     def estimate(
         self,
-        source: str | PathLike[str] | Sequence[SyncFile],
+        source: str | PathLike[str] | Sequence[LocalFile],
         *,
         folder: str = "/",
         policy: IngestionPolicy | None = None,
         include: Sequence[str] = (),
         exclude: Sequence[str] = (),
-        key: Callable[[SyncFile], str | None] | None = None,
-        source_url: Callable[[SyncFile], str | None] | None = None,
-        metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None,
+        key: Callable[[LocalFile], str | None] | None = None,
+        source_url: Callable[[LocalFile], str | None] | None = None,
+        metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None,
         remove_missing: bool = False,
         upload_window_seconds: int | None = None,
     ) -> SyncPlan[IngestionBatch, IngestionBatchItem, EstimateIngestionResult]:
@@ -7189,9 +7213,9 @@ class CreatedUnattendedRunScope(UnattendedRunScope):
         return self.result.replayed_from
 
     @property
-    def fields_(self) -> dict[str, str] | None:
+    def fields(self) -> dict[str, str] | None:
         """The start fields the run began with, by field ID. A replay starts with the same ones."""
-        return self.result.fields_
+        return self.result.fields
 
     @property
     def started_at(self) -> datetime:
@@ -7830,9 +7854,9 @@ class CreatedUnattendedRunTriggerScope(UnattendedRunTriggerScope):
         return self.result.paused_reason
 
     @property
-    def fields_(self) -> dict[str, TriggerFieldValue] | None:
+    def fields(self) -> dict[str, TriggerFieldValue] | None:
         """The start fields each run begins with, by field ID."""
-        return self.result.fields_
+        return self.result.fields
 
     @property
     def created_by(self) -> Actor | None:
@@ -7983,7 +8007,12 @@ class AsyncAgentsCollection:
         """The scope of one: `caitlyn.agents(agent_id)`. Sends nothing."""
         return AsyncAgentScope(self._core, {**self._ids, "agentId": agent_id})
 
-    def list(self, *, limit: int | None = None, cursor: str | None = None) -> AsyncPaginator[ListAgentsPage, Agent]:
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[AsyncListAgentsPage, Agent]:
         """Lists the agents the caller may see, one page at a time.
 
         Each agent says which version live points at; read a version's configuration with
@@ -8010,8 +8039,8 @@ class AsyncAgentsCollection:
         """
         params: dict[str, object] = {"limit": limit}
 
-        async def fetch(token: str | None) -> ListAgentsPage:
-            return await self._core.request(_operations.LIST_AGENTS, {**params, "cursor": token}, ListAgentsPage)
+        async def fetch(token: str | None) -> AsyncListAgentsPage:
+            return await self._core.request(_operations.LIST_AGENTS, {**params, "cursor": token}, AsyncListAgentsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -8080,7 +8109,7 @@ class AsyncOptionsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListGuardrailsPage, GuardrailSummary]:
+    ) -> AsyncPaginator[AsyncListGuardrailsPage, GuardrailSummary]:
         """Lists the guardrails an agent version can screen attached documents with.
 
         The list holds the platform default and the guardrails available to the workspace. An agent's
@@ -8108,8 +8137,8 @@ class AsyncOptionsNamespace:
         """
         params: dict[str, object] = {"limit": limit}
 
-        async def fetch(token: str | None) -> ListGuardrailsPage:
-            return await self._core.request(_operations.LIST_GUARDRAILS, {**params, "cursor": token}, ListGuardrailsPage)
+        async def fetch(token: str | None) -> AsyncListGuardrailsPage:
+            return await self._core.request(_operations.LIST_GUARDRAILS, {**params, "cursor": token}, AsyncListGuardrailsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -8118,7 +8147,7 @@ class AsyncOptionsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListMemoryStoresPage, MemoryStoreSummary]:
+    ) -> AsyncPaginator[AsyncListMemoryStoresPage, MemoryStoreSummary]:
         """Lists the memory stores an agent can remember people in.
 
         An agent's `memory.memoryStoreId` names one of these.
@@ -8144,8 +8173,8 @@ class AsyncOptionsNamespace:
         """
         params: dict[str, object] = {"limit": limit}
 
-        async def fetch(token: str | None) -> ListMemoryStoresPage:
-            return await self._core.request(_operations.LIST_MEMORY_STORES, {**params, "cursor": token}, ListMemoryStoresPage)
+        async def fetch(token: str | None) -> AsyncListMemoryStoresPage:
+            return await self._core.request(_operations.LIST_MEMORY_STORES, {**params, "cursor": token}, AsyncListMemoryStoresPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -8154,7 +8183,7 @@ class AsyncOptionsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListModelsPage, ModelSummary]:
+    ) -> AsyncPaginator[AsyncListModelsPage, ModelSummary]:
         """Lists the models an agent can use, with the settings each one accepts.
 
         Each model says whether it reasons, which reasoning effort levels it offers, which sampling
@@ -8183,8 +8212,8 @@ class AsyncOptionsNamespace:
         """
         params: dict[str, object] = {"limit": limit}
 
-        async def fetch(token: str | None) -> ListModelsPage:
-            return await self._core.request(_operations.LIST_MODELS, {**params, "cursor": token}, ListModelsPage)
+        async def fetch(token: str | None) -> AsyncListModelsPage:
+            return await self._core.request(_operations.LIST_MODELS, {**params, "cursor": token}, AsyncListModelsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -8193,7 +8222,7 @@ class AsyncOptionsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListToolsPage, ToolSummary]:
+    ) -> AsyncPaginator[AsyncListToolsPage, ToolSummary]:
         """Lists Caitlyn's own tools, which an agent's phases can use.
 
         A phase names one of these tools with `tools[].name`. Tools on an MCP server are not in this list.
@@ -8219,8 +8248,8 @@ class AsyncOptionsNamespace:
         """
         params: dict[str, object] = {"limit": limit}
 
-        async def fetch(token: str | None) -> ListToolsPage:
-            return await self._core.request(_operations.LIST_TOOLS, {**params, "cursor": token}, ListToolsPage)
+        async def fetch(token: str | None) -> AsyncListToolsPage:
+            return await self._core.request(_operations.LIST_TOOLS, {**params, "cursor": token}, AsyncListToolsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -8229,7 +8258,7 @@ class AsyncOptionsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListVoicesPage, VoiceSummary]:
+    ) -> AsyncPaginator[AsyncListVoicesPage, VoiceSummary]:
         """Lists the cloud voices an agent can speak its answers in.
 
         An agent's `voice.voiceId` names one of these when `voice.provider` is `cloud`.
@@ -8255,8 +8284,8 @@ class AsyncOptionsNamespace:
         """
         params: dict[str, object] = {"limit": limit}
 
-        async def fetch(token: str | None) -> ListVoicesPage:
-            return await self._core.request(_operations.LIST_VOICES, {**params, "cursor": token}, ListVoicesPage)
+        async def fetch(token: str | None) -> AsyncListVoicesPage:
+            return await self._core.request(_operations.LIST_VOICES, {**params, "cursor": token}, AsyncListVoicesPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -8456,7 +8485,7 @@ class AsyncAgentConversationsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListConversationsPage, Conversation]:
+    ) -> AsyncPaginator[AsyncListConversationsPage, Conversation]:
         """Lists the caller's conversations with one agent, newest first, across its versions.
 
         Each says which version it is with. Only the caller's own conversations, and those shared with
@@ -8484,8 +8513,8 @@ class AsyncAgentConversationsNamespace:
         """
         params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListConversationsPage:
-            return await self._core.request(_operations.LIST_CONVERSATIONS, {**params, "cursor": token}, ListConversationsPage)
+        async def fetch(token: str | None) -> AsyncListConversationsPage:
+            return await self._core.request(_operations.LIST_CONVERSATIONS, {**params, "cursor": token}, AsyncListConversationsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -9177,7 +9206,7 @@ class AsyncHistoryCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListHistoryEntriesPage, HistoryEntry]:
+    ) -> AsyncPaginator[AsyncListHistoryEntriesPage, HistoryEntry]:
         """Lists an agent's live history, newest first: every time live moved to another version.
 
         Each entry names the version live pointed at after the change and before it, what kind of change
@@ -9207,8 +9236,8 @@ class AsyncHistoryCollection:
         """
         params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListHistoryEntriesPage:
-            return await self._core.request(_operations.LIST_HISTORY_ENTRIES, {**params, "cursor": token}, ListHistoryEntriesPage)
+        async def fetch(token: str | None) -> AsyncListHistoryEntriesPage:
+            return await self._core.request(_operations.LIST_HISTORY_ENTRIES, {**params, "cursor": token}, AsyncListHistoryEntriesPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -9286,7 +9315,7 @@ class AsyncAgentVersionsCollection:
         limit: int | None = None,
         cursor: str | None = None,
         status: Sequence[Literal["draft", "published", "live", "archived"] | VersionStatus] | None = None,
-    ) -> AsyncPaginator[ListAgentVersionsPage, AgentVersion]:
+    ) -> AsyncPaginator[AsyncListAgentVersionsPage, AgentVersion]:
         """Lists an agent's named versions, newest first.
 
         Each entry says how the version was made, who made it, its status (`live` on the version live
@@ -9326,8 +9355,8 @@ class AsyncAgentVersionsCollection:
         """
         params: dict[str, object] = {"agent_id": self._ids["agentId"], "limit": limit, "status": status}
 
-        async def fetch(token: str | None) -> ListAgentVersionsPage:
-            return await self._core.request(_operations.LIST_AGENT_VERSIONS, {**params, "cursor": token}, ListAgentVersionsPage)
+        async def fetch(token: str | None) -> AsyncListAgentVersionsPage:
+            return await self._core.request(_operations.LIST_AGENT_VERSIONS, {**params, "cursor": token}, AsyncListAgentVersionsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -10517,7 +10546,7 @@ class AsyncConversationMessagesCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListMessagesPage, Message]:
+    ) -> AsyncPaginator[AsyncListMessagesPage, Message]:
         """Lists a conversation's messages, oldest first: the caller's and the agent's.
 
         An answer still being written is not listed until it ends; follow it with WatchConversation.
@@ -10544,8 +10573,8 @@ class AsyncConversationMessagesCollection:
         """
         params: dict[str, object] = {"conversation_id": self._ids["conversationId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListMessagesPage:
-            return await self._core.request(_operations.LIST_MESSAGES, {**params, "cursor": token}, ListMessagesPage)
+        async def fetch(token: str | None) -> AsyncListMessagesPage:
+            return await self._core.request(_operations.LIST_MESSAGES, {**params, "cursor": token}, AsyncListMessagesPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -10674,7 +10703,7 @@ class AsyncKnowledgeBasesCollection:
         limit: int | None = None,
         cursor: str | None = None,
         status: Literal["creating", "ready", "moving", "failed", "deleting"] | KnowledgeBaseStatus | None = None,
-    ) -> AsyncPaginator[ListKnowledgeBasesPage, KnowledgeBase]:
+    ) -> AsyncPaginator[AsyncListKnowledgeBasesPage, KnowledgeBase]:
         """Lists the knowledge bases the caller may see, in every state, in a stable order that does not
         change between pages. The server decides the default order; it is not yet recorded here.
 
@@ -10704,8 +10733,8 @@ class AsyncKnowledgeBasesCollection:
         """
         params: dict[str, object] = {"limit": limit, "status": status}
 
-        async def fetch(token: str | None) -> ListKnowledgeBasesPage:
-            return await self._core.request(_operations.LIST_KNOWLEDGE_BASES, {**params, "cursor": token}, ListKnowledgeBasesPage)
+        async def fetch(token: str | None) -> AsyncListKnowledgeBasesPage:
+            return await self._core.request(_operations.LIST_KNOWLEDGE_BASES, {**params, "cursor": token}, AsyncListKnowledgeBasesPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -11276,7 +11305,7 @@ class AsyncDocumentsCollection:
         content_type_prefix: str | None = None,
         sha256: str | None = None,
         out_of_date: bool | None = None,
-    ) -> AsyncPaginator[ListDocumentsPage, Document]:
+    ) -> AsyncPaginator[AsyncListDocumentsPage, Document]:
         """Lists the documents in a knowledge base, one page at a time.
 
         Documents are returned in a stable order that does not change between pages. Filters combine
@@ -11323,8 +11352,8 @@ class AsyncDocumentsCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": self._ids["knowledgeBaseId"], "limit": limit, "sort": sort, "folder": folder, "deep": deep, "q": q, "status": status, "name_prefix": name_prefix, "external_id": external_id, "content_type_prefix": content_type_prefix, "sha256": sha256, "out_of_date": out_of_date}
 
-        async def fetch(token: str | None) -> ListDocumentsPage:
-            return await self._core.request(_operations.LIST_DOCUMENTS, {**params, "cursor": token}, ListDocumentsPage)
+        async def fetch(token: str | None) -> AsyncListDocumentsPage:
+            return await self._core.request(_operations.LIST_DOCUMENTS, {**params, "cursor": token}, AsyncListDocumentsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -12060,7 +12089,7 @@ class AsyncDocumentVersionsCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListDocumentVersionsPage, DocumentVersion]:
+    ) -> AsyncPaginator[AsyncListDocumentVersionsPage, DocumentVersion]:
         """Lists a document's versions, newest first.
 
         Each version's `status` says where it stands against the one search uses (`current`, `newer` or
@@ -12089,8 +12118,8 @@ class AsyncDocumentVersionsCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": self._ids["knowledgeBaseId"], "document_id": self._ids["documentId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListDocumentVersionsPage:
-            return await self._core.request(_operations.LIST_DOCUMENT_VERSIONS, {**params, "cursor": token}, ListDocumentVersionsPage)
+        async def fetch(token: str | None) -> AsyncListDocumentVersionsPage:
+            return await self._core.request(_operations.LIST_DOCUMENT_VERSIONS, {**params, "cursor": token}, AsyncListDocumentVersionsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -12309,7 +12338,12 @@ class AsyncFieldsCollection:
         """The scope of one: `caitlyn.knowledge_bases(knowledge_base_id).fields(field_key)`. Sends nothing."""
         return AsyncFieldScope(self._core, {**self._ids, "fieldKey": field_key})
 
-    def list(self, *, limit: int | None = None, cursor: str | None = None) -> AsyncPaginator[ListFieldsPage, Field]:
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+    ) -> AsyncPaginator[AsyncListFieldsPage, Field]:
         """Lists a knowledge base's metadata fields, each with how much work it still needs.
 
         `needsWork` says how many documents still need a value, an index write or new search vectors for
@@ -12337,8 +12371,8 @@ class AsyncFieldsCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": self._ids["knowledgeBaseId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListFieldsPage:
-            return await self._core.request(_operations.LIST_FIELDS, {**params, "cursor": token}, ListFieldsPage)
+        async def fetch(token: str | None) -> AsyncListFieldsPage:
+            return await self._core.request(_operations.LIST_FIELDS, {**params, "cursor": token}, AsyncListFieldsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -12727,7 +12761,7 @@ class AsyncFoldersCollection:
         parent: str | None = None,
         deep: bool | None = None,
         q: str | None = None,
-    ) -> AsyncPaginator[ListFoldersPage, Folder]:
+    ) -> AsyncPaginator[AsyncListFoldersPage, Folder]:
         """Lists the folders in a knowledge base, one page at a time.
 
         Folders come back in a stable order that does not change between pages; the server decides the
@@ -12760,8 +12794,8 @@ class AsyncFoldersCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": self._ids["knowledgeBaseId"], "limit": limit, "parent": parent, "deep": deep, "q": q}
 
-        async def fetch(token: str | None) -> ListFoldersPage:
-            return await self._core.request(_operations.LIST_FOLDERS, {**params, "cursor": token}, ListFoldersPage)
+        async def fetch(token: str | None) -> AsyncListFoldersPage:
+            return await self._core.request(_operations.LIST_FOLDERS, {**params, "cursor": token}, AsyncListFoldersPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -13096,15 +13130,15 @@ class AsyncIngestionSyncMethod:
 
     async def __call__(
         self,
-        source: str | PathLike[str] | Sequence[SyncFile],
+        source: str | PathLike[str] | Sequence[LocalFile],
         *,
         folder: str = "/",
         policy: IngestionPolicy | None = None,
         include: Sequence[str] = (),
         exclude: Sequence[str] = (),
-        key: Callable[[SyncFile], str | None] | None = None,
-        source_url: Callable[[SyncFile], str | None] | None = None,
-        metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None,
+        key: Callable[[LocalFile], str | None] | None = None,
+        source_url: Callable[[LocalFile], str | None] | None = None,
+        metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None,
         remove_missing: bool = False,
         upload_window_seconds: int | None = None,
         confirm: Callable[[SyncPlan[IngestionBatch, IngestionBatchItem, EstimateIngestionResult]], bool | Awaitable[bool]] | None = None,
@@ -13122,7 +13156,7 @@ class AsyncIngestionSyncMethod:
 
         Args:
             source: a folder (walked without following symbolic links, filtered by `include`, `exclude` and each
-                folder's `.caitlynignore`), or a list of `SyncFile`.
+                folder's `.caitlynignore`), or a list of `LocalFile`.
             folder: the knowledge base folder the files' relative paths are under (default `/`).
             policy: the rules that resolve each item's outcome (`IngestionPolicy`).
             key: a function of each file giving its item's `externalId`; by default its relative path.
@@ -13170,15 +13204,15 @@ class AsyncIngestionSyncMethod:
 
     async def estimate(
         self,
-        source: str | PathLike[str] | Sequence[SyncFile],
+        source: str | PathLike[str] | Sequence[LocalFile],
         *,
         folder: str = "/",
         policy: IngestionPolicy | None = None,
         include: Sequence[str] = (),
         exclude: Sequence[str] = (),
-        key: Callable[[SyncFile], str | None] | None = None,
-        source_url: Callable[[SyncFile], str | None] | None = None,
-        metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None,
+        key: Callable[[LocalFile], str | None] | None = None,
+        source_url: Callable[[LocalFile], str | None] | None = None,
+        metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None,
         remove_missing: bool = False,
         upload_window_seconds: int | None = None,
     ) -> SyncPlan[IngestionBatch, IngestionBatchItem, EstimateIngestionResult]:
@@ -13219,7 +13253,7 @@ class AsyncBatchesCollection:
         limit: int | None = None,
         cursor: str | None = None,
         status: Literal["draft", "planning", "planned", "running", "succeeded", "completed_with_failures", "failed", "cancelled"] | IngestionBatchStatus | None = None,
-    ) -> AsyncPaginator[ListIngestionBatchesPage, IngestionBatch]:
+    ) -> AsyncPaginator[AsyncListIngestionBatchesPage, IngestionBatch]:
         """Lists one knowledge base's ingestion batches, newest first.
 
         Narrow the list by status.
@@ -13247,8 +13281,8 @@ class AsyncBatchesCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": self._ids["knowledgeBaseId"], "limit": limit, "status": status}
 
-        async def fetch(token: str | None) -> ListIngestionBatchesPage:
-            return await self._core.request(_operations.LIST_INGESTION_BATCHES, {**params, "cursor": token}, ListIngestionBatchesPage)
+        async def fetch(token: str | None) -> AsyncListIngestionBatchesPage:
+            return await self._core.request(_operations.LIST_INGESTION_BATCHES, {**params, "cursor": token}, AsyncListIngestionBatchesPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -13765,7 +13799,7 @@ class AsyncItemsCollection:
         outcome: Literal["new", "unchanged", "changed", "moved", "in_progress", "to_remove", "fetch_failed", "conflict"] | IngestionItemOutcome | None = None,
         status: Literal["draft", "awaiting_upload", "ingesting", "indexed", "skipped", "moved", "updated", "removed", "cancelled", "failed"] | IngestionItemStatus | None = None,
         resolution: Literal["add", "new_version", "skip", "move", "update_metadata", "remove", "overwrite", "unresolved"] | IngestionItemResolution | None = None,
-    ) -> AsyncPaginator[ListIngestionBatchItemsPage, IngestionBatchItem]:
+    ) -> AsyncPaginator[AsyncListIngestionBatchItemsPage, IngestionBatchItem]:
         """Lists a batch's items, in the order they were added.
 
         Filter by action, outcome, status or resolution: for example `filter[status][eq]=awaiting_upload`
@@ -13798,8 +13832,8 @@ class AsyncItemsCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": self._ids["knowledgeBaseId"], "ingestion_batch_id": self._ids["ingestionBatchId"], "limit": limit, "action": action, "outcome": outcome, "status": status, "resolution": resolution}
 
-        async def fetch(token: str | None) -> ListIngestionBatchItemsPage:
-            return await self._core.request(_operations.LIST_INGESTION_BATCH_ITEMS, {**params, "cursor": token}, ListIngestionBatchItemsPage)
+        async def fetch(token: str | None) -> AsyncListIngestionBatchItemsPage:
+            return await self._core.request(_operations.LIST_INGESTION_BATCH_ITEMS, {**params, "cursor": token}, AsyncListIngestionBatchItemsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -14162,7 +14196,7 @@ class AsyncOperationsCollection:
         target_id: str | None = None,
         kind: Literal["document_ingestion", "document_update", "folder_change", "permissions_change", "knowledge_base_deletion", "layout_aware_search", "fill_in", "reprocess"] | OperationKind | None = None,
         status: Literal["queued", "running", "succeeded", "completed_with_failures", "failed", "cancelled"] | OperationStatus | None = None,
-    ) -> AsyncPaginator[ListOperationsPage, Operation]:
+    ) -> AsyncPaginator[AsyncListOperationsPage, Operation]:
         """Lists the Operations on one knowledge base, or one thing in it, newest first.
 
         The caller needs read access to the knowledge base. Narrow the list with the target, the kind and
@@ -14196,8 +14230,8 @@ class AsyncOperationsCollection:
         """
         params: dict[str, object] = {"knowledge_base_id": knowledge_base_id, "limit": limit, "target_type": target_type, "target_id": target_id, "kind": kind, "status": status}
 
-        async def fetch(token: str | None) -> ListOperationsPage:
-            return await self._core.request(_operations.LIST_OPERATIONS, {**params, "cursor": token}, ListOperationsPage)
+        async def fetch(token: str | None) -> AsyncListOperationsPage:
+            return await self._core.request(_operations.LIST_OPERATIONS, {**params, "cursor": token}, AsyncListOperationsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -14522,7 +14556,7 @@ class AsyncUnattendedRunsCollection:
         latest_started_at: datetime | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListUnattendedRunsPage, UnattendedRun]:
+    ) -> AsyncPaginator[AsyncListUnattendedRunsPage, UnattendedRun]:
         """Lists unattended runs, newest first, across the agents the caller may see.
 
         Narrow it with `agentId` and `agentVersion`, `status`, who started it (`startedByTrigger` or
@@ -14570,8 +14604,8 @@ class AsyncUnattendedRunsCollection:
         """
         params: dict[str, object] = {"agent_id": agent_id, "status": status, "trigger_id": trigger_id, "agent_version": agent_version, "started_by_trigger": started_by_trigger, "host_conversation_id": host_conversation_id, "replayed_from": replayed_from, "earliest_started_at": earliest_started_at, "latest_started_at": latest_started_at, "limit": limit}
 
-        async def fetch(token: str | None) -> ListUnattendedRunsPage:
-            return await self._core.request(_operations.LIST_UNATTENDED_RUNS, {**params, "cursor": token}, ListUnattendedRunsPage)
+        async def fetch(token: str | None) -> AsyncListUnattendedRunsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUNS, {**params, "cursor": token}, AsyncListUnattendedRunsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -14970,9 +15004,9 @@ class AsyncCreatedUnattendedRunScope(AsyncUnattendedRunScope):
         return self.result.replayed_from
 
     @property
-    def fields_(self) -> dict[str, str] | None:
+    def fields(self) -> dict[str, str] | None:
         """The start fields the run began with, by field ID. A replay starts with the same ones."""
-        return self.result.fields_
+        return self.result.fields
 
     @property
     def started_at(self) -> datetime:
@@ -15014,7 +15048,7 @@ class AsyncPolicyReviewsNamespace:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListUnattendedRunPolicyReviewsPage, PolicyReviewSummary]:
+    ) -> AsyncPaginator[AsyncListUnattendedRunPolicyReviewsPage, PolicyReviewSummary]:
         """Lists the policy reviews an unattended run wrote: its structured findings, one per report.
 
         Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/policy-reviews` (ListUnattendedRunPolicyReviews).
@@ -15039,8 +15073,8 @@ class AsyncPolicyReviewsNamespace:
         """
         params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListUnattendedRunPolicyReviewsPage:
-            return await self._core.request(_operations.LIST_UNATTENDED_RUN_POLICY_REVIEWS, {**params, "cursor": token}, ListUnattendedRunPolicyReviewsPage)
+        async def fetch(token: str | None) -> AsyncListUnattendedRunPolicyReviewsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_POLICY_REVIEWS, {**params, "cursor": token}, AsyncListUnattendedRunPolicyReviewsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -15062,7 +15096,7 @@ class AsyncArtefactsCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListUnattendedRunArtefactsPage, Artefact]:
+    ) -> AsyncPaginator[AsyncListUnattendedRunArtefactsPage, Artefact]:
         """Lists the files an unattended run produced, such as a report, oldest first.
 
         Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/artefacts` (ListUnattendedRunArtefacts).
@@ -15087,8 +15121,8 @@ class AsyncArtefactsCollection:
         """
         params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListUnattendedRunArtefactsPage:
-            return await self._core.request(_operations.LIST_UNATTENDED_RUN_ARTEFACTS, {**params, "cursor": token}, ListUnattendedRunArtefactsPage)
+        async def fetch(token: str | None) -> AsyncListUnattendedRunArtefactsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_ARTEFACTS, {**params, "cursor": token}, AsyncListUnattendedRunArtefactsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -15162,7 +15196,7 @@ class AsyncAttachmentsCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListUnattendedRunAttachmentsPage, RunAttachment]:
+    ) -> AsyncPaginator[AsyncListUnattendedRunAttachmentsPage, RunAttachment]:
         """Lists the documents an unattended run started with, in the order they were attached.
 
         Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-runs/{unattendedRunId}/attachments` (ListUnattendedRunAttachments).
@@ -15187,8 +15221,8 @@ class AsyncAttachmentsCollection:
         """
         params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListUnattendedRunAttachmentsPage:
-            return await self._core.request(_operations.LIST_UNATTENDED_RUN_ATTACHMENTS, {**params, "cursor": token}, ListUnattendedRunAttachmentsPage)
+        async def fetch(token: str | None) -> AsyncListUnattendedRunAttachmentsPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_ATTACHMENTS, {**params, "cursor": token}, AsyncListUnattendedRunAttachmentsPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -15262,7 +15296,7 @@ class AsyncUnattendedRunMessagesCollection:
         *,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListUnattendedRunMessagesPage, Message]:
+    ) -> AsyncPaginator[AsyncListUnattendedRunMessagesPage, Message]:
         """Lists an unattended run's messages, oldest first: the message it started from and the agent's
         answers.
 
@@ -15288,8 +15322,8 @@ class AsyncUnattendedRunMessagesCollection:
         """
         params: dict[str, object] = {"unattended_run_id": self._ids["unattendedRunId"], "limit": limit}
 
-        async def fetch(token: str | None) -> ListUnattendedRunMessagesPage:
-            return await self._core.request(_operations.LIST_UNATTENDED_RUN_MESSAGES, {**params, "cursor": token}, ListUnattendedRunMessagesPage)
+        async def fetch(token: str | None) -> AsyncListUnattendedRunMessagesPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_MESSAGES, {**params, "cursor": token}, AsyncListUnattendedRunMessagesPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -15339,7 +15373,7 @@ class AsyncUnattendedRunTriggersCollection:
         agent_id: str | None = None,
         limit: int | None = None,
         cursor: str | None = None,
-    ) -> AsyncPaginator[ListUnattendedRunTriggersPage, UnattendedRunTrigger]:
+    ) -> AsyncPaginator[AsyncListUnattendedRunTriggersPage, UnattendedRunTrigger]:
         """Lists triggers, newest first, across the agents the caller may see.
 
         Added in Caitlyn 5.163.0. Stability: preview. `GET /v3/unattended-run-triggers` (ListUnattendedRunTriggers).
@@ -15364,8 +15398,8 @@ class AsyncUnattendedRunTriggersCollection:
         """
         params: dict[str, object] = {"agent_id": agent_id, "limit": limit}
 
-        async def fetch(token: str | None) -> ListUnattendedRunTriggersPage:
-            return await self._core.request(_operations.LIST_UNATTENDED_RUN_TRIGGERS, {**params, "cursor": token}, ListUnattendedRunTriggersPage)
+        async def fetch(token: str | None) -> AsyncListUnattendedRunTriggersPage:
+            return await self._core.request(_operations.LIST_UNATTENDED_RUN_TRIGGERS, {**params, "cursor": token}, AsyncListUnattendedRunTriggersPage)
 
         return AsyncPaginator(fetch, lambda page: page.items, lambda page: page.next_cursor, cursor)
 
@@ -15611,9 +15645,9 @@ class AsyncCreatedUnattendedRunTriggerScope(AsyncUnattendedRunTriggerScope):
         return self.result.paused_reason
 
     @property
-    def fields_(self) -> dict[str, TriggerFieldValue] | None:
+    def fields(self) -> dict[str, TriggerFieldValue] | None:
         """The start fields each run begins with, by field ID."""
-        return self.result.fields_
+        return self.result.fields
 
     @property
     def created_by(self) -> Actor | None:

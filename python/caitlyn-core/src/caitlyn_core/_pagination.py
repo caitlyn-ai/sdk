@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator
 
-from ._models import CaitlynPage
+from ._models import _PageBase  # pyright: ignore[reportPrivateUsage]
 
 
 class Paginator[P, I]:
@@ -19,9 +19,9 @@ class Paginator[P, I]:
 
     def _read(self, token: str | None) -> P:
         page = self._fetch(token)
-        if isinstance(page, CaitlynPage):
+        if isinstance(page, _PageBase):
             following = self._next(page)
-            page._bind_next(lambda: self._read(following), False)  # pyright: ignore[reportPrivateUsage]
+            page._bind_next(lambda: self._read(following))  # pyright: ignore[reportPrivateUsage]
         return page
 
     def pages(self) -> Iterator[P]:
@@ -58,9 +58,9 @@ class AsyncPaginator[P, I]:
 
     async def _read(self, token: str | None) -> P:
         page = await self._fetch(token)
-        if isinstance(page, CaitlynPage):
+        if isinstance(page, _PageBase):
             following = self._next(page)
-            page._bind_next(lambda: self._read(following), True)  # pyright: ignore[reportPrivateUsage]
+            page._bind_next(lambda: self._read(following))  # pyright: ignore[reportPrivateUsage]
         return page
 
     async def pages(self) -> AsyncIterator[P]:
@@ -73,8 +73,8 @@ class AsyncPaginator[P, I]:
                 return
 
     async def page(self) -> P:
-        """One page, from the call's ``cursor``: exactly one request. Its ``await next_page_async()`` reads the page
-        after it."""
+        """One page, from the call's ``cursor``: exactly one request. Its ``await next_page()`` reads the page after
+        it."""
         return await self._read(self._start)
 
     async def __aiter__(self) -> AsyncIterator[I]:

@@ -99,7 +99,7 @@ class SyncApi:
 
 
 @dataclass(frozen=True, slots=True)
-class SyncFile:
+class LocalFile:
     """One file to sync: its path under the target folder (``hr/leave-policy.pdf``) and the file itself."""
 
     relative_path: str
@@ -230,14 +230,14 @@ def _folder(folder: str) -> str:
     return folder if folder == "/" else folder + "/"
 
 
-def walk(directory: str | PathLike[str], *, include: Sequence[str] = (), exclude: Sequence[str] = ()) -> list[SyncFile]:
+def walk(directory: str | PathLike[str], *, include: Sequence[str] = (), exclude: Sequence[str] = ()) -> list[LocalFile]:
     """The files under ``directory``, sorted, as ``ingest`` takes them: symbolic links are not followed, and the
     ``include`` and ``exclude`` globs and each folder's ``.caitlynignore`` (one glob a line, ``#`` for comments) filter
     them. A glob matches the path relative to ``directory`` (``hr/*.pdf``) or the file's name (``*.tmp``)."""
     root = Path(directory)
     if not root.is_dir():
         raise NotADirectoryError(f"{root} is not a folder")
-    out: list[SyncFile] = []
+    out: list[LocalFile] = []
     ignored: list[tuple[str, str]] = []  # (folder relative to root, glob)
     for here, dirs, files in os.walk(root, followlinks=False):
         rel_dir = PurePosixPath(Path(here).relative_to(root).as_posix())
@@ -257,7 +257,7 @@ def walk(directory: str | PathLike[str], *, include: Sequence[str] = (), exclude
                 continue
             if any(_match(rel, g) for g in exclude) or _ignored(ignored, rel):
                 continue
-            out.append(SyncFile(rel, UploadFile.from_path(path)))
+            out.append(LocalFile(rel, UploadFile.from_path(path)))
     return sorted(out, key=lambda f: f.relative_path)
 
 
@@ -618,15 +618,15 @@ async def _prepare[B: CaitlynModel, I: CaitlynModel, E: CaitlynResult](
     item_type: type[I],
     estimate_type: type[E],
     knowledge_base_id: str,
-    source: str | PathLike[str] | Sequence[SyncFile],
+    source: str | PathLike[str] | Sequence[LocalFile],
     *,
     folder: str,
     policy: object,
     include: Sequence[str],
     exclude: Sequence[str],
-    key: Callable[[SyncFile], str | None] | None,
-    source_url: Callable[[SyncFile], str | None] | None,
-    metadata: Callable[[SyncFile], Mapping[str, object] | None] | None,
+    key: Callable[[LocalFile], str | None] | None,
+    source_url: Callable[[LocalFile], str | None] | None,
+    metadata: Callable[[LocalFile], Mapping[str, object] | None] | None,
     remove_missing: bool,
     progress: Callable[[IngestionProgress[I]], Awaitable[None]],
     created: Callable[[str], None],
@@ -778,15 +778,15 @@ async def sync_estimate_async[B: CaitlynModel, I: CaitlynModel, E: CaitlynResult
     item_type: type[I],
     estimate_type: type[E],
     knowledge_base_id: str,
-    source: str | PathLike[str] | Sequence[SyncFile],
+    source: str | PathLike[str] | Sequence[LocalFile],
     *,
     folder: str = "/",
     policy: object = None,
     include: Sequence[str] = (),
     exclude: Sequence[str] = (),
-    key: Callable[[SyncFile], str | None] | None = None,
-    source_url: Callable[[SyncFile], str | None] | None = None,
-    metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None,
+    key: Callable[[LocalFile], str | None] | None = None,
+    source_url: Callable[[LocalFile], str | None] | None = None,
+    metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None,
     remove_missing: bool = False,
     upload_window_seconds: int | None = None,
     _estimate_per_call: int = ESTIMATE_PER_CALL,
@@ -812,15 +812,15 @@ async def sync_async[B: CaitlynModel, I: CaitlynModel, E: CaitlynResult](
     item_type: type[I],
     estimate_type: type[E],
     knowledge_base_id: str,
-    source: str | PathLike[str] | Sequence[SyncFile],
+    source: str | PathLike[str] | Sequence[LocalFile],
     *,
     folder: str = "/",
     policy: object = None,
     include: Sequence[str] = (),
     exclude: Sequence[str] = (),
-    key: Callable[[SyncFile], str | None] | None = None,
-    source_url: Callable[[SyncFile], str | None] | None = None,
-    metadata: Callable[[SyncFile], Mapping[str, object] | None] | None = None,
+    key: Callable[[LocalFile], str | None] | None = None,
+    source_url: Callable[[LocalFile], str | None] | None = None,
+    metadata: Callable[[LocalFile], Mapping[str, object] | None] | None = None,
     remove_missing: bool = False,
     upload_window_seconds: int | None = None,
     confirm: Callable[[SyncPlan[B, I, E]], bool | Awaitable[bool]] | None = None,

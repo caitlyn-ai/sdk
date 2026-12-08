@@ -258,7 +258,7 @@ async function onNextClick(): Promise<void> {
 # The "Next" button's click handler: one request, for the page after the one shown
 def on_next_click() -> None:
     nonlocal page
-    following = page.next_page()  # None after the last page; the asynchronous client's is await page.next_page_async()
+    following = page.next_page()  # None after the last page; with the asynchronous client, await page.next_page()
     if following is None:
         return
     page = following

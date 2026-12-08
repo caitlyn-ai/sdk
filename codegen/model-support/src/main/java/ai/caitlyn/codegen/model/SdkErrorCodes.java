@@ -58,7 +58,7 @@ public final class SdkErrorCodes {
         put("INGESTION_ITEM_REFUSED", "An item a sync added to its batch was refused.", EVERY);
         put("JOB_FAILED", "A job ended failed without an error code of its own.", EVERY);
         put("NO_FINAL_EVENT", "A stream ended without its final event.", EVERY);
-        put("SERIALIZATION_FAILED", "A request could not be serialised.", EVERY);
+        put("SERIALISATION_FAILED", "A request could not be serialised.", EVERY);
         put("STREAM_LOST", "A stream or watch dropped and could not be resumed.", EVERY);
         put("UPLOAD_FAILED", "A file's upload still failed after its retries; only its item fails.", EVERY);
         put("UPLOAD_POLICY_MISSING", "A batch gave no upload policy for the files awaiting upload.", EVERY);
