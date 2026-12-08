@@ -2833,10 +2833,13 @@ class IngestionItemInput(CaitlynModel):
     """
     metadata: dict[str, JsonValue] | None = None
     """Values for the metadata fields the knowledge base defines, checked as CreateDocument checks
-    them, and kept as sent.
+    them, and kept as sent. Every key supplied is locked on the document, so ingestion's own
+    metadata extraction never replaces it. A `null` value is refused.
     """
     extra_metadata: dict[str, JsonValue] | None = None
-    """Keys the knowledge base does not define, within the limits on ExtraMetadata."""
+    """Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is
+    refused.
+    """
 
 
 class DocumentMatch(CaitlynModel):
@@ -2945,7 +2948,10 @@ class IngestionItemResolution(OpenEnum):
     MOVE = "move"
     """Move the document to the item's path, keeping its versions and history."""
     UPDATE_METADATA = "update_metadata"
-    """Change only the document's metadata or `sourceUrl`; nothing is ingested."""
+    """Change only the document's `metadata`, `extraMetadata`, `sourceUrl` or `externalId`, and lock
+    every supplied `metadata` key, including one whose value already matched; nothing is ingested.
+    Written by StartIngestionBatch, with no upload; the item ends `updated`.
+    """
     REMOVE = "remove"
     """Remove the document."""
     OVERWRITE = "overwrite"
@@ -3018,10 +3024,13 @@ class IngestionBatchItem(CaitlynModel):
     """
     metadata: dict[str, JsonValue] | None = None
     """Values for the metadata fields the knowledge base defines, checked as CreateDocument checks
-    them, and kept as sent.
+    them, and kept as sent. Every key supplied is locked on the document, so ingestion's own
+    metadata extraction never replaces it. A `null` value is refused.
     """
     extra_metadata: dict[str, JsonValue] | None = None
-    """Keys the knowledge base does not define, within the limits on ExtraMetadata."""
+    """Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is
+    refused.
+    """
     id: str
     """The identifier every call about this item takes, within its batch."""
     outcome: IngestionItemOutcome | None = None
@@ -3029,7 +3038,10 @@ class IngestionBatchItem(CaitlynModel):
     reason: IngestionItemReason | None = None
     """For `conflict`: why the plan could not decide. For `fetch_failed`: why the fetch failed."""
     metadata_changed: bool | None = None
-    """For `unchanged`: true when the supplied metadata or `sourceUrl` differ from the document's."""
+    """For `unchanged`: true when the supplied `metadata`, `extraMetadata`, `sourceUrl` or
+    `externalId` differ from the document's, or when a supplied `metadata` value equals the stored
+    one but is not yet locked (writing it locks it).
+    """
     matches: list[DocumentMatch] | None = None
     """The existing documents the outcome refers to. Never a document the caller may not read."""
     resolution: IngestionItemResolution | None = None
@@ -3047,8 +3059,11 @@ class IngestionBatchItem(CaitlynModel):
     failure_code: str | None = None
     """Why the item failed, as a stable code: for example `UPLOAD_EXPIRED` (no bytes arrived by the
     batch's `uploadsExpireAt`), `CHECKSUM_MISMATCH`, `PERMISSION_DENIED`, for `new_version`
-    `VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, or a document's
-    failure code. Present only when `status` is `failed`.
+    `VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, a `METADATA_*`
+    code (the knowledge base refused the item's `metadata`), `ALREADY_EXISTS` (another document
+    holds the item's `externalId`), `TARGET_IN_USE` (another batch or a run holds the document),
+    `SERVICE_UNAVAILABLE` (its ingestion could not be started), or a document's failure code.
+    Present only when `status` is `failed`.
     """
     failure_detail: str | None = None
     """What went wrong, written for the integrator. Present only when `status` is `failed`."""
@@ -5085,7 +5100,10 @@ class MovedRule(OpenEnum):
     MOVE = "move"
     """Move the document to the item's path."""
     COPY = "copy"
-    """Make a new document at the item's path and keep the other."""
+    """Make a new document at the item's path and keep the other. Content found by the item's
+    `externalId` is left `unresolved` instead: the copy could not hold the same `externalId` as the
+    document it copies, so the caller decides.
+    """
     SKIP = "skip"
     """Leave things as they are."""
 
@@ -5125,7 +5143,8 @@ class IngestionPolicy(CaitlynModel):
     """What to do with a `remove` item that matches a document. Defaults to `remove`."""
     on_unchanged: UnchangedRule | None = None
     """What to do with an item whose bytes are the current version's. Defaults to `skip`. Supplied
-    metadata that differs is still updated without ingesting.
+    settings that differ are still updated without ingesting. A supplied metadata value equal to
+    the stored one but not yet locked counts as differing, so that it is locked.
     """
     on_moved: MovedRule | None = None
     """What to do with content found at another path. Defaults to `move`, which keeps the document
@@ -5219,11 +5238,12 @@ class IngestionBatch(CaitlynModel):
     """
     uploads_expire_at: datetime | None = None
     """When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of
-    `uploadWindowSeconds` when that is shorter. An item whose bytes
-    have not arrived by then fails with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted
-    when they are reported, however late. A caller watching the batch can read it again after this
-    time to see which items failed. Renewing the upload policy moves it later. Absent when no item
-    is awaiting upload.
+    `uploadWindowSeconds` when that is shorter. An item whose bytes have not arrived by then fails
+    with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted when they are reported, however
+    late. One whose bytes arrived but whose ingestion still could not be started after repeated
+    tries fails with `SERVICE_UNAVAILABLE` once this time has passed. A caller watching the batch
+    can read it again after this time to see which items failed. Renewing the upload policy moves
+    it later. Absent when no item is awaiting upload.
 
     Added in Caitlyn 5.149.0.
     """
@@ -5285,8 +5305,11 @@ class CompleteIngestionBatchUploadsResult(CaitlynResult):
     uploaded object's stored SHA-256 and size match the item's, and that the caller may still write to
     the item's folder, then starts its ingestion. Returns 200 with a result for each item, in request
     order: `accepted`, or `failed` with `CHECKSUM_MISMATCH` (the object is deleted; upload it again),
-    `NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED` or
-    `CONFLICT` (the item is not awaiting upload). One failed item never stops the others. The SDKs
+    `NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED`,
+    `CONFLICT` (the item is not awaiting upload), or, when the item's settings cannot be written to
+    its document, a `METADATA_*` code or `ALREADY_EXISTS`. Before an accepted item is ingested, its
+    `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are written to its document. One failed
+    item never stops the others. The SDKs
     always call this for you. An upload nobody reports is found by the server within about a minute,
     while the batch has items awaiting upload, and goes through the same checks; only an item whose
     bytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`.
@@ -5474,7 +5497,11 @@ class StartIngestionBatchResult(CaitlynResult):
     claimed: a new document is reserved at its path, and an existing one is protected by its own
     version, so a document that changed since the plan becomes a `changed_since_plan` conflict. An item
     the caller may not write is marked `failed` with `PERMISSION_DENIED`, and the rest carry on; the
-    call still answers 202. Refused with 409
+    call still answers 202. Each item's `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are
+    checked here and written later, when its upload is reported: an item whose `metadata` the
+    knowledge base refuses is marked `failed` with a `METADATA_*` code, and one whose `externalId`
+    another document holds with `ALREADY_EXISTS`, before anything is written for it. An
+    `update_metadata` item is written here, needs no upload, and ends `updated`. Refused with 409
     `INGESTION_BATCH_UNRESOLVED` while any item is `unresolved`. Returns 202 with the batch and one
     upload policy: list the items to upload with `filter[status][eq]=awaiting_upload`, upload each to
     its `objectKey`, then report them with CompleteIngestionBatchUploads.

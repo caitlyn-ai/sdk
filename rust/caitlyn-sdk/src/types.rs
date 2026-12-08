@@ -7601,10 +7601,12 @@ pub struct IngestionItemInput {
     #[serde(rename = "sourceUrl", skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
     /// Values for the metadata fields the knowledge base defines, checked as CreateDocument checks
-    /// them, and kept as sent.
+    /// them, and kept as sent. Every key supplied is locked on the document, so ingestion's own
+    /// metadata extraction never replaces it. A `null` value is refused.
     #[serde(rename = "metadata", skip_serializing_if = "Option::is_none")]
     pub metadata: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-    /// Keys the knowledge base does not define, within the limits on ExtraMetadata.
+    /// Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is
+    /// refused.
     #[serde(rename = "extraMetadata", skip_serializing_if = "Option::is_none")]
     pub extra_metadata: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
@@ -8110,10 +8112,12 @@ pub struct IngestionBatchItem {
     #[serde(rename = "sourceUrl", skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
     /// Values for the metadata fields the knowledge base defines, checked as CreateDocument checks
-    /// them, and kept as sent.
+    /// them, and kept as sent. Every key supplied is locked on the document, so ingestion's own
+    /// metadata extraction never replaces it. A `null` value is refused.
     #[serde(rename = "metadata", skip_serializing_if = "Option::is_none")]
     pub metadata: Option<std::collections::BTreeMap<String, serde_json::Value>>,
-    /// Keys the knowledge base does not define, within the limits on ExtraMetadata.
+    /// Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is
+    /// refused.
     #[serde(rename = "extraMetadata", skip_serializing_if = "Option::is_none")]
     pub extra_metadata: Option<std::collections::BTreeMap<String, serde_json::Value>>,
     /// The identifier every call about this item takes, within its batch.
@@ -8125,7 +8129,9 @@ pub struct IngestionBatchItem {
     /// For `conflict`: why the plan could not decide. For `fetch_failed`: why the fetch failed.
     #[serde(rename = "reason", skip_serializing_if = "Option::is_none")]
     pub reason: Option<IngestionItemReason>,
-    /// For `unchanged`: true when the supplied metadata or `sourceUrl` differ from the document's.
+    /// For `unchanged`: true when the supplied `metadata`, `extraMetadata`, `sourceUrl` or
+    /// `externalId` differ from the document's, or when a supplied `metadata` value equals the stored
+    /// one but is not yet locked (writing it locks it).
     #[serde(rename = "metadataChanged", skip_serializing_if = "Option::is_none")]
     pub metadata_changed: Option<bool>,
     /// The existing documents the outcome refers to. Never a document the caller may not read.
@@ -8149,8 +8155,11 @@ pub struct IngestionBatchItem {
     pub version: Option<i32>,
     /// Why the item failed, as a stable code: for example `UPLOAD_EXPIRED` (no bytes arrived by the
     /// batch's `uploadsExpireAt`), `CHECKSUM_MISMATCH`, `PERMISSION_DENIED`, for `new_version`
-    /// `VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, or a document's
-    /// failure code. Present only when `status` is `failed`.
+    /// `VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, a `METADATA_*`
+    /// code (the knowledge base refused the item's `metadata`), `ALREADY_EXISTS` (another document
+    /// holds the item's `externalId`), `TARGET_IN_USE` (another batch or a run holds the document),
+    /// `SERVICE_UNAVAILABLE` (its ingestion could not be started), or a document's failure code.
+    /// Present only when `status` is `failed`.
     #[serde(rename = "failureCode", skip_serializing_if = "Option::is_none")]
     pub failure_code: Option<String>,
     /// What went wrong, written for the integrator. Present only when `status` is `failed`.
@@ -13284,7 +13293,8 @@ pub struct IngestionPolicy {
     #[serde(rename = "onRemove", skip_serializing_if = "Option::is_none")]
     pub on_remove: Option<RemoveRule>,
     /// What to do with an item whose bytes are the current version's. Defaults to `skip`. Supplied
-    /// metadata that differs is still updated without ingesting.
+    /// settings that differ are still updated without ingesting. A supplied metadata value equal to
+    /// the stored one but not yet locked counts as differing, so that it is locked.
     #[serde(rename = "onUnchanged", skip_serializing_if = "Option::is_none")]
     pub on_unchanged: Option<UnchangedRule>,
     /// What to do with content found at another path. Defaults to `move`, which keeps the document
@@ -13556,11 +13566,12 @@ pub struct IngestionBatch {
     )]
     pub plan_expires_at: Option<chrono::DateTime<chrono::Utc>>,
     /// When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of
-    /// `uploadWindowSeconds` when that is shorter. An item whose bytes
-    /// have not arrived by then fails with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted
-    /// when they are reported, however late. A caller watching the batch can read it again after this
-    /// time to see which items failed. Renewing the upload policy moves it later. Absent when no item
-    /// is awaiting upload.
+    /// `uploadWindowSeconds` when that is shorter. An item whose bytes have not arrived by then fails
+    /// with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted when they are reported, however
+    /// late. One whose bytes arrived but whose ingestion still could not be started after repeated
+    /// tries fails with `SERVICE_UNAVAILABLE` once this time has passed. A caller watching the batch
+    /// can read it again after this time to see which items failed. Renewing the upload policy moves
+    /// it later. Absent when no item is awaiting upload.
     #[serde(
         rename = "uploadsExpireAt",
         with = "::caitlyn_sdk_core::time::rfc3339_option",

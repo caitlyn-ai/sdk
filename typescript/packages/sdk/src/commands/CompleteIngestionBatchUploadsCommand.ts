@@ -29,8 +29,11 @@ export interface CompleteIngestionBatchUploadsCommandOutput extends CompleteInge
  * uploaded object's stored SHA-256 and size match the item's, and that the caller may still write to
  * the item's folder, then starts its ingestion. Returns 200 with a result for each item, in request
  * order: `accepted`, or `failed` with `CHECKSUM_MISMATCH` (the object is deleted; upload it again),
- * `NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED` or
- * `CONFLICT` (the item is not awaiting upload). One failed item never stops the others. The SDKs
+ * `NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED`,
+ * `CONFLICT` (the item is not awaiting upload), or, when the item's settings cannot be written to
+ * its document, a `METADATA_*` code or `ALREADY_EXISTS`. Before an accepted item is ingested, its
+ * `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are written to its document. One failed
+ * item never stops the others. The SDKs
  * always call this for you. An upload nobody reports is found by the server within about a minute,
  * while the batch has items awaiting upload, and goes through the same checks; only an item whose
  * bytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`.

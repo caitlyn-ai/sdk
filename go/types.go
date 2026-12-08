@@ -4609,9 +4609,11 @@ type IngestionItemInput struct {
 	// address; with an `http` `fetchUrl` and no `sourceUrl`, the document has none.
 	SourceURL *string `json:"sourceUrl,omitempty"`
 	// Values for the metadata fields the knowledge base defines, checked as CreateDocument checks
-	// them, and kept as sent.
+	// them, and kept as sent. Every key supplied is locked on the document, so ingestion's own
+	// metadata extraction never replaces it. A `null` value is refused.
 	Metadata map[string]any `json:"metadata,omitzero"`
-	// Keys the knowledge base does not define, within the limits on ExtraMetadata.
+	// Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is
+	// refused.
 	ExtraMetadata map[string]any `json:"extraMetadata,omitzero"`
 
 	raw core.Raw
@@ -4805,9 +4807,11 @@ type IngestionBatchItem struct {
 	// address; with an `http` `fetchUrl` and no `sourceUrl`, the document has none.
 	SourceURL *string `json:"sourceUrl,omitempty"`
 	// Values for the metadata fields the knowledge base defines, checked as CreateDocument checks
-	// them, and kept as sent.
+	// them, and kept as sent. Every key supplied is locked on the document, so ingestion's own
+	// metadata extraction never replaces it. A `null` value is refused.
 	Metadata map[string]any `json:"metadata,omitzero"`
-	// Keys the knowledge base does not define, within the limits on ExtraMetadata.
+	// Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is
+	// refused.
 	ExtraMetadata map[string]any `json:"extraMetadata,omitzero"`
 	// The identifier every call about this item takes, within its batch.
 	ID string `json:"id"`
@@ -4815,7 +4819,9 @@ type IngestionBatchItem struct {
 	Outcome *IngestionItemOutcome `json:"outcome,omitempty"`
 	// For `conflict`: why the plan could not decide. For `fetch_failed`: why the fetch failed.
 	Reason *IngestionItemReason `json:"reason,omitempty"`
-	// For `unchanged`: true when the supplied metadata or `sourceUrl` differ from the document's.
+	// For `unchanged`: true when the supplied `metadata`, `extraMetadata`, `sourceUrl` or
+	// `externalId` differ from the document's, or when a supplied `metadata` value equals the stored
+	// one but is not yet locked (writing it locks it).
 	MetadataChanged *bool `json:"metadataChanged,omitempty"`
 	// The existing documents the outcome refers to. Never a document the caller may not read.
 	Matches []DocumentMatch `json:"matches,omitzero"`
@@ -4832,8 +4838,11 @@ type IngestionBatchItem struct {
 	Version *int32 `json:"version,omitempty"`
 	// Why the item failed, as a stable code: for example `UPLOAD_EXPIRED` (no bytes arrived by the
 	// batch's `uploadsExpireAt`), `CHECKSUM_MISMATCH`, `PERMISSION_DENIED`, for `new_version`
-	// `VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, or a document's
-	// failure code. Present only when `status` is `failed`.
+	// `VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, a `METADATA_*`
+	// code (the knowledge base refused the item's `metadata`), `ALREADY_EXISTS` (another document
+	// holds the item's `externalId`), `TARGET_IN_USE` (another batch or a run holds the document),
+	// `SERVICE_UNAVAILABLE` (its ingestion could not be started), or a document's failure code.
+	// Present only when `status` is `failed`.
 	FailureCode *string `json:"failureCode,omitempty"`
 	// What went wrong, written for the integrator. Present only when `status` is `failed`.
 	FailureDetail *string `json:"failureDetail,omitempty"`
@@ -8032,7 +8041,8 @@ type IngestionPolicy struct {
 	// What to do with a `remove` item that matches a document. Defaults to `remove`.
 	OnRemove *RemoveRule `json:"onRemove,omitempty"`
 	// What to do with an item whose bytes are the current version's. Defaults to `skip`. Supplied
-	// metadata that differs is still updated without ingesting.
+	// settings that differ are still updated without ingesting. A supplied metadata value equal to
+	// the stored one but not yet locked counts as differing, so that it is locked.
 	OnUnchanged *UnchangedRule `json:"onUnchanged,omitempty"`
 	// What to do with content found at another path. Defaults to `move`, which keeps the document
 	// and its history.
@@ -8165,11 +8175,12 @@ type IngestionBatch struct {
 	// StartIngestionBatch on a stale plan plans again first.
 	PlanExpiresAt *time.Time `json:"planExpiresAt,omitempty"`
 	// When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of
-	// `uploadWindowSeconds` when that is shorter. An item whose bytes
-	// have not arrived by then fails with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted
-	// when they are reported, however late. A caller watching the batch can read it again after this
-	// time to see which items failed. Renewing the upload policy moves it later. Absent when no item
-	// is awaiting upload.
+	// `uploadWindowSeconds` when that is shorter. An item whose bytes have not arrived by then fails
+	// with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted when they are reported, however
+	// late. One whose bytes arrived but whose ingestion still could not be started after repeated
+	// tries fails with `SERVICE_UNAVAILABLE` once this time has passed. A caller watching the batch
+	// can read it again after this time to see which items failed. Renewing the upload policy moves
+	// it later. Absent when no item is awaiting upload.
 	UploadsExpireAt *time.Time `json:"uploadsExpireAt,omitempty"`
 	// Who made the batch.
 	CreatedBy *Actor `json:"createdBy,omitempty"`

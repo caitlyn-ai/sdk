@@ -1235,7 +1235,9 @@ export const IngestionItemResolution = {
    */
   UNRESOLVED: "unresolved",
   /**
-   * Change only the document's metadata or `sourceUrl`; nothing is ingested.
+   * Change only the document's `metadata`, `extraMetadata`, `sourceUrl` or `externalId`, and lock
+   * every supplied `metadata` key, including one whose value already matched; nothing is ingested.
+   * Written by StartIngestionBatch, with no upload; the item ends `updated`.
    */
   UPDATE_METADATA: "update_metadata",
 } as const;
@@ -1923,7 +1925,9 @@ export type ConflictRule = (typeof ConflictRule)[keyof typeof ConflictRule] | (s
  */
 export const MovedRule = {
   /**
-   * Make a new document at the item's path and keep the other.
+   * Make a new document at the item's path and keep the other. Content found by the item's
+   * `externalId` is left `unresolved` instead: the copy could not hold the same `externalId` as the
+   * document it copies, so the caller decides.
    */
   COPY: "copy",
   /**

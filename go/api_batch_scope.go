@@ -138,7 +138,11 @@ func (r *CancelIngestionBatchStarted) Wait(ctx context.Context, opts ...WaitOpti
 // claimed: a new document is reserved at its path, and an existing one is protected by its own
 // version, so a document that changed since the plan becomes a `changed_since_plan` conflict. An item
 // the caller may not write is marked `failed` with `PERMISSION_DENIED`, and the rest carry on; the
-// call still answers 202. Refused with 409
+// call still answers 202. Each item's `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are
+// checked here and written later, when its upload is reported: an item whose `metadata` the
+// knowledge base refuses is marked `failed` with a `METADATA_*` code, and one whose `externalId`
+// another document holds with `ALREADY_EXISTS`, before anything is written for it. An
+// `update_metadata` item is written here, needs no upload, and ends `updated`. Refused with 409
 // `INGESTION_BATCH_UNRESOLVED` while any item is `unresolved`. Returns 202 with the batch and one
 // upload policy: list the items to upload with `filter[status][eq]=awaiting_upload`, upload each to
 // its `objectKey`, then report them with CompleteIngestionBatchUploads.

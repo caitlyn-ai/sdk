@@ -292,8 +292,11 @@ export function compareAgentVersions(client: CaitlynClient, input: CompareAgentV
  * uploaded object's stored SHA-256 and size match the item's, and that the caller may still write to
  * the item's folder, then starts its ingestion. Returns 200 with a result for each item, in request
  * order: `accepted`, or `failed` with `CHECKSUM_MISMATCH` (the object is deleted; upload it again),
- * `NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED` or
- * `CONFLICT` (the item is not awaiting upload). One failed item never stops the others. The SDKs
+ * `NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED`,
+ * `CONFLICT` (the item is not awaiting upload), or, when the item's settings cannot be written to
+ * its document, a `METADATA_*` code or `ALREADY_EXISTS`. Before an accepted item is ingested, its
+ * `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are written to its document. One failed
+ * item never stops the others. The SDKs
  * always call this for you. An upload nobody reports is found by the server within about a minute,
  * while the batch has items awaiting upload, and goes through the same checks; only an item whose
  * bytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`. */
@@ -1401,7 +1404,11 @@ export function sendUnattendedRunTriggerDelivery(client: CaitlynClient, input: S
  * claimed: a new document is reserved at its path, and an existing one is protected by its own
  * version, so a document that changed since the plan becomes a `changed_since_plan` conflict. An item
  * the caller may not write is marked `failed` with `PERMISSION_DENIED`, and the rest carry on; the
- * call still answers 202. Refused with 409
+ * call still answers 202. Each item's `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are
+ * checked here and written later, when its upload is reported: an item whose `metadata` the
+ * knowledge base refuses is marked `failed` with a `METADATA_*` code, and one whose `externalId`
+ * another document holds with `ALREADY_EXISTS`, before anything is written for it. An
+ * `update_metadata` item is written here, needs no upload, and ends `updated`. Refused with 409
  * `INGESTION_BATCH_UNRESOLVED` while any item is `unresolved`. Returns 202 with the batch and one
  * upload policy: list the items to upload with `filter[status][eq]=awaiting_upload`, upload each to
  * its `objectKey`, then report them with CompleteIngestionBatchUploads.

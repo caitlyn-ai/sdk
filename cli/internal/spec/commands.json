@@ -5446,7 +5446,7 @@
       "code": 200,
       "stability": "preview",
       "title": "Report finished uploads",
-      "documentation": "Reports that items' bytes are in place, so they can be ingested.\n\nTakes 1 to 100 item identifiers, each awaiting upload. For each, the server checks that the\nuploaded object's stored SHA-256 and size match the item's, and that the caller may still write to\nthe item's folder, then starts its ingestion. Returns 200 with a result for each item, in request\norder: `accepted`, or `failed` with `CHECKSUM_MISMATCH` (the object is deleted; upload it again),\n`NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED` or\n`CONFLICT` (the item is not awaiting upload). One failed item never stops the others. The SDKs\nalways call this for you. An upload nobody reports is found by the server within about a minute,\nwhile the batch has items awaiting upload, and goes through the same checks; only an item whose\nbytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`.",
+      "documentation": "Reports that items' bytes are in place, so they can be ingested.\n\nTakes 1 to 100 item identifiers, each awaiting upload. For each, the server checks that the\nuploaded object's stored SHA-256 and size match the item's, and that the caller may still write to\nthe item's folder, then starts its ingestion. Returns 200 with a result for each item, in request\norder: `accepted`, or `failed` with `CHECKSUM_MISMATCH` (the object is deleted; upload it again),\n`NOT_FOUND` (nothing was uploaded to the item's key), `PERMISSION_DENIED`, `UPLOAD_EXPIRED`,\n`CONFLICT` (the item is not awaiting upload), or, when the item's settings cannot be written to\nits document, a `METADATA_*` code or `ALREADY_EXISTS`. Before an accepted item is ingested, its\n`externalId`, `sourceUrl`, `metadata` and `extraMetadata` are written to its document. One failed\nitem never stops the others. The SDKs\nalways call this for you. An upload nobody reports is found by the server within about a minute,\nwhile the batch has items awaiting upload, and goes through the same checks; only an item whose\nbytes are still missing when its reservation ends fails, with `UPLOAD_EXPIRED`.",
       "since": "5.149.0",
       "idempotent": true,
       "retrySafe": true,
@@ -29624,7 +29624,7 @@
       "code": 202,
       "stability": "preview",
       "title": "Start an ingestion batch",
-      "documentation": "Starts a planned ingestion batch, and returns the upload policy for the items that need bytes.\n\n`If-Match` is optional. Without it, the batch starts as it stands; with it, a batch that changed\nsince that ETag is refused with 412. A stale plan is planned again first. Each item's write is then checked and\nclaimed: a new document is reserved at its path, and an existing one is protected by its own\nversion, so a document that changed since the plan becomes a `changed_since_plan` conflict. An item\nthe caller may not write is marked `failed` with `PERMISSION_DENIED`, and the rest carry on; the\ncall still answers 202. Refused with 409\n`INGESTION_BATCH_UNRESOLVED` while any item is `unresolved`. Returns 202 with the batch and one\nupload policy: list the items to upload with `filter[status][eq]=awaiting_upload`, upload each to\nits `objectKey`, then report them with CompleteIngestionBatchUploads.\n\nEach item that removes a document (`remove`, or an overwrite) is checked by the server for the\nfiles delete permission, and each item that moves one, or adds a new version of one, for the files\nupdate permission, and the token's scope covers it too. An item that fails the check is marked\n`failed` with `PERMISSION_DENIED` and the rest carry on. This holds whether the batch starts\nthrough StartIngestionBatch or by itself under `start: when_planned`, so the permission is checked\nper item, not once on the call.",
+      "documentation": "Starts a planned ingestion batch, and returns the upload policy for the items that need bytes.\n\n`If-Match` is optional. Without it, the batch starts as it stands; with it, a batch that changed\nsince that ETag is refused with 412. A stale plan is planned again first. Each item's write is then checked and\nclaimed: a new document is reserved at its path, and an existing one is protected by its own\nversion, so a document that changed since the plan becomes a `changed_since_plan` conflict. An item\nthe caller may not write is marked `failed` with `PERMISSION_DENIED`, and the rest carry on; the\ncall still answers 202. Each item's `externalId`, `sourceUrl`, `metadata` and `extraMetadata` are\nchecked here and written later, when its upload is reported: an item whose `metadata` the\nknowledge base refuses is marked `failed` with a `METADATA_*` code, and one whose `externalId`\nanother document holds with `ALREADY_EXISTS`, before anything is written for it. An\n`update_metadata` item is written here, needs no upload, and ends `updated`. Refused with 409\n`INGESTION_BATCH_UNRESOLVED` while any item is `unresolved`. Returns 202 with the batch and one\nupload policy: list the items to upload with `filter[status][eq]=awaiting_upload`, upload each to\nits `objectKey`, then report them with CompleteIngestionBatchUploads.\n\nEach item that removes a document (`remove`, or an overwrite) is checked by the server for the\nfiles delete permission, and each item that moves one, or adds a new version of one, for the files\nupdate permission, and the token's scope covers it too. An item that fails the check is marked\n`failed` with `PERMISSION_DENIED` and the rest carry on. This holds whether the batch starts\nthrough StartIngestionBatch or by itself under `start: when_planned`, so the permission is checked\nper item, not once on the call.",
       "since": "5.149.0",
       "ifMatch": {
         "member": "ifMatch",
@@ -40758,7 +40758,7 @@
           "name": "uploadsExpireAt",
           "location": "body",
           "wire": "uploadsExpireAt",
-          "documentation": "When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of\n`uploadWindowSeconds` when that is shorter. An item whose bytes\nhave not arrived by then fails with `UPLOAD_EXPIRED`; bytes that arrived in time are accepted\nwhen they are reported, however late. A caller watching the batch can read it again after this\ntime to see which items failed. Renewing the upload policy moves it later. Absent when no item\nis awaiting upload.",
+          "documentation": "When uploads must arrive by: the upload policy's `expiresAt` plus a grace of 5 minutes, or of\n`uploadWindowSeconds` when that is shorter. An item whose bytes have not arrived by then fails\nwith `UPLOAD_EXPIRED`; bytes that arrived in time are accepted when they are reported, however\nlate. One whose bytes arrived but whose ingestion still could not be started after repeated\ntries fails with `SERVICE_UNAVAILABLE` once this time has passed. A caller watching the batch\ncan read it again after this time to see which items failed. Renewing the upload policy moves\nit later. Absent when no item is awaiting upload.",
           "type": {
             "type": "timestamp"
           },
@@ -41032,7 +41032,7 @@
           "name": "metadata",
           "location": "body",
           "wire": "metadata",
-          "documentation": "Values for the metadata fields the knowledge base defines, checked as CreateDocument checks\nthem, and kept as sent.",
+          "documentation": "Values for the metadata fields the knowledge base defines, checked as CreateDocument checks\nthem, and kept as sent. Every key supplied is locked on the document, so ingestion's own\nmetadata extraction never replaces it. A `null` value is refused.",
           "type": {
             "type": "map",
             "value": {
@@ -41047,7 +41047,7 @@
           "name": "extraMetadata",
           "location": "body",
           "wire": "extraMetadata",
-          "documentation": "Keys the knowledge base does not define, within the limits on ExtraMetadata.",
+          "documentation": "Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is\nrefused.",
           "type": {
             "type": "map",
             "value": {
@@ -41118,7 +41118,7 @@
           "name": "metadataChanged",
           "location": "body",
           "wire": "metadataChanged",
-          "documentation": "For `unchanged`: true when the supplied metadata or `sourceUrl` differ from the document's.",
+          "documentation": "For `unchanged`: true when the supplied `metadata`, `extraMetadata`, `sourceUrl` or\n`externalId` differ from the document's, or when a supplied `metadata` value equals the stored\none but is not yet locked (writing it locks it).",
           "type": {
             "type": "boolean"
           }
@@ -41222,7 +41222,7 @@
           "name": "failureCode",
           "location": "body",
           "wire": "failureCode",
-          "documentation": "Why the item failed, as a stable code: for example `UPLOAD_EXPIRED` (no bytes arrived by the\nbatch's `uploadsExpireAt`), `CHECKSUM_MISMATCH`, `PERMISSION_DENIED`, for `new_version`\n`VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, or a document's\nfailure code. Present only when `status` is `failed`.",
+          "documentation": "Why the item failed, as a stable code: for example `UPLOAD_EXPIRED` (no bytes arrived by the\nbatch's `uploadsExpireAt`), `CHECKSUM_MISMATCH`, `PERMISSION_DENIED`, for `new_version`\n`VALIDATION_FAILED` (another file type) or `DOCUMENT_INGESTION_IN_PROGRESS`, a `METADATA_*`\ncode (the knowledge base refused the item's `metadata`), `ALREADY_EXISTS` (another document\nholds the item's `externalId`), `TARGET_IN_USE` (another batch or a run holds the document),\n`SERVICE_UNAVAILABLE` (its ingestion could not be started), or a document's failure code.\nPresent only when `status` is `failed`.",
           "type": {
             "type": "string"
           },
@@ -41495,7 +41495,7 @@
           "name": "metadata",
           "location": "body",
           "wire": "metadata",
-          "documentation": "Values for the metadata fields the knowledge base defines, checked as CreateDocument checks\nthem, and kept as sent.",
+          "documentation": "Values for the metadata fields the knowledge base defines, checked as CreateDocument checks\nthem, and kept as sent. Every key supplied is locked on the document, so ingestion's own\nmetadata extraction never replaces it. A `null` value is refused.",
           "type": {
             "type": "map",
             "value": {
@@ -41510,7 +41510,7 @@
           "name": "extraMetadata",
           "location": "body",
           "wire": "extraMetadata",
-          "documentation": "Keys the knowledge base does not define, within the limits on ExtraMetadata.",
+          "documentation": "Keys the knowledge base does not define, within the limits on ExtraMetadata. A `null` value is\nrefused.",
           "type": {
             "type": "map",
             "value": {
@@ -41555,7 +41555,7 @@
           "name": "onUnchanged",
           "location": "body",
           "wire": "onUnchanged",
-          "documentation": "What to do with an item whose bytes are the current version's. Defaults to `skip`. Supplied\nmetadata that differs is still updated without ingesting.",
+          "documentation": "What to do with an item whose bytes are the current version's. Defaults to `skip`. Supplied\nsettings that differ are still updated without ingesting. A supplied metadata value equal to\nthe stored one but not yet locked counts as differing, so that it is locked.",
           "type": {
             "type": "enum",
             "values": [
