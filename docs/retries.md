@@ -34,6 +34,24 @@ SDK follows the same rules.
   cancelled, with the language's own cancellation error, even when an answer or an error had already come back: it
   never hands you that answer after you cancelled, and sends nothing more.
 
+## The request timeout
+
+Each attempt waits up to 120 seconds for its response to start. An attempt that gets no response in that time fails
+with `CONNECTION_ERROR` ([when there is no response](/errors/#when-there-is-no-response)) and is retried like any
+call that got no response. In TypeScript and Go the timeout covers only the wait for the headers. Python and Rust
+time each read, the headers included, so a response whose body sends nothing for that long fails too. Either way a
+stream, a watch or a wait stays open while events or keep-alives keep arriving. Set it when you create the client:
+
+| | The request timeout |
+|---|---|
+| TypeScript | `requestHandler: { requestTimeout: 30_000 }` (milliseconds) |
+| Python | `request_timeout=30` (seconds, or an `httpx.Timeout`) |
+| Go | `caitlyn.WithRequestTimeout(30 * time.Second)` |
+| Rust | `.request_timeout(Some(Duration::from_secs(30)))` |
+
+`0` in TypeScript and Go, and `None` in Python and Rust, wait as long as it takes. A wait has its own, separate
+limit (`timeoutMs`, `timeout=`, `WithTimeout`, `.timeout()`), which has no default.
+
 ## Idempotency keys
 
 A create that carries an `Idempotency-Key` can be retried without making two of anything: the server answers a

@@ -102,7 +102,7 @@ func WatchDocument(ctx context.Context, client *caitlyn.Client, knowledgeBaseID,
 	// #region watch-document
 	// Called with the document's processing as it stands, then at each change; the percentage never goes backwards,
 	// and Wait returns the document once it can be searched
-	document, err := client.KnowledgeBase(knowledgeBaseID).Document(documentID).Wait(ctx, caitlyn.WithProgress(func(p caitlyn.Processing) {
+	document, err := client.KnowledgeBase(knowledgeBaseID).Document(documentID).Wait(ctx, caitlyn.WithOnProgress(func(p caitlyn.Processing) {
 		fmt.Println(*p.Stage, *p.Percent, p.Eta)
 	}))
 	if err != nil {
@@ -260,7 +260,7 @@ func LayoutAwareSearch(ctx context.Context, client *caitlyn.Client, knowledgeBas
 		return nil, err
 	}
 	// #endregion
-	return enabled.Wait(ctx, caitlyn.WithTimeLimit(2*time.Hour))
+	return enabled.Wait(ctx, caitlyn.WithTimeout(2*time.Hour))
 }
 
 // SendUpload sends a file's bytes to Caitlyn as an upload, the building block the calls above are made from.
@@ -300,8 +300,8 @@ func CreateDocumentFromFile(ctx context.Context, client *caitlyn.Client, knowled
 func WaitUntilIndexed(ctx context.Context, client *caitlyn.Client, knowledgeBaseID, documentID string) (*caitlyn.Document, error) {
 	// #region wait-for-processing
 	// Follows the document's watch until nothing is running on it, then reads it. A failed ingestion is its typed
-	// error; WithTimeLimit bounds the wait (an *Error with the code WAIT_TIMEOUT), and there is no default.
-	document, err := client.KnowledgeBase(knowledgeBaseID).Document(documentID).Wait(ctx, caitlyn.WithTimeLimit(20*time.Minute))
+	// error; WithTimeout bounds the wait (an *Error with the code WAIT_TIMEOUT), and there is no default.
+	document, err := client.KnowledgeBase(knowledgeBaseID).Document(documentID).Wait(ctx, caitlyn.WithTimeout(20*time.Minute))
 	if err != nil {
 		return nil, err
 	}

@@ -141,14 +141,14 @@ export class AuthSession {
     /** Where the token endpoint is: the client's endpoint, which an override may move (a proxy, a local app). */
     readonly endpoint: string,
     /** The workspace hostname. Like an AWS region, it decides the endpoint and the token audience. */
-    readonly workspace: string,
+    readonly workspaceHost: string,
     private readonly fetchFn: typeof fetch = (...a) => fetch(...a),
   ) {
     this.tokenEndpoint = `${endpoint}/oauth/token`;
     this.authorizationEndpoint = `${endpoint}/oauth/authorize`;
-    this.workspaceUrl = `https://${workspace}`;
+    this.workspaceUrl = `https://${workspaceHost}`;
     // From the workspace, never from an endpoint override: a token is always for the workspace it names.
-    this.resource = ('resource' in options && options.resource) || workspaceAudience(workspace);
+    this.resource = ('resource' in options && options.resource) || workspaceAudience(workspaceHost);
     guardBrowser(options);
   }
 

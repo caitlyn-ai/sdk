@@ -87,7 +87,7 @@ def name_your_app() -> Caitlyn:
         auth=Token(os.environ["CAITLYN_TOKEN"]),
         app_id="release-bot#2.1.0",  # app/release-bot#2.1.0
         ci="gitlab",  # ci/gitlab: the CI system it is running in
-        agent="claude-code",  # agent/claude-code: the AI agent driving it
+        coding_agent="claude-code",  # agent/claude-code: the AI coding agent driving it
     )
     # #endregion
     return caitlyn

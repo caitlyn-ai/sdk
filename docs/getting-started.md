@@ -131,6 +131,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 [GetAgentVersion](/reference/get-agent-version/) has the whole result, and what each error means.
 
+In TypeScript every operation is also a standalone function that takes the transport client, for the smallest
+bundle: create one with `createCaitlynClient(options)`, or pass the one a `Caitlyn` already has, `caitlyn.transport`,
+as in `getAgentVersion(caitlyn.transport, { agentId: 'GHT7YRWXPL', version: 'draft' })`.
+
 ## Check who you are
 
 [GetCaller](/reference/get-caller/) returns who the client is signed in as: the person or API client, the kind
@@ -179,12 +183,13 @@ To send requests somewhere else, such as a proxy or a Caitlyn running on your ma
 
 <!-- sdk-release: name-your-application -->
 
-Tell Caitlyn what is calling it. The client's app ID names your application, and `ci` and `agent` say which CI
-system it is running in and which AI agent is driving it. Each SDK adds them to the end of its user agent, as
-`app/release-bot#2.1.0 ci/gitlab agent/claude-code`. Your workspace can then count calls from CI and from agents,
-and the audit log can say which agent made a change. They are declared, never checked, and grant nothing.
+Tell Caitlyn what is calling it. The client's app ID names your application, and `ci` and `codingAgent` say which
+CI system it is running in and which AI coding agent, such as Claude Code, is driving it. Each SDK adds them to the
+end of its user agent, as `app/release-bot#2.1.0 ci/gitlab agent/claude-code`. Your workspace can then count calls
+from CI and from AI coding agents, and the audit log can say which one made a change. They are declared, never
+checked, and grant nothing. `codingAgent` is not a Caitlyn agent: it names the tool writing or running your code.
 
-The app ID is a name, optionally followed by `#` and a version. `ci` and `agent` are 1 to 32 characters of `a-z`,
+The app ID is a name, optionally followed by `#` and a version. `ci` and `codingAgent` are 1 to 32 characters of `a-z`,
 `0-9` and `-`, and any other value fails when the client is created, before anything is sent. For `ci`, use
 `github`, `gitlab`, `buildkite`, `circleci`, `jenkins`, `azure-pipelines`, `bitbucket` or `generic`.
 
@@ -195,7 +200,7 @@ const caitlyn = new Caitlyn({
   auth: { mode: 'token', token: process.env.CAITLYN_TOKEN! },
   appId: 'release-bot#2.1.0', // app/release-bot#2.1.0
   ci: 'gitlab', // ci/gitlab: the CI system it is running in
-  agent: 'claude-code', // agent/claude-code: the AI agent driving it
+  codingAgent: 'claude-code', // agent/claude-code: the AI coding agent driving it
 });
 ```
 <!-- example: examples/python/concepts.py#name-your-app -->
@@ -205,7 +210,7 @@ caitlyn = Caitlyn(
     auth=Token(os.environ["CAITLYN_TOKEN"]),
     app_id="release-bot#2.1.0",  # app/release-bot#2.1.0
     ci="gitlab",  # ci/gitlab: the CI system it is running in
-    agent="claude-code",  # agent/claude-code: the AI agent driving it
+    coding_agent="claude-code",  # agent/claude-code: the AI coding agent driving it
 )
 ```
 <!-- example: examples/go/concepts/concepts.go#name-your-app -->
@@ -213,7 +218,7 @@ caitlyn = Caitlyn(
 client, err := caitlyn.NewClient("your-company.getcaitlyn.ai", caitlyn.Token(os.Getenv("CAITLYN_TOKEN")),
 	caitlyn.WithAppID("release-bot#2.1.0"), // app/release-bot#2.1.0
 	caitlyn.WithCI("gitlab"),               // ci/gitlab: the CI system it is running in
-	caitlyn.WithAgent("claude-code"),       // agent/claude-code: the AI agent driving it
+	caitlyn.WithCodingAgent("claude-code"), // agent/claude-code: the AI coding agent driving it
 )
 ```
 <!-- example: examples/rust/src/concepts.rs#name-your-app -->
@@ -224,7 +229,7 @@ let client = Client::builder(
 )
 .app_id("release-bot#2.1.0") // app/release-bot#2.1.0
 .ci("gitlab") // ci/gitlab: the CI system it is running in
-.agent("claude-code") // agent/claude-code: the AI agent driving it
+.coding_agent("claude-code") // agent/claude-code: the AI coding agent driving it
 .build()?;
 ```
 
@@ -235,7 +240,9 @@ your workspace, it knows the server's version (the `Caitlyn-Api-Version` header)
 operation, or send a member, that the server is too old for: it raises `NotSupportedByServer` before sending
 anything, naming the operation, the release it needs and the server's version. On a first call, before it knows the
 version, a server that does not have the operation says so, and the SDK raises the same error from that answer. Each
-reference page says which release an operation needs.
+reference page says which release an operation needs. The client's server version is the last one it was told:
+`caitlyn.serverVersion` in TypeScript, `caitlyn.server_version` in Python, `client.ServerVersion()` in Go and
+`client.server_version()` in Rust, empty before the first response.
 
 The API only grows: a newer server adds operations, members, enum values and events, and never removes or
 renames them. The SDKs keep what they do not know: unknown members are in each result's `raw`, an unknown enum

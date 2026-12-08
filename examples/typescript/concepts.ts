@@ -78,7 +78,7 @@ export function nameYourApp(): Caitlyn {
     auth: { mode: 'token', token: process.env.CAITLYN_TOKEN! },
     appId: 'release-bot#2.1.0', // app/release-bot#2.1.0
     ci: 'gitlab', // ci/gitlab: the CI system it is running in
-    agent: 'claude-code', // agent/claude-code: the AI agent driving it
+    codingAgent: 'claude-code', // agent/claude-code: the AI coding agent driving it
   });
   // #endregion
   return caitlyn;
@@ -201,7 +201,7 @@ export function telemetry(): Caitlyn {
   const traced = new Caitlyn({
     workspace: 'your-company.caitlyn.ai',
     auth: { mode: 'token', token: process.env.CAITLYN_TOKEN! },
-    telemetry: { tracerProvider: trace.getTracerProvider() }, // default: the global provider; enabled: false turns spans off
+    tracerProvider: trace.getTracerProvider(), // default: the global provider; tracing: false turns spans off
   });
   // #endregion
   return traced;

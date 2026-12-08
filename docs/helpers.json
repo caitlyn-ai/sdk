@@ -214,7 +214,7 @@
             "- **Failure.** Work that failed raises the typed error for its code. Work that was cancelled raises `CANCELLED`.",
             "- **Gone.** A batch that is gone ends the wait: after you deleted it, as success; otherwise as `NOT_FOUND`.",
             "- **A passed upload deadline.** Once the batch's `uploadsExpireAt` is 30 seconds gone and it is still open, the wait reads it, which ends it on the server: items never uploaded fail with `UPLOAD_EXPIRED`, and the batch returns `completed_with_failures` once the rest have finished.",
-            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::Timeout` in Rust. Cancelling it is the language's own cancellation."
+            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::WaitTimeout` in Rust. Cancelling it is the language's own cancellation."
           ]
         }
       ],
@@ -224,7 +224,7 @@
           "spellings": {
             "typescript": "{ onProgress }",
             "python": "on_progress=…",
-            "go": "caitlyn.WithProgress(fn)",
+            "go": "caitlyn.WithOnProgress(fn)",
             "rust": ".on_progress(f)"
           },
           "doc": "Called with the batch's processing: first the snapshot's, then once for each progress event, in order, and never after the wait has returned or raised."
@@ -234,7 +234,7 @@
           "spellings": {
             "typescript": "{ timeoutMs }",
             "python": "timeout=…",
-            "go": "caitlyn.WithTimeLimit(d)",
+            "go": "caitlyn.WithTimeout(d)",
             "rust": ".timeout(d)"
           },
           "doc": "Gives up after this long with `WAIT_TIMEOUT`. No limit by default."
@@ -273,7 +273,7 @@
             "- **Planned or past it.** A batch that is `planned`, `running` or finished returns at once.",
             "- **Failure.** Planning that failed raises the typed error for its code.",
             "- **Gone.** A batch that is gone ends the wait as `NOT_FOUND`.",
-            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::Timeout` in Rust. Cancelling it is the language's own cancellation."
+            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::WaitTimeout` in Rust. Cancelling it is the language's own cancellation."
           ]
         }
       ],
@@ -283,7 +283,7 @@
           "spellings": {
             "typescript": "{ timeoutMs }",
             "python": "timeout=…",
-            "go": "caitlyn.WithTimeLimit(d)",
+            "go": "caitlyn.WithTimeout(d)",
             "rust": ".timeout(d)"
           },
           "doc": "Gives up after this long with `WAIT_TIMEOUT`. No limit by default."
@@ -357,7 +357,7 @@
           "spellings": {
             "typescript": "{ timeoutMs }",
             "python": "timeout=…",
-            "go": "caitlyn.WithTimeLimit(d)",
+            "go": "caitlyn.WithTimeout(d)",
             "rust": ".timeout(d)"
           },
           "doc": "Bounds the wait for a batch still planning, as for [Wait until planned](/reference/helpers/batch-planned/). No limit by default."
@@ -543,7 +543,7 @@
             "- **Some failures.** Work that ended `completed_with_failures` returns, with the partial failures on the document.",
             "- **Failure.** Work that failed raises the typed error for its code. Work that was cancelled raises `CANCELLED`.",
             "- **Gone.** A document that is gone ends the wait: after you deleted it, as success; otherwise as `NOT_FOUND`.",
-            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::Timeout` in Rust. Cancelling it is the language's own cancellation."
+            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::WaitTimeout` in Rust. Cancelling it is the language's own cancellation."
           ]
         }
       ],
@@ -553,7 +553,7 @@
           "spellings": {
             "typescript": "{ onProgress }",
             "python": "on_progress=…",
-            "go": "caitlyn.WithProgress(fn)",
+            "go": "caitlyn.WithOnProgress(fn)",
             "rust": ".on_progress(f)"
           },
           "doc": "Called with the document's processing: first the snapshot's, then once for each progress event, in order, and never after the wait has returned or raised."
@@ -563,7 +563,7 @@
           "spellings": {
             "typescript": "{ timeoutMs }",
             "python": "timeout=…",
-            "go": "caitlyn.WithTimeLimit(d)",
+            "go": "caitlyn.WithTimeout(d)",
             "rust": ".timeout(d)"
           },
           "doc": "Gives up after this long with `WAIT_TIMEOUT`. No limit by default."
@@ -644,7 +644,7 @@
             "- **Some failures.** Work that ended `completed_with_failures` returns, with the partial failures on the folder.",
             "- **Failure.** Work that failed raises the typed error for its code. Work that was cancelled raises `CANCELLED`.",
             "- **Gone.** A folder that is gone ends the wait: after you deleted it, as success; otherwise as `NOT_FOUND`.",
-            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::Timeout` in Rust. Cancelling it is the language's own cancellation."
+            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::WaitTimeout` in Rust. Cancelling it is the language's own cancellation."
           ]
         }
       ],
@@ -654,7 +654,7 @@
           "spellings": {
             "typescript": "{ onProgress }",
             "python": "on_progress=…",
-            "go": "caitlyn.WithProgress(fn)",
+            "go": "caitlyn.WithOnProgress(fn)",
             "rust": ".on_progress(f)"
           },
           "doc": "Called with the folder's processing: first the snapshot's, then once for each progress event, in order, and never after the wait has returned or raised."
@@ -664,7 +664,7 @@
           "spellings": {
             "typescript": "{ timeoutMs }",
             "python": "timeout=…",
-            "go": "caitlyn.WithTimeLimit(d)",
+            "go": "caitlyn.WithTimeout(d)",
             "rust": ".timeout(d)"
           },
           "doc": "Gives up after this long with `WAIT_TIMEOUT`. No limit by default."
@@ -701,7 +701,7 @@
             "- **Some failures.** Work that ended `completed_with_failures` returns, with the partial failures on the knowledge base.",
             "- **Failure.** Work that failed raises the typed error for its code. Work that was cancelled raises `CANCELLED`.",
             "- **Gone.** A knowledge base that is gone ends the wait: after you deleted it, as success; otherwise as `NOT_FOUND`.",
-            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::Timeout` in Rust. Cancelling it is the language's own cancellation."
+            "- **Time.** There is no time limit unless you give one. A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `TimeoutError` in TypeScript and Python, an error for which `errors.Is(err, context.DeadlineExceeded)` holds in Go, `Error::WaitTimeout` in Rust. Cancelling it is the language's own cancellation."
           ]
         }
       ],
@@ -711,7 +711,7 @@
           "spellings": {
             "typescript": "{ onProgress }",
             "python": "on_progress=…",
-            "go": "caitlyn.WithProgress(fn)",
+            "go": "caitlyn.WithOnProgress(fn)",
             "rust": ".on_progress(f)"
           },
           "doc": "Called with the knowledge base's processing: first the snapshot's, then once for each progress event, in order, and never after the wait has returned or raised."
@@ -721,7 +721,7 @@
           "spellings": {
             "typescript": "{ timeoutMs }",
             "python": "timeout=…",
-            "go": "caitlyn.WithTimeLimit(d)",
+            "go": "caitlyn.WithTimeout(d)",
             "rust": ".timeout(d)"
           },
           "doc": "Gives up after this long with `WAIT_TIMEOUT`. No limit by default."

@@ -15769,9 +15769,9 @@ class Caitlyn:
         retry_budget: the retry tokens this client's calls share (default 500; a retry costs 5, or 10 after no response;
             a success gives back 1, or its last retry's cost). When it is spent, calls fail without retrying. 0 turns retries off.
         retry: the full retry policy.
-        timeout: how long an API call waits to connect, and for each read and write, in seconds or as an `httpx.Timeout`
-            (default 120). A call whose response has not started by then fails and is retried; streams stay open while
-            their keep-alives arrive. `None` waits as long as it takes.
+        request_timeout: how long an API call waits to connect, and for each read and write, in seconds or as an
+            `httpx.Timeout` (default 120). A call whose response has not started by then fails and is retried; streams stay open
+            while their keep-alives arrive. `None` waits as long as it takes. A wait's own limit is `wait(timeout=)`.
         storage_stall_timeout: how long a send to storage (an upload's bytes) may send and receive nothing, in seconds,
             before that attempt is abandoned and retried (default 60). Not a limit on the whole upload. `None` never gives up.
         tracer_provider: OpenTelemetry tracer provider (default: the global one).
@@ -15779,7 +15779,7 @@ class Caitlyn:
         app_id: your application's name, sent in the user agent as `app/<app_id>`.
         ci: the CI system your application recognises it runs in, sent after it as `ci/<ci>` (github, gitlab, buildkite,
             circleci, jenkins, azure-pipelines, bitbucket, or generic). 1 to 32 of a-z, 0-9 and -.
-        agent: the AI agent your application recognises is driving it, sent last as `agent/<agent>` (for example
+        coding_agent: the AI coding agent driving the program, sent last as `agent/<coding_agent>` (for example
             claude-code). 1 to 32 of a-z, 0-9 and -.
         http_client: your own httpx client, for its transport, proxy or TLS settings. Requests go to the workspace or `endpoint`; its `base_url` is not used.
             With your own httpx.Client, Ctrl-C stops an upload still sending at once, but one that has finished sending waits for
@@ -15801,20 +15801,20 @@ class Caitlyn:
     def __init__(
         self,
         *,
-        workspace: str | None = None,
-        auth: Auth | httpx.Auth | None = None,
+        workspace: str,
+        auth: Auth | httpx.Auth,
         endpoint: str | None = None,
         max_attempts: int | None = None,
         max_retry_delay: float | None = None,
         retry_budget: int | None = None,
         retry: RetryPolicy | None = None,
-        timeout: float | httpx.Timeout = 120.0,
+        request_timeout: float | httpx.Timeout | None = 120.0,
         storage_stall_timeout: float | None = 60.0,
         tracer_provider: TracerProvider | None = None,
         interceptors: Sequence[Interceptor] = (),
         app_id: str | None = None,
         ci: str | None = None,
-        agent: str | None = None,
+        coding_agent: str | None = None,
         http_client: httpx.Client | None = None,
     ) -> None:
         config = ClientConfig.create(
@@ -15827,13 +15827,13 @@ class Caitlyn:
             max_retry_delay=max_retry_delay,
             retry_budget=retry_budget,
             retry=retry,
-            timeout=timeout,
+            request_timeout=request_timeout,
             storage_stall_timeout=storage_stall_timeout,
             tracer_provider=tracer_provider,
             interceptors=interceptors,
             app_id=app_id,
             ci=ci,
-            agent=agent,
+            coding_agent=coding_agent,
         )
         self._core = SyncClientCore(config, http_client)
         self.auth = self._core.auth
@@ -15871,9 +15871,9 @@ class Caitlyn:
         return self._core.request(_operations.GET_CALLER, {}, Caller)
 
     @property
-    def server_api_version(self) -> str | None:
+    def server_version(self) -> str | None:
         """The Caitlyn-Api-Version the server last reported; None before the first response."""
-        return self._core.server_api_version
+        return self._core.server_version
 
     def close(self) -> None:
         """Close the connections this client opened."""
@@ -15905,9 +15905,9 @@ class AsyncCaitlyn:
         retry_budget: the retry tokens this client's calls share (default 500; a retry costs 5, or 10 after no response;
             a success gives back 1, or its last retry's cost). When it is spent, calls fail without retrying. 0 turns retries off.
         retry: the full retry policy.
-        timeout: how long an API call waits to connect, and for each read and write, in seconds or as an `httpx.Timeout`
-            (default 120). A call whose response has not started by then fails and is retried; streams stay open while
-            their keep-alives arrive. `None` waits as long as it takes.
+        request_timeout: how long an API call waits to connect, and for each read and write, in seconds or as an
+            `httpx.Timeout` (default 120). A call whose response has not started by then fails and is retried; streams stay open
+            while their keep-alives arrive. `None` waits as long as it takes. A wait's own limit is `wait(timeout=)`.
         storage_stall_timeout: how long a send to storage (an upload's bytes) may send and receive nothing, in seconds,
             before that attempt is abandoned and retried (default 60). Not a limit on the whole upload. `None` never gives up.
         tracer_provider: OpenTelemetry tracer provider (default: the global one).
@@ -15915,7 +15915,7 @@ class AsyncCaitlyn:
         app_id: your application's name, sent in the user agent as `app/<app_id>`.
         ci: the CI system your application recognises it runs in, sent after it as `ci/<ci>` (github, gitlab, buildkite,
             circleci, jenkins, azure-pipelines, bitbucket, or generic). 1 to 32 of a-z, 0-9 and -.
-        agent: the AI agent your application recognises is driving it, sent last as `agent/<agent>` (for example
+        coding_agent: the AI coding agent driving the program, sent last as `agent/<coding_agent>` (for example
             claude-code). 1 to 32 of a-z, 0-9 and -.
         http_client: your own httpx client, for its transport, proxy or TLS settings. Requests go to the workspace or `endpoint`; its `base_url` is not used.
     """
@@ -15935,20 +15935,20 @@ class AsyncCaitlyn:
     def __init__(
         self,
         *,
-        workspace: str | None = None,
-        auth: Auth | httpx.Auth | None = None,
+        workspace: str,
+        auth: Auth | httpx.Auth,
         endpoint: str | None = None,
         max_attempts: int | None = None,
         max_retry_delay: float | None = None,
         retry_budget: int | None = None,
         retry: RetryPolicy | None = None,
-        timeout: float | httpx.Timeout = 120.0,
+        request_timeout: float | httpx.Timeout | None = 120.0,
         storage_stall_timeout: float | None = 60.0,
         tracer_provider: TracerProvider | None = None,
         interceptors: Sequence[Interceptor] = (),
         app_id: str | None = None,
         ci: str | None = None,
-        agent: str | None = None,
+        coding_agent: str | None = None,
         http_client: httpx.AsyncClient | None = None,
     ) -> None:
         config = ClientConfig.create(
@@ -15961,13 +15961,13 @@ class AsyncCaitlyn:
             max_retry_delay=max_retry_delay,
             retry_budget=retry_budget,
             retry=retry,
-            timeout=timeout,
+            request_timeout=request_timeout,
             storage_stall_timeout=storage_stall_timeout,
             tracer_provider=tracer_provider,
             interceptors=interceptors,
             app_id=app_id,
             ci=ci,
-            agent=agent,
+            coding_agent=coding_agent,
         )
         self._core = AsyncClientCore(config, http_client)
         self.auth = self._core.auth
@@ -16005,9 +16005,9 @@ class AsyncCaitlyn:
         return await self._core.request(_operations.GET_CALLER, {}, Caller)
 
     @property
-    def server_api_version(self) -> str | None:
+    def server_version(self) -> str | None:
         """The Caitlyn-Api-Version the server last reported; None before the first response."""
-        return self._core.server_api_version
+        return self._core.server_version
 
     async def aclose(self) -> None:
         """Close the connections this client opened."""

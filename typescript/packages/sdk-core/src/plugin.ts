@@ -123,10 +123,16 @@ function runtime(): string {
  *   model's @range traits (ranges.ts)
  */
 export function getCaitlynSdkPlugin(
-  config: { caitlynSdkVersion?: string; customUserAgent?: string; protocolSettings?: { [setting: string]: unknown } },
+  config: {
+    caitlynSdkVersion?: string;
+    customUserAgent?: string;
+    protocolSettings?: { [setting: string]: unknown };
+    /** Where the last Caitlyn-Api-Version is kept, so the client can read it (`caitlyn.serverVersion`). */
+    caitlynServer?: { version?: string };
+  },
   options: { sdkModel: string; retrySafeOperations: string[]; since?: string[]; ranges?: string[] },
 ): Pluggable<any, any> {
-  let server: string | undefined; // the last Caitlyn-Api-Version this client saw
+  const seen = config.caitlynServer ?? {}; // the last Caitlyn-Api-Version this client saw
   const since = new Map((options.since ?? []).map((e) => e.split('=') as [string, string]));
   const ranges = rangeRules(options.ranges ?? []);
   // The @range check (PROTOCOL.md 3): a value outside its range is refused before sending, with the error the server
@@ -153,6 +159,7 @@ export function getCaitlynSdkPlugin(
   };
   const sinceCheck: InitializeMiddleware<any, any> = (next, context) => async (args) => {
     const op = context.commandName?.replace(/Command$/, '');
+    const server = seen.version;
     if (op && server) {
       const required = since.get(op);
       if (required && semver(required, server) > 0) throw new NotSupportedByServer(op, required, server);
@@ -168,7 +175,7 @@ export function getCaitlynSdkPlugin(
       // METHOD_NOT_ALLOWED, even before this client has seen the server's version. A 405 without that code (a
       // proxy's) stays the generic error.
       if (op && isUnknownOperation(err)) {
-        throw Object.assign(new NotSupportedByServer(op, since.get(op) ?? 'unknown', server ?? 'unknown'), { cause: err });
+        throw Object.assign(new NotSupportedByServer(op, since.get(op) ?? 'unknown', seen.version ?? 'unknown'), { cause: err });
       }
       throw err;
     }
@@ -176,11 +183,11 @@ export function getCaitlynSdkPlugin(
   const serverVersion: DeserializeMiddleware<any, any> = (next) => async (args) => {
     try {
       const out = await next(args);
-      if (HttpResponse.isInstance(out.response)) server = out.response.headers['caitlyn-api-version'] ?? server;
+      if (HttpResponse.isInstance(out.response)) seen.version = out.response.headers['caitlyn-api-version'] ?? seen.version;
       return out;
     } catch (err) {
       const res = (err as { $response?: unknown }).$response;
-      if (HttpResponse.isInstance(res)) server = res.headers['caitlyn-api-version'] ?? server;
+      if (HttpResponse.isInstance(res)) seen.version = res.headers['caitlyn-api-version'] ?? seen.version;
       throw err;
     }
   };

@@ -73,13 +73,13 @@ DEFAULT_STORAGE_STALL_TIMEOUT = 60.0
 @dataclass(frozen=True, slots=True)
 class ClientConfig:
     endpoint: str
-    auth: Auth | httpx.Auth | None
+    auth: Auth | httpx.Auth
     """A sign-in mode (``caitlyn_core.auth``), which the client binds to its workspace, or any ``httpx.Auth``."""
     sdk_version: str
     sdk_model: str
     """The model version the SDK was generated from (the highest @since); sent as Caitlyn-Sdk-Model."""
     retry: RetryPolicy = field(default_factory=RetryPolicy)
-    timeout: float | httpx.Timeout = DEFAULT_REQUEST_TIMEOUT
+    request_timeout: float | httpx.Timeout | None = DEFAULT_REQUEST_TIMEOUT
     """httpx's timeout for API calls (PROTOCOL.md 6.4 rule 8): each connect, read and write waits at most this long, so a
     call whose response headers have not come in 120 s fails, while a stream's keep-alives keep it open."""
     storage_stall_timeout: float | None = DEFAULT_STORAGE_STALL_TIMEOUT
@@ -91,8 +91,8 @@ class ClientConfig:
     """Appended to the user agent as ``app/<app_id>``. Declared only; never used for authorisation."""
     ci: str | None = None
     """Appended after ``app/`` as ``ci/<ci>``: the CI system the application recognises it runs in (PROTOCOL.md 3.2)."""
-    agent: str | None = None
-    """Appended after ``ci/`` as ``agent/<agent>``: the AI agent the application recognises is driving it."""
+    coding_agent: str | None = None
+    """Appended after ``ci/`` as ``agent/<coding_agent>``: the AI coding agent driving the program (PROTOCOL.md 3.2)."""
     max_reconnects: int = 3
     workspace: str = ""
     """The workspace hostname: it sets the token audience, ``https://<workspace>/api``, whatever the endpoint."""
@@ -101,33 +101,38 @@ class ClientConfig:
     def create(
         cls,
         *,
-        workspace: str | None,
+        workspace: str,
         endpoint: str | None,
-        auth: Auth | httpx.Auth | None,
+        auth: Auth | httpx.Auth,
         sdk_version: str,
         sdk_model: str,
         max_attempts: int | None,
         max_retry_delay: float | None,
         retry: RetryPolicy | None,
         retry_budget: int | None = None,
-        timeout: float | httpx.Timeout,
+        request_timeout: float | httpx.Timeout | None,
         storage_stall_timeout: float | None = DEFAULT_STORAGE_STALL_TIMEOUT,
         tracer_provider: TracerProvider | None,
         interceptors: Sequence[Interceptor],
         app_id: str | None,
         ci: str | None = None,
-        agent: str | None = None,
+        coding_agent: str | None = None,
     ) -> ClientConfig:
-        for name, value in (("ci", ci), ("agent", agent)):
+        for name, value in (("ci", ci), ("agent", coding_agent)):
             if value is not None and not _USER_AGENT_TOKEN.fullmatch(value):
                 raise ValueError(f"The {name}/ user-agent value {value!r} must be 1 to 32 of a-z, 0-9 and -")
         # Endpoints, retries and timeouts come from these options only: no environment, no AWS configuration.
+        # The client is for a workspace and signs in to it (PROTOCOL.md 12.1): both are required, as in every SDK. An
+        # endpoint only changes where requests go; the audience always comes from the workspace.
+        # Both are typed as required, so an explicit None (an optional lookup that found nothing) is the same mistake as
+        # leaving one out, and raises the same TypeError.
+        if workspace is None:  # pyright: ignore[reportUnnecessaryComparison]
+            raise TypeError("Pass workspace=, for example 'your-company.caitlyn.ai'")
+        if auth is None:  # pyright: ignore[reportUnnecessaryComparison]
+            raise TypeError("Pass auth=, a sign-in mode from caitlyn.auth, for example a Token")
         if endpoint is None:
-            if workspace is None:
-                raise ValueError("Pass workspace= (for example 'your-company.caitlyn.ai') or endpoint=")
             endpoint = workspace_endpoint(workspace)
-        # The audience comes from the workspace; with only an endpoint, from the endpoint's host.
-        host = workspace_host(workspace) if workspace is not None else httpx.URL(endpoint).host
+        host = workspace_host(workspace)
         policy = retry or RetryPolicy()
         if max_attempts is not None:
             policy = dataclasses.replace(policy, max_attempts=max_attempts)
@@ -141,13 +146,13 @@ class ClientConfig:
             sdk_version=sdk_version,
             sdk_model=sdk_model,
             retry=policy,
-            timeout=timeout,
+            request_timeout=request_timeout,
             storage_stall_timeout=storage_stall_timeout,
             tracer_provider=tracer_provider,
             interceptors=tuple(interceptors),
             app_id=app_id,
             ci=ci,
-            agent=agent,
+            coding_agent=coding_agent,
             workspace=host,
         )
 
@@ -162,8 +167,8 @@ class ClientConfig:
             ua += f" app/{self.app_id}"
         if self.ci:
             ua += f" ci/{self.ci}"
-        if self.agent:
-            ua += f" agent/{self.agent}"
+        if self.coding_agent:
+            ua += f" agent/{self.coding_agent}"
         return {"User-Agent": ua, SDK_MODEL_HEADER: self.sdk_model}
 
 
@@ -193,14 +198,14 @@ class _CoreBase:
         self.telemetry = Telemetry(config.tracer_provider, config.sdk_version)
         self.retry_budget = RetryBudget(config.retry.retry_budget)
         """The retry tokens this client's calls share (PROTOCOL.md 6.4.6)."""
-        self.server_api_version: str | None = None
+        self.server_version: str | None = None
         """The Caitlyn-Api-Version the server last reported; @since checks compare against it."""
         self._headers = config.headers()
         self.storage_timeout = httpx.Timeout(config.storage_stall_timeout)
         """The timeout every send to storage carries: httpx's, per read and per write, reset by each, is the stall timer."""
 
     def _begin(self, spec: OperationSpec, params: Mapping[str, object]) -> _Call:
-        check_since(spec, params, self.server_api_version)
+        check_since(spec, params, self.server_version)
         call = _Call(self, spec, with_idempotency_token(spec, params))
         try:
             for hook in self.config.interceptors:
@@ -233,7 +238,7 @@ class _CoreBase:
         if request_id:
             call.context.request_id = request_id
         if response is not None and (version := response.headers.get(API_VERSION_HEADER)):
-            self.server_api_version = version
+            self.server_version = version
         for hook in self.config.interceptors:
             hook.after_attempt(call.context, request, response, error)
 
@@ -265,7 +270,7 @@ class SyncClientCore(_CoreBase):
     def __init__(self, config: ClientConfig, http_client: httpx.Client | None = None) -> None:
         super().__init__(config)
         # Requests carry absolute URLs (build_request), so a caller's own client needs no base_url.
-        self._http = http_client or httpx.Client(timeout=config.timeout)
+        self._http = http_client or httpx.Client(timeout=config.request_timeout)
         self._owns_http = http_client is None
         a = config.auth
         self.auth = SyncAuthSession(a if isinstance(a, Auth) else None, config.endpoint, config.workspace, self._http)
@@ -440,7 +445,7 @@ class AsyncClientCore(_CoreBase):
     def __init__(self, config: ClientConfig, http_client: httpx.AsyncClient | None = None) -> None:
         super().__init__(config)
         # Requests carry absolute URLs (build_request), so a caller's own client needs no base_url.
-        self._http = http_client or httpx.AsyncClient(timeout=config.timeout)
+        self._http = http_client or httpx.AsyncClient(timeout=config.request_timeout)
         self._owns_http = http_client is None
         a = config.auth
         self.auth = AsyncAuthSession(a if isinstance(a, Auth) else None, config.endpoint, config.workspace, self._http)

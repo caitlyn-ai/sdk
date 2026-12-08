@@ -604,12 +604,12 @@ print(batch.status, batch.counts)
 // The batch's running job as it stands, then at each change; the percentage never goes backwards. Past the time
 // limit, the error is an *Error with the code WAIT_TIMEOUT, and errors.Is(err, context.DeadlineExceeded) holds.
 batch, err := client.KnowledgeBase(knowledgeBaseID).Ingestion.Batch(batchID).Wait(ctx,
-	caitlyn.WithProgress(func(p caitlyn.Processing) {
+	caitlyn.WithOnProgress(func(p caitlyn.Processing) {
 		if p.Percent != nil {
 			fmt.Println(*p.Percent, "%")
 		}
 	}),
-	caitlyn.WithTimeLimit(time.Hour),
+	caitlyn.WithTimeout(time.Hour),
 )
 if err != nil {
 	return nil, err
@@ -625,7 +625,7 @@ let batch = client
     .batch(batch_id)
     .wait()
     .on_progress(|p| println!("{:?}% {:?}", p.percent(), p.eta().map(|e| e.seconds.high)))
-    .timeout(Duration::from_secs(3600)) // then Error::Timeout, with the code WAIT_TIMEOUT
+    .timeout(Duration::from_secs(3600)) // then Error::WaitTimeout, with the code WAIT_TIMEOUT
     .await?;
 println!("{} {:?}", batch.status, batch.counts);
 ```
@@ -895,7 +895,7 @@ batch.cancel().stop_running(true).await?;
   resolver, raises `INGESTION_BATCH_UNRESOLVED` and leaves the batch planned for you to finish.
 - **Time limits.** No wait has a time limit unless you give one. One that runs out raises the code `WAIT_TIMEOUT`
   with status 0, as your language's own timeout: a `TimeoutError` in TypeScript and Python, an `*Error` for which
-  `errors.Is(err, context.DeadlineExceeded)` holds in Go, and `Error::Timeout` in Rust. The batch carries on; wait
+  `errors.Is(err, context.DeadlineExceeded)` holds in Go, and `Error::WaitTimeout` in Rust. The batch carries on; wait
   again to pick it up.
 - **Gone.** A thing that is gone ends its wait: after you deleted it, as success; otherwise with `NOT_FOUND`. A watch
   whose reconnection finds the thing gone ends at once.

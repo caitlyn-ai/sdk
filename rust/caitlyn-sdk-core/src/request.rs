@@ -236,8 +236,6 @@ pub struct ResponseMetadata {
     pub http_status_code: u16,
     /// The `Caitlyn-Request-Id` header; quote it to support.
     pub request_id: Option<String>,
-    /// The `ETag` header, when the response has one.
-    pub etag: Option<String>,
     /// The `Caitlyn-Api-Version` header: the server's model version.
     pub api_version: Option<String>,
 }
@@ -261,12 +259,11 @@ impl PartialEq for ThingMetadata {
 }
 
 impl Response {
-    /// The response's status, request id and ETag.
+    /// The response's status, request id and API version. A thing's ETag is its own `etag` field.
     pub fn metadata(&self) -> ResponseMetadata {
         ResponseMetadata {
             http_status_code: self.inner.status().as_u16(),
             request_id: self.header("caitlyn-request-id"),
-            etag: self.header("etag"),
             api_version: self.header("caitlyn-api-version"),
         }
     }

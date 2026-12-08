@@ -591,7 +591,7 @@ var scopeCases = map[string]func(t *testing.T, m mock){
 
 	"wait.timeout": func(t *testing.T, m mock) {
 		m.faults(t, map[string]any{"busyDocuments": map[string]any{"doc-0001": true}, "jobSteps": 100000})
-		_, err := client(t, m).KnowledgeBase(kb).Document("doc-0001").Wait(within(t), caitlyn.WithTimeLimit(300*time.Millisecond))
+		_, err := client(t, m).KnowledgeBase(kb).Document("doc-0001").Wait(within(t), caitlyn.WithTimeout(300*time.Millisecond))
 		var e *caitlyn.Error
 		if !errors.As(err, &e) || e.Code != "WAIT_TIMEOUT" || e.Status != 0 || !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("got %T %v; want WAIT_TIMEOUT that is context.DeadlineExceeded", err, err)
@@ -878,7 +878,7 @@ func progressServer(t *testing.T) *caitlyn.Client {
 func init() {
 	protocol["wait.progress"] = func(t *testing.T, _ mock) {
 		var seen []string
-		doc, err := progressServer(t).KnowledgeBase(kb).Document("doc-1").Wait(within(t), caitlyn.WithProgress(func(p caitlyn.Processing) {
+		doc, err := progressServer(t).KnowledgeBase(kb).Document("doc-1").Wait(within(t), caitlyn.WithOnProgress(func(p caitlyn.Processing) {
 			seen = append(seen, fmt.Sprintf("%s %d", *p.Stage, *p.Percent))
 		}))
 		if err != nil || doc.Status != caitlyn.DocumentStatusIndexed {
@@ -892,7 +892,7 @@ func init() {
 		m := fresh(t)
 		m.faults(t, map[string]any{"busyDocuments": map[string]any{"doc-0001": true}})
 		var percents []int32
-		if _, err := client(t, m).KnowledgeBase(kb).Document("doc-0001").Wait(within(t), caitlyn.WithProgress(func(p caitlyn.Processing) {
+		if _, err := client(t, m).KnowledgeBase(kb).Document("doc-0001").Wait(within(t), caitlyn.WithOnProgress(func(p caitlyn.Processing) {
 			if p.Document == nil {
 				t.Errorf("a document's processing without its DocumentProcessing: %+v", p)
 			}

@@ -204,7 +204,7 @@ func runSync(ctx context.Context, f *cmdutil.Factory, o *syncOptions, args []str
 		},
 	}
 	if limit > 0 {
-		opts.WaitOptions = []caitlyn.WaitOption{caitlyn.WithTimeLimit(limit)}
+		opts.WaitOptions = []caitlyn.WaitOption{caitlyn.WithTimeout(limit)}
 	}
 	if resolution != "" {
 		opts.Resolve = func(context.Context, caitlyn.IngestionBatchItem) (caitlyn.IngestionItemResolution, error) {

@@ -20,7 +20,7 @@ type (
 	Option = core.Option
 	// CallOption configures one call: WithIfMatch, WithIdempotencyKey.
 	CallOption = core.CallOption
-	// WaitOption configures one Wait or Planned call: WithTimeLimit.
+	// WaitOption configures one Wait or Planned call: WithTimeout.
 	WaitOption = core.WaitOption
 	// Auth adds credentials to each request.
 	Auth = core.Auth
@@ -63,7 +63,7 @@ type (
 	// ConnectionError is returned when no HTTP response arrived, or the connection failed while the body was read
 	// (Status 0, Code CONNECTION_ERROR). It embeds *Error; the network error is its Cause.
 	ConnectionError = core.ConnectionError
-	// ResponseMetadata is a result's HTTP status, request id and ETag: result.ResponseMetadata().
+	// ResponseMetadata is a result's HTTP status, request id and API version: result.ResponseMetadata().
 	ResponseMetadata = core.ResponseMetadata
 	// NotSupportedByServerError is returned, before anything is sent, when an operation or a member you set is
 	// newer than the server.
@@ -122,10 +122,9 @@ func WithAppID(id string) Option { return core.WithAppID(id) }
 // authorisation. The value is 1 to 32 of a-z, 0-9 and -, or New fails.
 func WithCI(provider string) Option { return core.WithCI(provider) }
 
-// WithAgent adds agent/<name> to the user agent, after app/ and ci/: the AI agent the application recognises is
-// driving it, such as claude-code. Declared only; never used for authorisation. The value is 1 to 32 of a-z, 0-9 and
-// -, or New fails.
-func WithAgent(name string) Option { return core.WithAgent(name) }
+// WithCodingAgent adds agent/<name> to the user agent, after app/ and ci/: the AI coding agent driving the program, such
+// as claude-code. Declared only; never used for authorisation. The value is 1 to 32 of a-z, 0-9 and -, or New fails.
+func WithCodingAgent(name string) Option { return core.WithCodingAgent(name) }
 
 // WithIfMatch sends If-Match: etag.
 func WithIfMatch(etag string) CallOption { return core.WithIfMatch(etag) }
@@ -133,9 +132,9 @@ func WithIfMatch(etag string) CallOption { return core.WithIfMatch(etag) }
 // WithIdempotencyKey sends this Idempotency-Key instead of a generated one (kept across retries either way).
 func WithIdempotencyKey(key string) CallOption { return core.WithIdempotencyKey(key) }
 
-// WithTimeLimit bounds a Wait or Planned call: past d it ends with an *Error whose Code is WAIT_TIMEOUT, for which
+// WithTimeout bounds a Wait or Planned call: past d it ends with an *Error whose Code is WAIT_TIMEOUT, for which
 // errors.Is(err, context.DeadlineExceeded) holds, and the watch is closed. There is no default limit.
-func WithTimeLimit(d time.Duration) WaitOption { return core.WithTimeLimit(d) }
+func WithTimeout(d time.Duration) WaitOption { return core.WithTimeout(d) }
 
 // FileFromPath is the file at path, for upload. Its name is the path's last element and its content type comes from
 // the extension unless WithContentType sets one. The bytes are read when a call uses the file, and its size and

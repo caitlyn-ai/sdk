@@ -120,14 +120,12 @@ class FieldError(CaitlynModel):
 
 @dataclass(frozen=True, slots=True)
 class ResponseMetadata:
-    """The response a call's result was read from (PROTOCOL.md 4.2)."""
+    """The response a call's result was read from (PROTOCOL.md 4.2). A thing's ETag is its own ``etag`` field."""
 
     http_status_code: int
     """The HTTP status, for example 200 or 201."""
     request_id: str | None = None
     """The ``Caitlyn-Request-Id`` header; quote it to support."""
-    etag: str | None = None
-    """The ``ETag`` header, when the response has one."""
     api_version: str | None = None
     """The ``Caitlyn-Api-Version`` header: the server's model version."""
 

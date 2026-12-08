@@ -1252,12 +1252,12 @@ var protocol = map[string]func(t *testing.T, m mock){
 
 	// ------------------------------------------------------------------ wire and environment
 	"wire.user-agent-suffixes": func(t *testing.T, m mock) {
-		draft(t, client(t, m, caitlyn.WithAppID("acme-intake#2.1"), caitlyn.WithCI("gitlab"), caitlyn.WithAgent("claude-code")))
+		draft(t, client(t, m, caitlyn.WithAppID("acme-intake#2.1"), caitlyn.WithCI("gitlab"), caitlyn.WithCodingAgent("claude-code")))
 		sent := m.api(t)
 		if len(sent) != 1 || !strings.HasSuffix(sent[0].Headers["user-agent"], " app/acme-intake#2.1 ci/gitlab agent/claude-code") {
 			t.Fatalf("user agent %v", sent)
 		}
-		for _, bad := range []caitlyn.Option{caitlyn.WithCI("GitLab"), caitlyn.WithAgent("claude code"), caitlyn.WithCI(strings.Repeat("x", 33))} {
+		for _, bad := range []caitlyn.Option{caitlyn.WithCI("GitLab"), caitlyn.WithCodingAgent("claude code"), caitlyn.WithCI(strings.Repeat("x", 33))} {
 			if _, err := caitlyn.NewClient("your-company.caitlyn.ai", caitlyn.Token("pat_test"), caitlyn.WithEndpoint(m.base), bad); err == nil {
 				t.Fatal("an invalid ci/ or agent/ value built a client")
 			}
@@ -1318,7 +1318,13 @@ var protocol = map[string]func(t *testing.T, m mock){
 	"since.fails-before-sending": func(t *testing.T, m mock) {
 		m.faults(t, map[string]any{"apiVersion": "5.110.0"})
 		c := client(t, m)
+		if v := c.ServerVersion(); v != "" {
+			t.Fatalf("server version %q before a response", v)
+		}
 		draft(t, c) // no check before the first response
+		if v := c.ServerVersion(); v != "5.110.0" {
+			t.Fatalf("server version %q", v)
+		}
 		before := len(m.api(t))
 		_, err := c.Agent(agent).Draft().Get(context.Background())
 		var ns *caitlyn.NotSupportedByServerError

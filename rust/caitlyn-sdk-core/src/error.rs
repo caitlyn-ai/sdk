@@ -33,7 +33,7 @@ pub enum Error {
     /// status 0, with the report so far).
     ApiWith(Box<ApiError>, Partial),
     /// A wait's time limit passed (PROTOCOL.md 16): status 0, code `WAIT_TIMEOUT`. The watch it was reading is closed.
-    Timeout,
+    WaitTimeout,
     /// A value outside its member's `@range`, refused before sending (PROTOCOL.md 3): `VALIDATION_FAILED` with its
     /// field errors, status 0. The generated crate raises it as its 400 variant, as the server's refusal would be.
     Invalid(Box<ApiError>),
@@ -52,7 +52,7 @@ impl Error {
     pub fn status(&self) -> Option<u16> {
         match self {
             Error::Api(e) | Error::ApiWith(e, _) | Error::Invalid(e) => Some(e.status),
-            Error::Connection(_) | Error::Timeout => Some(0),
+            Error::Connection(_) | Error::WaitTimeout => Some(0),
             _ => None,
         }
     }
@@ -62,7 +62,7 @@ impl Error {
         match self {
             Error::Api(e) | Error::ApiWith(e, _) | Error::Invalid(e) => Some(&e.code),
             Error::Connection(_) => Some(CONNECTION_ERROR),
-            Error::Timeout => Some(WAIT_TIMEOUT),
+            Error::WaitTimeout => Some(WAIT_TIMEOUT),
             _ => None,
         }
     }
@@ -96,7 +96,7 @@ impl fmt::Display for Error {
             Error::Auth(e) => e.fmt(f),
             Error::Connection(e) => e.fmt(f),
             Error::Cancelled | Error::CancelledWith(_) => f.write_str("caitlyn: the call was cancelled"),
-            Error::Timeout => f.write_str("caitlyn: the wait's time limit passed"),
+            Error::WaitTimeout => f.write_str("caitlyn: the wait's time limit passed"),
         }
     }
 }
@@ -384,7 +384,7 @@ impl fmt::Debug for Partial {
     }
 }
 
-/// The code of [`Error::Timeout`]: a wait whose time limit passed.
+/// The code of [`Error::WaitTimeout`]: a wait whose time limit passed.
 pub const WAIT_TIMEOUT: &str = "WAIT_TIMEOUT";
 
 pub const CONNECTION_ERROR: &str = "CONNECTION_ERROR";

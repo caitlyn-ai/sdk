@@ -22,7 +22,7 @@ func StartRun(ctx context.Context, client *caitlyn.Client, agentID, contractID s
 	if err != nil {
 		return nil, err
 	}
-	done, err := run.Wait(ctx, caitlyn.WithTimeLimit(30*time.Minute)) // the run as it ended, whatever its status
+	done, err := run.Wait(ctx, caitlyn.WithTimeout(30*time.Minute)) // the run as it ended, whatever its status
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +73,7 @@ func WatchRun(ctx context.Context, client *caitlyn.Client, runID string) error {
 // ReopenRun waits for a run with only its ID (a webhook handler, a restarted job).
 func ReopenRun(ctx context.Context, client *caitlyn.Client, runID string) (*caitlyn.UnattendedRun, error) {
 	// #region reopen-run
-	run, err := client.UnattendedRun(runID).Wait(ctx, caitlyn.WithTimeLimit(30*time.Minute))
+	run, err := client.UnattendedRun(runID).Wait(ctx, caitlyn.WithTimeout(30*time.Minute))
 	if err != nil {
 		return nil, err
 	}

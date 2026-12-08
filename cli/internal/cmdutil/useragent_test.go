@@ -28,7 +28,7 @@ func TestUserAgentToken(t *testing.T) {
 }
 
 // A CI or agent name the CLI is given never stops it building a client: an odd agent name (upper case, a space, 40
-// characters) is normalised into the set core.WithAgent accepts, and a name with nothing valid left is sent as
+// characters) is normalised into the set core.WithCodingAgent accepts, and a name with nothing valid left is sent as
 // unknown (the agent) or left out (ci). The sign-in requests' user agent carries the same tokens.
 func TestOddUserAgentNamesStillBuildAClient(t *testing.T) {
 	odd := "Claude Code " + strings.Repeat("X", 28) // upper case, a space, 40 characters

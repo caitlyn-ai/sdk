@@ -1107,10 +1107,10 @@ async def test_wire_headers(mock: Mock, case_id: str) -> None:
 
 @case("wire.user-agent-suffixes")
 async def test_wire_user_agent_suffixes(mock: Mock, case_id: str) -> None:
-    await client(mock, app_id="acme-intake#2.1", ci="gitlab", agent="claude-code").agents("GHT7YRWXPL").draft.get()
+    await client(mock, app_id="acme-intake#2.1", ci="gitlab", coding_agent="claude-code").agents("GHT7YRWXPL").draft.get()
     [sent] = mock.api()
     assert sent["headers"]["user-agent"].endswith(" app/acme-intake#2.1 ci/gitlab agent/claude-code"), sent["headers"]["user-agent"]
-    for bad in ({"ci": "GitLab"}, {"agent": "claude code"}, {"ci": "x" * 33}, {"agent": ""}):
+    for bad in ({"ci": "GitLab"}, {"coding_agent": "claude code"}, {"ci": "x" * 33}, {"coding_agent": ""}):
         with pytest.raises(ValueError):
             client(mock, **bad)
     assert len(mock.api()) == 1, "an invalid value sent nothing"
@@ -1141,7 +1141,9 @@ async def test_hostile_aws(mock: Mock, tmp_path: Path, monkeypatch: pytest.Monke
 async def test_since(mock: Mock, case_id: str) -> None:
     mock.faults(apiVersion="5.110.0")
     c = client(mock)
+    assert c.server_version is None, "no server version before a response"
     await c.agents("GHT7YRWXPL").draft.get()  # no check before the first response
+    assert c.server_version == "5.110.0", "the client reads the server version it was told"
     before = len(mock.api())
     with pytest.raises(NotSupportedByServer) as info:
         await c.agents("GHT7YRWXPL").draft.get()
@@ -1179,7 +1181,7 @@ async def test_response_metadata(mock: Mock, case_id: str) -> None:
     assert metadata is not None
     assert metadata.http_status_code == 200
     assert metadata.request_id == mock.api()[-1]["requestId"]
-    assert metadata.etag == v.etag == '"draft-1"'
+    assert v.etag == '"draft-1"' and not hasattr(metadata, "etag"), "the ETag is the thing's field, not metadata"
     assert "response_metadata" not in v.to_wire()
     assert AgentVersion.model_validate(v.to_wire()).response_metadata is None  # built in code: no response
 
@@ -1263,7 +1265,7 @@ async def test_telemetry(mock: Mock, case_id: str) -> None:
 async def test_endpoint_workspace_url(mock: Mock, case_id: str) -> None:
     for w in ["https://your-company.caitlyn.ai", "https://your-company.caitlyn.ai/", "your-company.caitlyn.ai/", "HTTPS://Your-Company.Caitlyn.ai"]:
         c = AsyncCaitlyn(workspace=w, auth=Token("pat_test"))
-        assert c.auth.workspace == "your-company.caitlyn.ai", w
+        assert c.auth.workspace_host == "your-company.caitlyn.ai", w
         assert c.auth.token_endpoint == "https://your-company.caitlyn.ai/api/oauth/token", w
         await c.aclose()
     refused = [
@@ -1285,7 +1287,28 @@ async def test_endpoint(mock: Mock, case_id: str) -> None:
     assert workspace_endpoint("your-company.caitlyn.ai") == "https://your-company.caitlyn.ai/api"
     c = AsyncCaitlyn(workspace="your-company.caitlyn.ai", auth=Token("pat_test"))
     assert c._core.config.endpoint == "https://your-company.caitlyn.ai/api"  # pyright: ignore[reportPrivateUsage]
+    assert c.auth.mode == "token", "the session's mode is the mode's name, as in every SDK"
     await c.aclose()
+    # The client is for a workspace and signs in to it: both are required, and an endpoint only overrides where
+    # requests go (PROTOCOL.md 12.1).
+    for missing in (
+        {"auth": Token("pat_test")},
+        {"workspace": "your-company.caitlyn.ai"},
+        {"endpoint": mock.base},
+        {"workspace": None, "auth": Token("pat_test")},
+        {"workspace": "your-company.caitlyn.ai", "auth": None},
+    ):
+        with pytest.raises(TypeError):
+            AsyncCaitlyn(**missing)  # pyright: ignore[reportCallIssue, reportArgumentType]
+        with pytest.raises(TypeError):
+            Caitlyn(**missing)  # pyright: ignore[reportCallIssue, reportArgumentType]
+
+    class OwnToken(Token):
+        """A caller's own subclass of a mode keeps the mode's name."""
+
+    sub = AsyncCaitlyn(workspace="your-company.caitlyn.ai", auth=OwnToken("pat_test"))
+    assert sub.auth.mode == "token", sub.auth.mode
+    await sub.aclose()
 
 
 async def test_own_http_client_uses_the_endpoint(mock: Mock) -> None:
@@ -2215,7 +2238,7 @@ async def test_result_thing_metadata(mock: Mock, case_id: str) -> None:
 async def test_result_thing_etag(mock: Mock, case_id: str) -> None:
     kb = client(mock).knowledge_bases(KB)
     doc = await kb.documents("doc-0001").get()
-    assert doc.etag and doc.etag == doc.response_metadata.etag if doc.response_metadata else False
+    assert doc.etag and doc.response_metadata is not None
     [listed] = [d for d in await collect(kb.documents.list()) if d.id == "doc-0001"]
     assert listed.etag == doc.etag
     async with kb.documents("doc-0001").watch() as stream:
@@ -4450,8 +4473,9 @@ def policies_asked(mock: Mock) -> int:
 
 @case("client.request-timeout")
 async def test_request_timeout(mock: Mock, case_id: str) -> None:
-    # Python's `timeout` (default 120 s) is httpx's: each read waits at most this long, which covers the wait for the headers.
-    c = client(mock, timeout=0.3)
+    # Python's `request_timeout` (default 120 s) is httpx's: each read waits at most this long, which covers the wait for
+    # the headers.
+    c = client(mock, request_timeout=0.3)
     mock.faults(status=held("GetKnowledgeBase", 3))
     err = await expect_error(c.knowledge_bases(KB).get())
     assert type(err) is CaitlynConnectionError and (err.status, err.code) == (0, "CONNECTION_ERROR")
@@ -4487,7 +4511,7 @@ async def test_storage_stall(mock: Mock, case_id: str) -> None:
     # long. API calls keep their own 120 s, so only `storage_stall_timeout` can end this.
     c = client(mock, storage_stall_timeout=0.3)
     defaults = inspect.signature(AsyncCaitlyn.__init__).parameters
-    assert (defaults["timeout"].default, defaults["storage_stall_timeout"].default) == (120.0, 60.0)
+    assert (defaults["request_timeout"].default, defaults["storage_stall_timeout"].default) == (120.0, 60.0)
     contents = {"/hr/a.md": b"Staff receive 20 days of annual leave."}
     batch = await built_batch(c, contents)
     mock.faults(status=held("PostObject", 3))

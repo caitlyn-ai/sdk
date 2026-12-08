@@ -1399,13 +1399,13 @@ final class ServiceGenerator {
         String helper = "wait" + watch.name;
         if (ai.caitlyn.codegen.model.ProcessingWatch.endsOnStatus(model, n)) {
             statusWait(watch.name);
-            w.l(Names.comment("Wait waits until the run has ended, through Watch, then returns it as Get returns it, whatever its status: succeeded, failed, cancelled, interrupted or untracked. A run's failure is data on the run (Failure), never an error. A run that is gone ends the wait with its *NotFoundError. WithTimeLimit bounds the wait (there is no default); cancelling ctx ends it with ctx's error.", ""));
+            w.l(Names.comment("Wait waits until the run has ended, through Watch, then returns it as Get returns it, whatever its status: succeeded, failed, cancelled, interrupted or untracked. A run's failure is data on the run (Failure), never an error. A run that is gone ends the wait with its *NotFoundError. WithTimeout bounds the wait (there is no default); cancelling ctx ends it with ctx's error.", ""));
         } else
         w.l(Names.comment("Wait waits until no job is running on the " + Names.words(n.parent.kind == Kind.COLLECTION ? n.parent.singular : n.name)
                 .stream().reduce((a, b) -> a + " " + b).orElse("") + ", through Watch, then returns the " + waitWhat(n) + ". A job that "
                 + "ended completed_with_failures returns, with the partial failures on the thing; one that failed returns its error as "
                 + "the typed error for its code, and one that was cancelled an *Error with the code CANCELLED. A thing that is gone ends "
-                + "the wait with its *NotFoundError. WithTimeLimit bounds the wait (there is no default); cancelling ctx ends it with "
+                + "the wait with its *NotFoundError. WithTimeout bounds the wait (there is no default); cancelling ctx ends it with "
                 + "ctx's error.", ""));
         w.l("func (s *" + type + ") Wait(ctx context.Context, opts ...WaitOption) (" + waitType + ", error) {\n\treturn s.wait(ctx, \"\", false, opts)\n}\n\n");
         w.l("func (s *" + type + ") wait(ctx context.Context, job string, gone bool, opts []WaitOption) (" + waitType + ", error) {\n");

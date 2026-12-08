@@ -25,7 +25,7 @@ test('requestHandler: API calls go through the handler the client was given', as
   assert.equal(v.$metadata.requestId, 'R1');
   assert.deepEqual(seen, ['GET https://your-company.caitlyn.ai/api/v3/agents/GHT7YRWXPL/versions/draft']);
   const other = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token: 'cait-pat-test' } });
-  assert.notEqual(other.client.config.requestHandler, c.client.config.requestHandler);
+  assert.notEqual(other.transport.config.requestHandler, c.transport.config.requestHandler);
 });
 
 test('requestHandler: the default fetch handler takes customFetch, which Node clients use for an undici dispatcher', async () => {

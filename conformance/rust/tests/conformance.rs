@@ -1279,8 +1279,9 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "result.thing-etag" => Box::pin(async move {
             let c = client(m);
             let kb = c.knowledge_base(KB).get().await.map_err(s)?;
-            let header = kb.response_metadata().and_then(|m| m.etag.clone()).ok_or("no ETag header")?;
-            ensure!(kb.etag == header, "etag {} header {header}", kb.etag);
+            ensure!(!kb.etag.is_empty(), "a read has no etag");
+            let read_doc = c.knowledge_base(KB).document("doc-0001").get().await.map_err(s)?;
+            ensure!(!read_doc.etag.is_empty(), "a document read has no etag");
             let listed = c.knowledge_bases().list().collect().await.map_err(s)?;
             let row = listed.iter().find(|k| k.id == KB).ok_or("not listed")?;
             ensure!(row.etag == kb.etag, "list row etag {} read {}", row.etag, kb.etag);
@@ -1294,8 +1295,12 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             // The body without its etag: the SDK fills it from the header.
             m.faults(json!({"etagHeaderOnly": true})).await;
             let doc = c.knowledge_base(KB).document("doc-0001").get().await.map_err(s)?;
-            let header = doc.response_metadata().and_then(|m| m.etag.clone()).ok_or("no ETag header")?;
-            ensure!(!doc.etag.is_empty() && doc.etag == header, "etag {:?} header {header}", doc.etag);
+            ensure!(
+                doc.etag == read_doc.etag,
+                "etag {:?} from the header, {:?} from a body",
+                doc.etag,
+                read_doc.etag
+            );
             ensure!(
                 !doc.raw().get().is_some_and(|r| r.contains_key("etag")),
                 "the body had an etag after all"
@@ -1903,7 +1908,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 .endpoint(&m.base)
                 .app_id("acme-intake#2.1")
                 .ci("gitlab")
-                .agent("claude-code")
+                .coding_agent("claude-code")
                 .build()
                 .map_err(s)?;
             draft(&c).await.map_err(s)?;
@@ -1923,7 +1928,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 let built = Client::builder(WORKSPACE, Auth::token(PAT))
                     .endpoint(&m.base)
                     .ci(ci)
-                    .agent(agent)
+                    .coding_agent(agent)
                     .build();
                 ensure!(matches!(built, Err(Error::Input(_))), "ci {ci:?} agent {agent:?} built a client");
             }
@@ -2010,7 +2015,13 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "since.fails-before-sending" => Box::pin(async move {
             m.faults(json!({"apiVersion": "5.110.0"})).await;
             let c = client(m);
+            ensure!(c.server_version().is_none(), "a server version before a response");
             draft(&c).await.map_err(s)?; // no check before the first response
+            ensure!(
+                c.server_version().as_deref() == Some("5.110.0"),
+                "server version {:?}",
+                c.server_version()
+            );
             let before = m.api().await.len();
             let r = draft(&c).await;
             let after = m.api().await.len();
@@ -2087,9 +2098,9 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
             ensure!(
                 md.http_status_code == 200
                     && md.request_id.as_deref() == Some(str_at(reqs.last().unwrap(), "requestId"))
-                    && md.etag.as_deref() == Some("\"draft-1\"")
-                    && md.etag.as_deref() == Some(v.etag.as_str()),
-                "metadata {md:?}"
+                    && v.etag == "\"draft-1\"",
+                "metadata {md:?}, etag {}",
+                v.etag
             );
             ensure!(
                 AgentVersion::default().response_metadata().is_none(),
@@ -2954,7 +2965,7 @@ fn protocol<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
                 .await;
             let e = r.err().ok_or("the wait ended")?;
             ensure!(
-                matches!(e, Error::Timeout) && e.code() == Some("WAIT_TIMEOUT") && e.status() == Some(0),
+                matches!(e, Error::WaitTimeout) && e.code() == Some("WAIT_TIMEOUT") && e.status() == Some(0),
                 "got {e:?}"
             );
             tokio::time::sleep(Duration::from_millis(200)).await;
@@ -6870,9 +6881,9 @@ fn auth_case<'a>(id: &str, m: &'a Mock) -> Option<Fut<'a>> {
         "auth.workspace" => Box::pin(async move {
             let plain = Client::new("https://your-company.caitlyn.ai/", Auth::token(PAT)).map_err(s)?;
             ensure!(
-                plain.auth().workspace() == WORKSPACE && plain.workspace_host() == WORKSPACE,
+                plain.auth().workspace_host() == WORKSPACE && plain.workspace_host() == WORKSPACE,
                 "workspace {}",
-                plain.auth().workspace()
+                plain.auth().workspace_host()
             );
             ensure!(plain.auth().resource() == RESOURCE, "resource {}", plain.auth().resource());
             ensure!(

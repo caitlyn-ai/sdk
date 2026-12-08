@@ -298,8 +298,8 @@ for failure in doc.partial_failures or []:  # partially_indexed: some enrichment
 <!-- example: examples/go/documents/documents.go#wait-for-processing -->
 ```go tab="Go"
 // Follows the document's watch until nothing is running on it, then reads it. A failed ingestion is its typed
-// error; WithTimeLimit bounds the wait (an *Error with the code WAIT_TIMEOUT), and there is no default.
-document, err := client.KnowledgeBase(knowledgeBaseID).Document(documentID).Wait(ctx, caitlyn.WithTimeLimit(20*time.Minute))
+// error; WithTimeout bounds the wait (an *Error with the code WAIT_TIMEOUT), and there is no default.
+document, err := client.KnowledgeBase(knowledgeBaseID).Document(documentID).Wait(ctx, caitlyn.WithTimeout(20*time.Minute))
 if err != nil {
 	return nil, err
 }

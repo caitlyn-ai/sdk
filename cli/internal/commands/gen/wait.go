@@ -125,7 +125,7 @@ func (r *Run) wait(ctx context.Context, lr *spec.LongRunning, thing []byte) erro
 	}()
 	var opts []core.WaitOption
 	if limit > 0 {
-		opts = append(opts, core.WithTimeLimit(limit))
+		opts = append(opts, core.WithTimeout(limit))
 	}
 	stop := Spinner(r.F, r.UI, "Waiting for it to finish")
 	raw, err := waitFor(wctx, tc, lr, ids, opts)

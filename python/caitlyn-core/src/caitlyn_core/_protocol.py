@@ -216,8 +216,7 @@ def read_result[M: CaitlynModel](spec: OperationSpec, response: httpx.Response, 
         raise sdk_error("DECODE_FAILED", "The response could not be decoded", f"{spec.name}: {e}") from e
     model._set_raw(body)  # pyright: ignore[reportPrivateUsage]
     model._set_response_metadata(  # pyright: ignore[reportPrivateUsage]
-        ResponseMetadata(response.status_code, response.headers.get(REQUEST_ID_HEADER), response.headers.get("ETag"),
-                         response.headers.get(API_VERSION_HEADER))
+        ResponseMetadata(response.status_code, response.headers.get(REQUEST_ID_HEADER), response.headers.get(API_VERSION_HEADER))
     )
     return model
 

@@ -32,7 +32,7 @@ export type Created<S, T> = S & Omit<T, keyof S>;
 export function createCaitlynClient(options: CaitlynOptions, auth: AuthSession = createAuth(options)): CaitlynClient {
   const client = new CaitlynClient(clientConfig(options, auth));
   client.middlewareStack.use(getCaitlynAuthPlugin(auth));
-  if (options.telemetry?.enabled !== false) client.middlewareStack.use(getCaitlynTelemetryPlugin(options.telemetry?.tracerProvider));
+  if (options.tracing !== false) client.middlewareStack.use(getCaitlynTelemetryPlugin(options.tracerProvider));
   client.middlewareStack.use(getCaitlynConnectionErrorPlugin((operation, cause) => new CaitlynConnectionError(operation, cause)));
   return client;
 }
@@ -2352,7 +2352,8 @@ function makeWorkspaceScope(c: CaitlynClient, ids: Ids): WorkspaceScope {
 
 /** The Caitlyn client: every operation, as scopes (`caitlyn.knowledgeBases(id).documents.create(file)`). */
 export class Caitlyn {
-  readonly client: CaitlynClient;
+  /** The Smithy client the standalone operation functions take as their first argument. */
+  readonly transport: CaitlynClient;
   /** The sign-in session: the current token, and the oauth mode's authorizationUrl(), handleCallback() and signOut(). */
   readonly auth: AuthSession;
   readonly agents: AgentsCollection;
@@ -2367,8 +2368,8 @@ export class Caitlyn {
 
   constructor(options: CaitlynOptions) {
     this.auth = createAuth(options);
-    this.client = createCaitlynClient(options, this.auth);
-    const c = this.client;
+    this.transport = createCaitlynClient(options, this.auth);
+    const c = this.transport;
     this.agents = makeAgentsCollection(c, {});
     this.conversations = makeConversationsCollection(c, {});
     this.events = makeEventsScope(c, {});
@@ -2380,6 +2381,11 @@ export class Caitlyn {
     this.workspace = makeWorkspaceScope(c, {});
   }
 
+  /** The Caitlyn-Api-Version the server last reported; undefined before the first response. */
+  get serverVersion(): string | undefined {
+    return (this.transport.config as { caitlynServer?: { version?: string } }).caitlynServer?.version;
+  }
+
   /** Describes the caller: who the credential belongs to, what kind of credential it is, its scopes
    * and its organisation.
    * 
@@ -2387,7 +2393,7 @@ export class Caitlyn {
    * credential before doing anything else. It only describes the credential that made the request;
    * it never reads another person's or client's record. */
   me(options?: CallOptions): ReturnType<typeof ops.getCaller> {
-    const c = this.client;
+    const c = this.transport;
     return ops.getCaller(c, {  } as Parameters<typeof ops.getCaller>[1], options);
   }
 }

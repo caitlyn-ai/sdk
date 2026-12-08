@@ -206,7 +206,7 @@ func (s *UnattendedRunScope) Watch(ctx context.Context, in *WatchUnattendedRunIn
 
 // Wait waits until the run has ended, through Watch, then returns it as Get returns it, whatever its
 // status: succeeded, failed, cancelled, interrupted or untracked. A run's failure is data on the run
-// (Failure), never an error. A run that is gone ends the wait with its *NotFoundError. WithTimeLimit
+// (Failure), never an error. A run that is gone ends the wait with its *NotFoundError. WithTimeout
 // bounds the wait (there is no default); cancelling ctx ends it with ctx's error.
 func (s *UnattendedRunScope) Wait(ctx context.Context, opts ...WaitOption) (*UnattendedRun, error) {
 	return s.wait(ctx, "", false, opts)

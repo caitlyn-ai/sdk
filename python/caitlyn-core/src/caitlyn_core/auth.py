@@ -264,13 +264,25 @@ class _Cached:
         return self.refresh_at is None or self.refresh_at > time.time()
 
 
+_MODE_NAMES: dict[type[Auth], str] = {
+    Token: "token",
+    ClientCredentials: "clientCredentials",
+    OAuth: "oauth",
+    AwsIam: "awsIam",
+    WorkloadIdentity: "workloadIdentity",
+    Session: "session",
+}
+"""Each sign-in mode's name, as PROTOCOL.md 12 and the other SDKs spell it."""
+
+
 class _AuthState:
     """The sign-in rules, shared by both clients. Holds one cached token per client."""
 
     def __init__(self, mode: Auth | None, endpoint: str, workspace: str) -> None:
-        self.mode = mode
+        self._mode = mode
         self.endpoint = endpoint
-        self.workspace = workspace
+        self.workspace_host = workspace
+        """The workspace hostname (`your-company.caitlyn.ai`), as the client was created for it."""
         self.token_endpoint = f"{endpoint}/oauth/token"
         self.authorization_endpoint = f"{endpoint}/oauth/authorize"
         self.workspace_url = f"https://{workspace}"
@@ -283,14 +295,20 @@ class _AuthState:
         self._memory: OAuthTokens | None = None
 
     @property
+    def mode(self) -> str | None:
+        """The sign-in mode's name: ``token``, ``clientCredentials``, ``oauth``, ``awsIam``, ``workloadIdentity`` or
+        ``session``, as every SDK names it; ``None`` when the client was given an ``httpx.Auth`` of your own."""
+        return next((name for mode, name in _MODE_NAMES.items() if isinstance(self._mode, mode)), None)
+
+    @property
     def renews(self) -> bool:
         """Whether a 401 is worth one more try with a new token."""
-        return isinstance(self.mode, (ClientCredentials, OAuth, AwsIam, WorkloadIdentity))
+        return isinstance(self._mode, (ClientCredentials, OAuth, AwsIam, WorkloadIdentity))
 
     def _store_lock(self) -> Callable[[Callable[[], Any]], Any] | None:
         """The token store's ``with_lock``, in ``OAuth`` mode with a store that offers one (PROTOCOL.md 12.2,
         ``oauth`` step 5): the SDK fetches inside it."""
-        m = self.mode
+        m = self._mode
         if isinstance(m, OAuth) and m.token_store is not None:
             lock = getattr(m.token_store, "with_lock", None)
             if callable(lock):
@@ -308,7 +326,7 @@ class _AuthState:
 
     def _prepare(self, request: httpx.Request) -> bool:
         """Adds the credential of the modes that need no token. Returns False when a token is needed."""
-        m = self.mode
+        m = self._mode
         if isinstance(m, Token):
             request.headers["Authorization"] = f"Bearer {m.token}"
             return True
@@ -324,10 +342,10 @@ class _AuthState:
     # ------------------------------------------------------------------ OAuth steps
 
     def _oauth(self) -> OAuth:
-        if not isinstance(self.mode, OAuth):
-            name = type(self.mode).__name__ if self.mode is not None else "no sign-in mode"
+        if not isinstance(self._mode, OAuth):
+            name = type(self._mode).__name__ if self._mode is not None else "no sign-in mode"
             raise CaitlynAuthError(f"This client signs in with {name}, not OAuth", "invalid_request")
-        return self.mode
+        return self._mode
 
     def authorization_url(self, *, state: str | None = None, scopes: Sequence[str] | None = None, redirect_uri: str | None = None) -> AuthorizationRequest:
         """Starts sign-in (``OAuth`` mode): the URL to send the person to, and the state and PKCE verifier to
@@ -378,7 +396,7 @@ class _AuthState:
             yield from invoke(o.token_store.clear)
 
     def _client_params(self) -> dict[str, str]:
-        m = self.mode
+        m = self._mode
         out: dict[str, str] = {}
         if isinstance(m, (ClientCredentials, OAuth)):
             out["client_id"] = m.client_id
@@ -403,7 +421,7 @@ class _AuthState:
     # ------------------------------------------------------------------ fetching tokens
 
     def _fetch(self) -> Steps[str]:
-        m = self.mode
+        m = self._mode
         if isinstance(m, ClientCredentials):
             params = {"grant_type": "client_credentials", **self._client_params(), "resource": self.resource}
             if m.scopes:

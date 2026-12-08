@@ -1,6 +1,6 @@
 // Sign-in behaviour every SDK shares is tested by the conformance cases (conformance/cases/protocol.json,
 // PROTOCOL.md section 12). What stays here is the TypeScript API that reports it: `client.auth` and
-// `client.client.config`, which no other language has in this shape.
+// `client.transport.config`, which no other language has in this shape.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Caitlyn } from '@caitlyn-ai/sdk';
@@ -9,11 +9,11 @@ const RESOURCE = 'https://your-company.caitlyn.ai/api';
 
 test('client.auth reports the workspace, the token audience and the token endpoint', () => {
   const plain = new Caitlyn({ workspace: 'https://your-company.caitlyn.ai/', auth: { mode: 'token', token: 'pat_test' } });
-  assert.equal(plain.auth.workspace, 'your-company.caitlyn.ai');
+  assert.equal(plain.auth.workspaceHost, 'your-company.caitlyn.ai');
   assert.equal(plain.auth.resource, RESOURCE);
   assert.equal(plain.auth.tokenEndpoint, 'https://your-company.caitlyn.ai/api/oauth/token');
   assert.equal(plain.auth.authorizationEndpoint, 'https://your-company.caitlyn.ai/api/oauth/authorize');
-  assert.equal((plain.client.config as { workspace?: string }).workspace, 'your-company.caitlyn.ai');
+  assert.equal((plain.transport.config as { workspace?: string }).workspace, 'your-company.caitlyn.ai');
 });
 
 test('an endpoint override moves the token endpoint but not the audience', () => {

@@ -49,7 +49,7 @@ impl Client {
         ))
     }
 
-    /// The workspace hostname, as `auth().workspace()` gives it too.
+    /// The workspace hostname, as `auth().workspace_host()` gives it too.
     pub fn workspace_host(&self) -> &str {
         self.core.workspace()
     }
@@ -215,10 +215,10 @@ impl ClientBuilder {
         ClientBuilder(self.0.ci(provider))
     }
 
-    /// Adds `agent/<name>` to the user agent, after `app/` and `ci/`: the AI agent your application recognises is
-    /// driving it, such as claude-code. 1 to 32 of a-z, 0-9 and -, or `build` fails.
-    pub fn agent(self, name: impl Into<String>) -> Self {
-        ClientBuilder(self.0.agent(name))
+    /// Adds `agent/<name>` to the user agent, after `app/` and `ci/`: the AI coding agent driving the program, such
+    /// as claude-code. 1 to 32 of a-z, 0-9 and -, or `build` fails.
+    pub fn coding_agent(self, name: impl Into<String>) -> Self {
+        ClientBuilder(self.0.coding_agent(name))
     }
 
     /// Writes trace context into each attempt's headers (see [`Propagator`](rt::Propagator)).
@@ -2179,8 +2179,8 @@ impl KnowledgeBaseScope {
     /// Waits until no job runs on this thing, and returns it as `get` would (PROTOCOL.md 16). A job that
     /// ended `completed_with_failures` returns, with the partial failures on the thing; one that failed is
     /// the typed error for its code, and a cancelled one the code `CANCELLED`. Set a time limit with
-    /// `.timeout(…)`: past it, the wait fails with [`Error::Timeout`]. `.on_progress(|p| …)` is called with
-    /// the thing's processing (its running job): the snapshot's first, then each change's.
+    /// `.timeout(…)`: past it, the wait fails with [`Error::WaitTimeout`]. `.on_progress(|p| …)` is called
+    /// with the thing's processing (its running job): the snapshot's first, then each change's.
     pub fn wait(&self) -> rt::Waiting<crate::types::KnowledgeBase, Error, crate::operations::Processing> {
         self.follow_job(None)
     }
@@ -2852,8 +2852,8 @@ impl DocumentScope {
     /// Waits until no job runs on this thing, and returns it as `get` would (PROTOCOL.md 16). A job that
     /// ended `completed_with_failures` returns, with the partial failures on the thing; one that failed is
     /// the typed error for its code, and a cancelled one the code `CANCELLED`. Set a time limit with
-    /// `.timeout(…)`: past it, the wait fails with [`Error::Timeout`]. `.on_progress(|p| …)` is called with
-    /// the thing's processing (its `DocumentProcessing`): the snapshot's first, then each change's.
+    /// `.timeout(…)`: past it, the wait fails with [`Error::WaitTimeout`]. `.on_progress(|p| …)` is called
+    /// with the thing's processing (its `DocumentProcessing`): the snapshot's first, then each change's.
     pub fn wait(&self) -> rt::Waiting<crate::types::Document, Error, crate::operations::Processing> {
         self.follow_job(None)
     }
@@ -3537,8 +3537,8 @@ impl FolderScope {
     /// Waits until no job runs on this thing, and returns it as `get` would (PROTOCOL.md 16). A job that
     /// ended `completed_with_failures` returns, with the partial failures on the thing; one that failed is
     /// the typed error for its code, and a cancelled one the code `CANCELLED`. Set a time limit with
-    /// `.timeout(…)`: past it, the wait fails with [`Error::Timeout`]. `.on_progress(|p| …)` is called with
-    /// the thing's processing (its running job): the snapshot's first, then each change's.
+    /// `.timeout(…)`: past it, the wait fails with [`Error::WaitTimeout`]. `.on_progress(|p| …)` is called
+    /// with the thing's processing (its running job): the snapshot's first, then each change's.
     pub fn wait(&self) -> rt::Waiting<crate::types::Folder, Error, crate::operations::Processing> {
         self.follow_job(None)
     }
@@ -4013,9 +4013,9 @@ impl BatchScope {
     /// Waits until no job runs on this thing (the batch has ended), and returns it as `get` would
     /// (PROTOCOL.md 16). A job that ended `completed_with_failures` returns, with the partial failures on
     /// the thing; one that failed is the typed error for its code, and a cancelled one the code
-    /// `CANCELLED`. Set a time limit with `.timeout(…)`: past it, the wait fails with [`Error::Timeout`].
-    /// `.on_progress(|p| …)` is called with the thing's processing (its running job): the snapshot's first,
-    /// then each change's.
+    /// `CANCELLED`. Set a time limit with `.timeout(…)`: past it, the wait fails with
+    /// [`Error::WaitTimeout`]. `.on_progress(|p| …)` is called with the thing's processing (its running
+    /// job): the snapshot's first, then each change's.
     pub fn wait(&self) -> rt::Waiting<crate::types::IngestionBatch, Error, crate::operations::Processing> {
         self.follow_job(None)
     }
@@ -4965,7 +4965,7 @@ impl UnattendedRunScope {
     /// Waits until the run has ended, and returns it as `get` would, whatever its status: succeeded,
     /// failed, cancelled, interrupted or untracked (PROTOCOL.md 16). A run's failure is data on the run
     /// (`failure`), never an error. Set a time limit with `.timeout(…)`: past it, the wait fails with
-    /// [`Error::Timeout`].
+    /// [`Error::WaitTimeout`].
     pub fn wait(&self) -> rt::Waiting<crate::types::UnattendedRun, Error, crate::operations::Processing> {
         self.follow_job(None)
     }

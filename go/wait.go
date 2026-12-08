@@ -312,7 +312,7 @@ func watchUntil(parent context.Context, open watchFunc, opts []WaitOption, f *fo
 		return err
 	}
 	defer s.Close()
-	progress := core.WaitSettingsOf(opts).Progress
+	progress := core.WaitSettingsOf(opts).OnProgress
 	for ev, err := range s.Events() {
 		if err != nil {
 			if f.gone && isNotFound(err) {
@@ -405,7 +405,7 @@ func (s *KnowledgeBaseScope) waitJob(ctx context.Context, job string, opts []Wai
 
 // Planned waits until the batch is planned or past it (PROTOCOL.md 16), through its watch, and returns it as Get
 // does. A batch that ended failed while it was planned is its own failure (its code, such as conflict_policy_fail or
-// planning_failed); one that was cancelled is CANCELLED. WithTimeLimit bounds the wait; there is no default.
+// planning_failed); one that was cancelled is CANCELLED. WithTimeout bounds the wait; there is no default.
 func (s *BatchScope) Planned(ctx context.Context, opts ...WaitOption) (*IngestionBatch, error) {
 	f := &follow{kind: "batch", id: s.ingestionBatchID}
 	err := watchUntil(ctx, s.Watch, opts, f, func() (bool, error) {

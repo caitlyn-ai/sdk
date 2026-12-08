@@ -383,7 +383,7 @@ func (s *DocumentScope) Watch(ctx context.Context, opts ...CallOption) (*Knowled
 // returns it. A job that ended completed_with_failures returns, with the partial failures on the
 // thing; one that failed returns its error as the typed error for its code, and one that was cancelled
 // an *Error with the code CANCELLED. A thing that is gone ends the wait with its *NotFoundError.
-// WithTimeLimit bounds the wait (there is no default); cancelling ctx ends it with ctx's error.
+// WithTimeout bounds the wait (there is no default); cancelling ctx ends it with ctx's error.
 func (s *DocumentScope) Wait(ctx context.Context, opts ...WaitOption) (*Document, error) {
 	return s.wait(ctx, "", false, opts)
 }

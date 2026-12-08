@@ -139,7 +139,7 @@ type SyncOptions struct {
 	// CancelIngestion, when Sync is cancelled (its context), also cancels the batch with stopRunning, so ingestion
 	// already running stops too.
 	CancelIngestion bool
-	// WaitOptions bound the waits for the plan and for the end of the batch (WithTimeLimit).
+	// WaitOptions bound the waits for the plan and for the end of the batch (WithTimeout).
 	WaitOptions []WaitOption
 
 	// estimatePerCall replaces the 10,000 documents an EstimateIngestion call takes, when above 0. Only the
