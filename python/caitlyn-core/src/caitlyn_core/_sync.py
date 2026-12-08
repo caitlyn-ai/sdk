@@ -880,8 +880,8 @@ async def sync_async[B: CaitlynModel, I: CaitlynModel, E: CaitlynResult](
             planned = await core.request(api.get, ids, batch_type)
 
         # 5. Start
-        etag = planned.response_metadata.etag if planned.response_metadata else None
-        start = await core.request(api.start, {**ids, "if_match": etag or getattr(planned, "etag", None)}, _Json)
+        # The batch's etag: the body's, or the ETag header's when the body has none (the protocol fills it).
+        start = await core.request(api.start, {**ids, "if_match": getattr(planned, "etag", None)}, _Json)
         upload_policy = cast(dict[str, Any] | None, start.raw.get("uploadPolicy"))
 
         # Items Start made final (skipped, removed, moved, updated) reach on_item now, once each: so a cancellation

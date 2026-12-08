@@ -18,7 +18,7 @@ OpenTelemetry API, which records nothing until you configure a tracer provider; 
 const traced = new Caitlyn({
   workspace: 'your-company.caitlyn.ai',
   auth: { mode: 'token', token: process.env.CAITLYN_TOKEN! },
-  telemetry: { tracerProvider: trace.getTracerProvider() }, // default: the global provider; enabled: false turns spans off
+  tracerProvider: trace.getTracerProvider(), // default: the global provider; tracing: false turns spans off
 });
 ```
 <!-- example: examples/python/concepts.py#telemetry -->

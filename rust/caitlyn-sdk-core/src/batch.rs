@@ -192,7 +192,7 @@ where
         self
     }
 
-    /// A time limit for the whole estimate, a planning batch's wait included: past it, [`Error::Timeout`].
+    /// A time limit for the whole estimate, a planning batch's wait included: past it, [`Error::WaitTimeout`].
     pub fn timeout(mut self, limit: Duration) -> Self {
         self.timeout = Some(limit);
         self
@@ -233,7 +233,7 @@ where
             } = self;
             let run = crate::sync::estimate_upload::<It, Est>(&client, &kb, &id, files.as_ref(), per_call, codes, &opts);
             let r = match timeout {
-                Some(limit) => tokio::time::timeout(limit, run).await.unwrap_or(Err(Error::Timeout)),
+                Some(limit) => tokio::time::timeout(limit, run).await.unwrap_or(Err(Error::WaitTimeout)),
                 None => run.await,
             };
             r.map_err(Er::from)

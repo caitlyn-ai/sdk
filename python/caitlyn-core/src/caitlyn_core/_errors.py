@@ -69,7 +69,9 @@ class CaitlynConnectionError(CaitlynError):
 
 
 class StreamLostError(CaitlynError):
-    """A server-sent events stream dropped and could not be resumed."""
+    """A server-sent events stream dropped and could not be resumed: status 0, code ``STREAM_LOST``. Python's own
+    subclass of ``CaitlynError``, so ``except StreamLostError`` catches it alone; the other SDKs raise their
+    ``CaitlynError`` with the same code, and ``except CaitlynError`` with a check of ``code`` works the same here."""
 
 
 class NotSupportedByServer(Exception):

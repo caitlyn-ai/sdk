@@ -526,11 +526,11 @@ final class ScopeWriter {
         if (ai.caitlyn.codegen.model.ProcessingWatch.endsOnStatus(g.model, n)) {
             w.l("\n" + Names.doc("Waits until the run has ended, and returns it as `get` would, whatever its status: succeeded, failed, "
                     + "cancelled, interrupted or untracked (PROTOCOL.md 16). A run's failure is data on the run (`failure`), never an error. "
-                    + "Set a time limit with `.timeout(…)`: past it, the wait fails with [`Error::Timeout`].", "    "));
+                    + "Set a time limit with `.timeout(…)`: past it, the wait fails with [`Error::WaitTimeout`].", "    "));
         } else
         w.l("\n" + Names.doc("Waits until no job runs on this thing" + (batch ? " (the batch has ended)" : "") + ", and returns it as `get` would "
                 + "(PROTOCOL.md 16). A job that ended `completed_with_failures` returns, with the partial failures on the thing; one that "
-                + "failed is the typed error for its code, and a cancelled one the code `CANCELLED`. Set a time limit with `.timeout(…)`: past it, the wait fails with [`Error::Timeout`]. `.on_progress(|p| …)` is called with "
+                + "failed is the typed error for its code, and a cancelled one the code `CANCELLED`. Set a time limit with `.timeout(…)`: past it, the wait fails with [`Error::WaitTimeout`]. `.on_progress(|p| …)` is called with "
                 + "the thing's processing (" + (isDocument(n) ? "its `DocumentProcessing`" : "its running job") + "): the snapshot's first, then each change's.", "    "));
         w.l("    pub fn wait(&self) -> rt::Waiting<" + wt + ", Error, crate::operations::Processing> {\n        self.follow_job(None)\n    }\n");
         if (batch) {
@@ -587,7 +587,7 @@ final class ScopeWriter {
                 + "            workspace,\n            auth.into(),\n        ))\n    }\n\n");
         // Not `workspace()`: the model's `workspace` area takes that name, as `client.workspace` does in every SDK, and
         // the client's own members keep clear of the tree's names (ScopeTree.CLIENT_OWN).
-        w.l("    /// The workspace hostname, as `auth().workspace()` gives it too.\n    pub fn workspace_host(&self) -> &str {\n        self.core.workspace()\n    }\n\n");
+        w.l("    /// The workspace hostname, as `auth().workspace_host()` gives it too.\n    pub fn workspace_host(&self) -> &str {\n        self.core.workspace()\n    }\n\n");
         w.l("    /// The base URL requests are sent to: `https://<workspace>/api`, or the `endpoint` override.\n"
                 + "    pub fn endpoint(&self) -> &str {\n        self.core.endpoint()\n    }\n\n");
         w.l("    /// Sign-in: the current token, and the `oauth` mode's sign-in steps.\n    pub fn auth(&self) -> &rt::AuthSession {\n        self.core.auth()\n    }\n\n");
@@ -620,9 +620,9 @@ final class ScopeWriter {
         w.l("    /// Adds `ci/<provider>` to the user agent, after `app/`: the CI system your application recognises it runs in\n"
                 + "    /// (github, gitlab, buildkite, circleci, jenkins, azure-pipelines, bitbucket, or generic). 1 to 32 of a-z, 0-9\n"
                 + "    /// and -, or `build` fails.\n    pub fn ci(self, provider: impl Into<String>) -> Self {\n        ClientBuilder(self.0.ci(provider))\n    }\n\n");
-        w.l("    /// Adds `agent/<name>` to the user agent, after `app/` and `ci/`: the AI agent your application recognises is\n"
-                + "    /// driving it, such as claude-code. 1 to 32 of a-z, 0-9 and -, or `build` fails.\n"
-                + "    pub fn agent(self, name: impl Into<String>) -> Self {\n        ClientBuilder(self.0.agent(name))\n    }\n\n");
+        w.l("    /// Adds `agent/<name>` to the user agent, after `app/` and `ci/`: the AI coding agent driving the program, such\n"
+                + "    /// as claude-code. 1 to 32 of a-z, 0-9 and -, or `build` fails.\n"
+                + "    pub fn coding_agent(self, name: impl Into<String>) -> Self {\n        ClientBuilder(self.0.coding_agent(name))\n    }\n\n");
         w.l("    /// Writes trace context into each attempt's headers (see [`Propagator`](rt::Propagator)).\n"
                 + "    pub fn propagator(self, p: impl rt::Propagator + 'static) -> Self {\n        ClientBuilder(self.0.propagator(p))\n    }\n\n");
         w.l("    /// Where a one-shot reader past 8 MiB is spooled while it is hashed: a file only its owner can read, deleted\n"

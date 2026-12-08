@@ -61,7 +61,8 @@ chosen by HTTP status, each carrying an `ApiError` with `status`, `code` and `re
 response (a refused or reset connection, a DNS or TLS failure) is `Error::Connection`, with status 0, code
 `CONNECTION_ERROR` and the network error as its `source()`.
 
-A result carries the response it was read from in `response_metadata`: `http_status_code`, `request_id` and `etag`.
+A result carries the response it was read from in `response_metadata`: `http_status_code`, `request_id` and
+`api_version`. A thing's ETag is its own `etag` field.
 
 ### The workspace and the endpoint
 

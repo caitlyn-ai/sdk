@@ -40,7 +40,7 @@ func runWatches(t *testing.T, m mock, id string) []logged {
 
 func waitRun(t *testing.T, run *caitlyn.UnattendedRunScope) *caitlyn.UnattendedRun {
 	t.Helper()
-	done, err := run.Wait(within(t), caitlyn.WithTimeLimit(10*time.Second))
+	done, err := run.Wait(within(t), caitlyn.WithTimeout(10*time.Second))
 	if err != nil {
 		t.Fatalf("wait raised %v", err)
 	}
@@ -165,7 +165,7 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		run := startRun(t, client(t, m))
 		waiting := make(chan *caitlyn.UnattendedRun, 1)
 		go func() {
-			done, _ := run.Wait(context.Background(), caitlyn.WithTimeLimit(20*time.Second))
+			done, _ := run.Wait(context.Background(), caitlyn.WithTimeout(20*time.Second))
 			waiting <- done
 		}()
 		m.awaitLogged(t, "server-holding-stream") // the run has started, and its watch is open
@@ -176,7 +176,7 @@ var unattendedCases = map[string]func(t *testing.T, m mock){
 		if started.Result.ID != run.Result.ID {
 			t.Fatalf("cancelled %s", started.Result.ID)
 		}
-		out, err := started.Wait(within(t), caitlyn.WithTimeLimit(10*time.Second))
+		out, err := started.Wait(within(t), caitlyn.WithTimeout(10*time.Second))
 		if err != nil || out.Status != caitlyn.UnattendedRunStatusCancelled {
 			t.Fatalf("got %+v, %v", out, err)
 		}

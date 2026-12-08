@@ -91,7 +91,7 @@ pub fn name_your_app() -> Result<Client, Box<dyn std::error::Error>> {
     )
     .app_id("release-bot#2.1.0") // app/release-bot#2.1.0
     .ci("gitlab") // ci/gitlab: the CI system it is running in
-    .agent("claude-code") // agent/claude-code: the AI agent driving it
+    .coding_agent("claude-code") // agent/claude-code: the AI coding agent driving it
     .build()?;
     // #endregion
     Ok(client)

@@ -42,7 +42,7 @@ public final class ScopeTree {
 
     /**
      * The names the client keeps for its own members in some SDK, in the model's lower camel case: the sign-in
-     * ({@code auth}), the transport ({@code client}, {@code endpoint}), the server's version, the workspace's hostname
+     * ({@code auth}), the transport ({@code transport}, {@code endpoint}), the server's version, the workspace's hostname
      * and the client's life cycle. A collection, scope, namespace or call at the top of the tree may not take one,
      * because every SDK spells a node the same way and one of them would have to rename it (Rust's
      * {@code Client::workspace()} once took the hostname, and a {@code workspace} area could not compile). Add a name
@@ -50,10 +50,9 @@ public final class ScopeTree {
      */
     public static final Map<String, String> CLIENT_OWN = Map.ofEntries(
             Map.entry("auth", "the sign-in session (every SDK)"),
-            Map.entry("client", "TypeScript's transport, Caitlyn.client"),
+            Map.entry("transport", "TypeScript's Smithy transport, Caitlyn.transport"),
             Map.entry("endpoint", "the base URL (Go's Endpoint(), Rust's endpoint())"),
-            Map.entry("serverVersion", "the server's Caitlyn-Api-Version (Go's ServerVersion(), Rust's server_version())"),
-            Map.entry("serverApiVersion", "the server's Caitlyn-Api-Version (Python's server_api_version)"),
+            Map.entry("serverVersion", "the server's Caitlyn-Api-Version (every SDK's serverVersion)"),
             Map.entry("workspaceHost", "the workspace hostname (Rust's workspace_host())"),
             Map.entry("new", "Rust's Client::new"),
             Map.entry("builder", "Rust's Client::builder"),

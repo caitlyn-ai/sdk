@@ -345,6 +345,10 @@ Three come from one SDK only, because their case exists only there: `REDIRECT_UN
 a redirect whose address the browser hid from the page: use `download()` instead), `FILE_ALREADY_READ` (Go, one
 `io.Reader` given to two calls) and `BAD_METHOD` (Rust, an HTTP method its HTTP client cannot use).
 
+A wait that runs out raises `WAIT_TIMEOUT` as the language's own timeout: `WaitTimeoutError` in TypeScript (exported
+from `@caitlyn-ai/sdk`; its `name` is `TimeoutError`) and in Python (a `TimeoutError`), an `*Error` for which
+`errors.Is(err, context.DeadlineExceeded)` holds in Go, and `Error::WaitTimeout` in Rust.
+
 Two more are separate classes: `NotSupportedByServer`, raised when the server is too old for the call, before
 sending or from the server's own answer ([Getting started](/getting-started/#versions-and-older-servers)), and the sign-in error, `CaitlynAuthError`,
 when a token could not be got ([Authentication](/authentication/#when-a-token-is-refused)).

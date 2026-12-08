@@ -47,7 +47,7 @@ type settings struct {
 	propagator     propagation.TextMapPropagator
 	appID          string
 	ci             string
-	agent          string
+	codingAgent    string
 	retryBudget    int
 	// requestTimeout is how long an attempt waits for its response's headers; 0 waits as long as it takes.
 	requestTimeout time.Duration
@@ -129,10 +129,10 @@ func WithAppID(id string) Option { return func(s *settings) { s.appID = id } }
 // authorisation (PROTOCOL.md 3.2). The value is 1 to 32 of a-z, 0-9 and -, or New fails.
 func WithCI(provider string) Option { return func(s *settings) { s.ci = provider } }
 
-// WithAgent adds agent/<name> to the user agent, after app/ and ci/: the AI agent the application recognises is
-// driving it, such as claude-code. Declared only, never used for authorisation (PROTOCOL.md 3.2). The value is 1 to 32
-// of a-z, 0-9 and -, or New fails.
-func WithAgent(name string) Option { return func(s *settings) { s.agent = name } }
+// WithCodingAgent adds agent/<name> to the user agent, after app/ and ci/: the AI coding agent driving the program, such
+// as claude-code. Declared only, never used for authorisation (PROTOCOL.md 3.2). The value is 1 to 32 of a-z, 0-9 and
+// -, or New fails.
+func WithCodingAgent(name string) Option { return func(s *settings) { s.codingAgent = name } }
 
 // userAgentToken reports whether v is a valid ci/ or agent/ value: 1 to 32 of a-z, 0-9 and - (PROTOCOL.md 3.2).
 func userAgentToken(v string) bool {
@@ -196,7 +196,7 @@ func NewClient(sdk SDKInfo, workspace string, auth Auth, opts ...Option) (*Clien
 		}
 		s.endpoint = WorkspaceEndpoint(workspace)
 	}
-	for _, t := range [][2]string{{"ci", s.ci}, {"agent", s.agent}} {
+	for _, t := range [][2]string{{"ci", s.ci}, {"agent", s.codingAgent}} {
 		if t[1] != "" && !userAgentToken(t[1]) {
 			return nil, fmt.Errorf("caitlyn: the %s/ user-agent value %q must be 1 to 32 of a-z, 0-9 and -", t[0], t[1])
 		}
@@ -225,7 +225,7 @@ func NewClient(sdk SDKInfo, workspace string, auth Auth, opts ...Option) (*Clien
 		s.propagator = otel.GetTextMapPropagator()
 	}
 	c := &Client{s: s, sdk: sdk, budget: newRetryBudget(s.retryBudget)}
-	c.userAgent = userAgent(sdk.Version, s.appID, s.ci, s.agent)
+	c.userAgent = userAgent(sdk.Version, s.appID, s.ci, s.codingAgent)
 	c.auth = newAuthSession(auth, s.endpoint, workspace, s.httpClient, c.userAgent)
 	c.tracer = s.tracerProvider.Tracer("github.com/caitlyn-ai/sdk/go", trace.WithInstrumentationVersion(sdk.Version))
 	return c, nil

@@ -32,7 +32,7 @@ impl WaitOptions {
         Self::default()
     }
 
-    /// Fails the wait with `Error::Timeout` once `limit` has passed, closing the watch. There is no limit by default.
+    /// Fails the wait with `Error::WaitTimeout` once `limit` has passed, closing the watch. There is no limit by default.
     pub fn timeout(mut self, limit: Duration) -> Self {
         self.timeout = Some(limit);
         self
@@ -95,7 +95,7 @@ impl<T, Er, P> Waiting<T, Er, P> {
         self
     }
 
-    /// Fails the wait with `Error::Timeout` once `limit` has passed, closing the watch. There is no limit by default.
+    /// Fails the wait with `Error::WaitTimeout` once `limit` has passed, closing the watch. There is no limit by default.
     pub fn timeout(mut self, limit: Duration) -> Self {
         self.opts.timeout = Some(limit);
         self
@@ -551,7 +551,7 @@ where
             Some(limit) => match tokio::time::timeout(limit, run).await {
                 Ok(r) => r,
                 // The watch is dropped with the future, which closes its connection.
-                Err(_) => Err(Error::Timeout.into()),
+                Err(_) => Err(Error::WaitTimeout.into()),
             },
             None => run.await,
         }

@@ -147,7 +147,7 @@ final class ScopeEmitter {
             .append("export function createCaitlynClient(options: CaitlynOptions, auth: AuthSession = createAuth(options)): CaitlynClient {\n")
             .append("  const client = new CaitlynClient(clientConfig(options, auth));\n")
             .append("  client.middlewareStack.use(getCaitlynAuthPlugin(auth));\n")
-            .append("  if (options.telemetry?.enabled !== false) client.middlewareStack.use(getCaitlynTelemetryPlugin(options.telemetry?.tracerProvider));\n")
+            .append("  if (options.tracing !== false) client.middlewareStack.use(getCaitlynTelemetryPlugin(options.tracerProvider));\n")
             .append("  client.middlewareStack.use(getCaitlynConnectionErrorPlugin((operation, cause) => new CaitlynConnectionError(operation, cause)));\n")
             .append("  return client;\n}\n\n");
         if (sync) out.append(syncDeps());
@@ -813,23 +813,27 @@ final class ScopeEmitter {
         String name = service.getId().getName();
         StringBuilder out = new StringBuilder("/** The Caitlyn client: every operation, as scopes (`caitlyn.knowledgeBases(id).documents.create(file)`). */\n")
             .append("export class ").append(name).append(" {\n")
-            .append("  readonly client: CaitlynClient;\n")
+            .append("  /** The Smithy client the standalone operation functions take as their first argument. */\n")
+            .append("  readonly transport: CaitlynClient;\n")
             .append("  /** The sign-in session: the current token, and the oauth mode's authorizationUrl(), handleCallback() and signOut(). */\n")
             .append("  readonly auth: AuthSession;\n");
         Node root = tree.root;
         for (Node child : root.children.values()) {
             out.append("  readonly ").append(child.name).append(": ").append(nameOf(child)).append(";\n");
         }
-        out.append("\n  constructor(options: CaitlynOptions) {\n    this.auth = createAuth(options);\n    this.client = createCaitlynClient(options, this.auth);\n")
-            .append("    const c = this.client;\n");
+        out.append("\n  constructor(options: CaitlynOptions) {\n    this.auth = createAuth(options);\n    this.transport = createCaitlynClient(options, this.auth);\n")
+            .append("    const c = this.transport;\n");
         for (Node child : root.children.values()) {
             out.append("    this.").append(child.name).append(" = ").append(childExpr(child, "{}")).append(";\n");
         }
-        out.append("  }\n");
+        out.append("  }\n\n")
+            .append("  /** The Caitlyn-Api-Version the server last reported; undefined before the first response. */\n")
+            .append("  get serverVersion(): string | undefined {\n")
+            .append("    return (this.transport.config as { caitlynServer?: { version?: string } }).caitlynServer?.version;\n  }\n");
         for (Method m : root.methods) {
             Plan p = new Plan(m);
             out.append("\n").append(FacadeGenerator.docOf(p.op, "  ")).append("  ").append(m.name).append("(").append(p.params(false)).append("): ReturnType<typeof ops.").append(p.fn).append("> {\n")
-                .append("    const c = this.client;\n    return ").append(p.call("({} as Ids)")).append(";\n  }\n");
+                .append("    const c = this.transport;\n    return ").append(p.call("({} as Ids)")).append(";\n  }\n");
         }
         return out.append("}\n").toString();
     }

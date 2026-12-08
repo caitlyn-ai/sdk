@@ -62,7 +62,7 @@ pub fn error_type(e: &Error, shapes: &[(u16, &'static str)]) -> &'static str {
         Error::NotSupportedByServer(_) => "NotSupportedByServer",
         Error::Input(_) => "InputError",
         Error::Cancelled | Error::CancelledWith(_) => "Cancelled",
-        Error::Timeout => "Timeout",
+        Error::WaitTimeout => "WaitTimeout",
     }
 }
 

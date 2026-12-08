@@ -6,7 +6,7 @@ summary: the Rust client's workspace hostname is `workspace_host()`, so `workspa
 ---
 
 - **The hostname is `workspace_host()`:** `Client::workspace()` returned the workspace hostname in Rust alone. It is
-  now `Client::workspace_host()` (or `client.auth().workspace()`, as before). Change `client.workspace()` calls that
+  now `Client::workspace_host()` (or `client.auth().workspace_host()`). Change `client.workspace()` calls that
   read the hostname to `client.workspace_host()`. The name `workspace()` is kept for the workspace's own calls, which
   TypeScript and Python reach as `client.workspace` and Go as `c.Workspace`. See
   [The workspace](/getting-started/#the-workspace).

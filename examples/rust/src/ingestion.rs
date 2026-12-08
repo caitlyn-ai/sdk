@@ -184,7 +184,7 @@ pub async fn follow_batch(
         .batch(batch_id)
         .wait()
         .on_progress(|p| println!("{:?}% {:?}", p.percent(), p.eta().map(|e| e.seconds.high)))
-        .timeout(Duration::from_secs(3600)) // then Error::Timeout, with the code WAIT_TIMEOUT
+        .timeout(Duration::from_secs(3600)) // then Error::WaitTimeout, with the code WAIT_TIMEOUT
         .await?;
     println!("{} {:?}", batch.status, batch.counts);
     // #endregion

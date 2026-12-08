@@ -91,7 +91,7 @@ const client = createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth:
 export const ask = async (conversationId, message, onText) => { for await (const e of sendMessage(client, { conversationId, message })) if (e.type === 'text.delta') onText(e.delta); };`,
   },
   'Caitlyn class (every operation)': {
-    budget: 59_200, // grows with every operation the model gains (perOperation), and with the stream runtime: raise it with the runtime change that needs it
+    budget: 60_200, // 0.13: caitlyn.serverVersion. Grows with every operation the model gains (perOperation), and with the stream runtime: raise it with the runtime change that needs it
     perOperation: 200,
     code: `import { Caitlyn } from '@caitlyn-ai/sdk';
 export const caitlyn = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token: 't' } });`,

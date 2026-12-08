@@ -66,9 +66,10 @@ fn build_archive_agent_version(input: &ArchiveAgentVersionInput) -> Result<rt::R
 
 async fn read_archive_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -488,9 +489,10 @@ fn build_cancel_document_processing(input: &CancelDocumentProcessingInput) -> Re
 
 async fn read_cancel_document_processing(resp: rt::Response) -> Result<Document, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Document = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -678,9 +680,10 @@ fn build_cancel_ingestion_batch(input: &CancelIngestionBatchInput) -> Result<rt:
 
 async fn read_cancel_ingestion_batch(resp: rt::Response) -> Result<IngestionBatch, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatch = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -888,9 +891,10 @@ fn build_cancel_ingestion_batch_item(input: &CancelIngestionBatchItemInput) -> R
 
 async fn read_cancel_ingestion_batch_item(resp: rt::Response) -> Result<IngestionBatchItem, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatchItem = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -1148,9 +1152,10 @@ fn build_cancel_unattended_run(input: &CancelUnattendedRunInput) -> Result<rt::R
 
 async fn read_cancel_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRun = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -1942,9 +1947,10 @@ fn build_create_agent(input: &CreateAgentInput) -> Result<rt::Request, rt::Error
 
 async fn read_create_agent(resp: rt::Response) -> Result<Agent, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Agent = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -2801,9 +2807,10 @@ fn build_create_field(input: &CreateFieldInput) -> Result<rt::Request, rt::Error
 
 async fn read_create_field(resp: rt::Response) -> Result<Field, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Field = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -3169,9 +3176,10 @@ fn build_create_ingestion_batch(input: &CreateIngestionBatchInput) -> Result<rt:
 
 async fn read_create_ingestion_batch(resp: rt::Response) -> Result<IngestionBatch, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatch = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -3529,9 +3537,10 @@ fn build_create_knowledge_base(input: &CreateKnowledgeBaseInput) -> Result<rt::R
 
 async fn read_create_knowledge_base(resp: rt::Response) -> Result<KnowledgeBase, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: KnowledgeBase = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -3739,9 +3748,10 @@ fn build_create_unattended_run(input: &CreateUnattendedRunInput) -> Result<rt::R
 
 async fn read_create_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRun = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -4019,9 +4029,10 @@ fn build_create_unattended_run_trigger(input: &CreateUnattendedRunTriggerInput) 
 
 async fn read_create_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRunTrigger = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -4704,9 +4715,10 @@ fn build_delete_document(input: &DeleteDocumentInput) -> Result<rt::Request, rt:
 
 async fn read_delete_document(resp: rt::Response) -> Result<Document, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Document = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -6899,9 +6911,10 @@ fn build_get_access(input: &GetAccessInput) -> Result<rt::Request, rt::Error> {
 
 async fn read_get_access(resp: rt::Response) -> Result<Access, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Access = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -7022,9 +7035,10 @@ fn build_get_agent(input: &GetAgentInput) -> Result<rt::Request, rt::Error> {
 
 async fn read_get_agent(resp: rt::Response) -> Result<Agent, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Agent = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -7153,9 +7167,10 @@ fn build_get_agent_version(input: &GetAgentVersionInput) -> Result<rt::Request, 
 
 async fn read_get_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -7505,9 +7520,10 @@ fn build_get_document(input: &GetDocumentInput) -> Result<rt::Request, rt::Error
 
 async fn read_get_document(resp: rt::Response) -> Result<Document, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Document = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -8086,9 +8102,10 @@ fn build_get_field(input: &GetFieldInput) -> Result<rt::Request, rt::Error> {
 
 async fn read_get_field(resp: rt::Response) -> Result<Field, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Field = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -8351,9 +8368,10 @@ fn build_get_ingestion_batch(input: &GetIngestionBatchInput) -> Result<rt::Reque
 
 async fn read_get_ingestion_batch(resp: rt::Response) -> Result<IngestionBatch, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatch = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -8495,9 +8513,10 @@ fn build_get_ingestion_batch_item(input: &GetIngestionBatchItemInput) -> Result<
 
 async fn read_get_ingestion_batch_item(resp: rt::Response) -> Result<IngestionBatchItem, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatchItem = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -8617,9 +8636,10 @@ fn build_get_knowledge_base(input: &GetKnowledgeBaseInput) -> Result<rt::Request
 
 async fn read_get_knowledge_base(resp: rt::Response) -> Result<KnowledgeBase, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: KnowledgeBase = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -8964,9 +8984,10 @@ fn build_get_unattended_run(input: &GetUnattendedRunInput) -> Result<rt::Request
 
 async fn read_get_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRun = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -9359,9 +9380,10 @@ fn build_get_unattended_run_trigger(input: &GetUnattendedRunTriggerInput) -> Res
 
 async fn read_get_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRunTrigger = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -9578,9 +9600,10 @@ fn build_get_workspace(input: &GetWorkspaceInput) -> Result<rt::Request, rt::Err
 
 async fn read_get_workspace(resp: rt::Response) -> Result<WorkspaceDetails, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: WorkspaceDetails = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -14517,9 +14540,10 @@ fn build_put_access(input: &PutAccessInput) -> Result<rt::Request, rt::Error> {
 
 async fn read_put_access(resp: rt::Response) -> Result<Access, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Access = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -15064,9 +15088,10 @@ fn build_replace_draft_version(input: &ReplaceDraftVersionInput) -> Result<rt::R
 
 async fn read_replace_draft_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -15315,9 +15340,10 @@ fn build_replay_unattended_run(input: &ReplayUnattendedRunInput) -> Result<rt::R
 
 async fn read_replay_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRun = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -15683,9 +15709,10 @@ fn build_reset_draft_version(input: &ResetDraftVersionInput) -> Result<rt::Reque
 
 async fn read_reset_draft_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -15827,9 +15854,10 @@ fn build_restore_agent_version(input: &RestoreAgentVersionInput) -> Result<rt::R
 
 async fn read_restore_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -16146,9 +16174,10 @@ fn build_rotate_unattended_run_trigger(input: &RotateUnattendedRunTriggerInput) 
 
 async fn read_rotate_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRunTrigger = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -16276,9 +16305,10 @@ fn build_save_draft_version(input: &SaveDraftVersionInput) -> Result<rt::Request
 
 async fn read_save_draft_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -16816,9 +16846,10 @@ fn build_update_agent(input: &UpdateAgentInput) -> Result<rt::Request, rt::Error
 
 async fn read_update_agent(resp: rt::Response) -> Result<Agent, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Agent = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -17408,9 +17439,10 @@ fn build_update_agent_version(input: &UpdateAgentVersionInput) -> Result<rt::Req
 
 async fn read_update_agent_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -18339,9 +18371,10 @@ fn build_update_draft_version(input: &UpdateDraftVersionInput) -> Result<rt::Req
 
 async fn read_update_draft_version(resp: rt::Response) -> Result<AgentVersion, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: AgentVersion = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -18630,9 +18663,10 @@ fn build_update_field(input: &UpdateFieldInput) -> Result<rt::Request, rt::Error
 
 async fn read_update_field(resp: rt::Response) -> Result<Field, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: Field = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -19060,9 +19094,10 @@ fn build_update_ingestion_batch(input: &UpdateIngestionBatchInput) -> Result<rt:
 
 async fn read_update_ingestion_batch(resp: rt::Response) -> Result<IngestionBatch, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatch = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -19223,9 +19258,10 @@ fn build_update_ingestion_batch_item(input: &UpdateIngestionBatchItemInput) -> R
 
 async fn read_update_ingestion_batch_item(resp: rt::Response) -> Result<IngestionBatchItem, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: IngestionBatchItem = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -19397,9 +19433,10 @@ fn build_update_knowledge_base(input: &UpdateKnowledgeBaseInput) -> Result<rt::R
 
 async fn read_update_knowledge_base(resp: rt::Response) -> Result<KnowledgeBase, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: KnowledgeBase = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -19560,9 +19597,10 @@ fn build_update_unattended_run(input: &UpdateUnattendedRunInput) -> Result<rt::R
 
 async fn read_update_unattended_run(resp: rt::Response) -> Result<UnattendedRun, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRun = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -19722,9 +19760,10 @@ fn build_update_unattended_run_trigger(input: &UpdateUnattendedRunTriggerInput) 
 
 async fn read_update_unattended_run_trigger(resp: rt::Response) -> Result<UnattendedRunTrigger, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: UnattendedRunTrigger = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)
@@ -19914,9 +19953,10 @@ fn build_update_workspace(input: &UpdateWorkspaceInput) -> Result<rt::Request, r
 
 async fn read_update_workspace(resp: rt::Response) -> Result<WorkspaceDetails, rt::Error> {
     let metadata = resp.metadata();
+    let etag = resp.header("etag");
     let mut out: WorkspaceDetails = resp.json().await?;
     if out.etag.is_empty() {
-        out.etag = metadata.etag.clone().unwrap_or_default();
+        out.etag = etag.unwrap_or_default();
     }
     out.response_metadata = rt::ThingMetadata(Some(metadata));
     Ok(out)

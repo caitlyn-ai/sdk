@@ -6,15 +6,15 @@ import (
 	"time"
 )
 
-// WaitOption configures a Wait or Planned call: WithTimeLimit.
+// WaitOption configures a Wait or Planned call: WithTimeout.
 type WaitOption func(*WaitSettings)
 
 // WaitSettings are a wait's options, read by the generated package.
 type WaitSettings struct {
-	// TimeLimit bounds the wait; zero means no limit of the SDK's own (PROTOCOL.md 16: there is no default).
-	TimeLimit time.Duration
-	// Progress is called with the thing's processing as the wait sees it (the generated package's Processing).
-	Progress func(any)
+	// Timeout bounds the wait; zero means no limit of the SDK's own (PROTOCOL.md 16: there is no default).
+	Timeout time.Duration
+	// OnProgress is called with the thing's processing as the wait sees it (the generated package's Processing).
+	OnProgress func(any)
 }
 
 // WaitSettingsOf applies a wait's options.
@@ -26,14 +26,14 @@ func WaitSettingsOf(opts []WaitOption) WaitSettings {
 	return s
 }
 
-// WithTimeLimit ends a wait after d with WAIT_TIMEOUT, an *APIError whose Cause is context.DeadlineExceeded.
-func WithTimeLimit(d time.Duration) WaitOption { return func(w *WaitSettings) { w.TimeLimit = d } }
+// WithTimeout ends a wait after d with WAIT_TIMEOUT, an *APIError whose Cause is context.DeadlineExceeded.
+func WithTimeout(d time.Duration) WaitOption { return func(w *WaitSettings) { w.Timeout = d } }
 
 // WaitContext is ctx bounded by the options' time limit, if one is set. Call the cancel function when the wait ends.
 func WaitContext(ctx context.Context, opts []WaitOption) (context.Context, context.CancelFunc) {
 	s := WaitSettingsOf(opts)
-	if s.TimeLimit > 0 {
-		return context.WithTimeout(ctx, s.TimeLimit)
+	if s.Timeout > 0 {
+		return context.WithTimeout(ctx, s.Timeout)
 	}
 	return context.WithCancel(ctx)
 }

@@ -1762,9 +1762,10 @@ final class ServiceGenerator {
                 + "    retry_budget: the retry tokens this client's calls share (default 500; a retry costs 5, or 10 after no response;\n"
                 + "        a success gives back 1, or its last retry's cost). When it is spent, calls fail without retrying. 0 turns retries off.\n"
                 + "    retry: the full retry policy.\n"
-                + "    timeout: how long an API call waits to connect, and for each read and write, in seconds or as an `httpx.Timeout`\n"
-                + "        (default 120). A call whose response has not started by then fails and is retried; streams stay open while\n"
-                + "        their keep-alives arrive. `None` waits as long as it takes.\n"
+                + "    request_timeout: how long an API call waits to connect, and for each read and write, in seconds or as an\n"
+                + "        `httpx.Timeout`"
+                + " (default 120). A call whose response has not started by then fails and is retried; streams stay open\n"
+                + "        while their keep-alives arrive. `None` waits as long as it takes. A wait's own limit is `wait(timeout=)`.\n"
                 + "    storage_stall_timeout: how long a send to storage (an upload's bytes) may send and receive nothing, in seconds,\n"
                 + "        before that attempt is abandoned and retried (default 60). Not a limit on the whole upload. `None` never gives up.\n"
                 + "    tracer_provider: OpenTelemetry tracer provider (default: the global one).\n"
@@ -1772,7 +1773,7 @@ final class ServiceGenerator {
                 + "    app_id: your application's name, sent in the user agent as `app/<app_id>`.\n"
                 + "    ci: the CI system your application recognises it runs in, sent after it as `ci/<ci>` (github, gitlab, buildkite,\n"
                 + "        circleci, jenkins, azure-pipelines, bitbucket, or generic). 1 to 32 of a-z, 0-9 and -.\n"
-                + "    agent: the AI agent your application recognises is driving it, sent last as `agent/<agent>` (for example\n"
+                + "    coding_agent: the AI coding agent driving the program, sent last as `agent/<coding_agent>` (for example\n"
                 + "        claude-code). 1 to 32 of a-z, 0-9 and -.\n"
                 + "    http_client: your own httpx client, for its transport, proxy or TLS settings. Requests go to the workspace or `endpoint`; its `base_url` is not used."
                 + (async ? "" : "\n        With your own httpx.Client, Ctrl-C stops an upload still sending at once, but one that has finished sending waits for\n"
@@ -1788,20 +1789,20 @@ final class ServiceGenerator {
         w.indent();
         w.write("self,");
         w.write("*,");
-        w.write("workspace: str | None = None,");
-        w.write("auth: Auth | httpx.Auth | None = None,");
+        w.write("workspace: str,");
+        w.write("auth: Auth | httpx.Auth,");
         w.write("endpoint: str | None = None,");
         w.write("max_attempts: int | None = None,");
         w.write("max_retry_delay: float | None = None,");
         w.write("retry_budget: int | None = None,");
         w.write("retry: RetryPolicy | None = None,");
-        w.write("timeout: float | httpx.Timeout = 120.0,");
+        w.write("request_timeout: float | httpx.Timeout | None = 120.0,");
         w.write("storage_stall_timeout: float | None = 60.0,");
         w.write("tracer_provider: TracerProvider | None = None,");
         w.write("interceptors: Sequence[Interceptor] = (),");
         w.write("app_id: str | None = None,");
         w.write("ci: str | None = None,");
-        w.write("agent: str | None = None,");
+        w.write("coding_agent: str | None = None,");
         w.write("http_client: $L | None = None,", async ? "httpx.AsyncClient" : "httpx.Client");
         w.dedent();
         w.write(") -> None:");
@@ -1817,13 +1818,13 @@ final class ServiceGenerator {
         w.write("max_retry_delay=max_retry_delay,");
         w.write("retry_budget=retry_budget,");
         w.write("retry=retry,");
-        w.write("timeout=timeout,");
+        w.write("request_timeout=request_timeout,");
         w.write("storage_stall_timeout=storage_stall_timeout,");
         w.write("tracer_provider=tracer_provider,");
         w.write("interceptors=interceptors,");
         w.write("app_id=app_id,");
         w.write("ci=ci,");
-        w.write("agent=agent,");
+        w.write("coding_agent=coding_agent,");
         w.dedent();
         w.write(")");
         w.write("self._core = $L(config, http_client)", core);
@@ -1839,9 +1840,9 @@ final class ServiceGenerator {
         }
         w.write("");
         w.write("@property");
-        w.write("def server_api_version(self) -> str | None:");
+        w.write("def server_version(self) -> str | None:");
         w.indent().write("$D", "The Caitlyn-Api-Version the server last reported; None before the first response.")
-                .write("return self._core.server_api_version").dedent();
+                .write("return self._core.server_version").dedent();
         w.write("");
         if (async) {
             w.write("async def aclose(self) -> None:");

@@ -158,12 +158,12 @@ func FollowBatch(ctx context.Context, client *caitlyn.Client, knowledgeBaseID, b
 	// The batch's running job as it stands, then at each change; the percentage never goes backwards. Past the time
 	// limit, the error is an *Error with the code WAIT_TIMEOUT, and errors.Is(err, context.DeadlineExceeded) holds.
 	batch, err := client.KnowledgeBase(knowledgeBaseID).Ingestion.Batch(batchID).Wait(ctx,
-		caitlyn.WithProgress(func(p caitlyn.Processing) {
+		caitlyn.WithOnProgress(func(p caitlyn.Processing) {
 			if p.Percent != nil {
 				fmt.Println(*p.Percent, "%")
 			}
 		}),
-		caitlyn.WithTimeLimit(time.Hour),
+		caitlyn.WithTimeout(time.Hour),
 	)
 	if err != nil {
 		return nil, err

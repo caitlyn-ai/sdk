@@ -104,7 +104,7 @@ pub struct ClientBuilder {
     max_retry_delay: Duration,
     app_id: Option<String>,
     ci: Option<String>,
-    agent: Option<String>,
+    coding_agent: Option<String>,
     propagator: Option<Arc<dyn Propagator>>,
     retry_budget: u32,
     spool_dir: Option<std::path::PathBuf>,
@@ -133,7 +133,7 @@ impl ClientBuilder {
             max_retry_delay: Duration::from_secs(60),
             app_id: None,
             ci: None,
-            agent: None,
+            coding_agent: None,
             propagator: None,
             retry_budget: crate::budget::DEFAULT_RETRY_BUDGET,
             spool_dir: None,
@@ -206,11 +206,11 @@ impl ClientBuilder {
         self
     }
 
-    /// Adds `agent/<name>` to the user agent, after `app/` and `ci/`: the AI agent the application recognises is
-    /// driving it, such as claude-code. Declared only, never used for authorisation (PROTOCOL.md 3.2). The value is 1 to
-    /// 32 of a-z, 0-9 and -, or `build` fails.
-    pub fn agent(mut self, name: impl Into<String>) -> Self {
-        self.agent = Some(name.into());
+    /// Adds `agent/<name>` to the user agent, after `app/` and `ci/`: the AI coding agent driving the program, such as
+    /// claude-code. Declared only, never used for authorisation (PROTOCOL.md 3.2). The value is 1 to 32 of a-z, 0-9 and
+    /// -, or `build` fails.
+    pub fn coding_agent(mut self, name: impl Into<String>) -> Self {
+        self.coding_agent = Some(name.into());
         self
     }
 
@@ -228,7 +228,7 @@ impl ClientBuilder {
     }
 
     pub fn build(self) -> Result<Client, Error> {
-        for (member, value) in [("ci", &self.ci), ("agent", &self.agent)] {
+        for (member, value) in [("ci", &self.ci), ("agent", &self.coding_agent)] {
             if let Some(v) = value {
                 let valid = (1..=32).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
                 if !valid {
@@ -255,7 +255,12 @@ impl ClientBuilder {
         let auth = AuthSession::new(self.auth, &endpoint, &workspace, http.clone());
         Ok(Client {
             inner: Arc::new(Inner {
-                user_agent: user_agent(self.sdk.version, self.app_id.as_deref(), self.ci.as_deref(), self.agent.as_deref()),
+                user_agent: user_agent(
+                    self.sdk.version,
+                    self.app_id.as_deref(),
+                    self.ci.as_deref(),
+                    self.coding_agent.as_deref(),
+                ),
                 sdk: self.sdk,
                 workspace,
                 endpoint,

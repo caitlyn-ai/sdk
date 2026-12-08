@@ -38,7 +38,7 @@ const caitlyn = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth: { mode
 
 The workspace works as a region does in the AWS SDKs: it decides where requests go (`https://<workspace>/api`)
 and the audience every token is bound to (`https://<workspace>/api`). `endpoint` overrides only where
-requests go, for a proxy or a local app; the audience still comes from the workspace. `caitlyn.auth.workspace`
+requests go, for a proxy or a local app; the audience still comes from the workspace. `caitlyn.auth.workspaceHost`
 and `caitlyn.auth.resource` show what the client uses.
 
 ### Signing in as a person (`oauth`)
@@ -130,6 +130,8 @@ const client = createCaitlynClient({ workspace, auth });
 const draft = await getAgentVersion(client, { agentId: 'GHT7YRWXPL', version: 'draft' });
 ```
 
+A `Caitlyn` already has one: pass `caitlyn.transport`, as in `getAgentVersion(caitlyn.transport, { … })`.
+
 - **Lists** are async iterables that fetch the next page as you go: `for await (const doc of caitlyn.documents.list({knowledgeBaseId}))`.
 - **Streams** (`conversations.send`) are async iterables of typed events. If the connection drops, the
   client re-attaches from the last event it saw, so no event is lost or repeated. `await stream.finalMessage()` returns the finished answer.
@@ -209,7 +211,7 @@ Sign-in requests go through the `fetch` option, which takes your own `fetch` the
 The client creates OpenTelemetry spans for each call (`caitlyn.call`), each HTTP attempt (`caitlyn.attempt`) and
 an upload's bytes (`caitlyn.upload`), with the names and attributes every Caitlyn SDK uses (`model/PROTOCOL.md`
 section 13), and passes `traceparent` on, with whatever tracer provider your application has registered. With none registered it costs nothing. Pass
-`telemetry: {tracerProvider}` to use another provider, or `telemetry: {enabled: false}` to switch it off.
+`tracerProvider` to use another provider, or `tracing: false` to switch spans off.
 
 ## Runtimes
 

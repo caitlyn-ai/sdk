@@ -43,7 +43,10 @@ export interface CaitlynOptions {
    * the call fails at once with its error. 0 turns retries off (PROTOCOL.md 6.4).
    */
   retryBudget?: number;
-  telemetry?: { tracerProvider?: TracerProvider; enabled?: boolean };
+  /** The OpenTelemetry tracer provider the client's spans go to (default: the global one; PROTOCOL.md 13). */
+  tracerProvider?: TracerProvider;
+  /** `false` records no spans and sends no `traceparent` (nor `tracestate` or `baggage`). Default: true. */
+  tracing?: boolean;
   /** Your application's name, sent in the user agent as `app/<appId>`: `<name>` or `<name>#<version>`. Declared only; never used for authorisation. */
   appId?: string;
   /**
@@ -52,20 +55,20 @@ export interface CaitlynOptions {
    */
   ci?: string;
   /**
-   * The AI agent your application recognises is driving it, sent last as `agent/<agent>` (for example claude-code).
-   * 1 to 32 of a-z, 0-9 and -, or creating the client throws.
+   * The AI coding agent driving the program, sent last as `agent/<codingAgent>` (for example claude-code). 1 to 32 of
+   * a-z, 0-9 and -, or creating the client throws.
    */
-  agent?: string;
+  codingAgent?: string;
 }
 
 /** The caller's own user-agent tokens (PROTOCOL.md 3.1 and 3.2): `app/`, then `ci/`, then `agent/`, each only when given. */
-export function callerUserAgent(opts: Pick<CaitlynOptions, 'appId' | 'ci' | 'agent'>): string | undefined {
-  for (const [name, value] of [['ci', opts.ci], ['agent', opts.agent]] as const) {
+export function callerUserAgent(opts: Pick<CaitlynOptions, 'appId' | 'ci' | 'codingAgent'>): string | undefined {
+  for (const [name, value] of [['ci', opts.ci], ['agent', opts.codingAgent]] as const) {
     if (value !== undefined && !/^[a-z0-9-]{1,32}$/.test(value)) {
       throw new TypeError(`The ${name}/ user-agent value ${JSON.stringify(value)} must be 1 to 32 of a-z, 0-9 and -.`);
     }
   }
-  const tokens = [opts.appId && `app/${opts.appId}`, opts.ci && `ci/${opts.ci}`, opts.agent && `agent/${opts.agent}`].filter(Boolean);
+  const tokens = [opts.appId && `app/${opts.appId}`, opts.ci && `ci/${opts.ci}`, opts.codingAgent && `agent/${opts.codingAgent}`].filter(Boolean);
   return tokens.length ? tokens.join(' ') : undefined;
 }
 
@@ -91,8 +94,10 @@ export function clientConfig(opts: CaitlynOptions, auth: AuthSession = createAut
     workspace: workspaceHost(opts.workspace),
     endpoint: opts.endpoint ?? workspaceEndpoint(opts.workspace),
     token: tokenIdentityProvider(auth),
-    /** The tracer upload helpers record the byte transfer with (PROTOCOL.md 13); absent with telemetry off. */
-    caitlynTracer: opts.telemetry?.enabled === false ? undefined : caitlynTracer(opts.telemetry?.tracerProvider),
+    /** The tracer upload helpers record the byte transfer with (PROTOCOL.md 13); absent with tracing off. */
+    caitlynTracer: opts.tracing === false ? undefined : caitlynTracer(opts.tracerProvider),
+    /** The Caitlyn-Api-Version the server last reported, written by the SDK plugin: what `caitlyn.serverVersion` reads. */
+    caitlynServer: { version: undefined as string | undefined },
     /** How file helpers retry the bytes they send to storage (PROTOCOL.md 14): the client's own limits. */
     caitlynStorage: { maxAttempts: opts.maxAttempts, maxRetryDelayMs: opts.maxRetryDelayMs, stallTimeoutMs: opts.storageStallTimeoutMs },
     ...(customUserAgent !== undefined ? { customUserAgent } : {}),

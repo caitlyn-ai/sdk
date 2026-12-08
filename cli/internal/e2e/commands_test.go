@@ -1019,7 +1019,7 @@ func TestVersionJQSigningKey(t *testing.T) {
 }
 
 // The user agent carries the CLI as app/, and the CI system and AI agent as their own ci/ and agent/ tokens, the
-// same bytes as when they were packed into app/ (SDK !93's core.WithCI and core.WithAgent).
+// same bytes as when they were packed into app/ (SDK !93's core.WithCI and core.WithCodingAgent).
 func TestUserAgentDeclaresCIAndAgent(t *testing.T) {
 	reset(t)
 	env := map[string]string{"GITLAB_CI": "true", "CI": "true", "CLAUDE_CODE_CHILD_SESSION": "1"}

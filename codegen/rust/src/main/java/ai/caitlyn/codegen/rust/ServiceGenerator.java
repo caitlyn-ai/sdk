@@ -42,7 +42,7 @@ import software.amazon.smithy.model.traits.TitleTrait;
  * per modelled error shape), src/lib.rs and Cargo.toml.
  */
 final class ServiceGenerator {
-    private static final Set<String> RESERVED_VARIANTS = Set.of("Api", "NotSupportedByServer", "Input", "Auth", "Connection", "Cancelled", "Timeout", "SyncCancelled", "SyncDeclined");
+    private static final Set<String> RESERVED_VARIANTS = Set.of("Api", "NotSupportedByServer", "Input", "Auth", "Connection", "Cancelled", "WaitTimeout", "SyncCancelled", "SyncDeclined");
     final RustContext ctx;
     final Model model;
     final ServiceShape service;
@@ -361,13 +361,16 @@ final class ServiceGenerator {
         Optional<MemberShape> payload = payload(op);
         if (payload.isPresent()) {
             // A thing: the body is the thing; the ETag header fills `etag` when the body has none; the response's
-            // metadata goes on the thing (PROTOCOL.md 4.2). The output's other headers are in that metadata.
+            // metadata goes on the thing (PROTOCOL.md 4.2). The ETag is the thing's field, not metadata, as in the
+            // other SDKs; the output's other headers are in that metadata.
             StructureShape thing = model.expectShape(payload.get().getTarget(), StructureShape.class);
+            boolean etag = thing.getMember("etag").isPresent();
             w.l("async fn read_" + fnName(op) + "(resp: rt::Response) -> Result<" + result + ", rt::Error> {\n"
-                    + "    let metadata = resp.metadata();\n    let mut out: " + result + " = resp.json().await?;\n");
+                    + "    let metadata = resp.metadata();\n" + (etag ? "    let etag = resp.header(\"etag\");\n" : "")
+                    + "    let mut out: " + result + " = resp.json().await?;\n");
             thing.getMember("etag").ifPresent(m -> w.l(m.isRequired()
-                    ? "    if out.etag.is_empty() {\n        out.etag = metadata.etag.clone().unwrap_or_default();\n    }\n"
-                    : "    if out.etag.is_none() {\n        out.etag = metadata.etag.clone();\n    }\n"));
+                    ? "    if out.etag.is_empty() {\n        out.etag = etag.unwrap_or_default();\n    }\n"
+                    : "    if out.etag.is_none() {\n        out.etag = etag;\n    }\n"));
             w.l("    out.response_metadata = rt::ThingMetadata(Some(metadata));\n    Ok(out)\n}\n\n");
             return;
         }
@@ -1328,7 +1331,7 @@ fn running(j: &Job) -> bool {
                             + "    SyncCancelled(Box<crate::SyncReport>),\n"
                             + "    /// A `kb.ingestion().sync(…)` whose `confirm` declined the plan: the SDK's own `CANCELLED` (status 0), with the\n"
                             + "    /// report as planned ([`Error::report`]).\n    SyncDeclined(Box<rt::ApiError>, Box<crate::SyncReport>),\n" : "")
-                    + "    /// A wait's time limit (`.timeout(…)`) passed; the watch it read is closed.\n    Timeout,\n}\n\n");
+                    + "    /// A wait's time limit (`.timeout(…)`) passed; the watch it read is closed.\n    WaitTimeout,\n}\n\n");
             StringBuilder api = new StringBuilder();
             StringBuilder shape = new StringBuilder();
             StringBuilder from = new StringBuilder();
@@ -1343,10 +1346,10 @@ fn running(j: &Job) -> bool {
             w.l("    /// The problem details, for every problem variant.\n    pub fn api(&self) -> Option<&rt::ApiError> {\n        match self {\n"
                     + api + "            Error::Api(e) => Some(e),\n" + (hasSync() ? "            Error::SyncDeclined(e, _) => Some(e),\n" : "") + "            _ => None,\n        }\n    }\n\n");
             w.l("    /// The HTTP status of a problem; 0 for a connection error or a problem the SDK raised.\n"
-                    + "    pub fn status(&self) -> Option<u16> {\n        match self {\n            Error::Connection(e) => Some(e.status()),\n            Error::Timeout => Some(0),\n"
+                    + "    pub fn status(&self) -> Option<u16> {\n        match self {\n            Error::Connection(e) => Some(e.status()),\n            Error::WaitTimeout => Some(0),\n"
                     + "            other => other.api().map(|e| e.status),\n        }\n    }\n\n");
             w.l("    /// The stable product code of a problem, for example `NOT_FOUND`, or `CONNECTION_ERROR`.\n"
-                    + "    pub fn code(&self) -> Option<&str> {\n        match self {\n            Error::Connection(e) => Some(e.code()),\n            Error::Timeout => Some(rt::WAIT_TIMEOUT),\n"
+                    + "    pub fn code(&self) -> Option<&str> {\n        match self {\n            Error::Connection(e) => Some(e.code()),\n            Error::WaitTimeout => Some(rt::WAIT_TIMEOUT),\n"
                     + "            other => other.api().map(|e| e.code.as_str()),\n        }\n    }\n\n");
             w.l("    /// The request's identifier; quote it to support.\n    pub fn request_id(&self) -> Option<&str> {\n"
                     + "        self.api().and_then(|e| e.request_id.as_deref())\n    }\n\n");
@@ -1371,7 +1374,7 @@ fn running(j: &Job) -> bool {
                             : hasErrorMembers(errorsByStatus.get(400)) ? "Error::" + variant(errorsByStatus.get(400)) + "(Box::new(" + errorStruct(errorsByStatus.get(400)) + "::new(*a)))"
                             : "Error::" + variant(errorsByStatus.get(400)) + "(a)") + ",\n"
                     + "            rt::Error::Input(e) => Error::Input(e),\n            rt::Error::Auth(e) => Error::Auth(e),\n"
-                    + "            rt::Error::Connection(e) => Error::Connection(e),\n            rt::Error::Timeout => Error::Timeout,\n"
+                    + "            rt::Error::Connection(e) => Error::Connection(e),\n            rt::Error::WaitTimeout => Error::WaitTimeout,\n"
                     + (hasSync() ? "            rt::Error::CancelledWith(p) => match p.0.downcast::<crate::SyncReport>() {\n"
                             + "                Ok(report) => Error::SyncCancelled(report),\n                Err(_) => Error::Cancelled,\n            },\n"
                             + "            rt::Error::ApiWith(a, p) => match p.0.downcast::<crate::SyncReport>() {\n"
@@ -1411,7 +1414,7 @@ fn running(j: &Job) -> bool {
                     + "            Error::Auth(e) => e.fmt(f),\n            Error::Connection(e) => e.fmt(f),\n"
                     + "            Error::Cancelled => f.write_str(\"caitlyn: the call was cancelled\"),\n"
                     + (hasSync() ? "            Error::SyncCancelled(_) => f.write_str(\"caitlyn: the sync was cancelled\"),\n" : "")
-                    + "            Error::Timeout => f.write_str(\"caitlyn: the wait's time limit passed\"),\n"
+                    + "            Error::WaitTimeout => f.write_str(\"caitlyn: the wait's time limit passed\"),\n"
                     + "            other => other.api().expect(\"a problem variant\").fmt(f),\n        }\n    }\n}\n\n");
             w.l("impl std::error::Error for Error {\n    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {\n        match self {\n"
                     + "            Error::Connection(e) => Some(e),\n"

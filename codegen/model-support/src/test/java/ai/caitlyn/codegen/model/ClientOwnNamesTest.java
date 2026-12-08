@@ -60,6 +60,14 @@ class ClientOwnNamesTest {
     }
 
     @Test
+    void theTransportIsReservedAndClientsAreFree() {
+        CodegenException transport = assertThrows(CodegenException.class, () -> tree("transport", "thing", "GetCaller"));
+        assertTrue(transport.getMessage().contains("caitlyn.transport: TypeScript's Smithy transport"), transport.getMessage());
+        ScopeTree t = tree("clients", "client", "GetCaller");
+        assertEquals(ScopeTree.Kind.COLLECTION, t.root.children.get("clients").kind);
+    }
+
+    @Test
     void aPropertyASingularOrACallOfTheirNameIsRefused() {
         CodegenException property = assertThrows(CodegenException.class, () -> tree("auth", "thing", "GetCaller"));
         assertTrue(property.getMessage().contains("caitlyn.auth: the sign-in session (every SDK)"), property.getMessage());

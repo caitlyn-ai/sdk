@@ -76,10 +76,10 @@ func processingOf(ev KnowledgeBaseEvent, want string) *Processing {
 	return nil
 }
 
-// WithProgress has Wait call fn with the thing's processing as the wait sees it: the snapshot's first, if the thing is
+// WithOnProgress has Wait call fn with the thing's processing as the wait sees it: the snapshot's first, if the thing is
 // being processed, then each progress event's, in order, once each. It is never called after Wait has returned.
 //
-//	kb.Document(id).Wait(ctx, caitlyn.WithProgress(func(p caitlyn.Processing) { fmt.Println(*p.Percent) }))
-func WithProgress(fn func(Processing)) WaitOption {
-	return func(s *core.WaitSettings) { s.Progress = func(v any) { fn(v.(Processing)) } }
+//	kb.Document(id).Wait(ctx, caitlyn.WithOnProgress(func(p caitlyn.Processing) { fmt.Println(*p.Percent) }))
+func WithOnProgress(fn func(Processing)) WaitOption {
+	return func(s *core.WaitSettings) { s.OnProgress = func(v any) { fn(v.(Processing)) } }
 }

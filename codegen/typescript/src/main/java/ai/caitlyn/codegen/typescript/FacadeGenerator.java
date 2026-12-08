@@ -645,7 +645,7 @@ final class FacadeGenerator {
             + "export { CaitlynError } from \"./errors\";\n"
             + "export { ErrorCode } from \"./errorCodes\";\n"
             + "export { CaitlynConnectionError } from \"./connection\";\n"
-            + "export { NotSupportedByServer, SseStream, CaitlynAuthError, UploadFile, WorkPromise, contentTypeFor, createAuth, workspaceAudience, isSyncAborted, withHints, type FileInput, type UploadFileOptions, type UploadDescription, type BatchFiles, type BatchUpload, type BatchUploadOptions, type IngestionProgress, type SyncItemInput, type SyncOptions, type SyncPhase, type SyncPlan, type SyncReport, type SyncReportBatch, type SyncReportItem, type LocalFile, type ReadersShorthand, type WaitOptions, type AuthOptions, type AuthSession, type AwsCredentials, type OAuthTokens, type TokenStore, type CaitlynOptions, type CallOptions, type CaitlynErrorFields, type WithRaw, type Paginated, type Page } from \"@caitlyn-ai/sdk-core\";\n";
+            + "export { NotSupportedByServer, SseStream, CaitlynAuthError, UploadFile, WorkPromise, WaitTimeoutError, contentTypeFor, createAuth, workspaceAudience, isSyncAborted, withHints, type FileInput, type UploadFileOptions, type UploadDescription, type BatchFiles, type BatchUpload, type BatchUploadOptions, type IngestionProgress, type SyncItemInput, type SyncOptions, type SyncPhase, type SyncPlan, type SyncReport, type SyncReportBatch, type SyncReportItem, type LocalFile, type ReadersShorthand, type WaitOptions, type AuthOptions, type AuthSession, type AwsCredentials, type OAuthTokens, type TokenStore, type CaitlynOptions, type CallOptions, type CaitlynErrorFields, type WithRaw, type Paginated, type Page } from \"@caitlyn-ai/sdk-core\";\n";
     }
 
     /**

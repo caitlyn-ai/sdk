@@ -433,8 +433,8 @@ impl AuthSession {
         }
     }
 
-    /// The workspace hostname.
-    pub fn workspace(&self) -> &str {
+    /// The workspace hostname, as the client's `workspace_host()` gives it too.
+    pub fn workspace_host(&self) -> &str {
         &self.workspace
     }
 

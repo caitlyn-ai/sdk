@@ -30,6 +30,7 @@ import {
   CaitlynAuthError,
   UnprocessableContentError,
   UploadFile,
+  WaitTimeoutError,
   WorkPromise,
   contentTypeFor,
   isSyncAborted,
@@ -1041,7 +1042,7 @@ test('[update.clear] clear sends only the clear list, and the field is cleared',
 
 test('[wire.headers] exactly the SDK headers: Caitlyn user agent, Caitlyn-Sdk-Model, no AWS headers', async () => {
   await faults({ status: { GetAgentVersion: [{ status: 503, retryAfter: 0 }] } });
-  await client({ telemetry: { enabled: false } }).agents('GHT7YRWXPL').draft.get();
+  await client({ tracing: false }).agents('GHT7YRWXPL').draft.get();
   const sent = await api();
   assert.equal(sent.length, 2);
   for (const r of sent) {
@@ -1060,11 +1061,11 @@ test('[wire.headers] exactly the SDK headers: Caitlyn user agent, Caitlyn-Sdk-Mo
 });
 
 test('[wire.user-agent-suffixes] the caller\'s app/, ci/ and agent/ come last, in that order; an invalid ci/ or agent/ value fails when the client is built', async () => {
-  await client({ appId: 'acme-intake#2.1', ci: 'gitlab', agent: 'claude-code' }).agents('GHT7YRWXPL').draft.get();
+  await client({ appId: 'acme-intake#2.1', ci: 'gitlab', codingAgent: 'claude-code' }).agents('GHT7YRWXPL').draft.get();
   const [sent] = await api();
   // A page sends the SDK's User-Agent where the browser allows it (Firefox), and its own where it does not.
   if (!IN_PAGE || sent.headers['user-agent'].startsWith('caitlyn-sdk-ts/')) assert.match(sent.headers['user-agent'], / app\/acme-intake#2\.1 ci\/gitlab agent\/claude-code$/);
-  for (const bad of [{ ci: 'GitLab' }, { agent: 'claude code' }, { ci: 'x'.repeat(33) }, { agent: '' }]) assert.throws(() => client(bad), TypeError);
+  for (const bad of [{ ci: 'GitLab' }, { codingAgent: 'claude code' }, { ci: 'x'.repeat(33) }, { codingAgent: '' }]) assert.throws(() => client(bad), TypeError);
   assert.equal((await api()).length, 1, 'an invalid value sent nothing');
 });
 
@@ -1088,8 +1089,8 @@ test('[environment.hostile-aws] hostile AWS_* variables and ~/.aws files change 
   Object.assign(process.env, vars);
   try {
     await faults({ status: { GetAgentVersion: [{ status: 503, retryAfter: 0 }] } });
-    const v = await client({ telemetry: { enabled: false } }).agents('GHT7YRWXPL').draft.get();
-    const docs = await collect(client({ telemetry: { enabled: false } }).knowledgeBases('KB4T7YQ2WL').documents.list({ limit: 3 }));
+    const v = await client({ tracing: false }).agents('GHT7YRWXPL').draft.get();
+    const docs = await collect(client({ tracing: false }).knowledgeBases('KB4T7YQ2WL').documents.list({ limit: 3 }));
     assert.equal(v.name, 'draft');
     assert.equal(docs.length, 7);
     assert.deepEqual((await requests()).filter((r) => r.path?.startsWith('/__aws-trap')).map((r) => r.path), [], 'nothing asked the instance-metadata service');
@@ -1870,6 +1871,7 @@ test('[wait.timeout] wait() given a time limit that passes raises a TimeoutError
   const sent = recordingFetch();
   const err = await client({ requestHandler: { customFetch: sent.fetch } }).knowledgeBases(KB).documents('doc-0002').wait({ timeoutMs: 150 }).catch((e) => e);
   assert.equal(err?.name, 'TimeoutError', String(err));
+  assert.ok(err instanceof WaitTimeoutError, 'the SDK exports the class a wait times out with');
   assert.equal(err.code, 'WAIT_TIMEOUT');
   assert.equal(err.status, 0);
   // The client gave up on the watch: it aborted every request it sent for it, which is all a page can do to close one.
@@ -2378,7 +2380,9 @@ test('[send.eager] conversation.send(message) sends the message when it is calle
 test('[since.fails-before-sending] an operation newer than the server fails before anything is sent', async () => {
   await faults({ apiVersion: '5.110.0' });
   const c = client();
+  assert.equal(c.serverVersion, undefined, 'no server version before a response');
   await c.agents('GHT7YRWXPL').draft.get(); // no check before the first response
+  assert.equal(c.serverVersion, '5.110.0', 'the client reads the server version it was told');
   const before = (await api()).length;
   await assert.rejects(c.agents('GHT7YRWXPL').draft.get(), (e: unknown) => {
     assert.ok(e instanceof NotSupportedByServer);
@@ -2426,7 +2430,7 @@ test('[telemetry.spans] one span per call, one child span per attempt, tracepare
     const exporter = new InMemorySpanExporter();
     const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
     await faults({ status: { GetAgentVersion: [{ status: 503, retryAfter: 0 }] } });
-    await client({ telemetry: { tracerProvider: provider } }).agents('GHT7YRWXPL').draft.get();
+    await client({ tracerProvider: provider }).agents('GHT7YRWXPL').draft.get();
     const spans = exporter.getFinishedSpans();
     const call = spans.find((s) => s.name === 'caitlyn.call');
     assert.ok(call, `spans: ${spans.map((s) => s.name).join(', ')}`);
@@ -2440,10 +2444,30 @@ test('[telemetry.spans] one span per call, one child span per attempt, tracepare
   }
 });
 
+test('tracing: false records no span and sends no traceparent, even with a tracerProvider given', async () => {
+  propagation.setGlobalPropagator(new W3CTraceContextPropagator());
+  try {
+    const exporter = new InMemorySpanExporter();
+    const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
+    const on = client({ tracerProvider: provider });
+    await on.agents('GHT7YRWXPL').draft.get();
+    assert.ok(exporter.getFinishedSpans().some((s) => s.name === 'caitlyn.call'), 'the provider records spans when tracing is on');
+    assert.ok((await api()).at(-1).headers.traceparent, 'traceparent is sent when tracing is on');
+    exporter.reset();
+    const off = client({ tracerProvider: provider, tracing: false });
+    await off.agents('GHT7YRWXPL').draft.get();
+    assert.equal((await api()).at(-1).headers.traceparent, undefined, 'tracing: false sent a traceparent');
+    await off.core.uploads.send(UploadFile.fromBytes(new TextEncoder().encode('hello'), { name: 'hello.txt' }));
+    assert.deepEqual(exporter.getFinishedSpans().map((s) => s.name), [], 'tracing: false recorded spans');
+  } finally {
+    propagation.disable();
+  }
+});
+
 test('[telemetry.attributes] the shared span names and attributes, on a failed call, a list and an upload', async () => {
   const exporter = new InMemorySpanExporter();
   const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
-  const c = client({ telemetry: { tracerProvider: provider } });
+  const c = client({ tracerProvider: provider });
   await faults({ status: { GetAgentVersion: [{ status: 503, retryAfter: 0 }] } });
   await expectError(c.agents('GHT7YRWXPL').versions('nope').get());
   for await (const _ of c.knowledgeBases('KB4T7YQ2WL').documents.list({ limit: 100 })) void _;
@@ -2495,7 +2519,7 @@ test('[telemetry.attributes] the shared span names and attributes, on a failed c
 
 test('[endpoint.workspace] a workspace hostname resolves to https://<workspace>/api', async () => {
   const c = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token: 'pat_test' } });
-  const endpoint = await (c.client.config as unknown as { endpoint: () => Promise<{ protocol: string; hostname: string; path: string }> }).endpoint();
+  const endpoint = await (c.transport.config as unknown as { endpoint: () => Promise<{ protocol: string; hostname: string; path: string }> }).endpoint();
   assert.equal(`${endpoint.protocol}//${endpoint.hostname}${endpoint.path}`, 'https://your-company.caitlyn.ai/api');
 });
 
@@ -2508,7 +2532,7 @@ const RESOURCE = 'https://your-company.caitlyn.ai/api';
 const signInRequired = () => faults({ auth: { require: true } });
 const authCounts = async (): Promise<Record<string, number>> => (await (await fetch(`${BASE}/__mock/auth`)).json()).counts;
 const tokenRequests = async () => (await requests()).filter((r) => r.path === '/oauth/token').map((r) => new URLSearchParams(r.body));
-const signedIn = (auth: AuthOptions, workspace = 'your-company.caitlyn.ai') => new Caitlyn({ workspace, endpoint: BASE, auth, telemetry: { enabled: false } });
+const signedIn = (auth: AuthOptions, workspace = 'your-company.caitlyn.ai') => new Caitlyn({ workspace, endpoint: BASE, auth, tracing: false });
 const read = (c: Caitlyn) => c.agents('GHT7YRWXPL').draft.get();
 const ccAuth = (extra: Partial<Extract<AuthOptions, { mode: 'clientCredentials' }>> = {}): AuthOptions => ({ mode: 'clientCredentials', clientId: MOCK_CLIENT.id, clientSecret: MOCK_CLIENT.secret, ...extra });
 
@@ -2547,7 +2571,7 @@ test('[endpoint.workspace-url] a workspace URL is its hostname; a path, query, f
   const make = (workspace: string) => new Caitlyn({ workspace, auth: { mode: 'token', token: 'pat_test' } });
   for (const w of ['https://your-company.caitlyn.ai', 'https://your-company.caitlyn.ai/', 'your-company.caitlyn.ai/', 'HTTPS://Your-Company.Caitlyn.ai']) {
     const c = make(w);
-    assert.equal(c.auth.workspace, 'your-company.caitlyn.ai', w);
+    assert.equal(c.auth.workspaceHost, 'your-company.caitlyn.ai', w);
     assert.equal(c.auth.tokenEndpoint, 'https://your-company.caitlyn.ai/api/oauth/token', w);
   }
   for (const w of ['https://your-company.caitlyn.ai/api', 'https://your-company.caitlyn.ai/?x=1', 'https://your-company.caitlyn.ai#top', 'http://your-company.caitlyn.ai', 'ftp://your-company.caitlyn.ai', 'me@your-company.caitlyn.ai', '']) {
@@ -4551,7 +4575,7 @@ test('[errors.409-retry-after] a 409 carries retryAfterSeconds from its Retry-Af
 test('[telemetry.batch-item] each item an upload helper sends has a caitlyn.batch.item span with its steps as events', async () => {
   const exporter = new InMemorySpanExporter();
   const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
-  const c = client({ telemetry: { tracerProvider: provider } });
+  const c = client({ tracerProvider: provider });
   const files = { ...handFiles(2), '/hand/broken.pdf': enc('%PDF broken') };
   const batch = await startedWith(c, files);
   await faults({ failUploads: { '/hand/broken.pdf': true } });

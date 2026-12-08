@@ -125,7 +125,7 @@ pub enum Error {
     /// report as planned ([`Error::report`]).
     SyncDeclined(Box<rt::ApiError>, Box<crate::SyncReport>),
     /// A wait's time limit (`.timeout(…)`) passed; the watch it read is closed.
-    Timeout,
+    WaitTimeout,
 }
 
 impl Error {
@@ -155,7 +155,7 @@ impl Error {
     pub fn status(&self) -> Option<u16> {
         match self {
             Error::Connection(e) => Some(e.status()),
-            Error::Timeout => Some(0),
+            Error::WaitTimeout => Some(0),
             other => other.api().map(|e| e.status),
         }
     }
@@ -164,7 +164,7 @@ impl Error {
     pub fn code(&self) -> Option<&str> {
         match self {
             Error::Connection(e) => Some(e.code()),
-            Error::Timeout => Some(rt::WAIT_TIMEOUT),
+            Error::WaitTimeout => Some(rt::WAIT_TIMEOUT),
             other => other.api().map(|e| e.code.as_str()),
         }
     }
@@ -240,7 +240,7 @@ impl Error {
             rt::Error::Input(e) => Error::Input(e),
             rt::Error::Auth(e) => Error::Auth(e),
             rt::Error::Connection(e) => Error::Connection(e),
-            rt::Error::Timeout => Error::Timeout,
+            rt::Error::WaitTimeout => Error::WaitTimeout,
             rt::Error::CancelledWith(p) => match p.0.downcast::<crate::SyncReport>() {
                 Ok(report) => Error::SyncCancelled(report),
                 Err(_) => Error::Cancelled,
@@ -505,7 +505,7 @@ impl std::fmt::Display for Error {
             Error::Connection(e) => e.fmt(f),
             Error::Cancelled => f.write_str("caitlyn: the call was cancelled"),
             Error::SyncCancelled(_) => f.write_str("caitlyn: the sync was cancelled"),
-            Error::Timeout => f.write_str("caitlyn: the wait's time limit passed"),
+            Error::WaitTimeout => f.write_str("caitlyn: the wait's time limit passed"),
             other => other.api().expect("a problem variant").fmt(f),
         }
     }

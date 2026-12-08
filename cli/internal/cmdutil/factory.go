@@ -160,8 +160,8 @@ func (f *Factory) Workspace() (string, error) {
 	return ws, nil
 }
 
-// AppID is the user agent's app/ token: the CLI and its version. The CI system and the AI agent go in their own
-// tokens (ci/, agent/), from UserAgentCI and UserAgentAgent, through core.WithCI and core.WithAgent.
+// AppID is the user agent's app/ token: the CLI and its version. The CI system and the AI coding agent go in their
+// own tokens (ci/, agent/), from UserAgentCI and UserAgentAgent, through core.WithCI and core.WithCodingAgent.
 func (f *Factory) AppID() string { return "caitlyn-cli#" + f.Version }
 
 // UserAgentCI is the ci/ token's value: the CI system detected, normalised (see userAgentToken), or "" when not in CI
@@ -173,8 +173,9 @@ func (f *Factory) UserAgentCI() string {
 	return userAgentToken(f.CI.Name)
 }
 
-// UserAgentAgent is the agent/ token's value: the AI agent detected or named, normalised (see userAgentToken), or
-// "unknown" when one is driving the CLI but its name is empty or leaves nothing valid; "" outside agent mode.
+// UserAgentAgent is the agent/ token's value: the AI coding agent detected or named, normalised (see
+// userAgentToken), or "unknown" when one is driving the CLI but its name is empty or leaves nothing valid; "" outside
+// agent mode.
 func (f *Factory) UserAgentAgent() string {
 	if !f.Agent.On {
 		return ""
@@ -185,7 +186,7 @@ func (f *Factory) UserAgentAgent() string {
 	return "unknown"
 }
 
-// userAgentToken is useragent.Token: the form core.WithCI and core.WithAgent accept, so a name the CLI is told can
+// userAgentToken is useragent.Token: the form core.WithCI and core.WithCodingAgent accept, so a name the CLI is told can
 // never stop it building a client.
 func userAgentToken(name string) string { return useragent.Token(name) }
 
@@ -213,7 +214,7 @@ func (f *Factory) ClientOptions() ([]core.Option, error) {
 		opts = append(opts, core.WithCI(ci))
 	}
 	if a := f.UserAgentAgent(); a != "" {
-		opts = append(opts, core.WithAgent(a))
+		opts = append(opts, core.WithCodingAgent(a))
 	}
 	// Your own traces: the SDK's span per call, under the command's root span, and traceparent on each request
 	if f.Traces.On() {

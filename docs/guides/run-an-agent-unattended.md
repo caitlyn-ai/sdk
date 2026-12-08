@@ -66,7 +66,7 @@ run, err := client.Agent(agentID).Live().UnattendedRuns.Create(ctx, &caitlyn.Cre
 if err != nil {
 	return nil, err
 }
-done, err := run.Wait(ctx, caitlyn.WithTimeLimit(30*time.Minute)) // the run as it ended, whatever its status
+done, err := run.Wait(ctx, caitlyn.WithTimeout(30*time.Minute)) // the run as it ended, whatever its status
 if err != nil {
 	return nil, err
 }
@@ -239,7 +239,7 @@ print(run.status, run.result.text if run.result else run.failure)
 ```
 <!-- example: examples/go/unattended/unattended.go#reopen-run -->
 ```go tab="Go"
-run, err := client.UnattendedRun(runID).Wait(ctx, caitlyn.WithTimeLimit(30*time.Minute))
+run, err := client.UnattendedRun(runID).Wait(ctx, caitlyn.WithTimeout(30*time.Minute))
 if err != nil {
 	return nil, err
 }
