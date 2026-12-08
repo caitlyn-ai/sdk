@@ -916,6 +916,9 @@
                 "config.themes.update": {
                     "scope": "config:write"
                 },
+                "developer.act-as-roles": {
+                    "scope": "developer:admin"
+                },
                 "developer.bypass.document-access": {
                     "scope": "developer:admin"
                 },

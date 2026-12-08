@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.13.0-beta.9",
+  "version": "0.13.0-beta.10",
   "modelVersion": "5.181.0",
   "service": "Caitlyn",
   "permissions": {
@@ -112,6 +112,7 @@
     "config.domain.update": "config:write",
     "config.themes.read": "config:read",
     "config.themes.update": "config:write",
+    "developer.act-as-roles": "developer:admin",
     "developer.bypass.document-access": "developer:admin",
     "developer.bypass.grant-only-what-you-hold": "developer:admin",
     "developer.permission-values.view": "developer:admin",
