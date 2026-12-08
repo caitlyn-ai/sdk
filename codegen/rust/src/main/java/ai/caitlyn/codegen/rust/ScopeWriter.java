@@ -470,7 +470,7 @@ final class ScopeWriter {
             extra = "It starts work: `send().await` returns " + (m.creates.isPresent() ? "the new thing's scope" : "the response") + ", and its `wait()` "
                     + "waits until the work has ended (PROTOCOL.md 16).";
         } else if (m.creates.isPresent()) {
-            extra = "It returns the new thing's scope, with the response as `output`.";
+            extra = "It returns the new thing's scope, with the response as `created()`.";
         }
         if (file && job.isEmpty()) {
             extra += (extra.isEmpty() ? "" : " ") + "The file (a path, `UploadFile`, or a name with bytes) is uploaded first, as `core().uploads().send` does.";

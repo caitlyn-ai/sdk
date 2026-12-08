@@ -278,7 +278,7 @@ impl Agents {
     /// UpdateDraftVersion or ReplaceDraftVersion, then publish it with PublishAgentVersion. Returns the
     /// agent, and `Location` names it.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -784,7 +784,7 @@ impl AgentDraftConversations {
     /// with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
     /// created it: the person, or the API client's own credential.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -906,7 +906,7 @@ impl AgentDraftUnattendedRunTriggers {
     /// version and no other, for as long as the trigger exists: the version cannot be deleted while the
     /// trigger uses it, and a later version given the same name is never run in its place.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -1328,7 +1328,7 @@ impl AgentVersionConversations {
     /// with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
     /// created it: the person, or the API client's own credential.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -1450,7 +1450,7 @@ impl AgentVersionUnattendedRunTriggers {
     /// version and no other, for as long as the trigger exists: the version cannot be deleted while the
     /// trigger uses it, and a later version given the same name is never run in its place.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -1588,7 +1588,7 @@ impl AgentLiveConversations {
     /// with SendMessage, and watch it with WatchConversation. The conversation belongs to the caller that
     /// created it: the person, or the API client's own credential.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -1710,7 +1710,7 @@ impl AgentLiveUnattendedRunTriggers {
     /// version and no other, for as long as the trigger exists: the version cannot be deleted while the
     /// trigger uses it, and a later version given the same name is never run in its place.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -3205,7 +3205,7 @@ impl KnowledgeBaseFields {
     /// Existing documents have no value for it until a fill-in fills them (`kb.fields.fillIn([key])`).
     /// A key the knowledge base already defines is refused with 409 `ALREADY_EXISTS`.
     ///
-    /// It returns the new thing's scope, with the response as `output`.
+    /// It returns the new thing's scope, with the response as `created()`.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]

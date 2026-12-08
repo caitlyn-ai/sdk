@@ -356,7 +356,7 @@ pub async fn one_document(
         .folder("/policies/")
         .send()
         .await?;
-    // The new document's scope, with the response as `output`; its processing runs in the background.
+    // The new document's scope, with the response as `created()`; its processing runs in the background.
     println!("{} {}", created.id(), created.created().document.status);
     // #endregion
     let document_id = created.id().to_owned();
