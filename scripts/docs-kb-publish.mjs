@@ -2,10 +2,11 @@
 // from them: the docs kit's publisher (docs/kit/src/kb/publish.mjs, which says how a run works and what it refuses)
 // with this site's page metadata (scripts/docs-metadata.mjs) and build paths.
 //
-// Until the app stores a v3 batch item's externalId and sourceUrl (it drops them today, with its metadata), every
-// document has neither, so each is matched by its path alone. A page's path maps one-to-one to its URL (/x.md is the
-// Markdown copy of https://build.caitlyn.ai/x/), so it is the same document either way, with no conflict or duplicate.
-// Citations link to the page once the app keeps sourceUrl; nothing here changes.
+// Each item sends its page's externalId and sourceUrl (the page's URL), and the app stores both on the document, so
+// citations link to the page. Documents published before the app stored them have neither: their first run plans as
+// `update_metadata`, which writes the two settings with nothing re-ingested, and later runs plan as `skip`. A page's
+// path maps one-to-one to its URL (/x.md is the Markdown copy of https://build.caitlyn.ai/x/), so it is the same
+// document matched either way, with no conflict or duplicate.
 //
 // Usage:
 //   node scripts/docs-kb-publish.mjs --dry-run   check every page and print what would be sent; signs in to nothing

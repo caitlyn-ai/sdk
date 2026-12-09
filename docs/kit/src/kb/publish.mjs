@@ -22,13 +22,14 @@
 // in_progress, which stops the plan: nothing publishes that run, and the next one plans around it.
 //
 // The items send no metadata: the knowledge base stores a custom field without its empty lists and with at most 50
-// values, so supplied metadata never equals what it stored, and every unchanged page would plan as `update_metadata`,
-// which Start fails. A metadata change is a change to the page's bytes (its front matter), so it is a new version, and
+// values, so supplied metadata never equals what it stored, and every unchanged page would plan as `update_metadata`
+// on every run. A metadata change is a change to the page's bytes (its front matter), so it is a new version, and
 // ingestion reads the new values. Every page's metadata is checked against the site's field options first, and, once
 // signed in, against the knowledge base's own fields; nothing is sent if any page fails.
 //
-// A plan with a conflict, an item left unresolved, an item still being ingested by an earlier batch (in_progress) or
-// an item that would change metadata alone (update_metadata) starts nothing. So does a run that would remove more than
+// A plan with a conflict, an item left unresolved or an item still being ingested by an earlier batch (in_progress)
+// starts nothing. An item that changes only the document's settings (update_metadata, such as its externalId or
+// sourceUrl) is started like any other: Start writes the settings, with no upload and nothing re-ingested. So does a run that would remove more than
 // a tenth of the documents (at least 5), unless DOCS_KB_ALLOW_MASS_REMOVE=1: a broken build would otherwise empty the
 // knowledge base. The sync's confirm only reviews the plan: it never changes the planned batch. The whole run has one
 // deadline (DEADLINE_MS), under the job's timeout, so it ends with its own error rather than being killed; a batch
@@ -168,12 +169,12 @@ export async function replaceFailed(kb, failed, { signal, log = console.log, can
 /**
  * Why a plan must not start: a conflict; an item left unresolved (the batch would stop
  * at Start and stay planned); an item whose document an earlier batch is still ingesting (`in_progress`: this run would
- * skip it, and its page could be left behind); or an `update_metadata` item (which Start fails: a batch cannot yet
- * change metadata alone).
+ * skip it, and its page could be left behind). An `update_metadata` item is not a problem: Start writes the
+ * document's settings alone.
  */
 export function planProblems(items) {
   return items
-    .filter((i) => i.outcome === 'conflict' || i.outcome === 'in_progress' || i.resolution === 'unresolved' || i.resolution === 'update_metadata')
+    .filter((i) => i.outcome === 'conflict' || i.outcome === 'in_progress' || i.resolution === 'unresolved')
     .map((i) => `${i.outcome}${i.reason ? ` (${i.reason})` : ''}, ${i.resolution}  ${i.path}`);
 }
 
@@ -204,11 +205,11 @@ export function makeConfirm({ planOnly = false, env = process.env, log = console
     const r = removals(plan.items);
     const problems = planProblems(plan.items);
     state.plan = plan;
-    log(`${label}: ${plan.items.length} items: ${counts(plan.items, 'outcome')}. It removes ${r.removed} of ${r.existing} documents.`);
+    log(`${label}: ${plan.items.length} items: ${counts(plan.items, 'outcome')} (to do: ${counts(plan.items, 'resolution')}). It removes ${r.removed} of ${r.existing} documents.`);
     for (const i of plan.items.filter((x) => x.outcome !== 'unchanged')) log(`  ${i.outcome}  ${i.path}`);
     for (const p of problems) error(`  ${p}`);
     if (problems.length) {
-      state.refused = `the plan has ${problems.length} items it cannot start (a conflict, unresolved, still being ingested, or metadata alone); nothing changed.`;
+      state.refused = `the plan has ${problems.length} items it cannot start (a conflict, unresolved, or still being ingested); nothing changed.`;
       return false;
     }
     if (tooManyRemovals(r) && env.DOCS_KB_ALLOW_MASS_REMOVE !== '1') {
