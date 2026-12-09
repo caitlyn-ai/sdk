@@ -758,9 +758,10 @@ release, without editing the change files, so every beta's notes stay as they we
 
 Only `notes <version>` reads them: the betas' notes, the Unreleased entry and the change files are unchanged.
 `changes:check` checks them: each reads well and names only change files added since the last stable release; only
-the next stable release, the version the betas since the last one are of, has files; and a released version's files,
-its notes' history, are never added to or edited. Write them before the stable release, and print the section with
-`node scripts/release-notes.mjs notes <version>`.
+the next stable release, the version the betas since the last one are of, has files; a version's directory holds only
+`overview.md` and `<name>.md` entries at its top, and anything else git would commit there is refused, not skipped;
+and a released version's files, its notes' history, are never added to, edited or deleted. Write them before the
+stable release, and print the section with `node scripts/release-notes.mjs notes <version>`.
 
 **Merge requests.** A releasing title (`feat`, `fix`, `perf`, `revert`, or `!`; not a `docs` or `ci` scope) needs a
 change file. The `changes:check` job fails when it is missing, reads badly (no bold lead, no docs link, internal

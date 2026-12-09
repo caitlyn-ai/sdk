@@ -713,6 +713,14 @@ test("a stable release's notes open with its overview and show its own entries, 
   fs.rmSync(path.join(dir, 'changes/releases/90.1.0/sub'), { recursive: true });
   commit('docs: the release notes, fixed');
   assert.match(check(), /agree/);
+  // A file git ignores, such as Finder's .DS_Store, is no file of the release's: the check passes over it
+  // (.gitignore has .DS_Store; an editor's swap file is excluded locally, as a developer's own excludes would)
+  fs.appendFileSync(path.join(dir, '.git/info/exclude'), '\n*.swp\n');
+  write('changes/.DS_Store', 'x');
+  write('changes/releases/.DS_Store', 'x');
+  write('changes/releases/90.1.0/.DS_Store', 'x');
+  write('changes/releases/90.1.0/.overview.md.swp', 'x');
+  assert.match(check(), /agree/);
   // Once 90.1.0 is released its files are history: left as they are, and a merge request that edits them is refused
   git('tag', 'v90.1.0');
   const checkFrom = (target) => execFileSync(process.execPath, ['scripts/release-notes.mjs', 'check'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI_MERGE_REQUEST_TARGET_BRANCH_NAME: target, CI_MERGE_REQUEST_TITLE: 'docs: the release notes' } });
@@ -728,5 +736,8 @@ test("a stable release's notes open with its overview and show its own entries, 
   fs.rmSync(path.join(dir, 'changes/releases/90.1.0/zz-final-name.md'));
   assert.throws(() => checkFrom('v90.1.0'), (e) => /zz-final-name\.md: is for 90\.1\.0, which is released already .*can't be deleted/.test(e.stderr));
   git('checkout', '--', 'changes/releases/90.1.0/zz-final-name.md');
+  assert.match(checkFrom('v90.1.0'), /agree/);
+  // An ignored file in a released version is no edit to it either
+  write('changes/releases/90.1.0/sub/.DS_Store', 'x');
   assert.match(checkFrom('v90.1.0'), /agree/);
 });
