@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { THIS_MR, atomFeed, changelogPage, parseChangelog, releaseViews } from '../../../scripts/docs-changelog.mjs';
-import { agreementProblems, apiGroups, collect, lateProblems, parseChangeFile, parseCommit, renderSection, sitePages, withoutCovered } from '../../../scripts/release-notes.mjs';
+import { agreementProblems, apiGroups, collect, lateProblems, parseChangeFile, parseCommit, parseRelease, renderSection, sitePages, withRelease, withoutCovered } from '../../../scripts/release-notes.mjs';
 import { lineProblems } from '../../../scripts/docs-wording.mjs';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -587,4 +587,146 @@ test("model:main's own commit is no line of the notes, whether or not the API ch
   const { siteBody } = changelogPage([release], []);
   assert.doesNotMatch(siteBody, /regenerate the SDKs/i);
   assert.doesNotMatch(atomFeed([release], [], { base: 'https://build.caitlyn.ai', betas: true }), /regenerate the SDKs/i);
+});
+
+test("a stable release's own files: an overview, and entries that each stand in for the change files they name", () => {
+  const head = (front) => `---\ntype: feat\n${front}summary: x\n---\n\n- **A lead:** words. See [Retries](/retries/).\n`;
+  const release = (files) => parseRelease(Object.entries(files).map(([name, text]) => ({ file: `changes/releases/90.1.0/${name}`, text })));
+  const ok = release({ 'overview.md': 'The headline,\nover two lines. See [Pagination](/pagination/).\n', 'one.md': head('replaces: zz-a, zz-b\n') });
+  assert.deepEqual(ok.problems, []);
+  assert.equal(ok.overview, 'The headline, over two lines. See [Pagination](/pagination/).');
+  assert.deepEqual(ok.entries[0].replaces, ['zz-a', 'zz-b']);
+  const problems = (files) => release(files).problems.join('\n');
+  assert.match(problems({ 'overview.md': 'One.\n\nTwo. See [Pagination](/pagination/).' }), /more than one paragraph/);
+  assert.match(problems({ 'overview.md': '- a list. See [Pagination](/pagination/).' }), /more than one paragraph/);
+  assert.match(problems({ 'overview.md': 'No link at all.' }), /links no page/);
+  assert.match(problems({ 'overview.md': 'See [it](/pagination).' }), /names no page/);
+  assert.match(problems({ 'overview.md': 'See [the job](/pagination/), from scripts/release-notes.mjs.' }), /repository path/);
+  assert.match(problems({ 'one.md': head('') }), /names no change file in replaces/);
+  assert.match(problems({ 'one.md': head('replaces: zz-a\ncommit: abcdef1\n') }), /has commit/);
+  assert.match(problems({ 'one.md': head('replaces: changes/zz-a.md\n') }), /without \.md/);
+  // A change file can't replace another: only a release's own entry does
+  assert.match(parseChangeFile(head('replaces: zz-a\n'), 'changes/zz-c.md').problems.join('\n'), /only a stable release's own entry/);
+  // In the notes: the named files go, the entry takes the first one's commit, and a name that is no file is a problem
+  const files = ['zz-b', 'zz-a', 'zz-kept'].map((n, i) => ({ ...parseChangeFile(head(''), `changes/${n}.md`), commit: `${i}`.repeat(40) }));
+  const { files: shown, problems: none } = withRelease(files, ok);
+  assert.deepEqual(none, []);
+  assert.deepEqual(shown.map((f) => f.file), ['changes/releases/90.1.0/one.md', 'changes/zz-kept.md']);
+  assert.equal(shown[0].commit, '1'.repeat(40), "the first name's commit");
+  assert.match(withRelease(files, release({ 'one.md': head('replaces: zz-a, zz-gone\n') })).problems.join('\n'), /replaces zz-gone, which is no change file of this release/);
+  // entry: none drops the files it names, and makes no entry
+  const dropped = withRelease(files, release({ 'gone.md': '---\ntype: feat\nentry: none\nreplaces: zz-a\nsummary: x\n---\n' }));
+  assert.deepEqual(dropped.problems, []);
+  assert.deepEqual(dropped.files.filter((f) => !f.silent).map((f) => f.file), ['changes/zz-b.md', 'changes/zz-kept.md']);
+  assert.match(problems({ 'overview.md': '---\nsummary: x\n---\nThe headline. See [Pagination](/pagination/).' }), /has front matter/);
+  // An entry takes on the covers of the files it replaces, so the API lines they left out stay out
+  const covering = [{ ...parseChangeFile(head('covers: PutAccess\n'), 'changes/zz-a.md'), commit: 'a'.repeat(40) }];
+  assert.deepEqual(withRelease(covering, ok).files[0].covers, ['PutAccess']);
+  // A breaking file needs a breaking entry in its place, or one that says it breaks nothing since the last release
+  const breakingFile = [{ ...parseChangeFile(head('breaking: true\n'), 'changes/zz-a.md'), commit: 'a'.repeat(40) }];
+  assert.match(withRelease(breakingFile, ok).problems.join('\n'), /replaces zz-a, which is breaking, but none is/);
+  assert.deepEqual(withRelease(breakingFile, release({ 'one.md': head('breaking: true\nreplaces: zz-a\n') })).problems, []);
+  assert.deepEqual(withRelease(breakingFile, release({ 'one.md': head('replaces: zz-a\nunbreaks: zz-a\n') })).problems, []);
+  assert.match(problems({ 'one.md': head('replaces: zz-a\nunbreaks: zz-b\n') }), /unbreaks names zz-b, which it doesn't replace/);
+});
+
+test("a stable release's notes open with its overview and show its own entries, while its betas' notes stay as they were", (t) => {
+  // A clone with this checkout's scripts: a stable tag, a beta with a change, a second beta that renames it again, then
+  // the release's own files: an overview, and an entry giving the final name in place of both
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'release-files-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' } });
+  execFileSync('git', ['clone', '-q', '--shared', '--no-checkout', '--no-tags', checkout(), dir]);
+  git('checkout', '-q', '--detach', execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout(), encoding: 'utf8' }).trim());
+  fs.cpSync(path.join(root, 'scripts'), path.join(dir, 'scripts'), { recursive: true });
+  fs.cpSync(path.join(root, 'docs/kit/src'), path.join(dir, 'docs/kit/src'), { recursive: true });
+  if (fs.existsSync(path.join(root, 'build/model'))) fs.cpSync(path.join(root, 'build/model'), path.join(dir, 'build/model'), { recursive: true });
+  // Earlier releases' own files are their notes' history; this test's versions have none
+  fs.rmSync(path.join(dir, 'changes/releases'), { recursive: true, force: true });
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  };
+  const commit = (msg) => {
+    git('add', '-A', 'changes');
+    git('commit', '-q', '-m', msg);
+    return git('rev-parse', 'HEAD').trim();
+  };
+  const change = (summary, lead) => `---\ntype: feat\nbreaking: true\nsummary: ${summary}\n---\n\n- **${lead}:** words. See [Pagination](/pagination/).\n`;
+  commit('chore: no earlier release files');
+  git('tag', 'v90.0.0');
+  write('changes/zz-named.md', change('a call named as the first beta named it', 'First'));
+  const first = commit('feat!: a call named as the first beta named it');
+  git('tag', 'v90.1.0-beta.1');
+  write('changes/zz-renamed.md', change('the call renamed again', 'Again'));
+  commit('feat!: the call renamed again');
+  git('tag', 'v90.1.0-beta.2');
+  const run = (...args) => execFileSync(process.execPath, ['scripts/release-notes.mjs', ...args], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const betasBefore = run('betas');
+  write('changes/releases/90.1.0/overview.md', 'The call has its final name. See [Pagination](/pagination/).\n');
+  write('changes/releases/90.1.0/zz-final-name.md', '---\ntype: feat\nbreaking: true\nreplaces: zz-named, zz-renamed\nsummary: the call has its final name\n---\n\n- **Rename it:** from what 90.0.0 called it. See [Pagination](/pagination/).\n');
+  commit('docs: the release notes');
+
+  const stable = run('notes', '90.1.0');
+  assert.match(stable, /^# \[90\.1\.0\][^\n]*\n\n\nThe call has its final name\. See \[Pagination\]\(https:\/\/build\.caitlyn\.ai\/pagination\/\)\.\n\n\n### /, 'the overview opens the section, its links absolute');
+  assert.match(stable, new RegExp(`\\* the call has its final name \\(\\[${first.slice(0, 7)}\\]`), "the entry links the first replaced file's commit");
+  assert.match(stable, /### BREAKING CHANGES\n\n\* the call has its final name\n$/);
+  assert.doesNotMatch(stable, /as the first beta named it|renamed again/);
+  // The betas' notes, and so their Changelog entries and releases, are as they were
+  assert.equal(run('betas'), betasBefore);
+  assert.match(run('beta', '90.1.0-beta.1'), /as the first beta named it/);
+  assert.doesNotMatch(run('betas'), /final name/);
+
+  // The Changelog page and the feed show the overview above the release's entries
+  const [release] = parseChangelog(stable);
+  assert.equal(release.overview, 'The call has its final name. See [Pagination](https://build.caitlyn.ai/pagination/).');
+  assert.equal(releaseViews([release], pages).views[0].intro, 'The call has its final name. See [Pagination](/pagination/).');
+  const { siteBody, body } = changelogPage([release], pages);
+  assert.match(siteBody, /<p class="caitlyn-release-intro">The call has its final name\. See <a href="\/pagination\/">Pagination<\/a>\.<\/p>/);
+  assert.match(body, /SDK release, [^\n]*The call has its final name\./);
+  const feed = atomFeed([release], pages, { base: 'https://build.caitlyn.ai' });
+  assert.match(feed, /<summary>Includes a breaking change\. The call has its final name\. See Pagination\.<\/summary>/);
+  assert.match(feed, /&lt;p&gt;The call has its final name\./);
+
+  // The check passes the release's files, and names an entry that replaces a file the release doesn't have
+  const check = () => execFileSync(process.execPath, ['scripts/release-notes.mjs', 'check'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI_MERGE_REQUEST_TARGET_BRANCH_NAME: 'v90.1.0-beta.2', CI_MERGE_REQUEST_TITLE: 'docs: the release notes' } });
+  assert.match(check(), /agree/);
+  write('changes/releases/90.1.0/zz-final-name.md', '---\ntype: feat\nbreaking: true\nreplaces: zz-named, zz-gone\nsummary: the call has its final name\n---\n\n- **Rename it:** words. See [Pagination](/pagination/).\n');
+  assert.throws(check, (e) => /replaces zz-gone, which is no change file of this release/.test(e.stdout + e.stderr));
+  commit('docs: a release file naming no change file');
+  assert.throws(() => run('notes', '90.1.0'), (e) => /replaces zz-gone/.test(e.stderr));
+  // Files for a version other than the one the betas are of, or for a second version, are refused
+  write('changes/releases/90.1.0/zz-final-name.md', '---\ntype: feat\nbreaking: true\nreplaces: zz-named, zz-renamed\nsummary: the call has its final name\n---\n\n- **Rename it:** words. See [Pagination](/pagination/).\n');
+  write('changes/releases/90.2.0/overview.md', 'Another release. See [Pagination](/pagination/).\n');
+  assert.throws(check, (e) => /90\.2\.0, but the betas since v90\.0\.0 are of 90\.1\.0/.test(e.stderr) && /only the next stable release has files of its own/.test(e.stderr));
+  fs.rmSync(path.join(dir, 'changes/releases/90.2.0'), { recursive: true });
+  write('changes/releases/notes/overview.md', 'Words. See [Pagination](/pagination/).\n');
+  assert.throws(check, (e) => /changes\/releases\/notes: is no stable version/.test(e.stderr));
+  fs.rmSync(path.join(dir, 'changes/releases/notes'), { recursive: true });
+  // A file that isn't a top-level .md would be read by nothing: check and notes refuse it rather than skip it
+  write('changes/releases/90.1.0/typo.markdown', '---\ntype: feat\nreplaces: zz-gone\nsummary: x\n---\n');
+  write('changes/releases/90.1.0/sub/x.md', '---\ntype: feat\nreplaces: zz-gone\nsummary: x\n---\n');
+  assert.throws(check, (e) => /90\.1\.0\/typo\.markdown: is read by nothing/.test(e.stderr) && /90\.1\.0\/sub\/: is read by nothing/.test(e.stderr));
+  commit('docs: release files the notes would skip');
+  assert.throws(() => run('notes', '90.1.0'), (e) => /typo\.markdown: is read by nothing/.test(e.stderr) && /sub\/: is read by nothing/.test(e.stderr));
+  fs.rmSync(path.join(dir, 'changes/releases/90.1.0/typo.markdown'));
+  fs.rmSync(path.join(dir, 'changes/releases/90.1.0/sub'), { recursive: true });
+  commit('docs: the release notes, fixed');
+  assert.match(check(), /agree/);
+  // Once 90.1.0 is released its files are history: left as they are, and a merge request that edits them is refused
+  git('tag', 'v90.1.0');
+  const checkFrom = (target) => execFileSync(process.execPath, ['scripts/release-notes.mjs', 'check'], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, CI_MERGE_REQUEST_TARGET_BRANCH_NAME: target, CI_MERGE_REQUEST_TITLE: 'docs: the release notes' } });
+  assert.match(checkFrom('v90.1.0'), /agree/);
+  write('changes/releases/90.1.0/overview.md', 'An edit after the release. See [Pagination](/pagination/).\n');
+  assert.throws(() => checkFrom('v90.1.0'), (e) => /overview\.md: is for 90\.1\.0, which is released already/.test(e.stderr));
+  git('checkout', '--', 'changes/releases/90.1.0/overview.md');
+  // A folder added to a released version is refused like any file, and doesn't crash the check
+  write('changes/releases/90.1.0/sub/x.md', 'Words.\n');
+  assert.throws(() => checkFrom('v90.1.0'), (e) => /90\.1\.0\/sub\/x\.md: is for 90\.1\.0, which is released already/.test(e.stderr) && !/EISDIR/.test(e.stderr));
+  fs.rmSync(path.join(dir, 'changes/releases/90.1.0/sub'), { recursive: true });
+  // And deleting one of its files is refused too
+  fs.rmSync(path.join(dir, 'changes/releases/90.1.0/zz-final-name.md'));
+  assert.throws(() => checkFrom('v90.1.0'), (e) => /zz-final-name\.md: is for 90\.1\.0, which is released already .*can't be deleted/.test(e.stderr));
+  git('checkout', '--', 'changes/releases/90.1.0/zz-final-name.md');
+  assert.match(checkFrom('v90.1.0'), /agree/);
 });

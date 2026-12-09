@@ -741,6 +741,27 @@ Every release's notes are written by `scripts/release-notes.mjs`, which semantic
   the snapshot is locked to a published model or a local build.
 - **BREAKING CHANGES**, every change file with `breaking: true`.
 
+**A stable release's own files.** Betas stack: each beta's change files say what changed since the beta before, so a
+stable release after several betas would list a name one beta gave and a later one changed again, or a model update by
+its version. `changes/releases/<version>/` makes that release's section read as what changed since the last stable
+release, without editing the change files, so every beta's notes stay as they were:
+
+- `overview.md`: one paragraph the section opens with, the few changes that matter most to someone upgrading, linking
+  their pages. The Changelog shows it above the release's entries, and the feed gives it as the release's summary.
+- any other `<name>.md`: an entry in the change-file format with `replaces: a, b`, the change files (named without
+  `.md`) it stands in for. Those files make no entry in that release's notes, and the entry links the commit of the
+  first it names, and the `covers` of every file it names. A file can be named by several entries, which is how one
+  is split; an entry with `entry: none` drops the files it names. A breaking file needs a breaking entry in its place,
+  so no break leaves BREAKING CHANGES, unless it broke nothing since the last stable release (a name only a beta had):
+  then an entry says so with `unbreaks: <name>`. Entries are listed with the remaining change files in file-name
+  order, so a name places one.
+
+Only `notes <version>` reads them: the betas' notes, the Unreleased entry and the change files are unchanged.
+`changes:check` checks them: each reads well and names only change files added since the last stable release; only
+the next stable release, the version the betas since the last one are of, has files; and a released version's files,
+its notes' history, are never added to or edited. Write them before the stable release, and print the section with
+`node scripts/release-notes.mjs notes <version>`.
+
 **Merge requests.** A releasing title (`feat`, `fix`, `perf`, `revert`, or `!`; not a `docs` or `ci` scope) needs a
 change file. The `changes:check` job fails when it is missing, reads badly (no bold lead, no docs link, internal
 wording), has another type than the title, or disagrees with it about `!`, and when the model's changes break callers
