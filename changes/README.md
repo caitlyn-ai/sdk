@@ -63,6 +63,14 @@ it has from its tag. To split one entry into several, delete its file and add on
 original's commit with `commit: <hash>`. The GitLab and GitHub releases already published for a tag keep the notes
 they had.
 
+## A stable release's own files
+
+A stable release after several betas would list each beta's changes as that beta said them. Before it,
+`changes/releases/<version>/` can give its section an `overview.md` (one paragraph it opens with) and entries that each
+stand in for the change files named in their `replaces: a, b`, so the section reads as what changed since the last
+stable release. Edit those, not the change files: a beta's notes take their wording from the change files on `main`. See
+CONTRIBUTING.md, "Release notes".
+
 ## Previewing
 
 A merge request's docs preview opens its Changelog with an **Unreleased** entry: what the next release's notes will say

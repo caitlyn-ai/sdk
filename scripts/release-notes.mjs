@@ -10,6 +10,11 @@
 //     `feat(model)` commits are covered by these, so they get no line of their own unless the API did not change;
 //   - BREAKING CHANGES, listing every breaking change file, as semantic-release lists breaking commits.
 //
+// A stable release can have files of its own, changes/releases/<version>/ (CONTRIBUTING.md "Release notes"): an
+// overview its section opens with, and entries that each stand in for the change files they name (`replaces`), so the
+// stable section reads as what changed since the last stable release rather than beta by beta. Only that release's
+// notes read them; the betas' notes, the Unreleased entry and the change files themselves stay as they are.
+//
 // Commands:
 //   node scripts/release-notes.mjs notes VERSION [LAST_TAG]   the section for VERSION, from LAST_TAG (default: the
 //                                                              newest stable v* tag) to HEAD (semantic-release)
@@ -42,6 +47,8 @@ import { gitHistory } from './git-history.mjs';
 
 export const root = path.resolve(import.meta.dirname, '..');
 export const CHANGES_DIR = 'changes';
+/** A stable release's own files: changes/releases/<version>/overview.md and entries with `replaces`. */
+export const RELEASES_DIR = `${CHANGES_DIR}/releases`;
 const GITHUB = 'https://github.com/caitlyn-ai/sdk';
 export const SITE = 'https://build.caitlyn.ai';
 /** A releasing type's CHANGELOG.md heading, in the order a section lists them. */
@@ -52,7 +59,7 @@ export const API_HEADINGS = { 'new-operations': 'New operations', changed: 'Chan
 // leaves them off the page), so they need no change file
 const HIDDEN_SCOPES = new Set(['docs', 'ci']);
 const HEADER = /^(\w+)(?:\(([^)]*)\))?(!)?: (.*)$/;
-const FIELDS = ['type', 'scope', 'breaking', 'summary', 'commit', 'entry', 'covers'];
+const FIELDS = ['type', 'scope', 'breaking', 'summary', 'commit', 'entry', 'covers', 'replaces', 'unbreaks'];
 
 const git = (args, { allowFail = false } = {}) => {
   try {
@@ -73,8 +80,13 @@ const git = (args, { allowFail = false } = {}) => {
  * `entry: none` is a change with nothing for a developer to act on (groundwork for operations to come): it covers its
  * commit, so the commit makes no line of its own, and adds no entry. `covers: A, B` names the operations and types
  * whose generated lines under the API's changes this entry says already, so the notes leave those lines out.
+ *
+ * `release: true` reads a stable release's own entry (changes/releases/<version>/<name>.md): it must name, in
+ * `replaces: a, b`, the change files (without .md) it stands in for in that release's notes. A change file can't.
+ * `unbreaks: a` names a breaking file it replaces that breaks nothing since the last stable release (a name only a
+ * beta had), so the entry may say it without being breaking itself.
  */
-export function parseChangeFile(text, file = 'a change file') {
+export function parseChangeFile(text, file = 'a change file', { release = false } = {}) {
   const problems = [];
   const fm = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text.replace(/\r\n/g, '\n'));
   if (!fm) return { file, problems: [`${file}: starts with no front matter between --- lines`] };
@@ -99,6 +111,14 @@ export function parseChangeFile(text, file = 'a change file') {
   const covers = (meta.covers ?? '').split(',').map((n) => n.trim()).filter(Boolean);
   for (const n of covers) if (!/^[A-Z][A-Za-z0-9]*$/.test(n)) problems.push(`${file}: covers names "${n}"; give operation or type names, as the model has them, separated by commas`);
   if (describes && !/^[0-9a-f]{7,40}$/.test(describes)) problems.push(`${file}: commit is "${describes}"; give the hash of the commit it describes`);
+  const replaces = (meta.replaces ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+  for (const n of replaces) if (!/^[a-z0-9][a-z0-9-]*$/.test(n)) problems.push(`${file}: replaces names "${n}"; give change files' names without .md (changes/<name>.md), separated by commas`);
+  if (release && !replaces.length) problems.push(`${file}: names no change file in replaces; a release's own entry stands in for the change files it names`);
+  if (release && describes) problems.push(`${file}: has commit, which a release's own entry can't: it takes the commit of the first change file it replaces`);
+  if (!release && replaces.length) problems.push(`${file}: has replaces, which only a stable release's own entry has (changes/releases/<version>/)`);
+  const unbreaks = (meta.unbreaks ?? '').split(',').map((n) => n.trim()).filter(Boolean);
+  for (const n of unbreaks) if (!replaces.includes(n)) problems.push(`${file}: unbreaks names ${n}, which it doesn't replace; name only files in its replaces`);
+  if (!release && unbreaks.length) problems.push(`${file}: has unbreaks, which only a stable release's own entry has (changes/releases/<version>/)`);
   if (!summary) problems.push(`${file}: has no summary, the entry's first line`);
   else if (/\.$/.test(summary)) problems.push(`${file}: the summary ends with a full stop; it is a line, not a sentence`);
 
@@ -115,10 +135,7 @@ export function parseChangeFile(text, file = 'a change file') {
     const short = h.slice(0, 60);
     if (!/^\*\*[^*]+:\*\* \S/.test(h)) problems.push(`${file}: the highlight "${short}" does not start with a bold lead, "**Lead:** "`);
     if (!docLinks(h).length) problems.push(`${file}: the highlight "${short}" links no page of the developer docs; end it with "See [Page](/page/)."`);
-    for (const href of [...h.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])) {
-      if (!href.startsWith('/') && !href.startsWith(`${SITE}/`) && !href.startsWith(`${GITHUB}/`)) problems.push(`${file}: the link ${href} is neither a page of the developer docs nor the public repository`);
-      else if (href.startsWith('/') && !/\/(#[\w-]+)?$/.test(href)) problems.push(`${file}: the link ${href} names no page (page links end in /)`);
-    }
+    problems.push(...linkProblems(h, file));
   }
   if (breaking && !highlights.length) problems.push(`${file}: is breaking, so it needs a highlight saying what to change`);
   if (silent && breaking) problems.push(`${file}: is breaking, so it can't be entry: none: a breaking change always says what to change`);
@@ -127,7 +144,60 @@ export function parseChangeFile(text, file = 'a change file') {
   for (const [what, text2] of [['summary', summary], ['scope', scope ?? ''], ...highlights.map((h) => ['highlight', h])]) {
     for (const p of lineProblems(text2)) problems.push(`${file}: the ${what} ${p}`);
   }
-  return { file, type, scope, breaking, summary, highlights, describes, silent, covers, problems };
+  return { file, type, scope, breaking, summary, highlights, describes, silent, covers, replaces, unbreaks, problems };
+}
+
+/** The links in a line that go neither to a page of the developer docs nor to the public repository. */
+function linkProblems(md, file) {
+  const problems = [];
+  for (const href of [...md.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1])) {
+    if (!href.startsWith('/') && !href.startsWith(`${SITE}/`) && !href.startsWith(`${GITHUB}/`)) problems.push(`${file}: the link ${href} is neither a page of the developer docs nor the public repository`);
+    else if (href.startsWith('/') && !/\/(#[\w-]+)?$/.test(href)) problems.push(`${file}: the link ${href} names no page (page links end in /)`);
+  }
+  return problems;
+}
+
+/**
+ * A stable release's own files (changes/releases/<version>/), as [{ file, text }]: overview.md, one paragraph its
+ * section opens with (the few changes that matter most, for someone upgrading), and entries in the change-file format
+ * that each stand in for the change files they name in `replaces`. Returns { overview, entries, problems }.
+ */
+export function parseRelease(files) {
+  const problems = [];
+  let overview = null;
+  const entries = [];
+  for (const { file, text } of files) {
+    if (path.basename(file) === 'overview.md') {
+      const body = text.replace(/\r\n/g, '\n').trim();
+      if (!body) problems.push(`${file}: is empty; say the release's few headline changes in a paragraph, or delete it`);
+      else if (/^---\n/.test(body)) problems.push(`${file}: has front matter; the overview is a paragraph alone`);
+      else if (/\n\s*\n/.test(body) || /^\s*(?:[-*#>]|\d+\.)\s/m.test(body)) problems.push(`${file}: is more than one paragraph (a blank line, a list, a heading or a quote); the overview is one paragraph, and the entries say the rest`);
+      else {
+        overview = body.split('\n').map((l) => l.trim()).join(' ');
+        if (!docLinks(overview).length) problems.push(`${file}: links no page of the developer docs; link the guide or page for each headline change`);
+        problems.push(...linkProblems(overview, file), ...lineProblems(overview).map((p) => `${file}: the overview ${p}`));
+      }
+    } else entries.push(parseChangeFile(text, file, { release: true }));
+  }
+  return { overview, entries, problems: [...problems, ...entries.flatMap((e) => e.problems)] };
+}
+
+/**
+ * A stable release's own files at `ref` (or, with `ref` null, in the working tree), parsed (parseRelease); null when
+ * it has none.
+ */
+export function readRelease(version, ref = 'HEAD') {
+  const dir = `${RELEASES_DIR}/${version}`;
+  // Each name with whether it is a file (a blob), so a folder or a file not ending .md is refused, not skipped
+  const names = ref
+    ? (git(['ls-tree', `${ref}:${dir}`], { allowFail: true }) ?? '').split('\n').filter(Boolean).map((l) => ({ name: l.split('\t')[1], file: l.split(/\s+/)[1] === 'blob' }))
+    : fs.existsSync(path.join(root, dir)) ? fs.readdirSync(path.join(root, dir), { withFileTypes: true }).map((d) => ({ name: d.name, file: d.isFile() })) : [];
+  const read = names.filter((n) => n.file && n.name.endsWith('.md'));
+  const stray = names.filter((n) => !read.includes(n)).map((n) => `${dir}/${n.name}${n.file ? '' : '/'}: is read by nothing; a release's own files are overview.md and <name>.md entries, at the top of ${dir}/`);
+  if (!read.length && !stray.length) return null;
+  const files = read.map((n) => n.name).sort().map((n) => ({ file: `${dir}/${n}`, text: ref ? show(ref, `${dir}/${n}`) : readWork(`${dir}/${n}`) }));
+  const release = files.length ? parseRelease(files) : { overview: null, entries: [], problems: [] };
+  return { ...release, problems: [...release.problems, ...stray] };
 }
 
 /** The developer-docs links in a line, site-relative ("/streaming/", "/sdk/#groups"). */
@@ -260,7 +330,7 @@ export function rangeHistory(from, to) {
   if (h.connect(from, to) !== true) throw new Error(`release-notes: can't tell what changed from ${from} to ${to}: this checkout's history is shallow, and deepening it to ${from} failed`);
 }
 
-export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom = from, modelTo = to, site, wording = null }) {
+export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom = from, modelTo = to, site, wording = null, release = null }) {
   rangeHistory(from, to);
   // A release is the commits that changed a package (scripts/release-analyzer.mjs): one that changed none makes no
   // line, whatever its type. `extra` are commits not yet made (a merge request's title), which say for themselves.
@@ -285,19 +355,52 @@ export function collect({ from, to = 'HEAD', files = null, extra = [], modelFrom
     }
   }
   const covered = new Set(changeFiles.map((f) => f.commit).filter(Boolean));
+  // A stable release's own entries (changes/releases/<version>/) stand in for the change files they name: those files
+  // make no entry, and their commits still make no line. Each takes the commit of the first file it names.
+  const { files: shown, problems } = release ? withRelease(changeFiles, release) : { files: changeFiles, problems: [] };
   // modelTo null is the working tree's model (the preview's: the merge request's own snapshot)
   const api = apiChanges(modelAt(modelFrom), modelTo === null ? workModel() : modelAt(modelTo));
   // An entry marked entry: none covers its commit and says nothing; one that covers operations or types takes the place
   // of the API's generated lines that name only those
-  const coveredNames = new Set(changeFiles.flatMap((f) => f.covers ?? []));
+  const coveredNames = new Set(shown.flatMap((f) => f.covers ?? []));
   const entries = [
-    ...changeFiles.filter((f) => !f.silent).map((f) => ({ type: f.type, scope: f.scope, breaking: f.breaking, subject: f.summary, highlights: f.highlights, commit: f.commit, file: f.file, problems: f.problems })),
+    ...shown.filter((f) => !f.silent).map((f) => ({ type: f.type, scope: f.scope, breaking: f.breaking, subject: f.summary, highlights: f.highlights, commit: f.commit, file: f.file, problems: f.problems })),
     // The model:main job's commits are what the API's changes list, unless the API did not change
     // The model:main job's own commits never: the API's changes say what one brought, and one that brought none to the
     // public API ("regenerate the SDKs from app commit …") means nothing to a reader
     ...commits.filter((c) => !covered.has(c.hash) && !MODEL_MAIN.test(c.subject) && !(c.scope === 'model' && api.length)).map((c) => ({ type: TYPE_HEADINGS[c.type] ? c.type : 'feat', scope: c.scope, breaking: c.breaking, subject: c.subject, highlights: [], commit: c.hash, file: null, problems: [] })),
   ];
-  return { entries, api, apiGroups: withoutCovered(apiGroups(api, site), coveredNames) };
+  return { entries, api, apiGroups: withoutCovered(apiGroups(api, site), coveredNames), overview: release?.overview ?? null, problems };
+}
+
+/** A name for a change file, as `replaces` gives it: changes/list-pages.md is list-pages. */
+const changeName = (file) => path.basename(file, '.md');
+
+/**
+ * The change files a stable release's notes show, with its own entries (`release`, readRelease) in place of the
+ * files they name, in name order with the rest, so an entry's file name places it. Returns { files, problems }: a
+ * name that is no change file of the release is a problem, as is a release's own file that reads badly, and a
+ * breaking file that only entries that break nothing replace (unless one of them says it `unbreaks` it), which would
+ * leave a break out of BREAKING CHANGES. An entry takes on the `covers` of the files it replaces, so the API's lines
+ * they left out stay out.
+ */
+export function withRelease(changeFiles, release) {
+  const byName = new Map(changeFiles.map((f) => [changeName(f.file), f]));
+  const problems = [...release.problems];
+  for (const e of release.entries) for (const n of e.replaces) if (!byName.has(n)) problems.push(`${e.file}: replaces ${n}, which is no change file of this release (changes/${n}.md, added since the last stable release)`);
+  for (const [name, f] of byName) {
+    const by = release.entries.filter((e) => e.replaces.includes(name));
+    if (f.breaking && by.length && !by.some((e) => e.breaking && !e.silent) && !by.some((e) => e.unbreaks?.includes(name))) {
+      problems.push(`${by.map((e) => e.file).join(', ')}: replace${by.length === 1 ? 's' : ''} ${name}, which is breaking, but none is: make one breaking and say what to change, or, when it breaks nothing since the last stable release, say so with unbreaks: ${name}`);
+    }
+  }
+  const replaced = new Set(release.entries.flatMap((e) => e.replaces));
+  const own = release.entries.map((e) => {
+    const from = e.replaces.map((n) => byName.get(n)).filter(Boolean);
+    return { ...e, covers: [...new Set([...(e.covers ?? []), ...from.flatMap((f) => f.covers ?? [])])], commit: from[0]?.commit ?? null };
+  });
+  const files = [...changeFiles.filter((f) => !replaced.has(changeName(f.file))), ...own].sort((a, b) => changeName(a.file).localeCompare(changeName(b.file)));
+  return { files, problems };
 }
 
 /**
@@ -319,10 +422,12 @@ const absolute = (md) => md.replace(/\]\((\/[^)\s]*)\)/g, `](${SITE}$1)`);
 const isPatch = (version) => /^\d+\.\d+\.[1-9]\d*$/.test(version);
 
 /** A release's section of CHANGELOG.md, as semantic-release's notes generator wrote one, with every link absolute. */
-export function renderSection({ version, previousTag, date, entries, apiGroups: groups = [] }) {
+export function renderSection({ version, previousTag, date, entries, apiGroups: groups = [], overview = null }) {
   const tag = /^\d/.test(version) ? `v${version}` : null;
   const title = tag && previousTag ? `[${version}](${GITHUB}/compare/${previousTag}...${tag})` : version;
   const out = [`${isPatch(version) ? '##' : '#'} ${title} (${date})`, '', ''];
+  // A stable release's overview (changes/releases/<version>/overview.md) opens it: one paragraph, before any heading
+  if (overview) out.push(absolute(overview), '', '');
   const line = (e, withCommit = true) => `* ${e.scope ? `**${e.scope}:** ` : ''}${e.subject}${withCommit && e.commit ? ` ([${e.commit.slice(0, 7)}](${GITHUB}/commit/${e.commit}))` : ''}`;
   for (const [type, heading] of Object.entries(TYPE_HEADINGS)) {
     const these = entries.filter((e) => e.type === type);
@@ -552,6 +657,7 @@ export function mrProblems({ env = process.env } = {}) {
     return { file: f, commit, found: !!onMain, unknown: !onMain && shallow, released, covered };
   });
   return [
+    ...releaseProblems({ base: mr.base }),
     // A checkout still shallow after fetching can't say where the merge request branched or what the target branch has:
     // the rest of the check may have compared too little, so it doesn't pass
     ...(shallow ? [`this checkout's history is too shallow to tell what is on the target branch (${env.CI_MERGE_REQUEST_TARGET_BRANCH_NAME || 'main'}): deepening it to the merge base and the last stable release failed; rerun the job`] : []),
@@ -559,6 +665,59 @@ export function mrProblems({ env = process.env } = {}) {
     ...lateProblems(described),
     ...agreementProblems({ title: mr.title, added: added.filter((f) => !f.describes), breakingApi, packages: packagesTouched(changedFiles(mr.base)) }),
   ];
+}
+
+/**
+ * The problems of the stable releases' own files in the working tree (changes/releases/<version>/) for versions after
+ * the last stable release: each reads well, and names in `replaces` only change files added since that release; a file
+ * that isn't a top-level .md is refused, not skipped. The files of a version released already, or passed over, are its
+ * notes' history: a merge request (compared with `base`) may not add, edit or delete them.
+ */
+export function releaseProblems({ base = null } = {}) {
+  const dir = path.join(root, RELEASES_DIR);
+  if (!fs.existsSync(dir)) return [];
+  const last = lastTag('HEAD');
+  const parts = (v) => v.replace(/^v/, '').split('.').map(Number);
+  const after = (v) => !last || parts(v).reduce((cmp, n, i) => cmp || n - parts(last)[i], 0) > 0;
+  // The version the betas since the last stable release are of is the one the next stable release is
+  const betaOf = betaTagsSince('HEAD')[0]?.replace(/^v/, '').split('-')[0] ?? null;
+  const since = new Set(changeFilesAt(last));
+  const pending = workFiles().filter((f) => !since.has(f)).map((f) => parseChangeFile(readWork(f), f));
+  // A file this merge request adds or edits (compared with where it branched); with no base, every file counts
+  const touched = (file) => !base || show(base, file) !== readWork(file).replace(/\n$/, '');
+  // Every file under a path in the working tree, however deep, or the path itself when it is a file
+  const filesUnder = (at) => fs.statSync(path.join(root, at)).isDirectory() ? fs.readdirSync(path.join(root, at), { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => path.relative(root, path.join(d.parentPath, d.name))).sort() : [at];
+  const released = (v) => /^\d+\.\d+\.\d+$/.test(v) && (!after(v) || resolves(`v${v}`));
+  const problems = [];
+  // A released version's file the merge request deletes: the check sees only what is left, so it asks where it branched
+  if (base) {
+    for (const f of (git(['ls-tree', '-r', '--name-only', base, '--', RELEASES_DIR], { allowFail: true }) ?? '').split('\n').filter(Boolean)) {
+      const version = f.slice(RELEASES_DIR.length + 1).split('/')[0];
+      if (released(version) && !fs.existsSync(path.join(root, f))) problems.push(`${f}: is for ${version}, which is released already (the last stable release is ${last}); its notes can't change now, so it can't be deleted`);
+    }
+  }
+  const versions = fs.readdirSync(dir).sort();
+  const next = versions.filter((v) => /^\d+\.\d+\.\d+$/.test(v) && after(v) && !resolves(`v${v}`));
+  if (next.length > 1) problems.push(`${RELEASES_DIR}: has files for ${next.join(', ')}; only the next stable release has files of its own`);
+  for (const version of versions) {
+    const at = `${RELEASES_DIR}/${version}`;
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      problems.push(`${at}: is no stable version (X.Y.Z); a release's own files are for a stable release`);
+      continue;
+    }
+    if (released(version)) {
+      // A released version's files are its notes' history: left as they are, and never added to, edited or deleted
+      for (const f of filesUnder(at).filter(touched)) problems.push(`${f}: is for ${version}, which is released already (the last stable release is ${last}); its notes can't change now`);
+      continue;
+    }
+    if (betaOf && version !== betaOf) {
+      problems.push(`${at}: is for ${version}, but the betas since ${last} are of ${betaOf}, the next stable release; its files go in ${RELEASES_DIR}/${betaOf}/`);
+      continue;
+    }
+    const release = readRelease(version, null);
+    if (release) problems.push(...withRelease(pending, release).problems);
+  }
+  return [...new Set(problems)];
 }
 
 /**
@@ -596,8 +755,10 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(impo
     if (!/^\d+\.\d+\.\d+/.test(version ?? '')) fail('Usage: node scripts/release-notes.mjs notes VERSION [LAST_TAG]');
     const from = given || lastTag('HEAD');
     const site = await sitePages();
-    const r = collect({ from, to: 'HEAD', site });
-    const bad = r.entries.flatMap((e) => e.problems);
+    // A stable release's own files (changes/releases/<version>/): its overview, and entries in place of change files
+    const release = /^\d+\.\d+\.\d+$/.test(version) ? readRelease(version, 'HEAD') : null;
+    const r = collect({ from, to: 'HEAD', site, release });
+    const bad = [...new Set([...r.problems, ...r.entries.flatMap((e) => e.problems)])];
     if (bad.length) fail(`The change files cannot be released as they are:\n${bad.map((p) => `  - ${p}`).join('\n')}`, 1);
     process.stdout.write(renderSection({ version, previousTag: from, date: utcDate(Date.now()), ...r }));
   } else if (cmd === 'dry-run') {

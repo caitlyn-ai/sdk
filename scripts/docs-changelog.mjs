@@ -71,6 +71,8 @@ const idOf = (r) => (r.api ? apiReleaseId(r.version) : r.pending ? PENDING_ID : 
  * (scripts/release-notes.mjs), each linking its page. An `# Unreleased (date)` heading, which only a merge request's
  * preview has, is a release with `unreleased: true`; a beta's heading (`# [0.12.0-beta.1](compare url) (date)`, the
  * notes scripts/release-notes.mjs eachBeta writes for each of the Changelog's "In beta" entries) is one with `beta: true`.
+ * A paragraph between a release's heading and its first section is its `overview` (a stable release's
+ * changes/releases/<version>/overview.md), which the page shows above its entries.
  */
 export function parseChangelog(markdown) {
   const releases = [];
@@ -85,6 +87,10 @@ export function parseChangelog(markdown) {
       if (/-beta\./.test(release.version)) release.beta = true;
       releases.push(release);
       section = null;
+      continue;
+    }
+    if (release && !section && line.trim() && !/^#/.test(line)) {
+      release.overview = release.overview ? `${release.overview} ${line.trim()}` : line.trim();
       continue;
     }
     const sec = /^### (.+?)\s*$/.exec(line);
@@ -542,7 +548,8 @@ export function releaseViews(releases, pages, { errorCodes = {}, codeOperations 
       kind: 'SDK',
       version: r.version,
       date: r.date,
-      intro: groups.length ? null : 'No change to the SDKs themselves.',
+      // A stable release's overview opens it (changes/releases/<version>/overview.md)
+      intro: r.overview ? siteLinks(r.overview) : groups.length ? null : 'No change to the SDKs themselves.',
       compare: r.compare ? { link: r.compare, text: 'Show diff', label: previous ? `The code changes since ${previous}, on GitHub` : 'The code changes in this release, on GitHub' } : null,
       groups,
     };
@@ -720,7 +727,8 @@ function feedSummary(r) {
   const sdk = r.changes.filter((c) => !API_SECTIONS[c.section]);
   const api = r.changes.filter((c) => API_SECTIONS[c.section]);
   if (!sdk.length && !api.length) return `Released ${longDate(r.date)}: no change to the SDKs themselves.`;
-  const lines = sdk.map((c) => `${sentence(plain(c.subject))}.`);
+  // A release's overview says its headline changes itself; without one, each change's summary does
+  const lines = r.overview ? [plain(r.overview)] : sdk.map((c) => `${sentence(plain(c.subject))}.`);
   if (api.length) lines.push(`And ${api.length} ${api.length === 1 ? 'change' : 'changes'} in the API.`);
   const breaking = r.changes.some((c) => c.breaking || c.section === 'Breaking API changes');
   return esc(`${breaking ? 'Includes a breaking change. ' : ''}${lines.join(' ')}`);
@@ -745,7 +753,7 @@ export function atomFeed(releases, pages, { base, path: pagePath = '/changelog/'
     } else {
       // The docs and CI entries are left out, as on the page
       const shown = { ...r, changes: shownChanges(r) };
-      html = sectionsOf(shown)
+      html = (r.overview ? `<p>${inline(siteLinks(r.overview), base)}</p>` : '') + sectionsOf(shown)
         .map((s) => {
           const items = shown.changes.filter((c) => c.section === s).map((c) => {
             const api = !!API_SECTIONS[c.section];
