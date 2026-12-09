@@ -191,7 +191,7 @@ export function readRelease(version, ref = 'HEAD') {
   // Each name with whether it is a file (a blob), so a folder or a file not ending .md is refused, not skipped
   const names = ref
     ? (git(['ls-tree', `${ref}:${dir}`], { allowFail: true }) ?? '').split('\n').filter(Boolean).map((l) => ({ name: l.split('\t')[1], file: l.split(/\s+/)[1] === 'blob' }))
-    : fs.existsSync(path.join(root, dir)) ? fs.readdirSync(path.join(root, dir), { withFileTypes: true }).map((d) => ({ name: d.name, file: d.isFile() })) : [];
+    : [...new Map(gitWorkFiles(dir).map((f) => f.slice(dir.length + 1).split('/')).map((p) => [p[0], { name: p[0], file: p.length === 1 }])).values()];
   const read = names.filter((n) => n.file && n.name.endsWith('.md'));
   const stray = names.filter((n) => !read.includes(n)).map((n) => `${dir}/${n.name}${n.file ? '' : '/'}: is read by nothing; a release's own files are overview.md and <name>.md entries, at the top of ${dir}/`);
   if (!read.length && !stray.length) return null;
@@ -266,6 +266,11 @@ const utcDate = (iso) => new Date(iso).toISOString().slice(0, 10);
 // The working tree's change files and model: in CI the commit being built; locally, what you have not committed yet too
 const workFiles = () => (fs.existsSync(path.join(root, CHANGES_DIR)) ? fs.readdirSync(path.join(root, CHANGES_DIR)).filter((f) => f.endsWith('.md') && f !== 'README.md').map((f) => `${CHANGES_DIR}/${f}`).sort() : []);
 const readWork = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+/**
+ * The files under `dir` in the working tree that git would commit (tracked or not ignored), as paths from the root:
+ * a file git ignores, such as .DS_Store or an editor's swap file, is no file of the repository's.
+ */
+const gitWorkFiles = (dir) => (git(['ls-files', '--cached', '--others', '--exclude-standard', '--', dir], { allowFail: true }) ?? '').split('\n').filter((f) => f && fs.existsSync(path.join(root, f))).sort();
 const workModel = () => JSON.parse(readWork('model/model.json'));
 
 // ------------------------------------------------------------------------------------------------ the site's pages
@@ -686,7 +691,7 @@ export function releaseProblems({ base = null } = {}) {
   // A file this merge request adds or edits (compared with where it branched); with no base, every file counts
   const touched = (file) => !base || show(base, file) !== readWork(file).replace(/\n$/, '');
   // Every file under a path in the working tree, however deep, or the path itself when it is a file
-  const filesUnder = (at) => fs.statSync(path.join(root, at)).isDirectory() ? fs.readdirSync(path.join(root, at), { recursive: true, withFileTypes: true }).filter((d) => d.isFile()).map((d) => path.relative(root, path.join(d.parentPath, d.name))).sort() : [at];
+  const filesUnder = (at) => gitWorkFiles(at);
   const released = (v) => /^\d+\.\d+\.\d+$/.test(v) && (!after(v) || resolves(`v${v}`));
   const problems = [];
   // A released version's file the merge request deletes: the check sees only what is left, so it asks where it branched
@@ -696,7 +701,7 @@ export function releaseProblems({ base = null } = {}) {
       if (released(version) && !fs.existsSync(path.join(root, f))) problems.push(`${f}: is for ${version}, which is released already (the last stable release is ${last}); its notes can't change now, so it can't be deleted`);
     }
   }
-  const versions = fs.readdirSync(dir).sort();
+  const versions = [...new Set(gitWorkFiles(RELEASES_DIR).map((f) => f.slice(RELEASES_DIR.length + 1).split('/')[0]))].sort();
   const next = versions.filter((v) => /^\d+\.\d+\.\d+$/.test(v) && after(v) && !resolves(`v${v}`));
   if (next.length > 1) problems.push(`${RELEASES_DIR}: has files for ${next.join(', ')}; only the next stable release has files of its own`);
   for (const version of versions) {
