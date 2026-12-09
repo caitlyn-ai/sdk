@@ -68,15 +68,14 @@ test('a failed document is matched by its externalId alone when it has one, else
   ], 'doc-y has an externalId no page has, so its path is not tried; doc-b2 names a page already matched');
 });
 
-test('a conflict, an unresolved item or a metadata-only update stops the plan; a clean plan has no problems', () => {
-  assert.deepEqual(planProblems([planned('/a.md', 'unchanged', 'skip', 'doc-a'), planned('/b.md', 'changed', 'new_version', 'doc-b'), planned('/gone.md', 'to_remove', 'remove', 'doc-c')]), []);
+test('a conflict or an unresolved item stops the plan; a clean plan, settings-only updates included, has no problems', () => {
+  assert.deepEqual(planProblems([planned('/a.md', 'unchanged', 'skip', 'doc-a'), planned('/b.md', 'changed', 'new_version', 'doc-b'), planned('/gone.md', 'to_remove', 'remove', 'doc-c'), planned('/s.md', 'unchanged', 'update_metadata', 'doc-s')]), []);
   const problems = planProblems([
     planned('/a.md', 'conflict', 'unresolved', 'doc-a', { reason: 'path_taken' }),
     planned('/b.md', 'conflict', 'skip', 'doc-b', { reason: 'duplicate_path' }),
     planned('/c.md', 'to_remove', 'unresolved', 'doc-c'),
-    planned('/d.md', 'unchanged', 'update_metadata', 'doc-d'),
   ]);
-  assert.deepEqual(problems, ['conflict (path_taken), unresolved  /a.md', 'conflict (duplicate_path), skip  /b.md', 'to_remove, unresolved  /c.md', 'unchanged, update_metadata  /d.md']);
+  assert.deepEqual(problems, ['conflict (path_taken), unresolved  /a.md', 'conflict (duplicate_path), skip  /b.md', 'to_remove, unresolved  /c.md']);
 });
 
 test('an item an earlier batch is still ingesting stops the plan', () => {
@@ -215,7 +214,7 @@ test('a plan of a preview build is allowed, prints the plan and starts nothing',
   const { kb, calls } = fakeKb({ plan: planOf(planned('/a.md', 'unchanged', 'skip', 'doc-a')) });
   const out = [];
   await publish({ kb, pages: somePages, live: false, planOnly: true, log: (m) => out.push(m), error: () => {} });
-  assert.ok(out[0].startsWith('docs-kb-publish (plan): 1 items: unchanged 1.'), out[0]);
+  assert.ok(out[0].startsWith('docs-kb-publish (plan): 1 items: unchanged 1 (to do: skip 1).'), out[0]);
   assert.ok(!calls.some(([c]) => c === 'start' || c === 'replace'));
 });
 
