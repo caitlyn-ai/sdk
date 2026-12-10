@@ -1,7 +1,8 @@
 # The Caitlyn SDK repository's pipeline (custom-d/caitlyn/sdk).
 #
 #   toolchain              Builds docker/Dockerfile, for linux/amd64 and linux/arm64, into this project's registry when
-#                          it changes. Every other job runs in that image, the same one `make` uses locally.
+#                          it changes, or when a pipeline on main that no push started (model:main's) finds its tag
+#                          missing. Every other job runs in that image, the same one `make` uses locally.
 #   generate               Regenerates every SDK from the committed model snapshot and fails if the committed
 #                          generated code differs: generated code is reviewed in merge requests, never edited.
 #   typescript/python/go/rust  Install, strict type checks, lint, and the conformance harness against the mock server.
@@ -42,6 +43,8 @@
 #                          every SDK, and only once all four conformance suites pass commits it to main with a beta tag
 #                          (scripts/model-main.sh); the tag publishes the Python, Rust and Go betas, and stages npm's
 #                          for a maintainer to approve.
+#   notify:model-main      When model:main, or the toolchain it needs, fails: a message in Slack, once
+#                          MODEL_MAIN_SLACK_WEBHOOK is set.
 #
 # CI variables this file reads (set on the project, never in this file):
 #   DOCS_ENABLED, DOCS_PUBLISH_ROLE_ARN (protected), DOCS_PREVIEW_ROLE_ARN, DOCS_DISTRIBUTION_ID (protected),
@@ -54,7 +57,8 @@
 #   sign with the KMS release key) and CAITLYN_COSIGN_PUBLIC_KEY (that key's public half, one line of base64 DER), CAITLYN_TELEMETRY_ENDPOINT (an override
 #   only: release builds send usage data to https://telemetry.caitlyn.ai/cli by default) and CLI_TELEMETRY_OFF (1 builds
 #   with no usage-data endpoint), HOMEBREW_TAP_TOKEN and SCOOP_BUCKET_TOKEN (masked), and GHCR_USERNAME and GHCR_TOKEN
-#   (masked) for ghcr.io/caitlyn-ai/caitlyn.
+#   (masked) for ghcr.io/caitlyn-ai/caitlyn, MODEL_MAIN_SLACK_WEBHOOK (masked, protected: a Slack incoming webhook for
+#   #monitoring-caitlyn; notify:model-main).
 
 include:
   # fetch-semantic-version and release: semantic-release in the shared image, as the app repository runs it.
@@ -214,6 +218,21 @@ variables:
     # Go's build cache is per architecture (.caches, go-build)
     CACHE_ARCH: 'arm64'
 
+# Retries for what a second attempt usually gets past: a script failure (a registry that refused a push, main moving
+# under model:main), a runner or its node going away, a registry or network it couldn't reach.
+# A timeout isn't retried: a job that ran out of time would only do so again.
+.retry:
+  retry:
+    max: 2
+    when:
+      - script_failure
+      - runner_system_failure
+      - runner_external_dependency_failure
+      - runner_interrupted
+      - no_updates_running
+      - unknown_failure
+      - api_failure
+
 .mr-and-main:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -248,6 +267,18 @@ toolchain:
       docker info > /dev/null || { echo "The Docker daemon (the dind service, $DOCKER_HOST) didn't answer within 120 s" >&2; exit 1; }
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" "$CI_REGISTRY" --password-stdin
   script:
+    - |
+      # A pipeline no push started (TOOLCHAIN_IF_MISSING, the rules below) builds only an image its tag doesn't name yet
+      if [ "${TOOLCHAIN_IF_MISSING:-}" = true ]; then
+        if found="$(docker buildx imagetools inspect "$TOOLCHAIN_IMAGE" 2>&1)"; then
+          echo "$TOOLCHAIN_IMAGE is in the registry already: nothing to build."
+          exit 0
+        fi
+        case "$found" in
+          *"not found"*|*MANIFEST_UNKNOWN*|*"manifest unknown"*) echo "$TOOLCHAIN_IMAGE isn't in the registry: building it." ;;
+          *) echo "$found" >&2; echo "Couldn't tell whether $TOOLCHAIN_IMAGE is in the registry (above)." >&2; exit 1 ;;
+        esac
+      fi
     - docker run --privileged --rm "$BINFMT_IMAGE" --install arm64
     # buildx won't make a builder from the TLS settings the dind service puts in the environment; a context wraps them
     - docker context create multiarch-context
@@ -259,13 +290,25 @@ toolchain:
       --cache-to "type=registry,ref=$CI_REGISTRY_IMAGE/toolchain-cache:buildx,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true"
       .
     - docker buildx imagetools inspect "$TOOLCHAIN_IMAGE"
-  # Only when the image's own inputs change. A merge request builds its own tag (the workflow rules, above); main
-  # builds TOOLCHAIN_VERSION once it merges.
+  # A registry that refuses the push now and then (connection refused, pipeline 162739) or a dind service that doesn't
+  # start fails the job, and with it every job that needs the image, model:main included; a retry is usually enough.
+  retry: !reference [.retry, retry]
+  # A merge request or a push to main: only when the image's own inputs change. A merge request builds its own tag (the
+  # workflow rules, above); main builds TOOLCHAIN_VERSION once it merges.
+  # Any other pipeline on main (model:main's trigger, a schedule, by hand): GitLab counts every `changes` as changed
+  # when no push started the pipeline, so it rebuilt and pushed both architectures for every app model change, arm64
+  # under QEMU. It still runs, so a TOOLCHAIN_VERSION whose build failed on its push is built by the next pipeline, but
+  # it checks the registry first and builds only a missing tag. A check in this job rather than a job of its own,
+  # because rules can't depend on what an earlier job found, and the jobs that need toolchain (optional) keep one
+  # job to wait for.
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)
       changes:
         - docker/Dockerfile
         - scripts/install-smithy-cli.sh
+    - if: $CI_PIPELINE_SOURCE != "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        TOOLCHAIN_IF_MISSING: 'true'
 
 # ---------------------------------------------------------------------------- generate and test
 
@@ -668,6 +711,10 @@ model:main:
       optional: true
   interruptible: false
   resource_group: main-push
+  # Safe to retry: a retry starts again from main's newest commit and does nothing when main already has the model,
+  # and a run that pushed nothing (main moved, a refused push) left neither the commit nor the tag
+  # (scripts/model-main-publish.sh). script_failure is the main-moved case, as well as a flaky suite.
+  retry: !reference [.retry, retry]
   # scripts/model-main.sh fetches main's newest commit itself and reads the tags' names from ls-remote: no history
   script:
     - scripts/model-main.sh
@@ -681,6 +728,36 @@ model:main:
     - if: $CI_PIPELINE_SOURCE == "trigger" && $APP_COMMIT # the app's trigger:sdk job, through the pipeline trigger token
     - if: $CI_PIPELINE_SOURCE == "web" && $APP_COMMIT
     - if: $CI_PIPELINE_SOURCE == "api" && $APP_COMMIT # started by hand through the API, as from the web
+
+# A message in #monitoring-caitlyn when model:main fails, or the toolchain it needs does (which skips it), after their
+# retries: nothing else says so, the app doesn't wait for it, and main's model:version-check then fails on every
+# pipeline until someone retries it. Off until MODEL_MAIN_SLACK_WEBHOOK is set. curl's image, not the toolchain's,
+# which may be the image that failed to build.
+notify:model-main:
+  stage: release
+  image: curlimages/curl:8.11.1
+  variables:
+    GIT_STRATEGY: none
+  needs:
+    - job: toolchain
+      optional: true
+    - job: model:main
+  script:
+    - |
+      app="$(printf %s "$APP_COMMIT" | tr -cd '0-9A-Za-z' | cut -c1-12)"
+      text="The SDK's model update for app commit <$CI_SERVER_URL/custom-d/caitlyn/platform/caitlyn/-/commit/$app|$app> failed: <$CI_PIPELINE_URL|pipeline $CI_PIPELINE_ID>. The SDKs stay on the previous model until model:main is retried and passes."
+      curl --fail --silent --show-error --request POST --header 'Content-Type: application/json' \
+        --data "{\"text\": \"$text\"}" "$MODEL_MAIN_SLACK_WEBHOOK"
+  # model:main's rules, with the webhook
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
+      when: on_failure
+    - if: $CI_PIPELINE_SOURCE == "trigger" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
+      when: on_failure
+    - if: $CI_PIPELINE_SOURCE == "web" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
+      when: on_failure
+    - if: $CI_PIPELINE_SOURCE == "api" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
+      when: on_failure
 
 # ---------------------------------------------------------------------------- docs kit
 
