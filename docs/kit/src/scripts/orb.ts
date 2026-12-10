@@ -1,10 +1,10 @@
 // The landing page's orb (components/Hero.astro): a particle orb ported from the Caitlyn app's PulsingOrbBackground
 // (its shaders, in plain WebGL rather than three.js). An amber disc, inner particles whose density follows the design
 // system's approved amber orb artwork (so at rest it settles into that familiar stipple), and an outer ring flowing
-// inward. On load it slides in from the right, moves for a moment and slows to a faint drift; a pointer near it wakes
-// it, and its recent path gently pushes and turns the particles (never at the rim). Reduced motion draws one still frame; with no WebGL the
-// approved artwork stays as it is. A new orb treatment, art-directed by the product owner (Nov 2026), not a redrawing
-// of the approved asset.
+// inward. On load it slides in from the right (or the top left, with data-orb-from="top-left" on the hero), moves for a
+// moment and slows to a faint drift; a pointer near it wakes it, and its recent path gently pushes and turns the
+// particles (never at the rim). Reduced motion draws one still frame; with no WebGL the approved artwork stays as it
+// is. A new orb treatment, art-directed by the product owner (Nov 2026), not a redrawing of the approved asset.
 
 const hero = document.querySelector<HTMLElement>('[data-orb]');
 const box = hero?.querySelector<HTMLElement>('.caitlyn-hero-orb');
@@ -22,9 +22,15 @@ function start(hero: HTMLElement, box: HTMLElement, art: HTMLImageElement, gl: W
   let innerBufs: Record<string, [WebGLBuffer, number]> | null = null;
   const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   // Tuned with the product owner in the prototype (Nov 2026): amber-primary disc, amber-mark ring, the inner particles between them
+  // Where the orb slides in from (the hero's data-orb-from): from the right by default, as build.caitlyn.ai's landing
+  // page has it, or from the top left, moving down and right, for an orb in a page's top-left corner. A unit vector
+  // in the canvas's pixels (y down) pointing from where it ends to where it starts.
+  const FROM: Record<string, [number, number]> = { right: [1, 0], 'top-left': [-Math.SQRT1_2, -Math.SQRT1_2] };
+  const fromName = hero.dataset.orbFrom ?? 'right';
+  const from = Object.hasOwn(FROM, fromName) ? FROM[fromName] : FROM.right;
   const S = {
     bg: hexRgb('#ffbb26'), inner: hexRgb('#ffca4b'), outer: hexRgb('#ffd970'),
-    slide: 2, // seconds the slide in from the right takes, on cubic-bezier(0, 0.65, 0.1, 1)
+    slide: 2, // seconds the slide in takes, on cubic-bezier(0, 0.65, 0.1, 1)
     hold: 3, // seconds it moves after loading
     settle: 3, // seconds it takes to slow to its faint resting drift
     speed: 0.65,
@@ -209,6 +215,9 @@ function start(hero: HTMLElement, box: HTMLElement, art: HTMLImageElement, gl: W
     W = r.width; H = r.height;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     D = b.width; cx = b.left - r.left + b.width / 2; cy = b.top - r.top + b.height / 2;
+    // Resizing the canvas clears it: draw on the next frame, not the next idle one, so it doesn't blank while a window
+    // is dragged
+    tick = 0;
     wake();
   };
   
@@ -248,8 +257,8 @@ function start(hero: HTMLElement, box: HTMLElement, art: HTMLImageElement, gl: W
   const unbind = (prog) => { for (const loc of Object.values(prog.a)) if (loc >= 0) gl.disableVertexAttribArray(loc); };
   const trailU = new Float32Array(48), ageU = new Float32Array(12);
   const common = (prog) => {
-    const slideX = (1 - entry) * D * 0.7;
-    gl.uniform2f(prog.u.uCenter, (cx + slideX) * dpr, cy * dpr); gl.uniform1f(prog.u.uDiameter, D * dpr); gl.uniform2f(prog.u.uRes, canvas.width, canvas.height);
+    const slide = (1 - entry) * D * 0.7;
+    gl.uniform2f(prog.u.uCenter, (cx + slide * from[0]) * dpr, (cy + slide * from[1]) * dpr); gl.uniform1f(prog.u.uDiameter, D * dpr); gl.uniform2f(prog.u.uRes, canvas.width, canvas.height);
   };
   const points = (prog, bufs, n, color) => {
     gl.useProgram(prog.p); common(prog); bind(prog, bufs);
@@ -280,7 +289,7 @@ function start(hero: HTMLElement, box: HTMLElement, art: HTMLImageElement, gl: W
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // Entry: the points grow in over a second. Energy: full while the reveal holds, then settles to zero; a nearby
     // pointer wakes it again, and it settles once the pointer moves off
-    // Reveal: the orb slides in from the right, quickly at first and then ever more slowly (an ease-out)
+    // Reveal: the orb slides in (from the right, or where data-orb-from says), quickly at first and then ever more slowly (an ease-out)
     const sinceReveal = (now - revealAt) / 1000;
     const t = reduced ? 1 : Math.min(1, sinceReveal / S.slide);
     entry = ease(t);
@@ -313,7 +322,17 @@ function start(hero: HTMLElement, box: HTMLElement, art: HTMLImageElement, gl: W
   }
 
   layout();
-  new ResizeObserver(layout).observe(hero);
+  // Watch the hero's border box, not its content box: a full-bleed hero padded out to the page's column (as
+  // docs.caitlyn.ai's home page is) keeps its content box when only the window's width changes, and the canvas, sized
+  // to the border box, would then be stretched. Watch the artwork too, whose size the page's CSS can change at a
+  // breakpoint without the hero changing.
+  const sizes = new ResizeObserver(layout);
+  sizes.observe(hero, { box: 'border-box' });
+  sizes.observe(box);
+  // Moving to a screen with a different pixel density keeps the canvas's size, so no resize is seen: redraw at the new
+  // density when it changes
+  const watchDensity = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { layout(); watchDensity(); }, { once: true });
+  watchDensity();
   // Last, once everything it starts is declared: the artwork is often loaded already, so sampling runs at once
   if (art.complete && art.naturalWidth) sample();
   else art.addEventListener('load', sample, { once: true });
