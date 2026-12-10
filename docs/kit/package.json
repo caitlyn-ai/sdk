@@ -1,6 +1,6 @@
 {
   "name": "@custom-d/caitlyn-docs-kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The parts the Caitlyn docs sites share: the Caitlyn theme for Starlight, its components and Markdown plugins, the search-engine helpers and the knowledge-base publisher (README.md).",
   "type": "module",
   "license": "UNLICENSED",
