@@ -28,8 +28,11 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
  * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
  * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
- * tested; without it, the draft is saved as it is now. Without `name`, the server names the version
- * `v<n>`. A draft too large to copy in one database transaction is refused with 422
+ * tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
+ * as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
+ * was compared, the server reads it again and tries again, up to three attempts in all, then refuses
+ * with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
+ * refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
  * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
  * @example
  * Use a bare-bones client and the command you need to make an API call.

@@ -27683,6 +27683,9 @@
             },
             "errors": [
                 {
+                    "target": "ai.caitlyn.v3#ConflictError"
+                },
+                {
                     "target": "ai.caitlyn.v3#NotFoundError"
                 },
                 {
@@ -27711,7 +27714,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Replaces the draft with a whole configuration; `If-Match` is optional.\n\nThe draft becomes exactly the configuration sent, with defaults for every absent member: this is\nhow configuration kept as code is applied. Every reference is checked as UpdateDraftVersion checks\nit, and a configuration over 256 KiB is refused with 400 `CONFIGURATION_TOO_LARGE`. Returns the\ndraft and its new ETag.",
+                "smithy.api#documentation": "Replaces the draft with a whole configuration; `If-Match` is optional.\n\nThe draft becomes exactly the configuration sent, with defaults for every absent member: this is\nhow configuration kept as code is applied. Every reference is checked as UpdateDraftVersion checks\nit, and a configuration over 256 KiB is refused with 400 `CONFIGURATION_TOO_LARGE`. `If-Match: *`\ncompares no ETag: it is treated as no `If-Match`, so the draft is replaced as it is. If the draft\nis changed by another write while this one is being made, the server reads it again and replaces\nit again, up to three attempts in all, then refuses with 409 `CONFLICT`: the draft kept changing,\nso try again. Returns the draft and its new ETag.",
                 "smithy.api#examples": [
                     {
                         "title": "Apply a configuration kept in a repository",
@@ -27798,6 +27801,26 @@
                                 "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B81"
                             }
                         }
+                    },
+                    {
+                        "title": "The draft kept changing while it was replaced",
+                        "input": {
+                            "agentId": "GHT7YRWXPL",
+                            "guidance": {
+                                "instructions": "Answer leave questions."
+                            }
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#ConflictError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/CONFLICT",
+                                "title": "Conflict",
+                                "status": 409,
+                                "code": "CONFLICT",
+                                "detail": "The draft of agent GHT7YRWXPL kept changing while it was replaced. Try again.",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D92"
+                            }
+                        }
                     }
                 ],
                 "smithy.api#http": {
@@ -27827,7 +27850,7 @@
                 "ifMatch": {
                     "target": "ai.caitlyn.v3#EntityTagCondition",
                     "traits": {
-                        "smithy.api#documentation": "The draft's current ETag. When given, a draft that changed since is refused with 412;\nwithout it, the draft is replaced as it is.",
+                        "smithy.api#documentation": "The draft's current ETag. When given, a draft that changed since is refused with 412;\nwithout it, or with `*`, the draft is replaced as it is.",
                         "smithy.api#httpHeader": "If-Match"
                     }
                 }
@@ -29115,7 +29138,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. Without `name`, the server names the version\n`v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
+                "smithy.api#documentation": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated\nas no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag\nwas compared, the server reads it again and tries again, up to three attempts in all, then refuses\nwith 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is\nrefused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
                 "smithy.api#examples": [
                     {
                         "title": "Keep the tested draft as a version",
@@ -29204,7 +29227,7 @@
                 "ifMatch": {
                     "target": "ai.caitlyn.v3#EntityTagCondition",
                     "traits": {
-                        "smithy.api#documentation": "The draft's ETag. When given, a draft that has changed since is refused with 412.",
+                        "smithy.api#documentation": "The draft's ETag. When given, a draft that has changed since is refused with 412. `*`\ncompares no ETag, as if none were sent.",
                         "smithy.api#httpHeader": "If-Match"
                     }
                 },
@@ -32855,6 +32878,9 @@
             },
             "errors": [
                 {
+                    "target": "ai.caitlyn.v3#ConflictError"
+                },
+                {
                     "target": "ai.caitlyn.v3#NotFoundError"
                 },
                 {
@@ -32883,7 +32909,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Edits the draft with a partial update of its configuration.\n\nMembers that are absent stay unchanged, nested objects are merged and lists are replaced whole,\neach item taken as sent with defaults for its absent members. To return a member to its default,\nname it in `clear`; naming a member that is not clearable, or one the same request also sets, is\nrefused with 400 `VALIDATION_FAILED`. A draft whose configuration would pass 256 KiB is refused\nwith 400 `CONFIGURATION_TOO_LARGE`. Returns the whole draft and its new ETag.",
+                "smithy.api#documentation": "Edits the draft with a partial update of its configuration.\n\nMembers that are absent stay unchanged, nested objects are merged and lists are replaced whole,\neach item taken as sent with defaults for its absent members. To return a member to its default,\nname it in `clear`; naming a member that is not clearable, or one the same request also sets, is\nrefused with 400 `VALIDATION_FAILED`. A draft whose configuration would pass 256 KiB is refused\nwith 400 `CONFIGURATION_TOO_LARGE`. `If-Match: *` compares no ETag: it is treated as no `If-Match`,\nso the change applies to the draft as it is. If the draft is changed by another write while this\none is being made, the server reads it again and applies the change again, up to three attempts\nin all, then refuses with 409 `CONFLICT`: the draft kept changing, so try again. Returns the whole\ndraft and its new ETag.",
                 "smithy.api#examples": [
                     {
                         "title": "Change the instructions and clear the identity",
@@ -33098,6 +33124,26 @@
                                 "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B80"
                             }
                         }
+                    },
+                    {
+                        "title": "The draft kept changing while it was updated",
+                        "input": {
+                            "agentId": "GHT7YRWXPL",
+                            "guidance": {
+                                "instructions": "Answer leave questions."
+                            }
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#ConflictError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/CONFLICT",
+                                "title": "Conflict",
+                                "status": 409,
+                                "code": "CONFLICT",
+                                "detail": "The draft of agent GHT7YRWXPL kept changing while it was updated. Try again.",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D91"
+                            }
+                        }
                     }
                 ],
                 "smithy.api#http": {
@@ -33127,7 +33173,7 @@
                 "ifMatch": {
                     "target": "ai.caitlyn.v3#EntityTagCondition",
                     "traits": {
-                        "smithy.api#documentation": "The draft's current ETag, from a Get or an earlier update. When given, a draft that changed\nsince is refused with 412; without it, the change applies to the draft as it is.",
+                        "smithy.api#documentation": "The draft's current ETag, from a Get or an earlier update. When given, a draft that changed\nsince is refused with 412; without it, or with `*`, the change applies to the draft as it is.",
                         "smithy.api#httpHeader": "If-Match"
                     }
                 },

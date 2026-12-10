@@ -2554,7 +2554,7 @@ export interface ReplaceDraftVersionInput {
 
   /**
    * The draft's current ETag. When given, a draft that changed since is refused with 412;
-   * without it, the draft is replaced as it is.
+   * without it, or with `*`, the draft is replaced as it is.
    * @public
    */
   ifMatch?: string | undefined;
@@ -2801,7 +2801,8 @@ export interface SaveDraftVersionInput {
   idempotencyKey?: string | undefined;
 
   /**
-   * The draft's ETag. When given, a draft that has changed since is refused with 412.
+   * The draft's ETag. When given, a draft that has changed since is refused with 412. `*`
+   * compares no ETag, as if none were sent.
    * @public
    */
   ifMatch?: string | undefined;
@@ -2985,7 +2986,7 @@ export interface UpdateDraftVersionInput {
 
   /**
    * The draft's current ETag, from a Get or an earlier update. When given, a draft that changed
-   * since is refused with 412; without it, the change applies to the draft as it is.
+   * since is refused with 412; without it, or with `*`, the change applies to the draft as it is.
    * @public
    */
   ifMatch?: string | undefined;

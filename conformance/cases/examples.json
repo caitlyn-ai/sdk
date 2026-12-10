@@ -14102,6 +14102,49 @@
       }
     },
     {
+      "id": "ReplaceDraftVersion: The draft kept changing while it was replaced",
+      "operation": "ReplaceDraftVersion",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "guidance": {
+          "instructions": "Answer leave questions."
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "path": "/v3/agents/GHT7YRWXPL/versions/draft",
+        "query": {},
+        "headers": {},
+        "body": {
+          "guidance": {
+            "instructions": "Answer leave questions."
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "shape": "ConflictError",
+        "code": "CONFLICT",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D92",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/CONFLICT",
+          "title": "Conflict",
+          "status": 409,
+          "code": "CONFLICT",
+          "detail": "The draft of agent GHT7YRWXPL kept changing while it was replaced. Try again.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D92"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 409,
+          "code": "CONFLICT",
+          "shape": "ConflictError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D92"
+        }
+      }
+    },
+    {
       "id": "ReplaceDraftVersion: permission denied (403, synthesised)",
       "operation": "ReplaceDraftVersion",
       "synthesised": true,
@@ -17069,6 +17112,49 @@
           "code": "CONFIGURATION_TOO_LARGE",
           "shape": "ValidationError",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B80"
+        }
+      }
+    },
+    {
+      "id": "UpdateDraftVersion: The draft kept changing while it was updated",
+      "operation": "UpdateDraftVersion",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "guidance": {
+          "instructions": "Answer leave questions."
+        }
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/agents/GHT7YRWXPL/versions/draft",
+        "query": {},
+        "headers": {},
+        "body": {
+          "guidance": {
+            "instructions": "Answer leave questions."
+          }
+        }
+      },
+      "response": {
+        "status": 409,
+        "shape": "ConflictError",
+        "code": "CONFLICT",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D91",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/CONFLICT",
+          "title": "Conflict",
+          "status": 409,
+          "code": "CONFLICT",
+          "detail": "The draft of agent GHT7YRWXPL kept changing while it was updated. Try again.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D91"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 409,
+          "code": "CONFLICT",
+          "shape": "ConflictError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3D91"
         }
       }
     },

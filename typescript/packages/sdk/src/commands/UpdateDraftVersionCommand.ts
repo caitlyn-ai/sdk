@@ -29,7 +29,11 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  * each item taken as sent with defaults for its absent members. To return a member to its default,
  * name it in `clear`; naming a member that is not clearable, or one the same request also sets, is
  * refused with 400 `VALIDATION_FAILED`. A draft whose configuration would pass 256 KiB is refused
- * with 400 `CONFIGURATION_TOO_LARGE`. Returns the whole draft and its new ETag.
+ * with 400 `CONFIGURATION_TOO_LARGE`. `If-Match: *` compares no ETag: it is treated as no `If-Match`,
+ * so the change applies to the draft as it is. If the draft is changed by another write while this
+ * one is being made, the server reads it again and applies the change again, up to three attempts
+ * in all, then refuses with 409 `CONFLICT`: the draft kept changing, so try again. Returns the whole
+ * draft and its new ETag.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
  * ```javascript
@@ -960,6 +964,30 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  * @see {@link UpdateDraftVersionCommandOutput} for command's `response` shape.
  * @see {@link CaitlynClientResolvedConfig | config} for CaitlynClient's `config` shape.
  *
+ * @throws {@link ConflictError} (client fault)
+ *  The resource's state does not allow the request, a unique name is taken, or a request with the
+ * same idempotency key is still in progress. An agent version that live points at, or that a share
+ * link, a domain or a live avatar uses (`VERSION_IN_USE`), cannot be deleted or archived, and one an
+ * unattended run trigger uses cannot be deleted (`VERSION_IN_USE`); one that
+ * live history names (`VERSION_IN_HISTORY`) or that has been published (`VERSION_PUBLISHED`) cannot
+ * be deleted or edited; an archived version cannot be published until it is restored
+ * (`VERSION_ARCHIVED`); and a version that has never been published cannot be archived
+ * (`VERSION_NOT_PUBLISHED`). A
+ * document still being ingested takes no new version (`DOCUMENT_INGESTION_IN_PROGRESS`), and an
+ * ingestion batch with unresolved items cannot start (`INGESTION_BATCH_UNRESOLVED`).
+ * `TARGET_IN_USE` refuses a write to a path an ingestion batch has reserved for a new document
+ * (CreateDocument, or UpdateDocument renaming or moving a document onto it) while the batch holds
+ * the path; once the batch's reservation has lapsed, the path is free and the write goes ahead. It
+ * is also an ingestion batch item's failure when the document its plan found changed, or something
+ * else took it, before the batch could act on it. `DOCUMENT_INGESTION_IN_PROGRESS` and
+ * `TARGET_IN_USE` answers carry `Retry-After`: for `TARGET_IN_USE`, the seconds left on the batch's
+ * reservation. A document whose versions are not numbered yet cannot have one deleted by number
+ * (`VERSIONS_NOT_NUMBERED`). A trigger that cannot start a run now refuses its delivery, and a change
+ * that resumes it, with `TRIGGER_CANNOT_START`: its client was revoked, or the authority it was set up
+ * with can no longer start these runs (and the trigger is paused); the detail says which.
+ * An unattended run that has been reported `interrupted` but whose server came back and is still
+ * writing to it cannot be deleted until it stops (`RUN_STILL_WRITING`).
+ *
  * @throws {@link NotFoundError} (client fault)
  *  The record does not exist, or the caller may not see it. The two are deliberately the same, so
  * identifiers cannot be probed. An agent that has no live version, because none has been published
@@ -1199,6 +1227,22 @@ export interface UpdateDraftVersionCommandOutput extends UpdateDraftVersionOutpu
  *     instructions: "…"
  *   },
  *   ifMatch: `"draft-ZmeDr4VIILFpik5n"`
+ * };
+ * const command = new UpdateDraftVersionCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * { /* metadata only *\/ }
+ * *\/
+ * ```
+ *
+ * @example The draft kept changing while it was updated
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   guidance: {
+ *     instructions: "Answer leave questions."
+ *   }
  * };
  * const command = new UpdateDraftVersionCommand(input);
  * const response = await client.send(command);

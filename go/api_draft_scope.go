@@ -39,8 +39,11 @@ func newDraftScope(c *Client, agentID string) *DraftScope {
 //
 // The draft becomes exactly the configuration sent, with defaults for every absent member: this is
 // how configuration kept as code is applied. Every reference is checked as UpdateDraftVersion checks
-// it, and a configuration over 256 KiB is refused with 400 `CONFIGURATION_TOO_LARGE`. Returns the
-// draft and its new ETag.
+// it, and a configuration over 256 KiB is refused with 400 `CONFIGURATION_TOO_LARGE`. `If-Match: *`
+// compares no ETag: it is treated as no `If-Match`, so the draft is replaced as it is. If the draft
+// is changed by another write while this one is being made, the server reads it again and replaces
+// it again, up to three attempts in all, then refuses with 409 `CONFLICT`: the draft kept changing,
+// so try again. Returns the draft and its new ETag.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
 // it, a stale ETag is refused with 412. WithIfMatch("*") (any version) is sent only when you pass it
@@ -97,8 +100,12 @@ func (s *DraftScope) Reset(ctx context.Context, in *ResetDraftVersionInput, opts
 // Live does not change, and the draft carries on as before. The new version's `status` is `draft`
 // until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
 // once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-// tested; without it, the draft is saved as it is now. Without `name`, the server names the version
-// `v<n>`. A draft too large to copy in one database transaction is refused with 422
+// tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
+// as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
+// was compared, the server reads it again and tries again, up to three attempts in all, then refuses
+// with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
+// refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft
+// too large to copy in one database transaction is refused with 422
 // `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
@@ -122,7 +129,11 @@ func (s *DraftScope) Save(ctx context.Context, in *SaveDraftVersionInput, opts .
 // each item taken as sent with defaults for its absent members. To return a member to its default,
 // name it in `clear`; naming a member that is not clearable, or one the same request also sets, is
 // refused with 400 `VALIDATION_FAILED`. A draft whose configuration would pass 256 KiB is refused
-// with 400 `CONFIGURATION_TOO_LARGE`. Returns the whole draft and its new ETag.
+// with 400 `CONFIGURATION_TOO_LARGE`. `If-Match: *` compares no ETag: it is treated as no `If-Match`,
+// so the change applies to the draft as it is. If the draft is changed by another write while this
+// one is being made, the server reads it again and applies the change again, up to three attempts
+// in all, then refuses with 409 `CONFLICT`: the draft kept changing, so try again. Returns the whole
+// draft and its new ETag.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
 // it, a stale ETag is refused with 412. WithIfMatch("*") (any version) is sent only when you pass it
