@@ -962,6 +962,7 @@ const _qua = "qualities";
 const _r = "roles";
 const _rA = "runAs";
 const _rAS = "retryAfterSeconds";
+const _rAe = "remembersAnswer";
 const _rE = "resultEvaluation";
 const _rF = "replayedFrom";
 const _rH = "requiredHeaders";
@@ -2609,8 +2610,8 @@ export var PhaseEnd$: StaticStructureSchema = [3, n0, _PE,
 ];
 export var PhaseField$: StaticStructureSchema = [3, n0, _PFh,
   0,
-  [_i, _ki, _de, _req, _opt, _t, _aT, _mBS, _dF, _sou, _pre],
-  [0, 0, 0, 0, 2, 0, 64 | 0, 1, 0, () => FieldSourceList, 0], 1
+  [_i, _ki, _de, _req, _opt, _t, _aT, _mBS, _dF, _sou, _rAe, _pre],
+  [0, 0, 0, 0, 2, 0, 64 | 0, 1, 0, () => FieldSourceList, 2, 0], 1
 ];
 export var PhaseOpening$: StaticStructureSchema = [3, n0, _PO,
   0,

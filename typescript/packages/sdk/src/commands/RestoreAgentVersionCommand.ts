@@ -294,6 +294,7 @@ export interface RestoreAgentVersionCommandOutput extends RestoreAgentVersionOut
  * //                     field: "STRING_VALUE",
  * //                   },
  * //                 ],
+ * //                 remembersAnswer: true || false,
  * //                 prerequisite: "STRING_VALUE",
  * //               },
  * //             ],

@@ -47,7 +47,7 @@ pub mod auth {
 }
 
 /// This SDK's version.
-pub const SDK_VERSION: &str = "0.14.0-beta.1";
+pub const SDK_VERSION: &str = "0.14.0-beta.2";
 
 /// The Caitlyn release the SDK was generated from (the highest `@since` in the model), sent as `Caitlyn-Sdk-Model`.
-pub const MODEL_VERSION: &str = "5.181.0";
+pub const MODEL_VERSION: &str = "5.204.0";

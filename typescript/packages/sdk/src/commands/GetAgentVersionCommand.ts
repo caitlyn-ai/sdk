@@ -299,6 +299,7 @@ export interface GetAgentVersionCommandOutput extends GetAgentVersionOutput, __M
  * //                     field: "STRING_VALUE",
  * //                   },
  * //                 ],
+ * //                 remembersAnswer: true || false,
  * //                 prerequisite: "STRING_VALUE",
  * //               },
  * //             ],

@@ -265,6 +265,7 @@ export interface CreateAgentCommandOutput extends CreateAgentOutput, __MetadataB
  *                   field: "STRING_VALUE",
  *                 },
  *               ],
+ *               remembersAnswer: true || false,
  *               prerequisite: "STRING_VALUE",
  *             },
  *           ],

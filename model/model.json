@@ -25789,6 +25789,13 @@
                         "smithy.api#documentation": "For `field`: where the value may come from, in order. Absent means the person."
                     }
                 },
+                "remembersAnswer": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "next",
+                        "smithy.api#documentation": "For a `field` in a `gather_info` phase: whether the agent keeps the person's answer for their later\nconversations, and asks them to confirm it before using it again. Defaults to false. Allowed only in a\nphase that is not unattended, on a field that is not a `document` field, whose sources are only the\nperson's answer or fixed lists. A configuration write that sets it elsewhere is refused."
+                    }
+                },
                 "prerequisite": {
                     "target": "ai.caitlyn.v3#PhaseId",
                     "traits": {

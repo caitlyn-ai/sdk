@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.1",
-  "modelVersion": "5.181.0",
+  "version": "0.14.0-beta.2",
+  "modelVersion": "5.204.0",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -45202,6 +45202,16 @@
           "length": {
             "max": 10
           }
+        },
+        {
+          "name": "remembersAnswer",
+          "location": "body",
+          "wire": "remembersAnswer",
+          "documentation": "For a `field` in a `gather_info` phase: whether the agent keeps the person's answer for their later\nconversations, and asks them to confirm it before using it again. Defaults to false. Allowed only in a\nphase that is not unattended, on a field that is not a `document` field, whose sources are only the\nperson's answer or fixed lists. A configuration write that sets it elsewhere is refused.",
+          "type": {
+            "type": "boolean"
+          },
+          "since": "5.204.0"
         },
         {
           "name": "prerequisite",

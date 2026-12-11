@@ -3222,6 +3222,13 @@ pub struct PhaseField {
     /// For `field`: where the value may come from, in order. Absent means the person.
     #[serde(rename = "sources", skip_serializing_if = "Option::is_none")]
     pub sources: Option<Vec<FieldSource>>,
+    /// For a `field` in a `gather_info` phase: whether the agent keeps the person's answer for their later
+    /// conversations, and asks them to confirm it before using it again. Defaults to false. Allowed only in
+    /// a
+    /// phase that is not unattended, on a field that is not a `document` field, whose sources are only the
+    /// person's answer or fixed lists. A configuration write that sets it elsewhere is refused.
+    #[serde(rename = "remembersAnswer", skip_serializing_if = "Option::is_none")]
+    pub remembers_answer: Option<bool>,
     /// For `prerequisite`: the phase that must be done first. Required on a prerequisite.
     #[serde(rename = "prerequisite", skip_serializing_if = "Option::is_none")]
     pub prerequisite: Option<String>,

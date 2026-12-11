@@ -1035,6 +1035,14 @@ class PhaseField(CaitlynModel):
     """For a `document` field: the document metadata field the value fills."""
     sources: list[FieldSource] | None = None
     """For `field`: where the value may come from, in order. Absent means the person."""
+    remembers_answer: bool | None = None
+    """For a `field` in a `gather_info` phase: whether the agent keeps the person's answer for their later
+    conversations, and asks them to confirm it before using it again. Defaults to false. Allowed only in a
+    phase that is not unattended, on a field that is not a `document` field, whose sources are only the
+    person's answer or fixed lists. A configuration write that sets it elsewhere is refused.
+
+    Added in Caitlyn 5.204.0.
+    """
     prerequisite: str | None = None
     """For `prerequisite`: the phase that must be done first. Required on a prerequisite."""
 

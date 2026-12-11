@@ -284,6 +284,7 @@ export interface ListHistoryEntriesCommandOutput extends ListHistoryEntriesOutpu
  * //                       field: "STRING_VALUE",
  * //                     },
  * //                   ],
+ * //                   remembersAnswer: true || false,
  * //                   prerequisite: "STRING_VALUE",
  * //                 },
  * //               ],

@@ -299,6 +299,7 @@ export interface ArchiveAgentVersionCommandOutput extends ArchiveAgentVersionOut
  * //                     field: "STRING_VALUE",
  * //                   },
  * //                 ],
+ * //                 remembersAnswer: true || false,
  * //                 prerequisite: "STRING_VALUE",
  * //               },
  * //             ],
