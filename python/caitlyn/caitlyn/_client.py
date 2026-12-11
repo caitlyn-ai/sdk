@@ -1524,10 +1524,12 @@ class AgentVersionsCollection:
         when `status` names `archived`. The draft and live are not entries of their own: read them with
         `draft` and `live`.
 
-        Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
-        in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
-        gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
-        theirs to see.
+        Needs `agents.list` on the agent, so a person who may only chat with it can pick a version. Each
+        row is listed only when the caller may reach it: a version in `draft` status needs the agent's
+        draft grant; the version in `live` status needs its `live` or `history` grant; any other needs its
+        `history` grant. A grant on the version itself also lists it, whatever its status. So a caller
+        with only the draft grant sees only draft versions, and a caller with none of these gets 200 with
+        an empty `items`, not 404: the agent exists for them, and nothing in the list is theirs to see.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions` (ListAgentVersions).
 
@@ -8701,10 +8703,12 @@ class AsyncAgentVersionsCollection:
         when `status` names `archived`. The draft and live are not entries of their own: read them with
         `draft` and `live`.
 
-        Needs `agents.read` on the agent. Each row is listed only when the caller may read it: a version
-        in `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither
-        gets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is
-        theirs to see.
+        Needs `agents.list` on the agent, so a person who may only chat with it can pick a version. Each
+        row is listed only when the caller may reach it: a version in `draft` status needs the agent's
+        draft grant; the version in `live` status needs its `live` or `history` grant; any other needs its
+        `history` grant. A grant on the version itself also lists it, whatever its status. So a caller
+        with only the draft grant sees only draft versions, and a caller with none of these gets 200 with
+        an empty `items`, not 404: the agent exists for them, and nothing in the list is theirs to see.
 
         Added in Caitlyn 5.149.0. Stability: preview. `GET /v3/agents/{agentId}/versions` (ListAgentVersions).
 

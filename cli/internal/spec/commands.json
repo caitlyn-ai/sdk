@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.3",
+  "version": "0.14.0-beta.4",
   "modelVersion": "5.205.0",
   "service": "Caitlyn",
   "permissions": {
@@ -19074,7 +19074,7 @@
       "code": 200,
       "stability": "preview",
       "title": "List versions",
-      "documentation": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status (`live` on the version live\npoints at), and which members differ from the version it was made from. Versions in `draft`,\n`published` and `live` status are listed unless `status` says otherwise; archived versions only\nwhen `status` names `archived`. The draft and live are not entries of their own: read them with\n`draft` and `live`.\n\nNeeds `agents.read` on the agent. Each row is listed only when the caller may read it: a version\nin `draft` status needs the agent's draft grant, any other its `history` grant. So a caller with only the draft grant sees only draft versions, and a caller with neither\ngets 200 with an empty `items`, not 404: the agent exists for them, and nothing in the list is\ntheirs to see.",
+      "documentation": "Lists an agent's named versions, newest first.\n\nEach entry says how the version was made, who made it, its status (`live` on the version live\npoints at), and which members differ from the version it was made from. Versions in `draft`,\n`published` and `live` status are listed unless `status` says otherwise; archived versions only\nwhen `status` names `archived`. The draft and live are not entries of their own: read them with\n`draft` and `live`.\n\nNeeds `agents.list` on the agent, so a person who may only chat with it can pick a version. Each\nrow is listed only when the caller may reach it: a version in `draft` status needs the agent's\ndraft grant; the version in `live` status needs its `live` or `history` grant; any other needs its\n`history` grant. A grant on the version itself also lists it, whatever its status. So a caller\nwith only the draft grant sees only draft versions, and a caller with none of these gets 200 with\nan empty `items`, not 404: the agent exists for them, and nothing in the list is theirs to see.",
       "since": "5.149.0",
       "readonly": true,
       "retrySafe": true,
@@ -19207,15 +19207,16 @@
         "pageSize": "limit"
       },
       "permission": {
-        "action": "agents.read",
+        "action": "agents.list",
         "entity": {
           "type": "agents",
           "from": "agentId",
-          "level": "read"
+          "level": "list"
         },
         "callers": [
           "person",
-          "api_client"
+          "api_client",
+          "guest"
         ],
         "scope": "agents:read"
       },
