@@ -1745,8 +1745,8 @@ pub struct MemorySettings {
     /// Whether the agent remembers. Defaults to false.
     #[serde(rename = "enabled", skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
-    /// The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be
-    /// able to read the store.
+    /// The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either
+    /// `remembers` switch is on. The store must be active. The caller must be able to read the store.
     #[serde(rename = "memoryStoreId", skip_serializing_if = "Option::is_none")]
     pub memory_store_id: Option<String>,
     /// The lowest relevance a memory needs to be recalled, from 0 to 1. Defaults to 0.4.
@@ -1755,10 +1755,12 @@ pub struct MemorySettings {
     /// The most memories recalled for one answer, from 1 to 100. Defaults to 10.
     #[serde(rename = "maxResults", skip_serializing_if = "Option::is_none")]
     pub max_results: Option<i32>,
-    /// Whether the agent remembers what people prefer. Defaults to false.
+    /// Whether the agent remembers what people prefer. Defaults to false. The memory store must
+    /// remember preferences.
     #[serde(rename = "remembersPreferences", skip_serializing_if = "Option::is_none")]
     pub remembers_preferences: Option<bool>,
-    /// Whether the agent remembers summaries of earlier conversations. Defaults to false.
+    /// Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory
+    /// store must remember summaries.
     #[serde(rename = "remembersSummaries", skip_serializing_if = "Option::is_none")]
     pub remembers_summaries: Option<bool>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values

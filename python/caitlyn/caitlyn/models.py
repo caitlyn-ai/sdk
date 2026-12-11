@@ -588,17 +588,25 @@ class MemorySettings(CaitlynModel):
     enabled: bool | None = None
     """Whether the agent remembers. Defaults to false."""
     memory_store_id: str | None = None
-    """The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be
-    able to read the store.
+    """The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either
+    `remembers` switch is on. The store must be active. The caller must be able to read the store.
     """
     minimum_relevance: float | None = None
     """The lowest relevance a memory needs to be recalled, from 0 to 1. Defaults to 0.4."""
     max_results: int | None = None
     """The most memories recalled for one answer, from 1 to 100. Defaults to 10."""
     remembers_preferences: bool | None = None
-    """Whether the agent remembers what people prefer. Defaults to false. Added in Caitlyn 5.176.0."""
+    """Whether the agent remembers what people prefer. Defaults to false. The memory store must
+    remember preferences.
+
+    Added in Caitlyn 5.176.0.
+    """
     remembers_summaries: bool | None = None
-    """Whether the agent remembers summaries of earlier conversations. Defaults to false. Added in Caitlyn 5.176.0."""
+    """Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory
+    store must remember summaries.
+
+    Added in Caitlyn 5.176.0.
+    """
 
 
 class AnswerModelSettings(CaitlynModel):
@@ -1041,7 +1049,7 @@ class PhaseField(CaitlynModel):
     phase that is not unattended, on a field that is not a `document` field, whose sources are only the
     person's answer or fixed lists. A configuration write that sets it elsewhere is refused.
 
-    Added in Caitlyn 5.204.0.
+    Added in Caitlyn 5.205.0.
     """
     prerequisite: str | None = None
     """For `prerequisite`: the phase that must be done first. Required on a prerequisite."""

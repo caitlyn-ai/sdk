@@ -1114,8 +1114,8 @@ export interface MemorySettings {
   enabled?: boolean | undefined;
 
   /**
-   * The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be
-   * able to read the store.
+   * The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either
+   * `remembers` switch is on. The store must be active. The caller must be able to read the store.
    * @public
    */
   memoryStoreId?: string | undefined;
@@ -1133,13 +1133,15 @@ export interface MemorySettings {
   maxResults?: number | undefined;
 
   /**
-   * Whether the agent remembers what people prefer. Defaults to false.
+   * Whether the agent remembers what people prefer. Defaults to false. The memory store must
+   * remember preferences.
    * @public
    */
   remembersPreferences?: boolean | undefined;
 
   /**
-   * Whether the agent remembers summaries of earlier conversations. Defaults to false.
+   * Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory
+   * store must remember summaries.
    * @public
    */
   remembersSummaries?: boolean | undefined;

@@ -23919,7 +23919,7 @@
                 "memoryStoreId": {
                     "target": "ai.caitlyn.v3#MemoryStoreId",
                     "traits": {
-                        "smithy.api#documentation": "The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be\nable to read the store."
+                        "smithy.api#documentation": "The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either\n`remembers` switch is on. The store must be active. The caller must be able to read the store."
                     }
                 },
                 "minimumRelevance": {
@@ -23946,14 +23946,14 @@
                     "target": "smithy.api#Boolean",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.176.0",
-                        "smithy.api#documentation": "Whether the agent remembers what people prefer. Defaults to false."
+                        "smithy.api#documentation": "Whether the agent remembers what people prefer. Defaults to false. The memory store must\nremember preferences."
                     }
                 },
                 "remembersSummaries": {
                     "target": "smithy.api#Boolean",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.176.0",
-                        "smithy.api#documentation": "Whether the agent remembers summaries of earlier conversations. Defaults to false."
+                        "smithy.api#documentation": "Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory\nstore must remember summaries."
                     }
                 }
             },
@@ -25792,7 +25792,7 @@
                 "remembersAnswer": {
                     "target": "smithy.api#Boolean",
                     "traits": {
-                        "ai.caitlyn.traits#since": "next",
+                        "ai.caitlyn.traits#since": "5.205.0",
                         "smithy.api#documentation": "For a `field` in a `gather_info` phase: whether the agent keeps the person's answer for their later\nconversations, and asks them to confirm it before using it again. Defaults to false. Allowed only in a\nphase that is not unattended, on a field that is not a `document` field, whose sources are only the\nperson's answer or fixed lists. A configuration write that sets it elsewhere is refused."
                     }
                 },

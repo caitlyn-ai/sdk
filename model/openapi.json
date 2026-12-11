@@ -35755,7 +35755,7 @@
                         "type": "string",
                         "maxLength": 128,
                         "minLength": 1,
-                        "description": "The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be\nable to read the store."
+                        "description": "The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either\n`remembers` switch is on. The store must be active. The caller must be able to read the store."
                     },
                     "minimumRelevance": {
                         "type": "number",
@@ -35772,11 +35772,11 @@
                     },
                     "remembersPreferences": {
                         "type": "boolean",
-                        "description": "Whether the agent remembers what people prefer. Defaults to false."
+                        "description": "Whether the agent remembers what people prefer. Defaults to false. The memory store must\nremember preferences."
                     },
                     "remembersSummaries": {
                         "type": "boolean",
-                        "description": "Whether the agent remembers summaries of earlier conversations. Defaults to false."
+                        "description": "Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory\nstore must remember summaries."
                     }
                 }
             },

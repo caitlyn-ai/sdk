@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.2",
-  "modelVersion": "5.204.0",
+  "version": "0.14.0-beta.3",
+  "modelVersion": "5.205.0",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -43186,7 +43186,7 @@
           "name": "memoryStoreId",
           "location": "body",
           "wire": "memoryStoreId",
-          "documentation": "The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be\nable to read the store.",
+          "documentation": "The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either\n`remembers` switch is on. The store must be active. The caller must be able to read the store.",
           "type": {
             "type": "string"
           },
@@ -43225,7 +43225,7 @@
           "name": "remembersPreferences",
           "location": "body",
           "wire": "remembersPreferences",
-          "documentation": "Whether the agent remembers what people prefer. Defaults to false.",
+          "documentation": "Whether the agent remembers what people prefer. Defaults to false. The memory store must\nremember preferences.",
           "type": {
             "type": "boolean"
           },
@@ -43235,7 +43235,7 @@
           "name": "remembersSummaries",
           "location": "body",
           "wire": "remembersSummaries",
-          "documentation": "Whether the agent remembers summaries of earlier conversations. Defaults to false.",
+          "documentation": "Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory\nstore must remember summaries.",
           "type": {
             "type": "boolean"
           },
@@ -45211,7 +45211,7 @@
           "type": {
             "type": "boolean"
           },
-          "since": "5.204.0"
+          "since": "5.205.0"
         },
         {
           "name": "prerequisite",

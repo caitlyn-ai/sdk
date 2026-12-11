@@ -1127,16 +1127,18 @@ func (v *LiveAvatarSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
 type MemorySettings struct {
 	// Whether the agent remembers. Defaults to false.
 	Enabled *bool `json:"enabled,omitempty"`
-	// The memory store, from `GET /v3/memory-stores`. Required when `enabled`. The caller must be
-	// able to read the store.
+	// The memory store, from `GET /v3/memory-stores`. Required when `enabled`, or when either
+	// `remembers` switch is on. The store must be active. The caller must be able to read the store.
 	MemoryStoreID *string `json:"memoryStoreId,omitempty"`
 	// The lowest relevance a memory needs to be recalled, from 0 to 1. Defaults to 0.4.
 	MinimumRelevance *float32 `json:"minimumRelevance,omitempty"`
 	// The most memories recalled for one answer, from 1 to 100. Defaults to 10.
 	MaxResults *int32 `json:"maxResults,omitempty"`
-	// Whether the agent remembers what people prefer. Defaults to false.
+	// Whether the agent remembers what people prefer. Defaults to false. The memory store must
+	// remember preferences.
 	RemembersPreferences *bool `json:"remembersPreferences,omitempty"`
-	// Whether the agent remembers summaries of earlier conversations. Defaults to false.
+	// Whether the agent remembers summaries of earlier conversations. Defaults to false. The memory
+	// store must remember summaries.
 	RemembersSummaries *bool `json:"remembersSummaries,omitempty"`
 
 	raw core.Raw

@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Final
 
-__version__: Final = "0.14.0-beta.2"
-SDK_MODEL: Final = "5.204.0"
+__version__: Final = "0.14.0-beta.3"
+SDK_MODEL: Final = "5.205.0"
 """The model version this SDK was generated from (the newest `@since`), sent as Caitlyn-Sdk-Model."""
 
 SINCE: Final[dict[str, str]] = {
