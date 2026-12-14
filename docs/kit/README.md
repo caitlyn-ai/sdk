@@ -12,6 +12,7 @@ navigation, generators and settings.
 | Scripts | `scripts/orb.ts`, `scripts/copy-command.ts` | The hero's orb, and a button that copies a command. |
 | Markdown plugins | `plugins/remark-heading-ids`, `plugins/rehype-tables`, `plugins/rehype-lead` | `{#id}` heading ids, tables that read at any width, and the lead paragraph. |
 | Search engines | `seo`, `seo/route-middleware`, `seo/built-pages` | Sitemaps per section with honest dates, robots.txt, IndexNow, meta descriptions; the route middleware (titles, the Markdown alternate, JSON-LD, the 404's noindex); and the checks a build runs over its built pages. |
+| AI tools | `seo/llms` | llms.txt: the site's pages by section, each linked at its Markdown copy (`llmsTxt`), and the check that every link is a Markdown copy the site publishes (`llmsLinkProblems`). |
 | Wording | `wording` | The public-wording check: a site's own prose rules, and the internal hosts and merge request links no site may name. |
 | Knowledge base | `front-matter`, `kb/publish` | Page front matter, and the publisher that syncs a site's pages into its knowledge base on ask.caitlyn.ai (`createPublisher(schema)`). |
 

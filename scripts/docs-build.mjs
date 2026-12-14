@@ -19,6 +19,7 @@ import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
 import { builtPageProblems } from '../docs/kit/src/seo/built-pages.mjs';
+import { llmsLinkProblems, llmsTxt } from '../docs/kit/src/seo/llms.mjs';
 import { HOME_TITLE, LIVE_URL, PAGE_DATES_FILE, SITE_TITLE, datePages, indexNowBody, indexNowUrls, metaDescription, isLive, lastModified, pageDatesJson, pageHash, readPageDates, robotsTxt, sitemapIndexXml, sitemapSections, sitemapXml } from './docs-sitemap.mjs';
 import { gitHistory } from './git-history.mjs';
 import { addTagTimes, atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases, readTagTimes } from './docs-changelog.mjs';
@@ -996,41 +997,47 @@ if (invalid) {
 }
 
 const mdUrl = (e) => `${PROD_URL}/${e.path}`;
-const section = (title, list) => [`## ${title}`, '', ...list.map((e) => `- [${e.title}](${mdUrl(e)}): ${description(e.page.body)}`), ''];
+// llms.txt (the docs kit's llmsTxt): each entry its page's Markdown copy with a line on what it covers
+const entry = (e) => ({ title: e.title, url: mdUrl(e), description: description(e.page.body) });
+const section = (heading, list) => ({ heading, entries: list.map(entry) });
 const kind = (k) => entries.filter((e) => e.page.kind === k);
 const startOrder = (e) => (e.page.slug === '' ? -1 : START.includes(e.page.slug) ? START.indexOf(e.page.slug) : START.length);
 const startPages = kind('pages').sort((a, b) => startOrder(a) - startOrder(b));
-const llms = [
-  '# Caitlyn developer docs',
-  '',
-  '> The Caitlyn v3 API and its SDKs: how to sign in, call the API, handle errors, retries, streams and pages,',
-  '> the reference for every operation, type and error code, and how to embed the chat, set up sign-in and connect MCP tools.',
-  '> Every page is also Markdown, at its address',
-  '> with `.md` in place of the trailing slash.',
-  '',
-  ...section('Start here', startPages),
-  ...section('Guides', kind('guides')),
-  ...SECTIONS.flatMap((s) => section(s.label, sectionPages(s, entries.map((e) => e.page)).map((pg) => entries.find((e) => e.page === pg)))),
-  ...section('SDK reference', kind('reference')),
-  ...section('HTTP API reference', kind('api')),
-  ...section('Types', kind('types')),
-  '## CLI',
-  '',
-  `- [The CLI's own index](${PROD_URL}/cli/llms.txt): every CLI page, the command reference included, each with a line on what it covers`,
-  ...kind('cli').filter((e) => e.page.source !== TREE_FILE || e.page.slug === 'cli/reference').map((e) => `- [${e.title}](${mdUrl(e)}): ${description(e.page.body)}`),
-  '',
-  '## Optional',
-  '',
-  ...kind('errors').map((e) => `- [${e.title}](${mdUrl(e)}): ${description(e.page.body)}`),
-  '',
+const llmsSections = [
+  section('Start here', startPages),
+  section('Guides', kind('guides')),
+  ...SECTIONS.map((s) => section(s.label, sectionPages(s, entries.map((e) => e.page)).map((pg) => entries.find((e) => e.page === pg)))),
+  section('SDK reference', kind('reference')),
+  section('HTTP API reference', kind('api')),
+  section('Types', kind('types')),
+  {
+    heading: 'CLI',
+    entries: [
+      { title: "The CLI's own index", url: `${PROD_URL}/cli/llms.txt`, description: 'every CLI page, the command reference included, each with a line on what it covers' },
+      ...kind('cli').filter((e) => e.page.source !== TREE_FILE || e.page.slug === 'cli/reference').map(entry),
+    ],
+  },
+  section('Optional', kind('errors')),
 ];
 // The Changelog's entry lists the stable releases (its Markdown copy leaves the betas out): one line under it links
 // the beta feed
-{
-  const at = llms.findIndex((l) => l.includes(`(${PROD_URL}/changelog.md)`));
-  if (at >= 0 && releases.some((r) => r.beta)) llms.splice(at + 1, 0, `  - [The betas' feed](${PROD_URL}${CHANGELOG_BETA_FEED}): every release, betas included (Atom)`);
+if (releases.some((r) => r.beta)) {
+  const changelog = llmsSections.flatMap((s) => s.entries).find((e) => e.url === `${PROD_URL}/changelog.md`);
+  if (changelog) changelog.children = [{ title: "The betas' feed", url: `${PROD_URL}${CHANGELOG_BETA_FEED}`, description: 'every release, betas included (Atom)' }];
 }
-fs.writeFileSync(path.join(site, 'llms.txt'), llms.join('\n'));
+fs.writeFileSync(
+  path.join(site, 'llms.txt'),
+  llmsTxt({
+    title: 'Caitlyn developer docs',
+    summary: [
+      'The Caitlyn v3 API and its SDKs: how to sign in, call the API, handle errors, retries, streams and pages,',
+      'the reference for every operation, type and error code, and how to embed the chat, set up sign-in and connect MCP tools.',
+      'Every page is also Markdown, at its address',
+      'with `.md` in place of the trailing slash.',
+    ],
+    sections: llmsSections,
+  }),
+);
 // The Changelog's Atom feed, at the address the page and every page's head name (docs/site/astro.config.mjs)
 fs.writeFileSync(path.join(site, CHANGELOG_FEED), atomFeed(releases, pages, { base: PROD_URL, feed: CHANGELOG_FEED, errorCodes, codeOperations }));
 fs.writeFileSync(path.join(site, CHANGELOG_BETA_FEED), atomFeed(releases, pages, { base: PROD_URL, feed: CHANGELOG_BETA_FEED, betas: true, errorCodes, codeOperations }));
@@ -1046,14 +1053,9 @@ fs.writeFileSync(path.join(site, CHANGELOG_BETA_FEED), atomFeed(releases, pages,
   fs.writeFileSync(path.join(site, 'cli/llms.txt'), files.index);
 }
 // Every link in the llms.txt files is a Markdown copy the site publishes (or the other llms.txt, or a Changelog feed):
-// what they index is read as Markdown, never as HTML
+// what they index is read as Markdown, never as HTML (the docs kit's llmsLinkProblems)
 for (const file of ['llms.txt', 'cli/llms.txt']) {
-  for (const m of fs.readFileSync(path.join(site, file), 'utf8').matchAll(/\]\((https:\/\/[^)\s]+)\)/g)) {
-    if (!m[1].startsWith(`${PROD_URL}/`)) continue;
-    const rel = m[1].slice(PROD_URL.length + 1);
-    const feed = `/${rel}` === CHANGELOG_FEED || `/${rel}` === CHANGELOG_BETA_FEED;
-    if ((!feed && !/\.(md|txt)$/.test(rel)) || !fs.existsSync(path.join(site, rel))) fail(`/${file}`, `links ${m[1]}, which is not a Markdown copy the site publishes`);
-  }
+  for (const problem of llmsLinkProblems({ site, base: PROD_URL, file, allow: [CHANGELOG_FEED, CHANGELOG_BETA_FEED] })) fail(`/${file}`, problem);
 }
 fs.writeFileSync(
   path.join(out, 'pages.json'),
