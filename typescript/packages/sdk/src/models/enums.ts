@@ -1029,7 +1029,7 @@ export const UnattendedRunTriggerPausedReason = {
    */
   CANNOT_START_RUNS: "cannot_start_runs",
   /**
-   * The API client that set it up was revoked.
+   * The API client that set it up was revoked, was turned off for this workspace, or is not allowed to use the API.
    */
   CLIENT_REVOKED: "client_revoked",
   /**

@@ -2483,7 +2483,7 @@ class UnattendedRunTriggerPausedReason(OpenEnum):
     TOKEN_EXPIRED = "token_expired"
     """The personal access token that set it up has expired."""
     CLIENT_REVOKED = "client_revoked"
-    """The API client that set it up was revoked."""
+    """The API client that set it up was revoked, was turned off for this workspace, or is not allowed to use the API."""
     SERVICE_ROLE_MISSING = "service_role_missing"
     """The API client that set it up has no role to act as: its service role was deleted."""
     CANNOT_SIGN_IN = "cannot_sign_in"

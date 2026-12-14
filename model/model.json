@@ -32007,7 +32007,7 @@
                 "CLIENT_REVOKED": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "The API client that set it up was revoked.",
+                        "smithy.api#documentation": "The API client that set it up was revoked, was turned off for this workspace, or is not allowed to use the API.",
                         "smithy.api#enumValue": "client_revoked"
                     }
                 },
