@@ -5,6 +5,9 @@ resources: []
 integrations:
   - auth0
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/admin/manage-sign-in-methods/ Set up sign-in with Microsoft, Google or Auth0
+  - https://docs.caitlyn.ai/admin/map-groups-to-roles/ Give directory groups their roles
 ---
 
 # Set up Auth0 SSO

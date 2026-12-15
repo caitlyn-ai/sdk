@@ -6,6 +6,9 @@ integrations:
   - mcp-connectors
   - agentcore
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/connections/connectors/ Connect an outside service so agents can use it
+  - https://docs.caitlyn.ai/agents/create-an-agent/ Create an agent and give it a knowledge base and a tool
 ---
 
 # Deploy an MCP server to AgentCore

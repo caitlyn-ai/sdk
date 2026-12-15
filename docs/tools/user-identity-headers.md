@@ -5,6 +5,8 @@ resources: []
 integrations:
   - mcp-connectors
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/connections/connectors/ Connect an outside service so agents can use it
 ---
 
 # Identify the user behind a tool call

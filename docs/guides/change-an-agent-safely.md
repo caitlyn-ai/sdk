@@ -15,6 +15,10 @@ operations:
   - GetHistoryEntry
   - ResetDraftVersion
   - DeleteAgentVersion
+productLinks:
+  - https://docs.caitlyn.ai/agents/versions/ Test a new version and make it live
+  - https://docs.caitlyn.ai/agents/agent-settings/ Agent settings
+  - https://docs.caitlyn.ai/agents/create-an-agent/ Create an agent and give it a knowledge base and a tool
 ---
 
 # Change an agent safely

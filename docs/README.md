@@ -38,7 +38,8 @@ make docs                                   # or, with Node 24 on your machine:
 | `docs/site/` | The Astro Starlight project, with Astro and Starlight pinned to exact versions in `package-lock.json`. |
 
 The build fails on front matter ingestion would skip, a page whose code differs from its example, a
-site-relative link to a page or heading that does not exist, a raw HTML heading, and a page Starlight did not write.
+site-relative link to a page or heading that does not exist, a link to a product docs page the live docs.caitlyn.ai
+does not have (see "Links to the product docs"), a raw HTML heading, and a page Starlight did not write.
 
 **Since, and Not available yet.** Whether workspaces serve an operation, and since which release, comes from the
 latest model the app has published, not from the snapshot the SDKs are generated from. `scripts/docs-build.sh`
@@ -154,9 +155,10 @@ metric-matched to Euclid keeps text still when they arrive.
 
 | Component | What it does |
 | --- | --- |
+| `SiteTitle.astro`, `SiteSwitch.astro` (the switch: kit) | The top bar: the Caitlyn lockup, then the switch between the docs sites, "Developer docs", this site, a hairline, and "Product docs ↗", the way across to docs.caitlyn.ai, whose own top bar leads back here (`src/site-switch.mjs` names both). Only the way across is a navigation landmark, and "Developer docs" is hidden from screen readers (the lockup's own name says it). The lockup never shrinks; when the bar runs short the name truncates. Breakpoints: below 30rem the name hides and the way across stays; below 23rem (368px), where it no longer fits beside the search and menu buttons (Starlight's title area clips it), a page with a sidebar (`html[data-has-sidebar]`) drops it too, while the home page, which has no menu, keeps it at every width. Below Starlight's 50rem the mobile menu also carries the way across: "Product docs ↗" above Starlight's own menu footer (`MobileMenuFooter.astro`, on the kit's). |
 | `Hero.astro` (kit) | The landing page's hero: the system's Edge cover archetype on the dark cover ground, with the approved amber orb (the kit's `assets/orb-amber.png`, as supplied) entering from the right, the title, the tagline and a Get started button. Under it, the four places most readers start, as cards. |
 | `PageTitle.astro` | The page header: a kicker naming where the page sits, then the title. The page's first paragraph is styled as its lead, and a strong rule closes the opening on every page. Only a guide (`pageType: guide`) numbers its sections 01, 02 and on, because only a guide's sections are steps. |
-| `WhatsNext.astro`, `NextCards.astro` (the cards: kit) | "What's next" at the end of a page: four cards or two, two across, each with an icon, the section's label, the title and a description. The candidates are the page's own closing `## Next` (or `## Next steps`, `## What's next`) list, which the build takes out of the page body (the Markdown copies keep it), then the page's entry in `src/whats-next.json`, then the pages beside it in the sidebar; the page the Next link already shows is left out. An item in the page's list that is not a page on this site stays as a note under the cards. |
+| `WhatsNext.astro`, `NextCards.astro` (the cards: kit) | "What's next" at the end of a page: four cards or two, two across, each with an icon, the section's label, the title and a description. The candidates are the page's own closing `## Next` (or `## Next steps`, `## What's next`) list, which the build takes out of the page body (the Markdown copies keep it), then the page's entry in `src/whats-next.json`, then the pages beside it in the sidebar; the page the Next link already shows is left out. An item in the page's list that is not a page on this site stays as a note under the cards. Then the page's links to the product docs, as cross-site cards (`CrossSiteCards.astro`, kit; see "Links to the product docs" below). Each card's link reads its title first; the "Product docs" label above it comes after it in the markup. |
 | `Feedback.astro` (kit) | "Was this page useful?", a rounded panel with Helpful and Needs work buttons. Shown only when the build sets `PUBLIC_DOCS_FEEDBACK=on` (the live build and merge request builds do), and sent only when it also sets `PUBLIC_DOCS_FEEDBACK_ENDPOINT` (only the live build does); it sends the page's path and yes or no, nothing else. Without an endpoint it says the answer was not sent. |
 | `Pagination.astro` (kit) | Previous and next, in sidebar order, as two rounded cards. |
 | `rehype-tables.mjs` (kit) | Every table cell carries its column's label. The reference's member, event and error tables become compact rows: the name (or status) with a muted line of its type and where it is sent (or its error class), and a Required label; the codes and description beside it. Another table of four or more columns reads as an index. A cell of comma-separated codes becomes a list. |
@@ -166,6 +168,60 @@ metric-matched to Euclid keeps text still when they arrive.
 **The Caitlyn widget** (the kit's `CaitlynWidget.astro`, given this site's agent and alias in `Footer.astro`) is "Ask Caitlyn", the chat launcher in the
 bottom right corner: the developer-docs agent on ask.caitlyn.ai, answering from these docs as a guest. It loads only
 when the build sets `PUBLIC_DOCS_WIDGET=on` (the live build and merge request builds do).
+
+## Links to the product docs
+
+The product docs at [docs.caitlyn.ai](https://docs.caitlyn.ai/) are for the people who use and run Caitlyn. Its pages
+list the pages here that cover the same ground (`developerLinks`), and a hand-written page here lists its matches
+there in `productLinks`, in the same form: each item the page's address and, optionally, its title, as a YAML list, or
+on one line separated by ` | ` (so a title written in the one-line form can't contain `|`; the list form has no such
+limit). An item whose title has ": " in it goes in double quotes, or YAML reads it as a key and a value; the build
+refuses it unquoted. Each card shows the live page's own title, in full, as docs.caitlyn.ai's `llms.txt` gives it when the site is
+built, so a page renamed there follows by itself. A title written here is the fallback, shown only when `llms.txt`
+can't be read (or doesn't list that page); when it differs from the live title the build warns, and the card still
+shows the live one. A link to a heading on a page (`…/<path>/#<heading>`) takes the page's title, not the heading's. A
+page lists at most four: the cards show four as two rows of two, and more would bury its own "What's next".
+
+```yaml
+productLinks:
+  - https://docs.caitlyn.ai/knowledge/add-documents/ Add documents to a knowledge base
+  - https://docs.caitlyn.ai/knowledge/document-access/ Decide who can see each document
+```
+
+They show at the end of the page, after "What's next", as cards that lead out ("Product docs", the title with ↗, "At
+docs.caitlyn.ai."), as docs.caitlyn.ai shows its links here. They are the page's, not the knowledge base's: the
+Markdown copy, `pages.json` and Ask Caitlyn leave them out (`scripts/docs-product-links.mjs`, taken out of the front
+matter in `scripts/docs-guides.mjs`). Link a page there only when it explains to the people who use Caitlyn what this
+page covers for developers: the agent, knowledge base, sign-in, connection or feature itself.
+
+The build fails on an address that is not an https page on docs.caitlyn.ai (`https://docs.caitlyn.ai/<path>/`), one
+listed twice, a page listing more than four, any on the landing page (it has no "What's next"; its text names the
+product docs), a link to a page the live docs.caitlyn.ai doesn't have (every link must be a page listed in that site's
+sitemap, `sitemap.xml` and the topics' sitemaps it indexes), and a link with no title either here or in that site's
+`llms.txt`, read in the same step. Each fetch is tried three times, a second and then
+two seconds apart, when it times out, fails on the network or gets a 5xx, 408 or 429 answer; a 404 fails at once.
+When the sitemap or `llms.txt` still can't be read:
+
+| Build | What happens |
+| --- | --- |
+| The live build (`DOCS_LIVE=on`, no tag): `docs:build` in every `main` pipeline, whatever started it (a push, a schedule, the app's trigger) | It fails, so a broken link never reaches the live site unchecked |
+| A release's `v*` tag (`DOCS_LIVE=on` with `CI_COMMIT_TAG`) | It warns, leaves the check out and shows the titles written here, so another site's outage never holds up a release's docs; `main` checked the same links |
+| Any build without `DOCS_LIVE=on`: a merge request's, `cli:agent-eval:nightly`'s own build of the docs, a local `make docs` | It warns, leaves the check out and shows the titles written here (a link with none shows its address): it publishes nothing |
+
+That policy covers only a site that can't be read. A page that docs.caitlyn.ai renames only changes its cards' titles
+(and warns where a title here differs). A page it removes or moves makes the link wrong, and that fails every build
+that reads the site, a merge request's and a release tag's included, until its `productLinks` here is updated.
+
+That is stricter than the other thing the build reads from a live site, this site's own `sitemap-dates.json`, which
+only ever warns (every page is then dated by its sources). `scripts/docs-product-links.mjs` `sitemapFailureFails`
+decides it.
+
+After `astro build`, the build reads what it wrote (`builtProductLinkProblems`): the home page and every page with
+`productLinks` must link https://docs.caitlyn.ai/ from the top bar's switch and from the mobile menu (the home page,
+which has no mobile menu, from its own "The product docs" section instead), and each of those
+pages must show one cross-site card per link, to its address. It finds each by its class, whatever the attributes'
+order and whatever other classes (a scoped Astro class) it has. `llms.txt` names the product docs' own `llms.txt`, and
+the landing page says where they are.
 
 ## Publishing
 

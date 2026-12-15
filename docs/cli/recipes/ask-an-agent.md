@@ -9,6 +9,9 @@ operations:
   - CreateConversation
   - SendMessage
   - WatchConversation
+productLinks:
+  - https://docs.caitlyn.ai/using-agents/ask-a-question/ Ask a question and check the answer
+  - https://docs.caitlyn.ai/agents/versions/ Test a new version and make it live
 ---
 
 # Ask an agent

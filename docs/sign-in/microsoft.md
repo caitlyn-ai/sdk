@@ -5,6 +5,10 @@ resources: []
 integrations:
   - microsoft-entra-id
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/admin/manage-sign-in-methods/ Set up sign-in with Microsoft, Google or Auth0
+  - https://docs.caitlyn.ai/admin/microsoft-entra-provisioning/ Keep people in step with Microsoft Entra
+  - https://docs.caitlyn.ai/admin/map-groups-to-roles/ Give directory groups their roles
 ---
 
 # Set up Microsoft SSO

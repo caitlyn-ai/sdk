@@ -5,6 +5,8 @@ resources: []
 integrations:
   - workload-identity
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/connections/api-credentials/ Give a system access with an API integration
 ---
 
 # The CLI in CI

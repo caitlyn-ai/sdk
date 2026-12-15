@@ -24,6 +24,10 @@ operations:
   - GetUpload
   - PutAccess
   - GetAccess
+productLinks:
+  - https://docs.caitlyn.ai/knowledge/add-documents/ Add documents to a knowledge base
+  - "https://docs.caitlyn.ai/knowledge/manage-documents/ Look after your documents: rename, move, describe and delete"
+  - https://docs.caitlyn.ai/knowledge/document-access/ Decide who can see each document
 ---
 
 # Load documents

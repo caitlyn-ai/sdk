@@ -4,6 +4,8 @@ sinceVersion: 5000115000000
 resources: []
 integrations: []
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/security/who-can-do-what/ Who can do what
 ---
 
 # Sign in from a browser

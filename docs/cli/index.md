@@ -7,6 +7,8 @@ resources:
   - conversation
 integrations: []
 operations: []
+productLinks:
+  - "https://docs.caitlyn.ai/connections/connect-your-own-systems/ Connect your own systems: API, SDKs, CLI and MCP"
 ---
 
 # The Caitlyn CLI

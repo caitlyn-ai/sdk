@@ -20,6 +20,10 @@ operations:
   - CompleteIngestionBatchUploads
   - CancelIngestionBatch
   - WatchKnowledgeBase
+productLinks:
+  - https://docs.caitlyn.ai/knowledge/finding-and-citing-answers/ How Caitlyn finds and cites answers
+  - https://docs.caitlyn.ai/knowledge/how-knowledge-bases-work/ Knowledge bases explained
+  - https://docs.caitlyn.ai/knowledge/what-you-can-add/ What you can add to a knowledge base
 ---
 
 # How ingestion works

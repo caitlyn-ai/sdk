@@ -17,6 +17,10 @@ operations:
   - ReplayUnattendedRun
   - CreateUnattendedRunTrigger
   - SendUnattendedRunTriggerDelivery
+productLinks:
+  - https://docs.caitlyn.ai/agents/unattended-review-agents/ Let an agent run on its own
+  - https://docs.caitlyn.ai/agents/unattended-runs/ Check what unattended runs did
+  - https://docs.caitlyn.ai/policies/about-policies/ How policy sets check work against your rules
 ---
 
 # Run an agent unattended
@@ -185,7 +189,8 @@ while let Some(artefact) = artefacts.next().await {
 ```
 
 The run's transcript is `messages`, the documents it started with are `attachments`, and any policy reviews it made
-are `policyReviews`.
+are `policyReviews`: a Policy Review phase in the agent's workflow checks the run's documents against a policy set,
+and each review records what it found against that set's rules.
 
 ## Follow it as it works
 

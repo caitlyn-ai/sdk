@@ -6,6 +6,8 @@ integrations:
   - embed-widget
   - live-avatar
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/connections/put-an-agent-on-your-website/ Put an agent on your website
 ---
 
 # Embed widget and chat widget

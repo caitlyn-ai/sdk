@@ -7,6 +7,9 @@ integrations:
   - mcp-server
   - mcp-connectors
 operations: []
+productLinks:
+  - "https://docs.caitlyn.ai/connections/connect-your-own-systems/ Connect your own systems: API, SDKs, CLI and MCP"
+  - https://docs.caitlyn.ai/connections/put-an-agent-on-your-website/ Put an agent on your website
 ---
 
 # How to integrate

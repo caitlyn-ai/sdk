@@ -22,7 +22,8 @@ export function parseFrontMatter(markdown) {
   const out = {};
   let key = null;
   for (const line of m[1].split('\n')) {
-    const item = /^\s+-\s+(.*)$/.exec(line);
+    // A list item, indented or at the key's own column (both are YAML)
+    const item = /^\s*-\s+(.*)$/.exec(line);
     if (item && key) {
       out[key] = [...list(out[key]), item[1].trim()];
       continue;
