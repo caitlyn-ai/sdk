@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
+import ai.caitlyn.codegen.model.PreparedModel;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ class ErrorMembersTest {
 
     @BeforeAll
     static void load() {
-        base = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        base = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
     }
 
     /** The repository's model with ConflictError given the members {@code more} adds. */

@@ -1,11 +1,13 @@
 // Writes build/model/model.json, the model the generators read, from the committed snapshot
-// model/model.json. It checks the snapshot against model/model.lock.json, then:
+// model/model.json, and build/model/model.beta.json, the beta channel's, which the generator tests read on every
+// channel. It checks the snapshot against model/model.lock.json, then:
 //   - removes the `validators` and `suppressions` metadata: they name the app's Caitlyn lint rules,
 //     which run in the app's model build and are not on the generators' classpath;
 //   - replaces any @since("next") with the lock's `stampNext`. A published model never contains
-//     "next" (the app's release stamps it); an unpublished build, such as the current snapshot, does. That is the
-//     pre-release case, a model built from a branch of the app: the SDKs say "Since Caitlyn <stampNext>" and the
-//     docs, reading the raw snapshot, say "Not available yet: arrives in Caitlyn <stampNext>" (docs/README.md).
+//     "next" (the app's release stamps it); an unpublished build does until the app releases it: one built from a
+//     branch of the app, or from the app's main between a merge and its next release. The SDKs say "Since Caitlyn
+//     <stampNext>" and the docs, reading the raw snapshot, say "Not available yet: arrives in Caitlyn <stampNext>"
+//     (docs/README.md).
 //   - for the stable channel, leaves out the experimental operations and the shapes only they use
 //     (scripts/model-channel.mjs): SDK_CHANNEL, else VERSION's channel (a pre-release version is beta, which has
 //     every public operation). So a stable release's SDKs, CLI, conformance cases and suites have no experimental
@@ -70,9 +72,15 @@ fs.mkdirSync(path.dirname(output), { recursive: true });
 // Atomically: the language suites run at once in model:main (scripts/model-main-suites.sh), and each prepares the
 // model again while the others read it. A rename replaces the file whole, so a reader sees the old file or the new
 // one, never part of one.
-const partial = `${output}.${process.pid}.partial`;
-fs.writeFileSync(partial, JSON.stringify(out, null, 2));
-fs.renameSync(partial, output);
+const write = (file, model) => {
+  const partial = `${file}.${process.pid}.partial`;
+  fs.writeFileSync(partial, JSON.stringify(model, null, 2));
+  fs.renameSync(partial, file);
+};
+write(output, out);
+// The generator tests read the beta channel's model on every channel (codegen's PreparedModel), so a stable build
+// (scripts/stamp-stable.sh) tests the generators against the same operations a beta does: build/model/model.beta.json.
+if (!dev) write(path.join(path.dirname(output), 'model.beta.json'), ast);
 const from = dev ? `the dev model ${path.relative(root, input)}` : (lock.version ?? 'an unpublished model');
 console.log(`prepare-model: ${path.relative(root, output)} from ${from} (${sha.slice(0, 12)})` +
   (stamped ? `, ${stamped} @since("next") stamped as ${stampNext}` : '') +

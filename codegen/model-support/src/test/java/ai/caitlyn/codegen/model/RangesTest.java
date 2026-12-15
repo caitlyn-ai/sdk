@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -12,14 +11,14 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import software.amazon.smithy.model.Model;
 
-/** The @range rules each request carries (PROTOCOL.md 3), on the repository's own model (model/model.json). */
+/** The @range rules each request carries (PROTOCOL.md 3), on the repository's own model (the prepared model, PreparedModel). */
 class RangesTest {
 
     static Map<String, List<Ranges.Rule>> rules;
 
     @BeforeAll
     static void load() {
-        Model model = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        Model model = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
         rules = Ranges.of(model, model.getServiceShapes().iterator().next().getId());
     }
 

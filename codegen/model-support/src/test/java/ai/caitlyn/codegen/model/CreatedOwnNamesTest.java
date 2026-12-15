@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import software.amazon.smithy.codegen.core.CodegenException;
 import software.amazon.smithy.model.Model;
@@ -118,7 +117,7 @@ class CreatedOwnNamesTest {
 
     @Test
     void theRepositorysModelPassesAndIsChecked() throws Exception {
-        Model model = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        Model model = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
         ServiceShape service = model.getServiceShapes().iterator().next();
         ScopeTree t = assertDoesNotThrow(() -> ScopeTree.of(model, service));
         // Its created ingestion batch keeps start() beside the batch's `start` mode, which is read from `created`.
@@ -126,7 +125,7 @@ class CreatedOwnNamesTest {
                 && m.creates.get().collection().scope.methods.stream().anyMatch(s -> s.name.equals("start")))));
         // The same model with the batch's start() renamed to `created` is refused: the check covers this model's
         // created scopes, not only the small one above.
-        Model renamed = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json"))
+        Model renamed = Model.assembler().discoverModels().addImport(PreparedModel.PATH)
                 .addUnparsedModel("rename.smithy", """
                         $version: "2"
                         namespace ai.caitlyn.v3

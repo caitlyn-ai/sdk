@@ -63,16 +63,19 @@ import { gzipSync } from 'node:zlib';
 // 43 265 to 46 300 for Node) and 186 to the Caitlyn class (58 332 to 62 237). The allowance is about 10% above that.
 // The budgets are the ones set on 2026-11-25, at the 87 operations of the model locked then. A runtime change still
 // raises `budget` by hand, with about 1 KB to spare at BUDGET_OPERATIONS.
+// On 2026-12-15, at 116 operations, the five bundles of one operation or of streaming chat had 134 to 244 bytes left
+// (45 487 for one operation and in a web worker, 45 606 with oauth sign-in, 50 616 with streaming chat, 48 596 for
+// Node): each budget rose by 1 000 to keep about 1 KB spare. The Caitlyn class, with 1 219 left, kept its budget.
 const BUDGET_OPERATIONS = 87;
 const ENTRIES = {
   'client + one operation': {
-    budget: 41_000,
+    budget: 42_000,
     perOperation: 160,
     code: `import { createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk';
 export const run = (token) => getAgentVersion(createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token } }), { agentId: 'A', version: 'draft' });`,
   },
   'client + one operation + oauth sign-in': {
-    budget: 41_100,
+    budget: 42_100,
     perOperation: 160,
     code: `import { createAuth, createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk';
 const options = { workspace: 'your-company.caitlyn.ai', auth: { mode: 'oauth', clientId: 'app', redirectUri: location.origin + '/callback' } };
@@ -83,7 +86,7 @@ export const finish = (p) => auth.handleCallback(p);
 export const run = () => getAgentVersion(client, { agentId: 'A', version: 'draft' });`,
   },
   'client + streaming chat': {
-    budget: 46_200, // 0.10.1: a message's attachments are sent with the storage stall timer (files.ts); the stream runtime's resume from a
+    budget: 47_200, // 0.10.1: a message's attachments are sent with the storage stall timer (files.ts); the stream runtime's resume from a
     // watch's own Last-Event-ID (45 109)
     perOperation: 160,
     code: `import { createCaitlynClient, sendMessage } from '@caitlyn-ai/sdk';
@@ -100,14 +103,14 @@ export const caitlyn = new Caitlyn({ workspace: 'your-company.caitlyn.ai', auth:
   // and the browser build when it imports '@caitlyn-ai/sdk/browser'.
   // A Node bundle (a Lambda, say): the Node build, on fetch, with nothing from the Smithy HTTP handlers.
   'client + one operation, bundled for Node': {
-    budget: 44_200,
+    budget: 45_200,
     perOperation: 160,
     platform: 'node',
     code: `import { createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk';
 export const run = (token) => getAgentVersion(createCaitlynClient({ workspace: 'your-company.caitlyn.ai', auth: { mode: 'token', token } }), { agentId: 'A', version: 'draft' });`,
   },
   'client + one operation, @caitlyn-ai/sdk/browser in a web worker': {
-    budget: 41_000,
+    budget: 42_000,
     perOperation: 160,
     conditions: ['worker'],
     code: `import { createCaitlynClient, getAgentVersion } from '@caitlyn-ai/sdk/browser';

@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
+import ai.caitlyn.codegen.model.PreparedModel;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class ClientNamesTest {
      * {@code workspace} goes first, so the test means the same before and after the model has one.
      */
     static Model withArea(String name) {
-        Model base = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        Model base = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
         List<Shape> existing = base.getResourceShapes().stream()
                 .filter(r -> r.getId().getName().equals("Workspace"))
                 .flatMap(r -> java.util.stream.Stream.concat(java.util.stream.Stream.of((Shape) r),

@@ -15,7 +15,7 @@ import software.amazon.smithy.model.Model;
 import software.amazon.smithy.model.node.Node;
 import software.amazon.smithy.model.shapes.ServiceShape;
 
-/** The scope tree of the repository's own model (model/model.json): the places PROTOCOL.md 10 and the DX review name. */
+/** The scope tree of the repository's own model (the prepared model, PreparedModel): the places PROTOCOL.md 10 and the DX review name. */
 class ScopeTreeTest {
 
     static ScopeTree tree;
@@ -24,7 +24,7 @@ class ScopeTreeTest {
 
     @BeforeAll
     static void load() throws Exception {
-        Path file = Path.of("../../model/model.json");
+        Path file = PreparedModel.PATH;
         Model model = Model.assembler().discoverModels().addImport(file).assemble().unwrap();
         ServiceShape service = model.getServiceShapes().iterator().next();
         tree = ScopeTree.of(model, service);
