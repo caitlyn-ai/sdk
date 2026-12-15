@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
+import ai.caitlyn.codegen.model.PreparedModel;
 import org.junit.jupiter.api.Test;
 import software.amazon.smithy.codegen.core.CodegenException;
 import software.amazon.smithy.model.Model;
@@ -19,7 +19,7 @@ class LocalNamesTest {
 
     /** The repository's model with a top-level area whose read takes {@code input} and returns {@code output}. */
     static Model withArea(String input, String output) {
-        Model base = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        Model base = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
         String area = """
                 $version: "2"
                 namespace ai.caitlyn.v3

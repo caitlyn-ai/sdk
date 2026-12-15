@@ -3,7 +3,7 @@ package ai.caitlyn.codegen.typescript;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.nio.file.Path;
+import ai.caitlyn.codegen.model.PreparedModel;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +21,7 @@ class ErrorMemberNamesTest {
 
     @BeforeAll
     static void load() {
-        base = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        base = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
     }
 
     @Test

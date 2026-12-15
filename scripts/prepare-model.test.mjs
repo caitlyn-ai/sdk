@@ -1,5 +1,5 @@
-// Tests for scripts/prepare-model.mjs's dev mode, the app's local loop (scripts/dev-sdk.sh). scripts/test-typescript.sh
-// runs it:
+// Tests for scripts/prepare-model.mjs: its dev mode (the app's local loop, scripts/dev-sdk.sh), the lock check, and the
+// beta channel's model it writes on every channel for the generator tests. scripts/test-typescript.sh runs it:
 //   node --test scripts/prepare-model.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,6 +7,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
+import { withExperimental } from './model-channel-fixture.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const script = path.join(import.meta.dirname, 'prepare-model.mjs');
@@ -68,4 +70,22 @@ test('dev mode takes exactly an input and an output', () => {
   const r = spawnSync(process.execPath, [script, '--dev', 'only-one.json'], { encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /usage/);
+});
+
+test('on the stable channel the generators read a model without the experimental operations, and their tests the beta one', () => {
+  // A checkout-shaped temporary directory whose locked snapshot has an experimental operation
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'prepare-model-'));
+  fs.mkdirSync(path.join(dir, 'scripts'));
+  fs.mkdirSync(path.join(dir, 'model'));
+  for (const f of ['prepare-model.mjs', 'model-channel.mjs', 'model-diff.mjs']) fs.copyFileSync(path.join(import.meta.dirname, f), path.join(dir, 'scripts', f));
+  const raw = JSON.stringify(withExperimental());
+  fs.writeFileSync(path.join(dir, 'model', 'model.json'), raw);
+  fs.writeFileSync(path.join(dir, 'model', 'model.lock.json'), JSON.stringify({ ...lock, sha256: crypto.createHash('sha256').update(raw).digest('hex') }));
+  fs.writeFileSync(path.join(dir, 'VERSION'), '1.0.0\n');
+  execFileSync(process.execPath, [path.join(dir, 'scripts', 'prepare-model.mjs')], { encoding: 'utf8', env: { ...process.env, SDK_CHANNEL: 'stable' } });
+  const op = 'ai.caitlyn.v3#GetExperimentalSummary';
+  const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, 'build/model', f), 'utf8'));
+  assert.ok(!read('model.json').shapes[op], 'the stable model the generators read leaves the experimental operation out');
+  assert.ok(read('model.beta.json').shapes[op], 'the model the generator tests read keeps it');
+  fs.rmSync(dir, { recursive: true, force: true });
 });

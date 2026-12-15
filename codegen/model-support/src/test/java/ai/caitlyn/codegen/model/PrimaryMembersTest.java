@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import software.amazon.smithy.codegen.core.CodegenException;
@@ -15,14 +14,14 @@ import software.amazon.smithy.model.shapes.ShapeId;
 import software.amazon.smithy.model.shapes.StructureShape;
 import software.amazon.smithy.model.traits.RequiredTrait;
 
-/** The optional members a method still takes positionally, on the repository's own model (model/model.json). */
+/** The optional members a method still takes positionally, on the repository's own model (the prepared model, PreparedModel). */
 class PrimaryMembersTest {
 
     static Model model;
 
     @BeforeAll
     static void load() {
-        model = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        model = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
     }
 
     static ShapeId op(String name) {

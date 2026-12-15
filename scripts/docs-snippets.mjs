@@ -112,7 +112,11 @@ function literal(ast, lang, target, value, { optional = false, nested = false } 
   if (['integer', 'long', 'short', 'byte', 'float', 'double', 'bigInteger', 'bigDecimal'].includes(type)) {
     const goType = { integer: 'int32', long: 'int64', short: 'int16', byte: 'int8', float: 'float32', double: 'float64' }[type];
     if (lang === 'go') return optional ? `caitlyn.Ptr[${goType}](${value})` : String(value);
-    if (lang === 'rust') return optional ? `Some(${value})` : String(value);
+    if (lang === 'rust') {
+      // Rust has no implicit integer-to-float conversion: an f32 or f64 member's 1200 is written 1200.0
+      const n = ['float', 'double', 'bigDecimal'].includes(type) && /^-?\d+$/.test(String(value)) ? `${value}.0` : String(value);
+      return optional ? `Some(${n})` : n;
+    }
     return String(value);
   }
   if (type === 'boolean') {

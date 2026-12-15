@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Path;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeAll;
@@ -14,7 +13,7 @@ import software.amazon.smithy.model.knowledge.OperationIndex;
 import software.amazon.smithy.model.shapes.ServiceShape;
 import software.amazon.smithy.model.shapes.ShapeId;
 
-/** One type per thing, on the repository's own model (model/model.json). */
+/** One type per thing, on the repository's own model (the prepared model, PreparedModel). */
 class ResultNamesTest {
 
     static Model model;
@@ -23,7 +22,7 @@ class ResultNamesTest {
 
     @BeforeAll
     static void load() {
-        model = Model.assembler().discoverModels().addImport(Path.of("../../model/model.json")).assemble().unwrap();
+        model = Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
         ServiceShape service = model.getServiceShapes().iterator().next();
         names = new ResultNames(model, service, UnaryOperator.identity());
         ops = OperationIndex.of(model);

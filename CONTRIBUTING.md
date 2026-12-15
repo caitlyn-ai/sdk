@@ -101,13 +101,15 @@ make generate
    the generator settings (see "Versions" below).
 1. `scripts/prepare-model.mjs`: checks `model/model.json` against the lock file and writes
    `build/model/model.json`, without the app's lint-rule metadata (those rules run in the app's model build)
-   and with any `@since("next")` stamped as the lock's `stampNext`. Only a model built from a branch of the app
-   (pre-release, as v3 is now) has `"next"`; one built from the app's `main` has every `@since` as a released
-   version. The docs decide availability from the latest published model, not from these stamps (docs/README.md,
-   "Since, and Not available yet").
+   and with any `@since("next")` stamped as the lock's `stampNext`. A model has `"next"` until the app releases it:
+   one built from a branch of the app, and one built from the app's `main` between a merge and the app's next release
+   (the release stamps every `"next"` with its number). The docs decide availability from the latest published
+   model, not from these stamps (docs/README.md, "Since, and Not available yet").
 2. `scripts/gen-example-cases.mjs`: writes `conformance/cases/examples.json` from the model's `@examples`.
 3. `gradle test publish` in `codegen/`: compiles and tests the generators and writes them to
-   `codegen/build/repo`, a file repository. Nothing is published anywhere else.
+   `codegen/build/repo`, a file repository. Nothing is published anywhere else. The generator tests read
+   `build/model/model.beta.json` (`PreparedModel`), the beta channel's model, which step 1 writes on every channel,
+   so run `make generate` once before `gradle test` on its own.
 4. `smithy build` in `codegen/`: runs the four generators (`codegen/smithy-build.json`).
 5. Copies the output into `typescript/packages/sdk`, `python/caitlyn`, `go/` and `rust/caitlyn-sdk`, then tidies
    it (`scripts/postgen-ts.mjs`, `gofmt`, `rustfmt`).
@@ -391,7 +393,9 @@ or `internal`. `experimental` operations ship only in the betas:
   and structures of their own). A stable release publishes it.
 
 `scripts/prepare-model.mjs` writes `build/model/model.json` for the channel (`scripts/model-channel.mjs`), so all
-four SDKs, the CLI's command manifest, the conformance cases and the suites see the same operations. The channel is
+four SDKs, the CLI's command manifest, the conformance cases and the suites see the same operations (the generator
+tests read the beta channel's copy, `build/model/model.beta.json`, on both, so a test that names an experimental
+operation doesn't fail a stable release). The channel is
 `SDK_CHANNEL`'s, else `VERSION`'s: a pre-release version is beta, a release stable. So the committed code always
 matches its version: `main` holds the beta while it names a beta, and the release commit holds the stable channel.
 The docs build always reads the beta channel's model, and says which operations are experimental.
