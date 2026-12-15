@@ -18,6 +18,7 @@ import (
 	"github.com/caitlyn-ai/sdk/cli/internal/cmdutil"
 	"github.com/caitlyn-ai/sdk/cli/internal/commands"
 	"github.com/caitlyn-ai/sdk/cli/internal/commands/describe"
+	"github.com/caitlyn-ai/sdk/cli/internal/commands/gen"
 	"github.com/caitlyn-ai/sdk/cli/internal/commands/root"
 	"github.com/caitlyn-ai/sdk/cli/internal/iostreams"
 	"github.com/caitlyn-ai/sdk/cli/internal/shellwords"
@@ -1005,6 +1006,85 @@ func TestProseEscapesPlaceholders(t *testing.T) {
 		if got := describe.Prose(in); got != want {
 			t.Errorf("Prose(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+// Every command group says what it covers, in naming.yaml, rather than the generic "Work with <noun>", which is no
+// sentence and says nothing a reader can act on (the CLI's reference pages and their descriptions open with it).
+func TestGroupsSayWhatTheyCover(t *testing.T) {
+	_, r, _ := tree(t)
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		for _, sub := range c.Commands() {
+			if sub.HasSubCommands() && strings.HasPrefix(sub.Short, "Work with ") {
+				t.Errorf("%s: %q says nothing of what the group covers; give it a short in naming.yaml", sub.CommandPath(), sub.Short)
+			}
+			walk(sub)
+		}
+	}
+	walk(r)
+}
+
+// A generated command's one line is its operation's title, except a wait (it makes no operation) and a watch whose
+// operation serves more than one command (WatchKnowledgeBase watches a knowledge base, a document, a folder or a
+// batch, so its title can't say which): each of those has a short and a lead (its long help's opening, the rest
+// kept) in naming.yaml that say what it works on. A watch
+// that is its operation's only command keeps the operation's title, so a retitle in the model reaches it.
+func TestWaitAndWatchLinesSayWhatTheyWorkOn(t *testing.T) {
+	_, r, _ := tree(t)
+	o := spec.MustOverlay()
+	var all []*gen.Command
+	var walk func(c *cobra.Command)
+	walk = func(c *cobra.Command) {
+		for _, sub := range c.Commands() {
+			if gc := gen.Of(sub); gc != nil {
+				all = append(all, gc)
+			}
+			walk(sub)
+		}
+	}
+	walk(r)
+	homes := map[string]int{}
+	for _, gc := range all {
+		if gc.Op != nil {
+			homes[gc.Op.Name]++
+		}
+	}
+	waits, shared, single := 0, 0, 0
+	for _, gc := range all {
+		path := strings.TrimPrefix(gc.Cobra.CommandPath(), "caitlyn ")
+		own := o.Commands[path]
+		switch verb := gc.Cobra.Name(); {
+		case verb == "wait" && gc.Op == nil:
+			waits++
+			if own == nil || own.Short == "" || own.Lead == "" {
+				t.Errorf("%s makes no operation, so it needs a short and a lead in naming.yaml saying what it waits on", path)
+			} else if !strings.Contains(gc.Cobra.Long, strings.TrimSpace(own.Lead)) || strings.Contains(gc.Cobra.Long, "running on it:") {
+				// after its about paragraph, where it has one: the lead is the command's own description
+				t.Errorf("%s's long help doesn't carry its lead in place of the generic one: %q", path, gc.Cobra.Long)
+			}
+		case verb == "watch" && gc.Op != nil && homes[gc.Op.Name] > 1:
+			shared++
+			if own == nil || own.Short == "" || own.Lead == "" {
+				t.Errorf("%s shares %s with %d other commands, so it needs a short and a lead in naming.yaml saying what it watches", path, gc.Op.Name, homes[gc.Op.Name]-1)
+			} else if !strings.HasPrefix(gc.Cobra.Long, strings.TrimSpace(own.Lead)+"\n\n") {
+				t.Errorf("%s's long help doesn't open with its lead and keep the rest: %q", path, gc.Cobra.Long)
+			} else if own.Short == gc.Op.Title && path != "knowledge-bases watch" {
+				// the one watch the operation's title fits is the whole knowledge base's
+				t.Errorf("%s's short is %s's title %q, which can't say which of its commands it is", path, gc.Op.Name, own.Short)
+			}
+		case verb == "watch" && gc.Op != nil:
+			single++
+			if own != nil && own.Short != "" {
+				t.Errorf("%s is %s's only command, so it keeps the operation's title as its line; drop its short %q from naming.yaml", path, gc.Op.Name, own.Short)
+			} else if !strings.HasPrefix(gc.Cobra.Short, gc.Op.Title) {
+				t.Errorf("%s is %s's only command, so its line is the operation's title %q, not %q", path, gc.Op.Name, gc.Op.Title, gc.Cobra.Short)
+			}
+		}
+	}
+	// The tree has these kinds, so the checks above ran
+	if waits == 0 || shared == 0 || single == 0 {
+		t.Errorf("found %d waits, %d shared watches and %d single-command watches; expected some of each", waits, shared, single)
 	}
 }
 

@@ -33,6 +33,24 @@ type GroupHelp struct {
 	Examples []string `yaml:"examples"`
 	// Recipe is the line naming the recipe that uses it: "Recipe: <url>", last in the help.
 	Recipe string `yaml:"recipe"`
+	// Lead replaces the first paragraph of the command's own description and keeps the rest: for a generated command
+	// whose description opens with words that can't name what it works on (a wait's generic "Waits until nothing is
+	// running on it", or a watch's operation that serves several commands).
+	Lead string `yaml:"lead"`
+}
+
+// WithLead is text with its first paragraph (up to the first blank line) replaced by g's Lead; text itself when g has
+// none.
+func (g *GroupHelp) WithLead(text string) string {
+	if g == nil || strings.TrimSpace(g.Lead) == "" {
+		return text
+	}
+	lead := strings.TrimSpace(g.Lead)
+	text = strings.TrimSpace(text)
+	if i := strings.Index(text, "\n\n"); i >= 0 {
+		return lead + text[i:]
+	}
+	return lead
 }
 
 // IdentifierName is how a scope identifier is spelt on the command line.
