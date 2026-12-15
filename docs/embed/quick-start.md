@@ -5,6 +5,8 @@ resources: []
 integrations:
   - embed-widget
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/connections/put-an-agent-on-your-website/ Put an agent on your website
 ---
 
 # Embed chat in five minutes

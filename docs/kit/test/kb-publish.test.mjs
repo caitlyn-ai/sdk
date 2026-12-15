@@ -35,6 +35,13 @@ test('front matter round-trips lists and numbers', () => {
   assert.equal(parseFrontMatter('no front matter'), null);
 });
 
+test('front matter reads a list whose items sit at the key\'s own column, as YAML allows', () => {
+  const indented = '---\naudience:\n  - end-user\n  - admin\nminutes: 3\n---\nbody';
+  const flush = '---\naudience:\n- end-user\n- admin\nminutes: 3\n---\nbody';
+  assert.deepEqual(parseFrontMatter(flush), { audience: ['end-user', 'admin'], minutes: 3 });
+  assert.deepEqual(parseFrontMatter(flush), parseFrontMatter(indented));
+});
+
 test('pages load with the schema\'s fields, a number field read as a number', () => {
   const { loadPages } = createPublisher(schema);
   const { pages, live } = loadPages({ ...build([{ path: 'use/chat.md', metadata: { type: 'how-to', audience: ['end-user'], minutes: 3 } }]), error: () => {} });

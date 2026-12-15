@@ -1,0 +1,23 @@
+---
+// The top bar's switch between the Caitlyn docs sites, beside the lockup (the site's SiteTitle): this site's name
+// (plain text, not a link to the page you are on, and hidden from screen readers, which hear it in the lockup's own
+// name), a hairline, then the way across to the other site, as one control. docs.caitlyn.ai's "Docs" leads across to
+// build.caitlyn.ai's "Developer docs", and back. Only the way across is a navigation landmark. When the top bar runs
+// short the name truncates, and on a phone (below 30rem) it hides, leaving the way across in the top bar.
+interface Props {
+  /** This site's name: "Developer docs" */
+  current: string;
+  /** The other site: its name and address */
+  other: { label: string; href: string };
+}
+const { current, other } = Astro.props;
+---
+
+<div class="caitlyn-site-switch">
+  <span class="caitlyn-site-switch-current" aria-hidden="true">{current}</span>
+  <nav class="caitlyn-site-switch-nav" aria-label="Caitlyn documentation">
+    <a class="caitlyn-site-switch-other" href={other.href}>
+      {other.label}<span aria-hidden="true"> ↗</span>
+    </a>
+  </nav>
+</div>

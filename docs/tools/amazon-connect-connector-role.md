@@ -6,6 +6,8 @@ integrations:
   - mcp-connectors
   - amazon-connect
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/connections/connectors/ Connect an outside service so agents can use it
 ---
 
 # Provision the Amazon Connect connector role

@@ -307,16 +307,75 @@ starlight-toc a[aria-current='true'],
   gap: 16px; /* space-4 */
   min-width: 0;
 }
-.caitlyn-docs-label {
+/* The lockup never gives up width: when the top bar runs short, the switch beside it does */
+.caitlyn-site-title > .site-title {
+  flex-shrink: 0;
+}
+/* The switch between the docs sites (components/SiteSwitch.astro): this site's name, a hairline, then the way across
+   to the other site, muted until hovered. The name gives way first: it truncates when space runs short, and on a phone
+   it hides, leaving the way across in the top bar. */
+.caitlyn-site-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px; /* space-4 */
+  min-width: 0;
+  white-space: nowrap;
+}
+.caitlyn-site-switch-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--caitlyn-text-subhead); /* subhead */
   font-weight: 500;
-  white-space: nowrap;
   color: var(--caitlyn-ink);
 }
-@media (max-width: 30rem) {
-  .caitlyn-docs-label {
+.caitlyn-site-switch-nav {
+  flex-shrink: 0;
+}
+.caitlyn-site-switch-other {
+  padding-inline-start: 16px; /* space-4 */
+  border-inline-start: 1px solid var(--caitlyn-rule);
+  font-size: var(--caitlyn-text-body); /* body */
+  color: var(--caitlyn-muted);
+  text-decoration: none;
+}
+.caitlyn-site-switch-other:is(:hover, :focus-visible) {
+  color: var(--caitlyn-ink);
+}
+/* On a phone (below 30rem; 29.99rem, so at exactly 30rem the name shows) only the name hides: the way across stays in
+   the top bar, as it does on every page, the home page included, which has no mobile menu. Below Starlight's 50rem the
+   mobile menu carries it as well. */
+@media (max-width: 29.99rem) {
+  .caitlyn-site-switch-current {
     display: none;
   }
+  .caitlyn-site-switch-other {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+/* Below 23rem (368px) the way across no longer fits beside the search and menu buttons: Starlight's title area, which
+   clips what overflows it, cuts its ↗ below about 364px. So a page with a sidebar, whose mobile menu carries it, drops
+   it from the top bar. The home page has no menu and keeps it at every width. */
+@media (max-width: 22.99rem) {
+  html[data-has-sidebar] .caitlyn-site-switch-nav {
+    display: none;
+  }
+}
+/* The way across in the mobile menu (components/MobileMenuFooter.astro), above Starlight's footer. The menu only opens
+   on a narrow screen, so the link needs no breakpoint of its own. */
+.caitlyn-site-switch-mobile {
+  display: block;
+  padding: 12px 0; /* space-3 */
+  border-top: 1px solid var(--caitlyn-rule);
+  font-size: var(--caitlyn-text-subhead); /* subhead */
+  font-weight: 500;
+  color: var(--caitlyn-ink);
+  text-decoration: none;
+}
+.caitlyn-site-switch-mobile:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-decoration-color: var(--caitlyn-accent-colour);
 }
 
 /* ------------------------------------------------------------------------- tables */

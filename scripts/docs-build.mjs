@@ -29,6 +29,7 @@ import { CLI_SECTIONS, TREE_FILE, cliExamples, cliPages, cliProblems, commandPro
 import { ERROR_CODES } from '../docs/error-codes.mjs';
 import { BETA_MARKER, sidebarBeta, soleTopic, apiChannels, changeArrival, channels, cliNotice, cliRelease, cliVersions, fillChannelToggles, fillCliInstall, fillCliRelease, fillInstall, fillSdkRelease, liftBeta, plainChannels, withCliNotice } from './docs-releases.mjs';
 import { modelChanges } from './model-diff.mjs';
+import { PRODUCT_DOCS, builtProductLinkProblems, productDocsPages, productDocsTitles, settleProductLinks } from './docs-product-links.mjs';
 
 // Where the site is served: https://build.caitlyn.ai, at the root; a merge request's preview is the same build at the
 // root of its own host (docs:preview). pages.json, llms.txt, the sitemap and the moved pages name these addresses.
@@ -107,8 +108,11 @@ const pages = [];
 // The release each operation first served (the published model's, as the reference pages show it): a hand-written
 // page's sinceVersion is at least the latest among the operations it lists
 const opReleases = new Map(operations(ast).map((o) => [o.name, o.since]));
+// Each hand-written page's links to the product docs at docs.caitlyn.ai (scripts/docs-product-links.mjs), by its slug
+const productLinks = new Map();
 for (const p of readPages()) {
   for (const problem of p.problems) fail(p.file, problem);
+  if (p.productLinks.length) productLinks.set(p.slug, { links: p.productLinks, file: p.file });
   if (p.metadata) for (const problem of sinceProblems(p.metadata, opReleases)) fail(p.file, problem);
   const section = SECTIONS.find((s) => p.slug.startsWith(`${s.dir}/`));
   const isCli = p.slug === 'cli' || p.slug.startsWith('cli/');
@@ -132,6 +136,17 @@ const sdkSince = (() => {
   }
   return since;
 })();
+// Every link to the product docs names a page the live docs.caitlyn.ai has, as its sitemap lists them, and its card
+// shows that page's own title, as its llms.txt gives it (a different title in the front matter only warns). A sitemap
+// that can't be read after its retries stops the live build, and a release's tag build and any other warn; an llms.txt
+// that can't be read only warns, and the cards show the front matter's titles (scripts/docs-product-links.mjs
+// settleProductLinks).
+if (productLinks.size) {
+  const read = await Promise.allSettled([productDocsPages(), productDocsTitles()]);
+  const { fails, warnings } = settleProductLinks([...productLinks.values()], read);
+  for (const [where, problem] of fails) fail(where, problem);
+  for (const warning of warnings) console.warn(`warning: ${warning}`);
+}
 const reference = referencePages(ast, { cli: { examples: cliExamples(cli.tree), commands: commandsByOperation(cli.tree) }, sdkSince });
 for (const p of reference.pages) {
   for (const problem of metadataProblems(p.metadata)) fail(`${p.slug} (generated)`, problem);
@@ -631,6 +646,8 @@ for (const p of pages) {
     ...(p.slug ? [`slug: ${yaml(p.slug)}`] : ['tableOfContents: false', ...landing]),
     ...(next.length ? [`whatsNext: ${yaml(next)}`] : []),
     ...(nextNotes.length ? [`whatsNextNotes: ${yaml(nextNotes)}`] : []),
+    // Its links to the product docs, as cards after "What's next" (src/components/WhatsNext.astro)
+    ...(productLinks.has(p.slug) ? [`productLinks: ${yaml(productLinks.get(p.slug).links)}`] : []),
     `section: ${yaml(sectionLabel(p))}`,
     `pageType: ${p.metadata.pageType}`,
     `sinceVersion: ${p.metadata.sinceVersion}`,
@@ -1017,6 +1034,8 @@ const llmsSections = [
       ...kind('cli').filter((e) => e.page.source !== TREE_FILE || e.page.slug === 'cli/reference').map(entry),
     ],
   },
+  // The product docs at docs.caitlyn.ai, for the people who use Caitlyn, by their own llms.txt
+  { heading: 'Product docs', entries: [{ title: 'Caitlyn docs', url: `${PRODUCT_DOCS}/llms.txt`, description: 'how to use, run and govern Caitlyn, for the people who use it: the index of docs.caitlyn.ai' }] },
   section('Optional', kind('errors')),
 ];
 // The Changelog's entry lists the stable releases (its Markdown copy leaves the betas out): one line under it links
@@ -1123,6 +1142,9 @@ fs.writeFileSync(path.join(site, 'robots.txt'), robotsTxt({ live, base: PROD_URL
 // or runs its breadcrumb trail to the page, and the home page's title is its own (docs/kit/src/seo/built-pages.mjs,
 // docs/site/src/route-middleware.ts)
 for (const [file, problem] of builtPageProblems({ site, live, liveUrl: PROD_URL, siteTitle: SITE_TITLE, homeTitle: HOME_TITLE })) fail(file, problem);
+// The way across to the product docs: the top bar's switch and the mobile menu on the home page and every linked page,
+// and each linked page's cross-site cards, one per productLinks address (scripts/docs-product-links.mjs)
+for (const [file, problem] of builtProductLinkProblems(site, productLinks)) fail(file, problem);
 if (invalid) {
   console.error(`docs-build: ${invalid} problems.`);
   process.exit(1);

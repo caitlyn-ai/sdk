@@ -12,6 +12,8 @@ operations:
   - CompareAgentVersions
   - PublishAgentVersion
   - ListHistoryEntries
+productLinks:
+  - https://docs.caitlyn.ai/agents/versions/ Test a new version and make it live
 ---
 
 # Change an agent safely

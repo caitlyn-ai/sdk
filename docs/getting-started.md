@@ -8,6 +8,11 @@ integrations: []
 operations:
   - GetAgentVersion
   - GetCaller
+productLinks:
+  - https://docs.caitlyn.ai/overview/what-is-caitlyn/ What is Caitlyn?
+  - https://docs.caitlyn.ai/connections/api-credentials/ Give a system access with an API integration
+  - "https://docs.caitlyn.ai/connections/connect-your-own-systems/ Connect your own systems: API, SDKs, CLI and MCP"
+  - https://docs.caitlyn.ai/security/how-agents-stay-within-bounds/ How Caitlyn keeps agents within bounds
 ---
 
 # Getting started

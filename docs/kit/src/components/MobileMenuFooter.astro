@@ -1,0 +1,22 @@
+---
+// The foot of Starlight's mobile menu, with the way across to the other docs site above it: below 23rem, on a page with
+// a sidebar, the top bar's switch drops its link (SiteSwitch.astro), so the menu carries it. A site's MobileMenuFooter override renders
+// this with `other`, the same link its SiteSwitch has; without one, it is Starlight's own footer.
+import Default from '@astrojs/starlight/components/MobileMenuFooter.astro';
+
+interface Props {
+  /** The other site: its name and address */
+  other?: { label: string; href: string };
+}
+const { other } = Astro.props;
+---
+
+{
+  other && (
+    <a class="caitlyn-site-switch-mobile" href={other.href}>
+      {other.label}
+      <span aria-hidden="true"> ↗</span>
+    </a>
+  )
+}
+<Default />

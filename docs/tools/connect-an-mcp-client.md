@@ -6,6 +6,8 @@ resources:
 integrations:
   - mcp-server
 operations: []
+productLinks:
+  - "https://docs.caitlyn.ai/connections/connect-your-own-systems/ Connect your own systems: API, SDKs, CLI and MCP"
 ---
 
 # Connect an MCP client to Caitlyn

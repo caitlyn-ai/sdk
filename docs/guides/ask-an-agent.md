@@ -10,6 +10,9 @@ operations:
   - GetAgentVersion
   - CreateConversation
   - SendMessage
+productLinks:
+  - https://docs.caitlyn.ai/using-agents/ask-a-question/ Ask a question and check the answer
+  - https://docs.caitlyn.ai/using-agents/where-an-answer-came-from/ Where an answer came from
 ---
 
 # Ask an agent

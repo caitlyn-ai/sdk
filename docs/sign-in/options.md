@@ -7,6 +7,10 @@ integrations:
   - google-workspace
   - auth0
 operations: []
+productLinks:
+  - https://docs.caitlyn.ai/security/who-can-do-what/ Who can do what
+  - https://docs.caitlyn.ai/admin/manage-sign-in-methods/ Set up sign-in with Microsoft, Google or Auth0
+  - https://docs.caitlyn.ai/admin/map-groups-to-roles/ Give directory groups their roles
 ---
 
 # Sign-in options and access control

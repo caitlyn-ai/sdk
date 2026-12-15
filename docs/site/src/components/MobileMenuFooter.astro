@@ -1,0 +1,8 @@
+---
+// The mobile menu's foot: "Product docs ↗", the top bar's way across to docs.caitlyn.ai (which the top bar itself drops
+// below 23rem, on a page with a sidebar), then Starlight's own footer (the docs kit's MobileMenuFooter)
+import KitMobileMenuFooter from '@custom-d/caitlyn-docs-kit/components/MobileMenuFooter.astro';
+import { PRODUCT_DOCS_LINK } from '../site-switch.mjs';
+---
+
+<KitMobileMenuFooter other={PRODUCT_DOCS_LINK} />

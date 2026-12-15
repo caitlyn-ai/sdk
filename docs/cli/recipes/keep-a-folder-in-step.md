@@ -8,6 +8,8 @@ integrations: []
 operations:
   - CreateIngestionBatch
   - ListIngestionBatchItems
+productLinks:
+  - https://docs.caitlyn.ai/knowledge/add-documents/ Add documents to a knowledge base
 ---
 
 # Keep a folder in step

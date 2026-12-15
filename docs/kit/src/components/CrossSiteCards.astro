@@ -1,0 +1,32 @@
+---
+// Ways out to the other Caitlyn docs site at the end of a page, after "What's next": a row of hairline cards on the
+// page ground, up to three across (four as two rows of two) as the width they have allows, each with the site's name, the page's title with ↗ and a line saying where it is.
+// build.caitlyn.ai shows a page's links to the product docs this way, as docs.caitlyn.ai shows its links to the
+// developer docs.
+interface Props {
+  links: { href: string; title: string; site: string; text: string }[];
+  label: string;
+}
+const { links, label } = Astro.props;
+// Up to three across, but four as two rows of two, so no card sits alone on a row (as NextCards keeps its grid full)
+const columns = links.length === 4 ? 2 : Math.min(links.length, 3);
+---
+
+<div class="caitlyn-cross-cards-frame">
+  <ul class="caitlyn-cross-cards" data-columns={columns} aria-label={label}>
+    {
+      links.map((l) => (
+        <li>
+          <a href={l.href}>
+            <span class="caitlyn-cross-card-title">
+              {l.title}
+              <span aria-hidden="true">&nbsp;↗</span>
+            </span>
+            <span class="caitlyn-cross-card-site">{l.site}</span>
+            <span class="caitlyn-cross-card-text">{l.text}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>

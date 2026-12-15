@@ -600,6 +600,80 @@ mobile-starlight-toc a[aria-current='true'] {
   font-size: var(--caitlyn-text-body); /* body */
 }
 
+/* The ways out to the other docs site, after the cards (components/CrossSiteCards.astro): on the page ground with a
+   hairline, as the cards are, but without an icon tile, so they read as leaving the site. The columns follow the width
+   the cards have, not the window's (a container query on their frame), so an open sidebar never crushes them: one
+   across, two from 30rem (the third of three across the whole second row), and three from 46rem when there are three (the component's data-columns: four links are two
+   rows of two). */
+.caitlyn-cross-cards-frame {
+  container-type: inline-size;
+  margin: 16px 0 0; /* space-4 */
+}
+.caitlyn-cross-cards {
+  --caitlyn-cross-count: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--caitlyn-cross-count), minmax(0, 1fr));
+  gap: 16px; /* space-4 */
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 30rem) {
+  .caitlyn-cross-cards:not([data-columns='1']) {
+    --caitlyn-cross-count: 2;
+  }
+  /* three two across: the third takes the whole second row rather than sitting alone in half of it */
+  .caitlyn-cross-cards[data-columns='3'] li:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+@container (min-width: 46rem) {
+  .caitlyn-cross-cards[data-columns='3'] {
+    --caitlyn-cross-count: 3;
+  }
+  .caitlyn-cross-cards[data-columns='3'] li:nth-child(3) {
+    grid-column: auto;
+  }
+}
+.caitlyn-cross-cards li {
+  margin: 0;
+  display: flex;
+  min-width: 0;
+}
+.caitlyn-cross-cards a {
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* space-2 */
+  width: 100%;
+  min-width: 0;
+  padding: 24px; /* space-6 */
+  border: 1px solid var(--caitlyn-rule);
+  border-radius: var(--caitlyn-radius-panel);
+  background: transparent;
+  color: var(--caitlyn-ink);
+  text-decoration: none;
+}
+.caitlyn-cross-cards a:is(:hover, :focus-visible) {
+  border-color: var(--caitlyn-ink);
+}
+.caitlyn-cross-card-site,
+.caitlyn-cross-card-text {
+  font-size: var(--caitlyn-text-body); /* body */
+  line-height: 1.55;
+}
+.caitlyn-cross-card-site {
+  /* after the title in the markup, so each link's name starts with its page, but shown above it */
+  order: -1;
+  color: var(--caitlyn-muted);
+}
+.caitlyn-cross-card-title {
+  font-size: var(--caitlyn-text-card); /* GAP: as the cards' titles */
+  line-height: 1.3;
+  font-weight: 500;
+  /* a word breaks only when it can't fit on a line of its own */
+  overflow-wrap: break-word;
+}
+
 /* ----------------------------------------------------------- was this page useful? */
 /* A rounded panel: the question and a line on what is captured, then the two answers as rounded buttons with
    thumbs icons. */
