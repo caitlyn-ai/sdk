@@ -119,6 +119,28 @@ variables:
   npm_config_cache: '$CI_PROJECT_DIR/.cache/npm'
   UV_CACHE_DIR: '$CI_PROJECT_DIR/.cache/uv'
   CARGO_HOME: '$CI_PROJECT_DIR/.cache/cargo'
+  # Download caches from S3 in 16 parallel 16 MiB ranges instead of one stream. Restoring the cache takes a median
+  # 110 to 140 s of the 340 to 390 s Go and CLI jobs (cli:snapshot, go, cli:test, model:main). Read by the runner's
+  # cache helper (GitLab Runner 19.5); CACHE_CONCURRENCY and CACHE_CHUNK_SIZE tune it.
+  # The ranges do not check the object's ETag, so a key another pipeline rewrites while a job downloads it can arrive
+  # as two versions, and extracting that stops part way. FF_CLEAN_UP_FAILED_CACHE_EXTRACT below deletes what such an
+  # extract wrote, so the job starts that cache empty rather than from a damaged copy. cli:release also keeps one
+  # stream and checks go-mod (`go mod verify`), because it builds the signed release binaries from it. Each restore
+  # holds up to 16 x 16 MiB (256 MiB) of buffers in the helper container.
+  FF_USE_PARALLEL_CACHE_TRANSFER: 'true'
+  # A cache whose extract fails is deleted before the job runs, so the job rebuilds it, and a damaged copy is never
+  # saved back. A job saves a cache only when a file in it is newer than the archive it restored (the runner logs
+  # "Primary cache already exists remotely, skipping upload" otherwise), so an unchanged cache is not uploaded again.
+  # On a cache miss the log shows "Removing .cache/…" lines too; they are this cleanup, not an error.
+  FF_CLEAN_UP_FAILED_CACHE_EXTRACT: 'true'
+  # The cleanup above runs only when an extract fails. fastzip (the runner's default extractor) fails on a file whose
+  # checksum does not match; the older zip extractor only warns and carries on, so it is named here rather than left
+  # to the runner's configuration. The flag is deprecated and Runner 19.7 always uses fastzip, so this line can go
+  # then.
+  FF_USE_FASTZIP: 'true'
+  # Prints the download's progress and speed every 5 s, so a job log shows how long the download took apart from the
+  # unpacking that follows it.
+  TRANSFER_METER_FREQUENCY: '5s'
   # Every job's CPU and memory request on the Kubernetes runner, which sets none by default. Without requests the
   # scheduler packs a whole pipeline onto one node, where the jobs take three to four times as long and the
   # timing-sensitive conformance cases flake. This is the light tier, for the checks and release jobs; the busier jobs
@@ -1363,6 +1385,9 @@ release:go:
 # manifest.
 cli:release:
   extends: [.toolchain, .cli-signing, .resources-heavy]
+  variables:
+    # One stream: the signed binaries are built from go-mod, and Go does not check unpacked module files when it builds.
+    FF_USE_PARALLEL_CACHE_TRANSFER: 'false'
   cache:
     - !reference [.caches, go-mod]
     - !reference [.caches, go-build]
@@ -1380,6 +1405,9 @@ cli:release:
     - cosign public-key --key "$CLI_COSIGN_KEY" > /tmp/cosign.pub
     - cli/scripts/cosign-key-check.sh /tmp/cosign.pub
     - cd cli
+    # `go mod download` checks each module's recorded hash against go.sum, and `go mod verify` checks the unpacked files
+    # against that hash, whatever wrote them, before the release is built.
+    - go mod download && go mod verify
     - goreleaser release --clean --skip=docker
     - scripts/release-manifest.sh dist ../build/cli-release
     # Published at build.caitlyn.ai/releases/cli/cosign.pub by cli:publish
