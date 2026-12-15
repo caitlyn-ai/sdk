@@ -272,6 +272,44 @@ groups:
     long: |
       Layout-aware search reads tables, headings and page layout as well as text, at a higher processing cost. Enabling
       it reprocesses the knowledge base's documents.
+  agents draft unattended-run-triggers:
+    short: Triggers that start unattended runs of the draft, on a schedule or from a webhook
+  agents live unattended-run-triggers:
+    short: Triggers that start unattended runs of the live version, on a schedule or from a webhook
+  agents versions unattended-run-triggers:
+    short: Triggers that start unattended runs of a saved version, on a schedule or from a webhook
+  agents draft unattended-runs:
+    short: Give the draft a task to work through with nobody watching
+  agents live unattended-runs:
+    short: Give the live version a task to work through with nobody watching
+  agents versions unattended-runs:
+    short: Give a saved version a task to work through with nobody watching
+  unattended-runs:
+    short: Runs of an agent working through a task with nobody watching, and what each one produced
+  unattended-runs artefacts:
+    short: The files an unattended run produced, such as a report
+  unattended-runs attachments:
+    short: The documents an unattended run started with
+  unattended-runs messages:
+    short: An unattended run's messages, from the one it started with to the agent's answers
+  unattended-runs policy-reviews:
+    short: The policy reviews an unattended run wrote
+  unattended-run-triggers:
+    short: Read, change, rotate and delete the triggers that start unattended runs
+  organisation:
+    short: The organisation your workspace belongs to
+  workspace:
+    short: The workspace you're signed in to, and its settings
+  core:
+    short: "Low-level building blocks (uploads, ingestion, documents, operations)"
+  core documents:
+    short: A document's bytes, through a short-lived link
+  core ingestion:
+    short: The steps kb sync takes on an ingestion batch, from adding its items to reporting their uploads
+  core operations:
+    short: Background work that goes on after the request that started it
+  core uploads:
+    short: Short-lived slots for the bytes of one file
   auth:
     long: |
       Sign in once per workspace with auth login: your browser opens the workspace's sign-in page, and the tokens are
@@ -340,6 +378,12 @@ groups:
 # The hand-written commands' help, as groups' is above: `short` replaces the one line, `about` is a paragraph put
 # before the command's own description (what it's for, when you'd use it, how it fits with its neighbours), `long`
 # replaces the description, and `examples` are command lines, each after an optional `# title`.
+#
+# A generated command's one line is its operation's title, and its description opens with its operation's, except for
+# two kinds that need a `short` and a `lead` (the description's first paragraph, the rest kept) here; the describe
+# tests fail on one without: a wait, which makes no operation, and a watch whose operation serves more than
+# one command (WatchKnowledgeBase watches a knowledge base, a document, a folder or a batch), so its title can't say
+# which. A watch that is its operation's only command keeps the operation's title.
 commands:
   diff:
     short: Compare a folder of agent files with the workspace, to see what apply would change
@@ -573,28 +617,61 @@ commands:
       - caitlyn version
       - caitlyn version --json
   knowledge-bases wait:
+    short: Wait until nothing is running on the knowledge base
+    lead: |
+      Waits until nothing is running on the knowledge base: the SDKs' wait(), a watch that starts with a snapshot.
+      Prints the knowledge base when it settles. Ctrl-C stops waiting, not the work.
     about: |
       Use it after a change that starts processing (layout-aware search enabled, many documents reprocessed) when the
       next step needs the knowledge base searchable again, such as a CI job that tests an agent's answers.
     examples:
       - caitlyn knowledge-bases wait KB4T7YQ2WL --timeout 30m
   knowledge-bases documents wait:
+    short: Wait until nothing is running on the document
+    lead: |
+      Waits until nothing is running on the document: the SDKs' wait(), a watch that starts with a snapshot.
+      Prints the document when it settles. Ctrl-C stops waiting, not the work.
     about: |
       Use it after documents create or replace when the next step needs the document searchable, such as asking an
       agent about it; create --wait does the same in one step.
     examples:
       - caitlyn knowledge-bases documents wait doc-0003 --kb KB4T7YQ2WL --timeout 10m
   knowledge-bases folders wait:
+    short: Wait until nothing is running on the folder
+    lead: |
+      Waits until nothing is running on the folder: the SDKs' wait(), a watch that starts with a snapshot.
+      Prints the folder when it settles. Ctrl-C stops waiting, not the work.
     about: |
       Use it after a folder's documents change (a move, new access) when the next step needs every document in it
       processed.
     examples:
       - caitlyn knowledge-bases folders wait /policies/ --kb KB4T7YQ2WL
   knowledge-bases ingestion batches wait:
+    short: Wait until nothing is running on the ingestion batch
+    lead: |
+      Waits until nothing is running on the ingestion batch: the SDKs' wait(), a watch that starts with a snapshot.
+      Prints the ingestion batch when it settles. Ctrl-C stops waiting, not the work.
     about: |
       Use it to follow a batch you started yourself, or one kb sync left running when it was interrupted, until it ends.
     examples:
       - caitlyn knowledge-bases ingestion batches wait 3f2a9c1e-7b4d-4e8a-9c2f-1a6b5d8e0f3c --kb KB4T7YQ2WL
+  unattended-runs wait:
+    short: Wait until the unattended run ends
+    lead: |
+      Waits until the unattended run ends: the SDKs' wait(), a watch that starts with a snapshot.
+      Prints the run as it ended, whatever its status. Ctrl-C stops waiting, not the run.
+  knowledge-bases watch:
+    short: Watch a knowledge base
+    lead: "Watches a whole knowledge base: a snapshot first, then each change."
+  knowledge-bases documents watch:
+    short: Watch a document
+    lead: "Watches one document in a knowledge base: a snapshot first, then each change."
+  knowledge-bases folders watch:
+    short: Watch a folder
+    lead: "Watches one folder in a knowledge base: a snapshot first, then each change."
+  knowledge-bases ingestion batches watch:
+    short: Watch an ingestion batch
+    lead: "Watches one ingestion batch of a knowledge base: a snapshot first, then each change."
   agents draft get:
     short: Read an agent's draft, with its full configuration and its ETag
     long: |

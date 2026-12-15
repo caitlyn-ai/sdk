@@ -354,7 +354,8 @@ func Describe(c *cobra.Command, f *cmdutil.Factory, m *spec.Manifest) *Command {
 	if g != nil && g.Op != nil && c.Annotations[root.AnnotationLongFromOverlay] == "" {
 		// The model's own words; the rest of a generated command's help (what it needs, its impact, how it fails)
 		// is in the fields below
-		d.Description = clean(g.Op.Documentation)
+		// with its opening from naming.yaml where it has a lead (a watch whose operation serves several commands)
+		d.Description = clean(spec.MustOverlay().Commands[d.Name].WithLead(g.Op.Documentation))
 	}
 	d.Flags = flags(c.LocalNonPersistentFlags(), g, false)
 	// A group's or a hand-written command's own persistent flags (a parent's, inherited) are listed too

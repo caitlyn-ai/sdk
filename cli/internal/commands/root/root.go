@@ -450,6 +450,9 @@ func applyGroupHelp(root *cobra.Command, o *spec.Overlay) {
 				// the docs take this text, not the model's, for a generated command too
 				c.Annotations[AnnotationLongFromOverlay] = "true"
 			}
+			if g.Lead != "" {
+				c.Long = g.WithLead(c.Long)
+			}
 			if g.About != "" {
 				c.Long = strings.TrimSpace(strings.TrimSpace(g.About) + "\n\n" + c.Long)
 			}
