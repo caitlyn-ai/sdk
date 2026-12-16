@@ -1,4 +1,5 @@
 ---
+description: "Choose how to bring Caitlyn into what you build: embed the chat, call the SDKs, build your own MCP tools, use Caitlyn's MCP server, or drive the CLI."
 pageType: concept
 sinceVersion: 5000115000000
 resources: []

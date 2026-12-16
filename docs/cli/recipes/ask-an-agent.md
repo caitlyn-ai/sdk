@@ -1,4 +1,5 @@
 ---
+description: "Talk to a Caitlyn agent from your terminal with caitlyn chat: a conversation, one question for a script, or the answer as JSON events, live or from the draft."
 pageType: cli
 sinceVersion: 5000149000000
 resources:

@@ -1,4 +1,5 @@
 ---
+description: Find the Caitlyn integration guides still written for the v2 REST API, where to open them in your workspace's Help, and which v3 pages already replace them.
 pageType: concept
 sinceVersion: 5000115000000
 resources: []

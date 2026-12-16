@@ -12,17 +12,64 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+/** The shortest and longest a page's meta description may be, in characters. A search result shows about 160, and
+ * Bing asks for 150 to 160; 110 is the floor a page's one complete line can meet without padding. */
+export const DESCRIPTION_MIN = 110;
+export const DESCRIPTION_MAX = 160;
+
+const chars = (text) => [...text].length;
+
+/** What is wrong with `text` as a page's meta description, or null when nothing is: none at all, outside `min` to `max`
+ * characters (DESCRIPTION_MIN and DESCRIPTION_MAX unless given), or with spaces at its ends or doubled. */
+export function descriptionProblem(text, { min = DESCRIPTION_MIN, max = DESCRIPTION_MAX } = {}) {
+  if (typeof text !== 'string' || !text.trim()) return 'it has no meta description';
+  const n = chars(text);
+  if (n < min) return `its meta description is ${n} characters, under ${min}: "${text}"`;
+  if (n > max) return `its meta description is ${n} characters, over ${max}: "${text}"`;
+  if (text !== text.trim() || /\s\s/.test(text)) return `its meta description has stray spaces: "${text}"`;
+  return null;
+}
+
+/**
+ * A template's description: `candidates` are its forms, fullest first, each shorter or plainer than the one before. The
+ * first that is `min` to `max` characters; else the first that is at most `max` (too short, which descriptionProblem
+ * then names); else the shortest. A form is never cut: a template shortens by choosing a shorter form. `accept` passes
+ * over a form the site would refuse for anything but its length (two colons, a dash), so a later form that is fine is
+ * taken; when it accepts none, every form is considered, for the site's check to name the problem.
+ */
+export function fitDescription(candidates, { min = DESCRIPTION_MIN, max = DESCRIPTION_MAX, accept = () => true } = {}) {
+  const all = candidates.filter(Boolean).map((c) => c.replace(/\s+/g, ' ').trim());
+  const accepted = all.filter((c) => accept(c));
+  const forms = accepted.length ? accepted : all;
+  return forms.find((c) => chars(c) >= min && chars(c) <= max) ?? forms.find((c) => chars(c) <= max) ?? forms.reduce((a, c) => (chars(c) < chars(a) ? c : a), forms[0] ?? '');
+}
+
+/** `text`'s sentences, in order and together the whole text: each ends at a full stop, question or exclamation mark
+ * and a space, so "caitlyn.list()" stays inside one, and so does "e.g.", "i.e.", "etc." or "approx.". The next one may
+ * start with a letter of any language, a digit, a quote, a bracket, code, a link or emphasis. */
+export const sentences = (text) =>
+  text
+    .trim()
+    .split(/(?<=[.!?])(?<!\b(?:e\.g|i\.e|vs|etc|approx)\.)\s+(?=[\p{L}0-9"'(`[*])/u)
+    .filter(Boolean);
+
+/** The whole sentences at the start of `text` that come to at most `max` characters; '' when the first is longer. */
+export function sentencesWithin(text, max) {
+  let out = '';
+  for (const s of sentences(text)) {
+    const next = out ? `${out} ${s}` : s;
+    if (chars(next) > max) break;
+    out = next;
+  }
+  return out;
+}
+
 /** A meta description, at most 160 characters, the longest a search result shows: whole sentences when they come to
- * at least 100 characters, else the text cut at a word with an ellipsis. */
+ * at least 100 characters, else the text cut at a word with an ellipsis. For text not written to length; a page's own
+ * description is checked with descriptionProblem instead. */
 export function metaDescription(text) {
   if (text.length <= 160) return text;
-  const sentences = text.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [];
-  let out = '';
-  for (const s of sentences) {
-    if ((out + s).trim().length > 160) break;
-    out += s;
-  }
-  out = out.trim();
+  const out = sentencesWithin(text, 160);
   return out.length >= 100 ? out : `${text.slice(0, 157).replace(/\s+\S*$/, '').replace(/[,;:]$/, '')}…`;
 }
 

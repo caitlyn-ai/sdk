@@ -1,4 +1,5 @@
 ---
+description: "Ask a Caitlyn agent a question from your code: start a conversation with one of its versions, send messages, stream each cited answer, and attach documents."
 pageType: guide
 sinceVersion: 5000149000000
 resources:

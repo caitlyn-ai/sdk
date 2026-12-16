@@ -1,4 +1,5 @@
 ---
+description: Install the caitlyn CLI on macOS, Linux or Windows with the install script, a package manager, the container image or an archive, and verify each release.
 pageType: cli
 sinceVersion: 0
 resources: []

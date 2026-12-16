@@ -32,15 +32,17 @@ const write = (file, text, mode = 0o644) => {
 // The stand-ins. SCENARIO says what the app's model changes: `lock` (nothing but the lock's provenance), `model` (the
 // model, no package), `package` (the model's shapes, and a generated package file too), `documentation` (only a
 // description in the model, and so a generated package file's doc comment), `experimental` (an experimental operation)
-// or `undocumented` (a package change whose model has an error code with no text in docs/error-codes.mjs). FAIL names
-// a suite that fails.
+// `undocumented` (a package change whose model has an error code with no text in docs/error-codes.mjs) or
+// `short-summary` (a package change whose model has a summary too short for its docs page's meta description; the
+// check itself, scripts/model-descriptions.mjs, is tested in docs/site/test/meta-descriptions.test.mjs). FAIL names a
+// suite that fails.
 const STUBS = {
   'scripts/model-pull.sh': `#!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")/.."
 # A prerelease pull always rewrites the lock's record of where the model came from
 node -e 'const f="model/model.lock.json",l=JSON.parse(require("fs").readFileSync(f));l.source="prerelease: app "+process.env.APP_COMMIT;require("fs").writeFileSync(f,JSON.stringify(l,null,2)+"\\n")'
-case "$SCENARIO" in model|package|documentation|documentation-stamp|experimental|experimental-documentation|undocumented) echo '{"changes":["a trait only the docs read"]}' > model/changes/next.json ;; esac
+case "$SCENARIO" in model|package|documentation|documentation-stamp|experimental|experimental-documentation|undocumented|short-summary) echo '{"changes":["a trait only the docs read"]}' > model/changes/next.json ;; esac
 # package: a preview operation's title changes (a trait an SDK reads); documentation: only its description changes;
 # experimental: an experimental operation is added
 case "$SCENARIO" in
@@ -50,17 +52,22 @@ case "$SCENARIO" in
   documentation) node -e 'const fs=require("fs"),f="model/model.json",m=JSON.parse(fs.readFileSync(f));m.shapes["ai.caitlyn.v3#GetCaller"].traits["smithy.api#documentation"]+=" Now with more.";fs.writeFileSync(f,JSON.stringify(m))' ;;
   experimental) node --input-type=module -e 'import fs from "node:fs"; import { withExperimental } from "./scripts/model-channel-fixture.mjs"; fs.writeFileSync("model/model.json", JSON.stringify(withExperimental()))' ;;
   undocumented) node -e 'const fs=require("fs"),f="model/model.json",m=JSON.parse(fs.readFileSync(f));m.shapes["ai.caitlyn.v3#ConflictError"].traits["ai.caitlyn.traits#errorCodes"].push("BRAND_NEW_CODE");fs.writeFileSync(f,JSON.stringify(m))' ;;
+  short-summary) node -e 'const fs=require("fs"),f="model/model.json",m=JSON.parse(fs.readFileSync(f));m.shapes["ai.caitlyn.v3#GetCaller"].traits["smithy.api#documentation"]="Gets it.";fs.writeFileSync(f,JSON.stringify(m))' ;;
 esac
 `,
   'scripts/generate.sh': `#!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")/.."
-case "$SCENARIO" in package|experimental|experimental-documentation|undocumented) printf '// a new operation\\n' >> rust/caitlyn-sdk/src/lib.rs ;; esac
+case "$SCENARIO" in package|experimental|experimental-documentation|undocumented|short-summary) printf '// a new operation\\n' >> rust/caitlyn-sdk/src/lib.rs ;; esac
 case "$SCENARIO" in documentation|documentation-stamp) printf '/// Now with more.\\n' >> rust/caitlyn-sdk/src/lib.rs ;; esac
 echo generated
 `,
   'scripts/cli-tree.sh': '#!/usr/bin/env bash\necho cli-tree\n',
   'scripts/prepare-model.mjs': "console.log('prepare-model');\n",
+  // The description check reads the whole docs toolchain; here it reads the model's GetCaller summary alone
+  'scripts/model-descriptions.mjs':
+    "import fs from 'node:fs';\nconst doc = JSON.parse(fs.readFileSync('model/model.json', 'utf8')).shapes['ai.caitlyn.v3#GetCaller'].traits['smithy.api#documentation'];\n" +
+    "if (doc === 'Gets it.') { console.error(`model-descriptions: 2 docs pages would get a meta description the docs build refuses:\\n  GetCaller (/sdk/get-caller/): its summary is 8 characters, \"${doc}\".`); process.exit(1); }\nconsole.log('model-descriptions');\n",
   'scripts/check-conformance.mjs': "console.log('conformance');\n",
   'scripts/go-tag.mjs': "import fs from 'node:fs';\nfs.appendFileSync(process.env.GO_TAGS, process.argv[2] + '\\n');\n",
   ...Object.fromEntries(['typescript', 'python', 'go', 'rust'].map((s) => [`scripts/test-${s}.sh`, `#!/usr/bin/env bash\necho "${s} suite ran"\n[ "$FAIL" != ${s} ] || { echo "${s}: a case failed" >&2; exit 1; }\n`])),
@@ -283,6 +290,17 @@ test('a beta that changes what the stable channel has carries no Stable-Release 
   const run = r.run('package');
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.doesNotMatch(git(r.bare, 'log', '-1', '--format=%B', 'main'), /Stable-Release/);
+});
+
+test('a model with a summary too short for its docs page fails before the suites, names it, and commits nothing', () => {
+  const r = setup('short-summary');
+  const run = r.run('short-summary');
+  assert.notEqual(run.status, 0, run.stdout + run.stderr);
+  assert.match(run.stderr, /model-descriptions: .*\n  GetCaller \(\/sdk\/get-caller\/\): its summary is 8 characters, "Gets it\."/);
+  assert.equal(git(r.bare, 'rev-parse', 'refs/heads/main'), r.base, 'main moved');
+  assert.deepEqual(tags(r.bare), ['v0.11.0']);
+  assert.equal(fs.readFileSync(r.goTags, 'utf8'), '');
+  assert.doesNotMatch(run.stdout, /suite ran/, 'the suites ran');
 });
 
 test('a model with an error code that has no text in docs/error-codes.mjs fails before the suites, and commits nothing', () => {

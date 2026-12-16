@@ -1,4 +1,5 @@
 ---
+description: "Set up Google Workspace sign-in for Caitlyn in about 30 minutes: an OAuth client, a read-only directory service account, Caitlyn groups and the callback URL."
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

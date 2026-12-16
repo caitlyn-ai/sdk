@@ -1,4 +1,5 @@
 ---
+description: "Call Caitlyn from a web app as the person using it, with no secret in the browser: sign in on your server or in a browser-only app, and register the client."
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

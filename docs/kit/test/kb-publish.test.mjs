@@ -35,6 +35,12 @@ test('front matter round-trips lists and numbers', () => {
   assert.equal(parseFrontMatter('no front matter'), null);
 });
 
+test('hand-written text in front matter is read plain, or from double quotes when it has a colon in it', () => {
+  const m = parseFrontMatter('---\ndescription: Load files, and keep them in step.\ntitle: "Sign in: from a browser, with \\"PKCE\\""\n---\nbody');
+  assert.equal(m.description, 'Load files, and keep them in step.');
+  assert.equal(m.title, 'Sign in: from a browser, with "PKCE"');
+});
+
 test('front matter reads a list whose items sit at the key\'s own column, as YAML allows', () => {
   const indented = '---\naudience:\n  - end-user\n  - admin\nminutes: 3\n---\nbody';
   const flush = '---\naudience:\n- end-user\n- admin\nminutes: 3\n---\nbody';

@@ -33,7 +33,7 @@ make docs                                   # or, with Node 24 on your machine:
 | `scripts/docs-wording.mjs` | The public-wording check, over every page and the published OpenAPI document. |
 | `scripts/docs-changelog.mjs` | The Changelog (`/changelog/`, a start page) and its Atom feed (`/changelog/feed.xml`, named in every page's head): every stable SDK release, from `CHANGELOG.md`, which semantic-release writes with each release, and every API release kept in `model/changes/`. One entry per release with its date, version and changes, breaking changes marked, each change linked to the pages it touches (its scope's page, the topic its words are about, and any operation, type or error code it names). While a beta is newer than the latest stable release, the page opens with one **In beta** row: each beta's own changes (`scripts/release-notes.mjs` `eachBeta`, the same notes as its GitLab release and its GitHub pre-release, `betaNotes`) and the commands that install it. The feed has no entry for a beta, nor for a merge request's Unreleased entry. A release heading or change it cannot read fails the build, and so does release-note text the public-wording check refuses. |
 | `scripts/docs-mr-title.mjs` | The public-wording check over a merge request's title (the `docs:mr-title` job, every merge request). A releasing title (feat, fix, perf, revert, or any type with `!`) becomes a Changelog line, so its subject and scope must pass the same rules as a page; a draft marker is ignored. GitLab starts no pipeline for a title edit, so rerun the job after one. |
-| `scripts/docs-sitemap.mjs` | What the site tells search engines. Only the live build (`DOCS_LIVE=on`, which `docs:build` sets on `main` and on a release's `v*` tag alone) writes a sitemap per section (`sitemap-guides.xml`, `-sdk`, `-api`, `-cli`, `-errors`, so Search Console counts what it indexed of each), every page at its `build.caitlyn.ai` address, and `sitemap.xml` to index them, which `robots.txt` names; it replaces Starlight's `sitemap-index.xml` with a copy of that index. A page's `lastmod` is when what it says last changed: the build hashes each page's title and Markdown copy (`pageHash`, without the front matter) and compares with `sitemap-dates.json` on the live site, so a page that says what it said keeps its date. A changed or new page takes its source's newest commit (the build's date where git cannot say, as in `make docs` from a worktree, or when that commit is no later than the page's old date: something outside its sources changed it). Without the live `sitemap-dates.json`, every page takes its source's date. The live build writes the pages whose date changed to `build/docs/indexnow.json`, which `docs:publish` sends to IndexNow (`scripts/docs-indexnow.sh`; the key is `INDEXNOW_KEY`, served at the site's root as `<key>.txt`). Every build titles each page `<page> \| Caitlyn docs` (with `(HTTP API)` or `(CLI)` on a page that has a twin of the same name), caps its meta description at 160 characters (`metaDescription`) and names its Markdown copy as an alternate (`docs/site/src/route-middleware.ts`, on the kit's `seo/route-middleware.ts`). Any other build, a merge request's preview above all, writes no sitemap and gives every page `noindex, nofollow`; the build checks each page's robots meta. |
+| `scripts/docs-sitemap.mjs` | What the site tells search engines. Only the live build (`DOCS_LIVE=on`, which `docs:build` sets on `main` and on a release's `v*` tag alone) writes a sitemap per section (`sitemap-guides.xml`, `-sdk`, `-api`, `-cli`, `-errors`, so Search Console counts what it indexed of each), every page at its `build.caitlyn.ai` address, and `sitemap.xml` to index them, which `robots.txt` names; it replaces Starlight's `sitemap-index.xml` with a copy of that index. A page's `lastmod` is when what it says last changed: the build hashes each page's title and Markdown copy (`pageHash`, without the front matter) and compares with `sitemap-dates.json` on the live site, so a page that says what it said keeps its date. A changed or new page takes its source's newest commit (the build's date where git cannot say, as in `make docs` from a worktree, or when that commit is no later than the page's old date: something outside its sources changed it). Without the live `sitemap-dates.json`, every page takes its source's date. The live build writes the pages whose date changed to `build/docs/indexnow.json`, which `docs:publish` sends to IndexNow (`scripts/docs-indexnow.sh`; the key is `INDEXNOW_KEY`, served at the site's root as `<key>.txt`). Every build titles each page `<page> \| Caitlyn docs` (with `(HTTP API)` or `(CLI)` on a page that has a twin of the same name), gives it its meta description (see Meta descriptions, below) and names its Markdown copy as an alternate (`docs/site/src/route-middleware.ts`, on the kit's `seo/route-middleware.ts`). Any other build, a merge request's preview above all, writes no sitemap and gives every page `noindex, nofollow`; the build checks each page's robots meta. |
 | `docs/site/src/components/ServerBlock.astro`, `docs/site/src/scripts/workspace.ts` | The Workspace box (`https://{workspace}/api` with the workspace as a field, labelled Workspace) on every operation page and the API reference's overview. What the reader types is one setting for the whole site, kept in the browser: every code block and copy button shows it in place of `your-company.caitlyn.ai`. |
 | `docs/site/` | The Astro Starlight project, with Astro and Starlight pinned to exact versions in `package-lock.json`. |
 
@@ -271,6 +271,46 @@ ignored by git. So a model or SDK change that breaks a program shown in the docs
 
 Guides are in `docs/guides/`, named for the task in the imperative (`sign-in-from-a-browser.md`), with
 `pageType: guide`. Every hand-written page starts with front matter (below), then a `#` title.
+
+### Meta descriptions
+
+A search result shows a page's meta description under its title. Every page has one of 110 to 160 characters, and
+the build fails on any other (`scripts/docs-descriptions.mjs`, checked in `scripts/docs-build.mjs`).
+
+- **A hand-written page** writes its own, as `description:` first in its front matter: what the page helps someone
+  do, in its own words, from what the page says. Plain English, no dashes, no marketing, and not the page's first
+  paragraph again. Put it in double quotes when it has a colon followed by a space in it.
+- **A generated page** takes a template around the thing's own one line: `ListModels in the Caitlyn SDKs for
+  TypeScript, Python, Go and Rust. Lists the models …`, `PATCH /api/v3/agents/{agentId} in the Caitlyn HTTP API.
+  Changes … Request, response and errors.`, `The ALREADY_EXISTS error in the Caitlyn API: <what it means> <what to
+  do>`, and the same for types, helpers and CLI commands. It always names the page's subject, the thing people search
+  for, and names Caitlyn ("in the Caitlyn SDKs", "in the Caitlyn HTTP API", "in the Caitlyn CLI"). A line too long for
+  its template loses the template's extras first (the languages, the closing phrase, a long path for the operation's
+  name), then the name becomes the line's subject ("ArchiveAgentVersion archives …", "IngestionBatch, a type in the
+  Caitlyn SDKs and HTTP API, is an ingestion batch: …"). Every form with the whole line comes before any with a cut one:
+  only when no form fits the line whole is it cut at a clause, to a whole sentence, the longest that fits, and never
+  inside brackets. A command group never takes the subject form, since it is not one command. A page whose summary is too short for any form is fixed at the summary's source, never
+  padded here: the model's, or an error's in `docs/error-codes.mjs`. Summaries from the model are checked where they
+  arrive: `model:main` runs `scripts/model-descriptions.mjs` over the incoming model before its suites, and stops with
+  each operation or type named, its summary and its length, so a short summary never reaches main to turn `docs:build`
+  red. A lint in the app, where the summaries are written, is
+  [app #3475](https://git.customd.com/custom-d/caitlyn/platform/caitlyn/-/work_items/3475). A description has one colon at
+  most; a form with two is passed over for the next.
+- **An error page** always says what to do: a shorter meaning with the first sentence of what to do comes before the
+  whole meaning without it, and the first sentence of what to do is kept whole wherever a form fits it, and "The X error in the Caitlyn API: …" before "X means …", which is only for when the
+  first cannot fit with what to do. Keep each error's meaning and the first sentence of its action short enough to share 160
+  characters with the code, and open the action with the thing to do, not where to read about it.
+- **A CLI command** says what it does in its operation's words only when it is that operation's one command; a command
+  that shares its operation (the four watches of `WatchKnowledgeBase`) uses its own line, and the operation's only when
+  its own is too thin. A command group says what the group is and what its commands do.
+- **Words after a name.** A line is lower-cased to follow a name or a colon only when its first word is a common
+  opener (`The`, `A`, `What`, `Lists` …); a name (Mixpanel, SharePoint) stays as written. Code keeps its quotes when
+  it starts with a lower-case letter, so a value reads as a value ("its status is "published"").
+  `SHORT_DESCRIPTIONS` lists the few pages allowed a shorter one, each with its reason; it is empty.
+
+The description is the page's `<meta name="description">` and its line in `llms.txt`. It is not in the page's
+Markdown copy: that front matter is the knowledge base's fields and nothing else, and every page would otherwise
+change its bytes, and so get a new version in the knowledge base, each time a description is reworded.
 
 ## Into Ask Caitlyn
 

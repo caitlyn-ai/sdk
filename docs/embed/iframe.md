@@ -1,4 +1,5 @@
 ---
+description: Embed Caitlyn's chat in an iframe with the caitlyn-chat.js loader or by hand, in a CMS, React, Vue or Angular, and set up security, mobile and accessibility.
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

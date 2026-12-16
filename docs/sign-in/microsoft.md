@@ -1,4 +1,5 @@
 ---
+description: "Connect Caitlyn to Microsoft Entra ID so your team signs in with work accounts and anyone removed in Microsoft loses access: one app for sign-in and sync."
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

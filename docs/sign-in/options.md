@@ -1,4 +1,5 @@
 ---
+description: Choose how people sign in to Caitlyn, see how roles and groups decide what each person can see and do, and how sign-in works for the embedded chat.
 pageType: concept
 sinceVersion: 5000115000000
 resources: []

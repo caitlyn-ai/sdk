@@ -1,4 +1,5 @@
 ---
+description: Create the IAM role Caitlyn's Amazon Connect connector assumes in your AWS account from the CloudFormation template, then test it, troubleshoot it or revoke it.
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

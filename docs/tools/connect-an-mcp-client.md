@@ -1,4 +1,5 @@
 ---
+description: Connect an AI assistant or agent to Caitlyn's own MCP server, sign in and choose what it may do in your workspace, and manage or disconnect connected clients.
 pageType: guide
 sinceVersion: 5000115000000
 resources:

@@ -1,4 +1,5 @@
 ---
+description: "Handle errors from the Caitlyn API and SDKs: problem details, typed error classes by HTTP status and code, ETag conflicts, and calls that get no response."
 pageType: error
 sinceVersion: 5000115000000
 resources: []

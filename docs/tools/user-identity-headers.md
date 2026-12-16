@@ -1,4 +1,5 @@
 ---
+description: Read the X-Caitlyn headers in your MCP server to find which Caitlyn user is behind a tool call, then attribute records, apply your rules or keep an audit trail.
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

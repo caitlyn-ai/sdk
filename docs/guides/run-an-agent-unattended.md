@@ -1,4 +1,5 @@
 ---
+description: "Run a Caitlyn agent with nobody watching, from a job, a webhook or a schedule: start a run, follow it, read what it produced, and cancel or replay it."
 pageType: guide
 sinceVersion: 5000163000000
 resources:

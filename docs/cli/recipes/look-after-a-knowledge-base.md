@@ -1,4 +1,5 @@
 ---
+description: List Caitlyn knowledge bases and their documents from the CLI, check whether a document is indexed or failed, and page through every document in a script.
 pageType: cli
 sinceVersion: 5000149000000
 resources:

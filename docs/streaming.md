@@ -1,4 +1,5 @@
 ---
+description: Stream an agent's answer as typed events with the Caitlyn SDKs, recover from dropped connections, watch conversations and workspace events, and stop early.
 pageType: concept
 sinceVersion: 5000149000000
 resources:

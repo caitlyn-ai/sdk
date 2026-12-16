@@ -18,9 +18,11 @@ import { fillIfMatchOptional, fillNotAvailable, ifMatchOptional, kebab, loadMode
 import { RENAMED_TYPES, referencePages, sdkOverview } from './docs-reference.mjs';
 import { SDK_TYPES, addIngestionIntro, apiOverview, apiPages, entryTips, publishedOpenapi, sdkReturns, sdkTypePages, sidebarGroups, sidebarLabel } from './docs-api.mjs';
 import { documentProblems, lineProblems } from './docs-wording.mjs';
+import { describePages } from './docs-descriptions.mjs';
+import { modelPages } from './model-descriptions.mjs';
 import { builtPageProblems } from '../docs/kit/src/seo/built-pages.mjs';
 import { llmsLinkProblems, llmsTxt } from '../docs/kit/src/seo/llms.mjs';
-import { HOME_TITLE, LIVE_URL, PAGE_DATES_FILE, SITE_TITLE, datePages, indexNowBody, indexNowUrls, metaDescription, isLive, lastModified, pageDatesJson, pageHash, readPageDates, robotsTxt, sitemapIndexXml, sitemapSections, sitemapXml } from './docs-sitemap.mjs';
+import { HOME_TITLE, LIVE_URL, PAGE_DATES_FILE, SITE_TITLE, datePages, indexNowBody, indexNowUrls, isLive, lastModified, pageDatesJson, pageHash, readPageDates, robotsTxt, sitemapIndexXml, sitemapSections, sitemapXml } from './docs-sitemap.mjs';
 import { gitHistory } from './git-history.mjs';
 import { addTagTimes, atomFeed, changelogPage, errorLinks, mergeReleases, parseChangelog, readApiReleases, readTagTimes } from './docs-changelog.mjs';
 import { loadSdkSince, publishes } from './docs-sdk-since.mjs';
@@ -124,7 +126,7 @@ for (const p of readPages()) {
   for (const problem of [...sdkRelease.problems, ...toggles.problems]) fail(p.file, problem);
   const filled = fillCliRelease(fillCliInstall(fillInstall(toggles.markdown, releaseChannels), cliReleased), cliReleased);
   const body = handWrittenBody(fillIfMatchOptional(filled, ifMatchOptional(ast)));
-  pages.push({ slug: p.slug, title: p.title, metadata: p.metadata, body: isCli ? withCliNotice(body, cliBeta) : body, source: p.file, kind: p.slug.startsWith('guides/') ? 'guides' : isCli ? 'cli' : section ? section.dir : 'pages' });
+  pages.push({ slug: p.slug, title: p.title, metadata: p.metadata, description: p.description, handWritten: p.handWritten, body: isCli ? withCliNotice(body, cliBeta) : body, source: p.file, kind: p.slug.startsWith('guides/') ? 'guides' : isCli ? 'cli' : section ? section.dir : 'pages' });
 }
 // Each operation's SDK release (scripts/docs-sdk-since.mjs), from the release tags' models; a build that publishes
 // stops when it can't read them, any other leaves the SDK release out of the Since rows
@@ -426,6 +428,28 @@ for (const p of pages) {
   const goFiles = fs.readdirSync(path.join(root, 'cli/internal'), { recursive: true }).map((f) => path.join('cli/internal', f)).filter((f) => f.endsWith('.go') && !f.endsWith('_test.go'));
   for (const f of goFiles) for (const [url] of fs.readFileSync(path.join(root, f), 'utf8').matchAll(SITE_LINK)) checkLink(url, f);
 }
+// Every page's meta description (scripts/docs-descriptions.mjs): a hand-written page's own, from its front matter, or a
+// generated page's template, each 110 to 160 characters, and no two pages' the same (a search engine shows a page whose
+// description another page has as a duplicate)
+{
+  const opDocs = new Map([...reference.ops, ...reference.apiOnly].map((o) => [o.name, o.doc ?? '']));
+  for (const { where, problem } of describePages(pages, { opDocs })) fail(where, problem);
+  // model:main checks the model's descriptions before there is a build (scripts/model-descriptions.mjs), listing the
+  // generated pages itself: every page it lists is one of these, with this description, and every page generated from
+  // the model or the CLI is one it lists, or it could pass a model this build refuses
+  const built = new Map(pages.map((p) => [p.slug, p]));
+  const checked = modelPages(ast, cli).pages;
+  for (const c of checked) {
+    const p = built.get(c.slug);
+    if (!p) fail('scripts/model-descriptions.mjs', `it checks /${c.slug}/, which the build doesn't make`);
+    else if (p.description !== c.description) fail('scripts/model-descriptions.mjs', `it gives /${c.slug}/ "${c.description}", and the build "${p.description}"`);
+  }
+  const listed = new Set(checked.map((c) => c.slug));
+  for (const p of pages) {
+    const generated = (p.source === 'the model' || p.source === 'the OpenAPI document' || p.cliPath) && p.group !== 'overview';
+    if (generated && !listed.has(p.slug)) fail('scripts/model-descriptions.mjs', `it doesn't check /${p.slug}/, which the build generates`);
+  }
+}
 if (invalid) {
   console.error(`docs-build: ${invalid} problems; fix them before publishing.`);
   process.exit(1);
@@ -639,9 +663,9 @@ for (const p of pages) {
     ...(p.subtitle ? [`subtitle: ${yaml(p.subtitle)}`] : []),
     // A page's release-channel note beside its title, where it is not an operation's (an operation the betas dropped)
     ...(p.channel ? [`channel: ${yaml(p.channel)}`] : []),
-    // The meta description, the snippet a search result shows: an HTTP API page's leads with its method and path, so it
-    // differs from its SDK reference page's (scripts/docs-sitemap.mjs metaDescription)
-    `description: ${yaml(metaDescription(`${p.kind === 'api' && p.operation?.http ? `${p.operation.http.method} ${p.operation.http.path}: ` : ''}${description(p.body)}`))}`,
+    // The meta description, the snippet a search result shows (scripts/docs-descriptions.mjs): an HTTP API page's leads
+    // with its method and path, so it differs from its SDK reference page's
+    `description: ${yaml(p.description)}`,
     // An explicit slug keeps the address exactly as written (Starlight would lower-case /errors/NOT_FOUND/)
     ...(p.slug ? [`slug: ${yaml(p.slug)}`] : ['tableOfContents: false', ...landing]),
     ...(next.length ? [`whatsNext: ${yaml(next)}`] : []),
@@ -1014,8 +1038,12 @@ if (invalid) {
 }
 
 const mdUrl = (e) => `${PROD_URL}/${e.path}`;
-// llms.txt (the docs kit's llmsTxt): each entry its page's Markdown copy with a line on what it covers
-const entry = (e) => ({ title: e.title, url: mdUrl(e), description: description(e.page.body) });
+// llms.txt (the docs kit's llmsTxt): each entry its page's Markdown copy with a line on what it covers. A hand-written
+// page's is its own description, written to say what the page helps someone do; a generated page's is its first
+// paragraph, the thing's own summary (its meta description's template would repeat "in the Caitlyn SDKs" down a list
+// already headed SDK reference).
+const coversLine = (p) => (p.handWritten ? p.description : description(p.body));
+const entry = (e) => ({ title: e.title, url: mdUrl(e), description: coversLine(e.page) });
 const section = (heading, list) => ({ heading, entries: list.map(entry) });
 const kind = (k) => entries.filter((e) => e.page.kind === k);
 const startOrder = (e) => (e.page.slug === '' ? -1 : START.includes(e.page.slug) ? START.indexOf(e.page.slug) : START.length);
@@ -1066,7 +1094,7 @@ fs.writeFileSync(path.join(site, CHANGELOG_BETA_FEED), atomFeed(releases, pages,
     const rank = (e) => (e.page.slug === 'cli' ? -1 : CLI_SECTIONS.findIndex((s) => s.pages.includes(e.page.slug) || (s.prefix && e.page.slug.startsWith(s.prefix))));
     return [...list].sort((a, b) => rank(a) - rank(b));
   };
-  const files = llmsFiles(kind('cli'), { base: PROD_URL, describe: (p) => description(p.body), order: cliOrder, noticeLine: cliBeta && cliLine });
+  const files = llmsFiles(kind('cli'), { base: PROD_URL, describe: coversLine, order: cliOrder, noticeLine: cliBeta && cliLine });
   for (const problem of files.problems) fail('the CLI llms files', problem);
   fs.mkdirSync(path.join(site, 'cli'), { recursive: true });
   fs.writeFileSync(path.join(site, 'cli/llms.txt'), files.index);

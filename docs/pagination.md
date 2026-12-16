@@ -1,4 +1,5 @@
 ---
+description: "Read any Caitlyn API list with the SDKs: iterate its items or pages, read one page, show a Next button, carry on from a saved cursor, and filter and limit it."
 pageType: concept
 sinceVersion: 5000149000000
 resources:
