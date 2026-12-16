@@ -63,16 +63,16 @@ function oneRegion(file, name) {
 }
 
 /**
- * Every hand-written page: its file, slug, title, front matter, links to the product docs, Markdown, and its problems
+ * Every hand-written page: its file, slug, title, front matter, links to the User Guides, Markdown, and its problems
  * (empty when valid). Its front matter's `description` is its meta description (scripts/docs-descriptions.mjs), and
- * its `productLinks` its links to the product docs (scripts/docs-product-links.mjs); both are kept apart from
+ * its `productLinks` its links to the User Guides (scripts/docs-product-links.mjs); both are kept apart from
  * `metadata`, the knowledge-base fields: the Markdown copy's front matter is those fields alone.
  */
 export function readPages() {
   return pageFiles().map((f) => {
     const markdown = fs.readFileSync(path.join(docsDir, f), 'utf8');
     const problems = [];
-    // Its description and its links to the product docs (scripts/docs-product-links.mjs) are the page's own, not
+    // Its description and its links to the User Guides (scripts/docs-product-links.mjs) are the page's own, not
     // knowledge-base fields
     const parsed = parseFrontMatter(markdown);
     const { description, productLinks: productLinksValue, ...fields } = parsed ?? {};

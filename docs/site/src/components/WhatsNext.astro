@@ -3,7 +3,7 @@
 // pages beside it in the sidebar, as cards (scripts/docs-build.mjs resolves either to titles, descriptions and section labels). Anything in the
 // page's list that is not a page on this site (a pointer to the app's Help) follows the cards as a note.
 // The landing page shows its list as the band under its hero instead (Hero.astro). Then the page's links to the
-// product docs at docs.caitlyn.ai (its productLinks), as cards that lead out, as docs.caitlyn.ai ends its pages with
+// User Guides at docs.caitlyn.ai (its productLinks), as cards that lead out, as docs.caitlyn.ai ends its pages with
 // their links to this site.
 import NextCards from '@custom-d/caitlyn-docs-kit/components/NextCards.astro';
 import CrossSiteCards from '@custom-d/caitlyn-docs-kit/components/CrossSiteCards.astro';
@@ -19,7 +19,7 @@ const nextHref = Astro.locals.starlightRoute.pagination.next?.href.replace(/\/?$
 const candidates = data.hero ? [] : (data.whatsNext ?? []).filter((c) => c.link.replace(/\/?$/, '/') !== nextHref);
 const cards = candidates.slice(0, candidates.length >= 4 ? 4 : candidates.length >= 2 ? 2 : candidates.length);
 const notes = data.hero ? [] : (data.whatsNextNotes ?? []);
-const product = data.hero ? [] : (data.productLinks ?? []).map((l) => ({ href: l.url, title: l.title, site: 'Product docs', text: 'At docs.caitlyn.ai.' }));
+const product = data.hero ? [] : (data.productLinks ?? []).map((l) => ({ href: l.url, title: l.title, site: 'User Guides', text: 'At docs.caitlyn.ai.' }));
 ---
 
 {
@@ -34,7 +34,7 @@ const product = data.hero ? [] : (data.productLinks ?? []).map((l) => ({ href: l
           ))}
         </ul>
       )}
-      {product.length > 0 && <CrossSiteCards links={product} label="In the product docs" />}
+      {product.length > 0 && <CrossSiteCards links={product} label="In the User Guides" />}
     </section>
   )
 }
