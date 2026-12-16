@@ -1,4 +1,5 @@
 ---
+description: "Run the Caitlyn CLI in a CI job: how it knows it is in CI, why it never prompts there, and how it signs in from environment variables or without secrets."
 pageType: cli
 sinceVersion: 0
 resources: []

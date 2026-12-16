@@ -1082,6 +1082,8 @@ function typePage(ast, id, typePages, usedBy) {
     siteBody: site.join('\n'),
     group: 'types',
     label: name,
+    // What its meta description is made of (scripts/docs-descriptions.mjs)
+    about: { kind: s.type, doc: doc ?? '' },
     // A type the latest stable release's model lacks: its page is the beta's alone (the sidebar marks it)
     ...(ast.channels?.stableModel && !Object.keys(ast.channels.stableModel.shapes).some((k) => local(k) === name) ? { betaOnly: true } : {}),
   };
@@ -1384,6 +1386,7 @@ function helperPage(h, ops, tree) {
     group: tree.groupOf.get(h.id),
     label: h.title,
     helper: h.id,
+    about: { summary: h.summary },
   };
 }
 

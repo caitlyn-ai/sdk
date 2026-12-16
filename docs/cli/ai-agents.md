@@ -1,4 +1,5 @@
 ---
+description: How the Caitlyn CLI behaves when an AI coding agent such as Claude Code or Cursor runs it, and how to set up your AI tools, agent scopes and the MCP server.
 pageType: cli
 sinceVersion: 0
 resources:

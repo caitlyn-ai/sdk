@@ -1,4 +1,5 @@
 ---
+description: "Recover when a Caitlyn CLI command fails: read its exit code and its JSON error and hint, and fix a used name, a stale ETag, a missing item or a usage error."
 pageType: cli
 sinceVersion: 5000149000000
 resources:

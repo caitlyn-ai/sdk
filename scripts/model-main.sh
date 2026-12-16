@@ -143,8 +143,13 @@ fi
 # Every error code in the model has its text, which the docs build and the release notes need: checked before the
 # suites, so a model that would break them on main is never committed (scripts/error-code-texts.mjs)
 node scripts/error-code-texts.mjs
-# The suites, at once, each with its own log (scripts/model-main-suites.sh), then the conformance check
 node scripts/prepare-model.mjs
+# Every page the docs generate from this model gets a meta description the docs build takes, 110 to 160 characters: a
+# summary of a few words gives one too short, which would fail docs:build and docs:publish on main. It names each such
+# operation or type, its summary and its length, for the summary to be lengthened in the app's model
+# (scripts/model-descriptions.mjs; it reads prepare-model's build/model/model.json and the regenerated docs/cli/tree.json)
+node scripts/model-descriptions.mjs
+# The suites, at once, each with its own log (scripts/model-main-suites.sh), then the conformance check
 scripts/model-main-suites.sh
 node scripts/check-conformance.mjs
 git config user.name "Caitlyn SDK bot"

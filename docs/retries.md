@@ -1,4 +1,5 @@
 ---
+description: Which failed calls the Caitlyn SDKs retry and when, how long they wait, request timeouts, idempotency keys, the retry budget, and how to change the limits.
 pageType: concept
 sinceVersion: 5000115000000
 resources: []

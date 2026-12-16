@@ -1,4 +1,5 @@
 ---
+description: Sign a Caitlyn client in with a personal access token, client credentials, OAuth, AWS IAM, workload identity or the app's session, and handle refused tokens.
 pageType: concept
 sinceVersion: 5000115000000
 resources:

@@ -1,4 +1,5 @@
 ---
+description: Load files into a Caitlyn knowledge base with the SDKs, wait until they are indexed, replace and delete them, keep a folder in step, and choose who can read.
 pageType: guide
 sinceVersion: 5000149000000
 resources:

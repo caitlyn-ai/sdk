@@ -1,4 +1,5 @@
 ---
+description: The OpenTelemetry spans every Caitlyn SDK records for each call, with the same names and attributes in TypeScript, Python, Go and Rust, and the trace context.
 pageType: concept
 sinceVersion: 5000115000000
 resources: []

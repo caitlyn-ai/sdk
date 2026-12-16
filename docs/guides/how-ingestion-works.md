@@ -1,4 +1,5 @@
 ---
+description: "How Caitlyn turns files into documents agents can cite: syncing a folder, planning and following ingestion batches, stopping them, failures, retries and cost."
 pageType: guide
 sinceVersion: 5000149000000
 resources:

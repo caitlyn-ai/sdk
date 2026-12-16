@@ -1,4 +1,5 @@
 ---
+description: Add the Caitlyn embed widget with one script tag, listen for its browser events, drive it with window.caitlyn, meet a strict CSP, or use the corner chat widget.
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

@@ -122,6 +122,7 @@ export function cliPages({ snapshot, manifest }, { errorCodes = {} } = {}) {
       group: 'reference',
       cliPath: p.path,
       commands: p.commands,
+      about: { summary: p.summary },
       hidden: !!p.hidden,
       source: TREE_FILE,
     });

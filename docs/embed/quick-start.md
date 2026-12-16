@@ -1,4 +1,5 @@
 ---
+description: "Put Caitlyn's chat on a web page in five minutes with a container and a script tag from your workspace: cited answers, no back end and no credential."
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

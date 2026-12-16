@@ -892,6 +892,7 @@ export function sdkTypePages(used) {
       body: out.join('\n'),
       group: 'sdk-types',
       label: family.title,
+      about: { lead: family.lead },
     });
   }
   return pages;

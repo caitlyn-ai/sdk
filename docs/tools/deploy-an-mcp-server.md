@@ -1,4 +1,5 @@
 ---
+description: Build and host your own MCP server on Amazon Bedrock AgentCore Runtime with IAM authentication, then register it in Caitlyn so your agents can call its tools.
 pageType: guide
 sinceVersion: 5000115000000
 resources: []
@@ -13,7 +14,7 @@ productLinks:
 
 # Deploy an MCP server to AgentCore
 
-Build and host your own Model Context Protocol (MCP) server on AWS Bedrock AgentCore Runtime with AWS IAM authentication, then register it in Caitlyn so your agents can call its tools. This technical guide walks you through building your own custom integration end to end, and a first run takes about forty-five minutes, most of it the initial AWS deployment.
+Build and host your own Model Context Protocol (MCP) server on Amazon Bedrock AgentCore Runtime with AWS IAM authentication, then register it in Caitlyn so your agents can call its tools. This technical guide walks you through building your own custom integration end to end, and a first run takes about forty-five minutes, most of it the initial AWS deployment.
 
 ## What You'll Accomplish
 

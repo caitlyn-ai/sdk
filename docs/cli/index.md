@@ -1,4 +1,5 @@
 ---
+description: "Use Caitlyn from a terminal, a script or a CI job with the caitlyn CLI: agents and versions, knowledge bases, conversations, output formats and safe defaults."
 pageType: cli
 sinceVersion: 0
 resources:

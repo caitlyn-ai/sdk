@@ -1,4 +1,5 @@
 ---
+description: Send the Caitlyn CLI's traces to your own OpenTelemetry collector, and see what usage data it sends Caitlyn, what it never sends, and how to turn that off.
 pageType: cli
 sinceVersion: 0
 resources: []

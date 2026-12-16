@@ -1,4 +1,5 @@
 ---
+description: Connect Caitlyn to your Auth0 tenant so people sign in with the accounts Auth0 manages, with a post-login Action that sends their groups or roles to Caitlyn.
 pageType: guide
 sinceVersion: 5000115000000
 resources: []

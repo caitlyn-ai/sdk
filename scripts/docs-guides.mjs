@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { metadataProblems, parseFrontMatter } from './docs-metadata.mjs';
+import { handWrittenDescriptionProblems } from './docs-descriptions.mjs';
 import { parseProductLinks } from './docs-product-links.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -61,19 +62,26 @@ function oneRegion(file, name) {
   return body.map((l) => l.slice(shared)).join('\n');
 }
 
-/** Every hand-written page: its file, slug, title, front matter, links to the product docs, Markdown, and its problems (empty when valid). */
+/**
+ * Every hand-written page: its file, slug, title, front matter, links to the product docs, Markdown, and its problems
+ * (empty when valid). Its front matter's `description` is its meta description (scripts/docs-descriptions.mjs), and
+ * its `productLinks` its links to the product docs (scripts/docs-product-links.mjs); both are kept apart from
+ * `metadata`, the knowledge-base fields: the Markdown copy's front matter is those fields alone.
+ */
 export function readPages() {
   return pageFiles().map((f) => {
     const markdown = fs.readFileSync(path.join(docsDir, f), 'utf8');
     const problems = [];
-    // Its links to the product docs (scripts/docs-product-links.mjs) are the page's own, not knowledge-base fields
+    // Its description and its links to the product docs (scripts/docs-product-links.mjs) are the page's own, not
+    // knowledge-base fields
     const parsed = parseFrontMatter(markdown);
-    const { productLinks: productLinksValue, ...fields } = parsed ?? {};
+    const { description, productLinks: productLinksValue, ...fields } = parsed ?? {};
     const metadata = parsed ? fields : null;
     const productLinks = parseProductLinks(productLinksValue, { landing: f === 'index.md' });
     problems.push(...productLinks.problems);
     if (!metadata) problems.push('no front matter');
     else {
+      problems.push(...handWrittenDescriptionProblems(description, markdown));
       problems.push(...metadataProblems(metadata));
       if (f.startsWith('guides/') && metadata.pageType !== 'guide') problems.push(`pageType is "${metadata.pageType}", not guide`);
     }
@@ -94,7 +102,7 @@ export function readPages() {
     const title = /^# (.+)$/m.exec(markdown)?.[1];
     if (!title) problems.push('no # title');
     const slug = f.replace(/\.md$/, '').replace(/(^|\/)index$/, '');
-    return { file: `docs/${f}`, slug, title: title ?? f, metadata, productLinks: productLinks.links, markdown, problems };
+    return { file: `docs/${f}`, slug, title: title ?? f, metadata, description, productLinks: productLinks.links, markdown, problems, handWritten: true };
   });
 }
 

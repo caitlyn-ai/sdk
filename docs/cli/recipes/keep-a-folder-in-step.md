@@ -1,4 +1,5 @@
 ---
+description: Keep a folder of files in step with a Caitlyn knowledge base using caitlyn kb sync, on your machine or in CI, and settle the plans it cannot settle on its own.
 pageType: cli
 sinceVersion: 5000149000000
 resources:

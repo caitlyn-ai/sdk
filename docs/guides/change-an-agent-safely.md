@@ -1,4 +1,5 @@
 ---
+description: "Change a Caitlyn agent from your code: edit its draft, keep tested drafts as versions, publish, roll back, and stop two people overwriting each other's work."
 pageType: guide
 sinceVersion: 5000149000000
 resources:

@@ -1,4 +1,5 @@
 ---
+description: Install a Caitlyn SDK or the CLI, create a client for your workspace with a personal access token, and make a first call that reads an agent's draft.
 pageType: guide
 sinceVersion: 5000149000000
 resources:

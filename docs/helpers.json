@@ -86,7 +86,7 @@
       "name": "kb.ingestion.sync.estimate()",
       "title": "Estimate a sync",
       "after": "ingestion.sync",
-      "summary": "What the same sync would do and cost, before anything is uploaded.",
+      "summary": "Works out what a sync with the same arguments would do and cost, before anything is uploaded.",
       "description": [
         "What `kb.ingestion.sync` with the same arguments would do and cost, before anything is uploaded: it hashes the files, creates the batch and waits until it is planned, then prices every item that could need its bytes, items still unresolved whose outcome could take bytes included, so the estimate is the most the batch could cost. It returns the plan, each item with what would happen to it, and the estimate: the documents to process, how long that takes, and its cost when you may see costs, in the form your organisation sees it.",
         "Nothing is uploaded or processed. The batch is left planned: its plan goes stale after 5 minutes (starting it plans it again), and a batch that is never started is cleared after 7 days."
@@ -126,7 +126,7 @@
       "name": "stream.text()",
       "title": "Read an answer's text",
       "after": "SendMessage",
-      "summary": "The text of an answer as it arrives, from the stream a conversation's send() returns.",
+      "summary": "Gives the text of an answer as it arrives, from the stream a conversation's send() returns.",
       "description": [
         "The text of an answer as it arrives, from the stream `conversation.send()` returns: the text of each `text.delta` event, in order. Every other event is skipped. It ends when the answer is complete, and raises the answer's error if it failed.",
         "The stream still has the whole message afterwards, with its citations (`finalMessage()`)."
@@ -302,7 +302,7 @@
       "name": "batch.upload.estimate()",
       "title": "Estimate the upload",
       "after": "batch.planned",
-      "summary": "What uploading a batch's files would take and cost, before you start the batch.",
+      "summary": "Works out what uploading a batch's files would take and cost, before you start the batch.",
       "description": [
         "What uploading the files of an ingestion batch you built yourself would take and cost, before you start it: the documents to process, how long that takes, and its cost when you may see costs, in the form your organisation sees it. It is the step [Sync a folder](/reference/helpers/ingestion-sync/) takes before it starts its batch, for a batch you created with `start: 'manual'`. `batch` is `kb.ingestion.batches(batchId)`.",
         "It reads the batch first. A draft batch, whose last items have not been added, is refused before anything is sent; a batch still planning is waited on until it is planned, so you can call it straight after creating the batch. It then prices every item that could need its bytes and has none yet: those resolved to add, to make a new version or to overwrite, and those still unresolved whose outcome could take bytes, so the estimate is the most the batch could cost. With nothing to price, it returns an empty estimate and sends nothing.",

@@ -1,4 +1,5 @@
 ---
+description: "Change a Caitlyn agent from the CLI: update its draft with its ETag, save a version, compare it with live, publish it, and roll back to an earlier version."
 pageType: cli
 sinceVersion: 5000149000000
 resources:

@@ -1,4 +1,5 @@
 ---
+description: "Answers to what integrators ask about Caitlyn most: which way to integrate, signing in with work accounts, troubleshooting, billing, and reaching a person."
 pageType: concept
 sinceVersion: 5000115000000
 resources: []

@@ -1,6 +1,7 @@
 // The front matter a docs site writes into each page's Markdown copy, which knowledge-base ingestion reads as the
 // document's custom fields: a key equal to a field's key sets that field. Values are plain keys and numbers, or lists of
-// them, so no quoting is needed and a small subset of YAML is enough.
+// them, so no quoting is needed and a small subset of YAML is enough. A hand-written page's front matter may also carry
+// text, such as its meta description, written plain or, when it has ": " or " #" in it, in double quotes.
 
 const list = (v) => (Array.isArray(v) ? v : v === undefined ? [] : [v]); // a single value counts as a list of one
 
@@ -14,6 +15,16 @@ export function frontMatter(m, fields) {
   }
   return `${lines.join('\n')}\n---\n`;
 }
+
+// A double-quoted YAML scalar, read as a JSON string: JSON's escapes are a subset of YAML's, and the text is kept as
+// written when it uses one JSON lacks
+const unquote = (v) => {
+  try {
+    return JSON.parse(v);
+  } catch {
+    return v;
+  }
+};
 
 /** Reads front matter written by frontMatter() (or hand-written in the same subset of YAML); null when there is none. */
 export function parseFrontMatter(markdown) {
@@ -32,7 +43,7 @@ export function parseFrontMatter(markdown) {
     if (!kv) continue;
     key = kv[1];
     const v = kv[2].trim();
-    out[key] = v === '' ? [] : v === '[]' ? [] : /^-?\d+$/.test(v) ? Number(v) : v;
+    out[key] = v === '' ? [] : v === '[]' ? [] : /^-?\d+$/.test(v) ? Number(v) : /^".*"$/.test(v) ? unquote(v) : v;
   }
   return out;
 }
