@@ -7,13 +7,14 @@ package caitlyn
 
 import "context"
 
-// SendOption configures one Send: WithAttachments, WithMessageContext, WithSendOptions.
+// SendOption configures one Send: WithAttachments, WithMessageContext, WithMessageInput, WithSendOptions.
 type SendOption func(*sendSettings)
 
 type sendSettings struct {
 	attachments []File
 	context     []ContextItem
 	call        []CallOption
+	input       []func(*SendMessageInput)
 }
 
 // WithAttachments has the message carry these documents, in this order: each a file (a Path, an *UploadFile) uploaded
@@ -29,6 +30,26 @@ func WithMessageContext(items ...ContextItem) SendOption {
 	return func(s *sendSettings) { s.context = append(s.context, items...) }
 }
 
+// WithMessageInput sets members of the SendMessage request that Send has no option of its own for. set is given the
+// request once Send has filled in the message, the context and the attachments' upload ids, and may set any member
+// of SendMessageInput (the generated type, so it has every member the model has); Send then sends it as it is. Give it
+// more than once and each runs, in order.
+//
+// It is how a Go caller answers the questions an agent or a connector asks (`input.requested`): an answer is a
+// message of its own, with no text, attachments or context, so the text is empty and the answers are the request's
+// InputAnswers. The stream carries on from the answers, as it does from a message.
+//
+//	stream, err := conversation.Send(ctx, "", caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) {
+//		in.InputAnswers = []caitlyn.InputAnswer{{
+//			InputID: inputID,
+//			Action:  caitlyn.InputAnswerActionAccept,
+//			Values:  map[string]any{"companyName": "Hartley Builders", "region": "Canterbury"},
+//		}}
+//	}))
+func WithMessageInput(set func(in *SendMessageInput)) SendOption {
+	return func(s *sendSettings) { s.input = append(s.input, set) }
+}
+
 // WithSendOptions passes call options to SendMessage itself.
 func WithSendOptions(opts ...CallOption) SendOption {
 	return func(s *sendSettings) { s.call = append(s.call, opts...) }
@@ -38,7 +59,8 @@ func WithSendOptions(opts ...CallOption) SendOption {
 // whether or not the stream is read. With WithAttachments, each file is first reserved with
 // purpose {conversationId} and uploaded, then one message names every upload in order; if any file fails to upload,
 // no message is sent and Send returns that file's error. An empty text with attachments sends the attachments alone
-// (the message is left out, and the agent is asked to use them).
+// (the message is left out, and the agent is asked to use them); an empty text with WithMessageInput sends what that
+// sets, such as the answers to an agent's questions.
 //
 // Close the stream when you are done with it (defer stream.Close()), or cancel ctx: a loop over its Events that
 // breaks early leaves the connection open, so FinalMessage can still drain it. FinalMessage closes it too.
@@ -63,6 +85,9 @@ func (s *ConversationScope) Send(ctx context.Context, text string, opts ...SendO
 			return nil, err
 		}
 		in.Attachments = append(in.Attachments, AttachmentReference{UploadID: id})
+	}
+	for _, set := range st.input {
+		set(in)
 	}
 	return s.send(ctx, in, st.call...)
 }
