@@ -66,7 +66,7 @@ export default defineConfig({
       components: {
         Footer: './src/components/Footer.astro',
         SiteTitle: './src/components/SiteTitle.astro',
-        // The way across to the product docs, in the mobile menu, where the top bar's switch hides it
+        // The way across to the User Guides, in the mobile menu, where the top bar's switch hides it
         MobileMenuFooter: './src/components/MobileMenuFooter.astro',
         Hero: '@custom-d/caitlyn-docs-kit/components/Hero.astro',
         Pagination: '@custom-d/caitlyn-docs-kit/components/Pagination.astro',

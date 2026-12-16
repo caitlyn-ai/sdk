@@ -23,7 +23,7 @@ export const collections = {
         channel: z.object({ text: z.string(), link: z.string(), title: z.string() }).optional(),
         whatsNext: z.array(z.object({ link: z.string(), title: z.string(), description: z.string(), section: z.string(), icon: z.string() })).optional(),
         whatsNextNotes: z.array(z.string()).optional(),
-        // The page's links to the product docs at docs.caitlyn.ai (scripts/docs-product-links.mjs), cards after "What's next"
+        // The page's links to the User Guides at docs.caitlyn.ai (scripts/docs-product-links.mjs), cards after "What's next"
         productLinks: z.array(z.object({ url: z.string(), title: z.string() })).optional(),
         // The API reference's overview: its Workspace box, and the old addresses of its operations (#tag/...) to send on
         server: z.boolean().optional(),

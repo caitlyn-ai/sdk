@@ -1,4 +1,4 @@
-// The hand-written pages' links to the product docs at docs.caitlyn.ai (scripts/docs-product-links.mjs): what a page
+// The hand-written pages' links to the User Guides at docs.caitlyn.ai (scripts/docs-product-links.mjs): what a page
 // may list, how the live site's sitemap is read, and what the build refuses.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -81,7 +81,7 @@ describe('a page\'s productLinks', () => {
   });
 
   it('should refuse any on the landing page, which has no "What\'s next" to show them in', () => {
-    const refusal = ['productLinks: the landing page has no "What\'s next" to show them in; name the product docs in its text instead'];
+    const refusal = ['productLinks: the landing page has no "What\'s next" to show them in; name the User Guides in its text instead'];
     assert.deepEqual(parseProductLinks(['https://docs.caitlyn.ai/agents/versions/ Versions'], { landing: true }), { links: [], problems: refusal });
     assert.deepEqual(parseProductLinks([], { landing: true }).problems, refusal);
     assert.deepEqual(parseProductLinks(undefined, { landing: true }), { links: [], problems: [] });
@@ -99,7 +99,7 @@ describe('a page\'s productLinks', () => {
   it('should be the page\'s own, never a knowledge-base field in its metadata', () => {
     const pages = readPages();
     const linked = pages.filter((p) => p.productLinks.length);
-    assert.ok(linked.length >= 20, `only ${linked.length} pages link to the product docs`);
+    assert.ok(linked.length >= 20, `only ${linked.length} pages link to the User Guides`);
     for (const p of pages) {
       assert.deepEqual(p.problems.filter((x) => x.startsWith('productLinks')), [], p.file);
       if (p.metadata) assert.ok(!('productLinks' in p.metadata), p.file);
@@ -107,7 +107,7 @@ describe('a page\'s productLinks', () => {
   });
 });
 
-describe('the live product docs\' pages', () => {
+describe('the live User Guides\' pages', () => {
   it('should be every page each topic\'s sitemap lists, through the sitemap index', async () => {
     const files = {
       'https://docs.caitlyn.ai/sitemap.xml': '<sitemapindex><sitemap><loc>https://docs.caitlyn.ai/sitemap-agents.xml</loc></sitemap><sitemap><loc>https://docs.caitlyn.ai/sitemap-knowledge.xml</loc></sitemap><sitemap><loc>https://elsewhere.example.com/sitemap.xml</loc></sitemap></sitemapindex>',
@@ -255,7 +255,7 @@ describe('reading the live site in one build step', () => {
   it('should fail the live build when the sitemap can\'t be read, and warn in any other, the links unchecked', () => {
     const e = entries();
     const failed = settleProductLinks(e, [down('timeout'), ok(titles)], live);
-    assert.deepEqual(failed.fails, [['the product docs', "https://docs.caitlyn.ai's sitemap could not be read (timeout), so the links to the product docs are unchecked"]]);
+    assert.deepEqual(failed.fails, [['the User Guides', "https://docs.caitlyn.ai's sitemap could not be read (timeout), so the links to the User Guides are unchecked"]]);
     assert.deepEqual(e[0].links.map((l) => l.title), ['A, live', 'https://docs.caitlyn.ai/b/']);
     const warned = settleProductLinks(entries(), [down('timeout'), down('timeout')], {});
     assert.deepEqual(warned.fails, []);
@@ -264,11 +264,11 @@ describe('reading the live site in one build step', () => {
 });
 
 describe('the built pages', () => {
-  const sw = (href) => `<div class="caitlyn-site-switch"><span class="caitlyn-site-switch-current">Developer docs</span><nav class="caitlyn-site-switch-nav" aria-label="Caitlyn documentation"><a class="caitlyn-site-switch-other" href="${href}">Product docs<span aria-hidden="true"> ↗</span></a></nav></div>`;
-  const mobile = '<a class="caitlyn-site-switch-mobile" href="https://docs.caitlyn.ai/">Product docs</a><div class="mobile-preferences sl-flex"></div>';
-  const homeText = '<p>The product docs at <a href="https://docs.caitlyn.ai/">docs.caitlyn.ai</a></p>';
-  const card = (href, title) => `<li><a href="${href}"><span class="caitlyn-cross-card-title">${title}<span aria-hidden="true"> ↗</span></span><span class="caitlyn-cross-card-site">Product docs</span></a></li>`;
-  const cards = (...links) => `<ul class="caitlyn-cross-cards" data-count="${links.length}" aria-label="In the product docs">${links.map(([h, t]) => card(h, t)).join('')}</ul>`;
+  const sw = (href) => `<div class="caitlyn-site-switch"><span class="caitlyn-site-switch-current">Developer docs</span><nav class="caitlyn-site-switch-nav" aria-label="Caitlyn documentation"><a class="caitlyn-site-switch-other" href="${href}">User Guides<span aria-hidden="true"> ↗</span></a></nav></div>`;
+  const mobile = '<a class="caitlyn-site-switch-mobile" href="https://docs.caitlyn.ai/">User Guides</a><div class="mobile-preferences sl-flex"></div>';
+  const homeText = '<p>The User Guides at <a href="https://docs.caitlyn.ai/">docs.caitlyn.ai</a></p>';
+  const card = (href, title) => `<li><a href="${href}"><span class="caitlyn-cross-card-title">${title}<span aria-hidden="true"> ↗</span></span><span class="caitlyn-cross-card-site">User Guides</span></a></li>`;
+  const cards = (...links) => `<ul class="caitlyn-cross-cards" data-count="${links.length}" aria-label="In the User Guides">${links.map(([h, t]) => card(h, t)).join('')}</ul>`;
   const linked = new Map([['guides/load-documents', { links: [{ url: 'https://docs.caitlyn.ai/a/', title: "Alice's & Bob's" }, { url: 'https://docs.caitlyn.ai/b/', title: 'B' }] }]]);
 
   it('should pass when the switch, the mobile menu and one card per link are there', () => {
@@ -282,7 +282,7 @@ describe('the built pages', () => {
       ['index.html', "the top bar's switch does not link https://docs.caitlyn.ai/"],
       ['index.html', "has no mobile menu, and its text does not link https://docs.caitlyn.ai/ beside the top bar's switch"],
       ['guides/load-documents/index.html', 'the mobile menu does not link https://docs.caitlyn.ai/'],
-      ['guides/load-documents/index.html', 'shows 1 cards to the product docs (https://docs.caitlyn.ai/a/), not its 2 productLinks (https://docs.caitlyn.ai/a/, https://docs.caitlyn.ai/b/)'],
+      ['guides/load-documents/index.html', 'shows 1 cards to the User Guides (https://docs.caitlyn.ai/a/), not its 2 productLinks (https://docs.caitlyn.ai/a/, https://docs.caitlyn.ai/b/)'],
     ]);
     // The right cards under the wrong title
     const retitled = { ...files, 'index.html': sw('https://docs.caitlyn.ai/') + homeText, 'guides/load-documents/index.html': sw('https://docs.caitlyn.ai/') + mobile + cards(['https://docs.caitlyn.ai/a/', 'Alice'], ['https://docs.caitlyn.ai/b/', 'B']) };
@@ -296,9 +296,9 @@ describe('reading the built pages', () => {
     const linked = new Map([['g', { links: [{ url: 'https://docs.caitlyn.ai/a/', title: 'A' }] }]]);
     const page = [
       '<div class="astro-x1 caitlyn-site-switch"><span class="caitlyn-site-switch-current">Developer docs</span>',
-      '<nav aria-label="Caitlyn documentation" class="astro-x1 caitlyn-site-switch-nav"><a href="https://docs.caitlyn.ai/" class="caitlyn-site-switch-other astro-x1">Product docs</a></nav></div>',
-      '<a href="https://docs.caitlyn.ai/" class="astro-y2 caitlyn-site-switch-mobile">Product docs</a><div class="mobile-preferences sl-flex astro-p4"></div>',
-      '<ul aria-label="In the product docs" data-columns="1" class="caitlyn-cross-cards astro-z3"><li><a class="astro-z3" href="https://docs.caitlyn.ai/a/"><span data-x class="astro-z3 caitlyn-cross-card-title">A<span aria-hidden="true"> ↗</span></span></a></li></ul>',
+      '<nav aria-label="Caitlyn documentation" class="astro-x1 caitlyn-site-switch-nav"><a href="https://docs.caitlyn.ai/" class="caitlyn-site-switch-other astro-x1">User Guides</a></nav></div>',
+      '<a href="https://docs.caitlyn.ai/" class="astro-y2 caitlyn-site-switch-mobile">User Guides</a><div class="mobile-preferences sl-flex astro-p4"></div>',
+      '<ul aria-label="In the User Guides" data-columns="1" class="caitlyn-cross-cards astro-z3"><li><a class="astro-z3" href="https://docs.caitlyn.ai/a/"><span data-x class="astro-z3 caitlyn-cross-card-title">A<span aria-hidden="true"> ↗</span></span></a></li></ul>',
     ].join('');
     const home = '<nav class="caitlyn-site-switch-nav"><a class="caitlyn-site-switch-other" href="https://docs.caitlyn.ai/">x</a></nav><p><a href="https://docs.caitlyn.ai/">docs.caitlyn.ai</a></p>';
     assert.deepEqual(builtProductLinkProblems('', linked, { read: (f) => (f === 'index.html' ? home : page) }), []);
@@ -309,9 +309,9 @@ describe('reading the built pages', () => {
 });
 
 describe('the cards', () => {
-  it('should follow "What\'s next" on the site, named as the product docs', () => {
+  it('should follow "What\'s next" on the site, named as the User Guides', () => {
     const next = fs.readFileSync(new URL('../src/components/WhatsNext.astro', import.meta.url), 'utf8');
-    assert.match(next, /<CrossSiteCards links=\{product\} label="In the product docs" \/>/);
-    assert.match(next, /site: 'Product docs', text: 'At docs\.caitlyn\.ai\.'/);
+    assert.match(next, /<CrossSiteCards links=\{product\} label="In the User Guides" \/>/);
+    assert.match(next, /site: 'User Guides', text: 'At docs\.caitlyn\.ai\.'/);
   });
 });

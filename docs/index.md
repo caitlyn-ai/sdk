@@ -60,9 +60,9 @@ The SDKs share one version number and behave the same way: the same sign-in mode
 telemetry. None of them depends on an AWS SDK. The source is at
 [github.com/caitlyn-ai/sdk](https://github.com/caitlyn-ai/sdk).
 
-## The product docs
+## The User Guides
 
-How to use, run and govern Caitlyn itself is in the product docs at [docs.caitlyn.ai](https://docs.caitlyn.ai/), for
+How to use, run and govern Caitlyn itself is in the User Guides at [docs.caitlyn.ai](https://docs.caitlyn.ai/), for
 the people who use it: asking questions, looking after knowledge bases, setting up agents and policies, connections,
 sign-in and access. A page here that covers the same ground as one there links to it, under What's next.
 

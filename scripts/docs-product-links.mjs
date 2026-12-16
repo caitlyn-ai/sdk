@@ -1,6 +1,6 @@
-// A hand-written page's links to the product docs at docs.caitlyn.ai, the pages that explain to the people who use
-// Caitlyn what the page covers for developers (docs/README.md, "Links to the product docs"). They mirror the product
-// docs' `developerLinks`, in the same form: front matter `productLinks`, each item "<address> <title>", as a YAML list
+// A hand-written page's links to the User Guides at docs.caitlyn.ai, the pages that explain to the people who use
+// Caitlyn what the page covers for developers (docs/README.md, "Links to the User Guides"). They mirror the User
+// Guides' `developerLinks`, in the same form: front matter `productLinks`, each item "<address> <title>", as a YAML list
 // or on one line separated by " | ". The title is optional: each card shows the live page's own title, from
 // docs.caitlyn.ai's llms.txt, and the one here is only what it falls back to. An item with ": " in its title is quoted,
 // as YAML needs. They are the page's, not the knowledge base's: scripts/docs-guides.mjs takes them out of its metadata,
@@ -20,7 +20,7 @@ import path from 'node:path';
 
 export const PRODUCT_DOCS = 'https://docs.caitlyn.ai';
 const HOST = new URL(PRODUCT_DOCS).host;
-/** The most product docs links a page may list: the cards lay out four as two rows of two, and more would bury the page's own "What's next" */
+/** The most links to the User Guides a page may list: the cards lay out four as two rows of two, and more would bury the page's own "What's next" */
 export const MAX_PRODUCT_LINKS = 4;
 
 /** The items as written: each list item, or the one-line form as a whole. */
@@ -35,12 +35,12 @@ const unquote = (s) => (/^"(.*)"$/s.test(s) ? s.slice(1, -1).replace(/\\(["\\])/
 
 /**
  * A page's productLinks: { links: [{ url, title }], problems }. The landing page (`landing`) may have none: it opens
- * with its hero and has no "What's next" to show them in, so it names the product docs in its own text.
+ * with its hero and has no "What's next" to show them in, so it names the User Guides in its own text.
  */
 export function parseProductLinks(value, { landing = false } = {}) {
   const links = [];
   const problems = [];
-  if (landing && value !== undefined) return { links, problems: [`productLinks: the landing page has no "What's next" to show them in; name the product docs in its text instead`] };
+  if (landing && value !== undefined) return { links, problems: [`productLinks: the landing page has no "What's next" to show them in; name the User Guides in its text instead`] };
   // Unquoted, an item with ": " in it is a key and value to YAML, not the text this reads: every other reader of the
   // page (an editor, a linter, the Markdown copy's consumers) would see a mapping
   for (const w of written(value)) if (!quoted(w) && /:\s/.test(w)) problems.push(`productLinks: ${w} has ": " in it, which YAML reads as a key and a value; put the item in double quotes`);
@@ -109,7 +109,7 @@ export async function productDocsPages({ base = PRODUCT_DOCS, ...options } = {})
 }
 
 /**
- * Every live product docs page's own title, from docs.caitlyn.ai's llms.txt: a Map of each page's address
+ * Every live User Guides page's own title, from docs.caitlyn.ai's llms.txt: a Map of each page's address
  * (https://docs.caitlyn.ai/<path>/) to its title. Its entries link each page's Markdown copy (<path>.md, the home page's
  * index.md). Throws when it can't be read or lists nothing.
  */
@@ -125,7 +125,7 @@ export async function productDocsTitles({ base = PRODUCT_DOCS, ...options } = {}
 }
 
 /**
- * Whether a build that can't read the product docs' sitemap fails (an llms.txt that can't be read never fails one):
+ * Whether a build that can't read the User Guides' sitemap fails (an llms.txt that can't be read never fails one):
  * only the live build (DOCS_LIVE=on without a tag). docs:build sets DOCS_LIVE on every main pipeline, whatever started it (a push, a schedule, the app's
  * trigger), so each of those fails. A release's tag build warns instead, so another site's outage never holds up a
  * release's docs; so does every build without DOCS_LIVE (a merge request's, cli:agent-eval:nightly's own build,
@@ -172,8 +172,8 @@ export function settleProductLinks(entries, [pages, titles], env = process.env) 
   const live = titles.status === 'fulfilled' ? titles.value : new Map();
   if (titles.status === 'rejected') warnings.push(`${PRODUCT_DOCS}'s llms.txt could not be read (${titles.reason?.message}), so the cards show the titles their pages give`);
   if (pages.status === 'rejected') {
-    const problem = `${PRODUCT_DOCS}'s sitemap could not be read (${pages.reason?.message}), so the links to the product docs are unchecked`;
-    if (sitemapFailureFails(env)) fails.push(['the product docs', problem]);
+    const problem = `${PRODUCT_DOCS}'s sitemap could not be read (${pages.reason?.message}), so the links to the User Guides are unchecked`;
+    if (sitemapFailureFails(env)) fails.push(['the User Guides', problem]);
     else warnings.push(problem);
     for (const entry of entries) entry.links = unresolvedProductLinks(entry.links, live);
     return { fails, warnings };
@@ -220,7 +220,7 @@ const hrefsOf = (html) => [...html.matchAll(/<a\b[^>]*>/g)].map((m) => href(m[0]
 const hrefsWith = (html, cls) => tagsWith(html, 'a', cls).map(href);
 
 /**
- * What the built site gets wrong about the way across to the product docs, as [file, problem] pairs: on the home page
+ * What the built site gets wrong about the way across to the User Guides, as [file, problem] pairs: on the home page
  * and every page with productLinks (`linked`, a Map of slug to { links }), the top bar's switch must link
  * PRODUCT_DOCS, and so must the mobile menu, or on a page without one (the home page) the page's own text, and each linked page must show one cross-site card per link, each to its address. `site` is
  * the built site's directory; `read` reads a file under it (for the tests).
@@ -241,7 +241,7 @@ export function builtProductLinkProblems(site, linked, { read = (f) => fs.readFi
     const sw = elementWith(html, 'nav', 'caitlyn-site-switch-nav');
     if (!hrefsWith(sw, 'caitlyn-site-switch-other').includes(home)) problems.push([file, `the top bar's switch does not link ${home}`]);
     // A page with a mobile menu (Starlight's footer in it) carries the link there; the home page has no menu, so its
-    // own text must link the product docs instead
+    // own text must link the User Guides instead
     const inMenu = hrefsWith(html, 'caitlyn-site-switch-mobile').includes(home);
     if (tagsWith(html, 'div', 'mobile-preferences').length) {
       if (!inMenu) problems.push([file, `the mobile menu does not link ${home}`]);
@@ -250,7 +250,7 @@ export function builtProductLinkProblems(site, linked, { read = (f) => fs.readFi
     const ul = elementWith(html, 'ul', 'caitlyn-cross-cards');
     const hrefs = hrefsOf(ul);
     const want = links.map((l) => l.url);
-    if (hrefs.join('\n') !== want.join('\n')) problems.push([file, `shows ${hrefs.length} cards to the product docs (${hrefs.join(', ') || 'none'}), not its ${want.length} productLinks (${want.join(', ')})`]);
+    if (hrefs.join('\n') !== want.join('\n')) problems.push([file, `shows ${hrefs.length} cards to the User Guides (${hrefs.join(', ') || 'none'}), not its ${want.length} productLinks (${want.join(', ')})`]);
     else {
       const shown = cardTitles(ul);
       links.forEach((l, i) => {
