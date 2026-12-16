@@ -2553,7 +2553,9 @@ class UnattendedRun(CaitlynModel):
     counts and the model name are enough to work the cost out.
     """
     cost_usd: float | None = None
-    """What the run cost, in US dollars. Present only for callers who may see cost."""
+    """What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
+    has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
+    """
     work: AgentWork | None = None
     """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
     checks that held it back or let it through. Present once the run has ended.
@@ -3688,7 +3690,10 @@ class CostUnit(OpenEnum):
     USD = "usd"
     """US dollars, at list price."""
     PERCENT_OF_PLAN = "percent_of_plan"
-    """A percentage of the organisation's monthly usage allowance. 100 is the whole month."""
+    """A percentage of the organisation's monthly plan, set in its cost settings
+    (GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers
+    who may change the cost settings.
+    """
 
 
 class Cost(CaitlynModel):
@@ -3851,7 +3856,11 @@ class Operation(CaitlynModel):
     eta: Eta | None = None
     """How long is left, once the work has run long enough to say. Added in Caitlyn 5.149.0."""
     cost_so_far: Cost | None = None
-    """What the work has cost so far. Present only for callers who may see cost. Added in Caitlyn 5.149.0."""
+    """What the work has cost so far. Present only for callers who may see cost, and absent for
+    everyone when the organisation does not show costs.
+
+    Added in Caitlyn 5.149.0.
+    """
     created_at: datetime
     """When the work was requested."""
     started_at: datetime | None = None
@@ -3974,7 +3983,9 @@ class ProcessingEstimate(CaitlynModel):
     duration_seconds: NumberRange
     """How long it was expected to take, in seconds."""
     cost: Cost | None = None
-    """What it was expected to cost. Absent for callers who may not see cost."""
+    """What it was expected to cost. Absent for callers who may not see cost, or when the organisation
+    does not show costs.
+    """
     refined: bool
     """True once refined from what ingestion measured of this document."""
 
@@ -4409,7 +4420,8 @@ class EstimateDocumentVersionResult(CaitlynResult):
     """How long the job would take, in seconds."""
     cost: Cost | None = None
     """What the job would cost. Present only for callers who may see cost: those who may open the
-    knowledge base's settings. Every other caller still gets the documents, pages and time.
+    knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    documents, pages and time are always given.
     """
     details: JsonValue | None = None
     """What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -4448,7 +4460,8 @@ class EstimateReprocessDocumentsResult(CaitlynResult):
     """How long the job would take, in seconds."""
     cost: Cost | None = None
     """What the job would cost. Present only for callers who may see cost: those who may open the
-    knowledge base's settings. Every other caller still gets the documents, pages and time.
+    knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    documents, pages and time are always given.
     """
     details: JsonValue | None = None
     """What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -4612,7 +4625,11 @@ class Job(CaitlynModel):
     eta: Eta | None = None
     """How long is left, once the work has run long enough to say. Added in Caitlyn 5.149.0."""
     cost_so_far: Cost | None = None
-    """What the work has cost so far. Present only for callers who may see cost. Added in Caitlyn 5.149.0."""
+    """What the work has cost so far. Present only for callers who may see cost, and absent for
+    everyone when the organisation does not show costs.
+
+    Added in Caitlyn 5.149.0.
+    """
     created_at: datetime
     """When the work was requested."""
     started_at: datetime | None = None
@@ -4776,7 +4793,8 @@ class EstimateIngestionResult(CaitlynResult):
     """How long the job would take, in seconds."""
     cost: Cost | None = None
     """What the job would cost. Present only for callers who may see cost: those who may open the
-    knowledge base's settings. Every other caller still gets the documents, pages and time.
+    knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    documents, pages and time are always given.
     """
     details: JsonValue | None = None
     """What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -4814,7 +4832,8 @@ class EstimateLayoutAwareSearchResult(CaitlynResult):
     """How long the job would take, in seconds."""
     cost: Cost | None = None
     """What the job would cost. Present only for callers who may see cost: those who may open the
-    knowledge base's settings. Every other caller still gets the documents, pages and time.
+    knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    documents, pages and time are always given.
     """
     details: JsonValue | None = None
     """What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -4985,7 +5004,8 @@ class EstimateFillInFieldsResult(CaitlynResult):
     """How long the job would take, in seconds."""
     cost: Cost | None = None
     """What the job would cost. Present only for callers who may see cost: those who may open the
-    knowledge base's settings. Every other caller still gets the documents, pages and time.
+    knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    documents, pages and time are always given.
     """
     details: JsonValue | None = None
     """What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -6235,6 +6255,55 @@ class AsyncListVoicesPage(AsyncCaitlynPage):
 
     From the `Caitlyn-Api-Version` response header.
     """
+
+
+class CostDisplay(OpenEnum):
+    """How an organisation sees what its AI use costs. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    USD = "usd"
+    """Costs are shown in US dollars."""
+    PERCENT_OF_PLAN = "percent_of_plan"
+    """People see costs as a percentage of the monthly plan, not in dollars."""
+    HIDDEN = "hidden"
+    """People in the organisation see no costs, and no budget or usage plan alerts are sent. Spend is
+    still recorded, so costs from this time appear if they are shown again.
+    """
+
+
+class OrganisationCostSettings(CaitlynModel):
+    """How an organisation sees what its AI use costs."""
+
+    etag: str
+    """The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is
+    given one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.
+    """
+    display: CostDisplay
+    """How people in the organisation see what AI use costs, in every workspace."""
+    monthly_plan_usd: float | None = None
+    """What the organisation expects to spend on AI in a month. Usage is shown as a share of it.
+    Absent means Caitlyn's standard plan applies. It is kept while costs are shown another way.
+    Sent only to a caller who may change the cost settings.
+    """
+    standard_monthly_plan_usd: float | None = None
+    """Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.
+    Sent only to a caller who may change the cost settings.
+
+    Added in Caitlyn 6.3.2.
+    """
+
+
+class ClearableCostSettingsField(OpenEnum):
+    """The cost settings members that can be cleared. Open: an older SDK may send a newer value as a
+    string.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    MONTHLY_PLAN_USD = "monthlyPlanUsd"
+    """The organisation's own monthly plan: Caitlyn's standard plan then applies."""
 
 
 class InitiativesRegisterSummary(CaitlynModel):

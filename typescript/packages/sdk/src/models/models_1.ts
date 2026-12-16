@@ -3,8 +3,10 @@ import type { DocumentType as __DocumentType, StreamingBlobTypes } from "@smithy
 
 import type {
   CaitlynSupportAccess,
+  ClearableCostSettingsField,
   ClearableKnowledgeBaseField,
   ClearableWorkspaceField,
+  CostDisplay,
   KnowledgeBaseStatus,
   ModelReasoning,
   OperationKind,
@@ -857,6 +859,138 @@ export interface ListVoicesOutput {
    * @public
    */
   nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface GetOrganisationCostSettingsInput {}
+
+/**
+ * How an organisation sees what its AI use costs.
+ * @public
+ */
+export interface OrganisationCostSettings {
+  /**
+   * The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is
+   * given one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * How people in the organisation see what AI use costs, in every workspace.
+   * @public
+   */
+  display: CostDisplay;
+
+  /**
+   * What the organisation expects to spend on AI in a month. Usage is shown as a share of it.
+   * Absent means Caitlyn's standard plan applies. It is kept while costs are shown another way.
+   * Sent only to a caller who may change the cost settings.
+   * @public
+   */
+  monthlyPlanUsd?: number | undefined;
+
+  /**
+   * Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.
+   * Sent only to a caller who may change the cost settings.
+   * @public
+   */
+  standardMonthlyPlanUsd?: number | undefined;
+}
+
+/**
+ * @public
+ */
+export interface GetOrganisationCostSettingsOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The cost settings' ETag; send it as `If-Match` to change them.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * How costs are shown, and the monthly plan. It is the whole response body.
+   * @public
+   */
+  costSettings: OrganisationCostSettings;
+}
+
+/**
+ * @public
+ */
+export interface UpdateOrganisationCostSettingsInput {
+  /**
+   * The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send
+   * a call without it; a raw HTTP request that leaves it out is refused with 428.
+   * @public
+   */
+  ifMatch: string;
+
+  /**
+   * How people in the organisation see what AI use costs from now on, in every workspace.
+   * @public
+   */
+  display?: CostDisplay | undefined;
+
+  /**
+   * What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard
+   * plan. It is kept while costs are shown another way.
+   * @public
+   */
+  monthlyPlanUsd?: number | undefined;
+
+  /**
+   * Members to return to their default.
+   * @public
+   */
+  clear?: ClearableCostSettingsField[] | undefined;
+}
+
+/**
+ * @public
+ */
+export interface UpdateOrganisationCostSettingsOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The cost settings' new ETag.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The cost settings, changed. They are the whole response body.
+   * @public
+   */
+  costSettings: OrganisationCostSettings;
 }
 
 /**

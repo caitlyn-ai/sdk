@@ -7021,7 +7021,8 @@ pub struct UnattendedRun {
     /// counts and the model name are enough to work the cost out.
     #[serde(rename = "usage", skip_serializing_if = "Option::is_none")]
     pub usage: Option<UnattendedRunUsage>,
-    /// What the run cost, in US dollars. Present only for callers who may see cost.
+    /// What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
+    /// has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
     #[serde(rename = "costUsd", skip_serializing_if = "Option::is_none")]
     pub cost_usd: Option<f64>,
     /// What the agent did in the run: how long it took, its steps, tool calls and phases, and the
@@ -10450,7 +10451,8 @@ pub struct Operation {
     /// How long is left, once the work has run long enough to say.
     #[serde(rename = "eta", skip_serializing_if = "Option::is_none")]
     pub eta: Option<Eta>,
-    /// What the work has cost so far. Present only for callers who may see cost.
+    /// What the work has cost so far. Present only for callers who may see cost, and absent for
+    /// everyone when the organisation does not show costs.
     #[serde(rename = "costSoFar", skip_serializing_if = "Option::is_none")]
     pub cost_so_far: Option<Cost>,
     /// When the work was requested.
@@ -10820,7 +10822,8 @@ pub struct ProcessingEstimate {
     /// How long it was expected to take, in seconds.
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
-    /// What it was expected to cost. Absent for callers who may not see cost.
+    /// What it was expected to cost. Absent for callers who may not see cost, or when the organisation
+    /// does not show costs.
     #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     /// True once refined from what ingestion measured of this document.
@@ -11778,7 +11781,8 @@ pub struct EstimateDocumentVersionResult {
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
     /// What the job would cost. Present only for callers who may see cost: those who may open the
-    /// knowledge base's settings. Every other caller still gets the documents, pages and time.
+    /// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    /// documents, pages and time are always given.
     #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     /// What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -11841,7 +11845,8 @@ pub struct EstimateReprocessDocumentsResult {
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
     /// What the job would cost. Present only for callers who may see cost: those who may open the
-    /// knowledge base's settings. Every other caller still gets the documents, pages and time.
+    /// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    /// documents, pages and time are always given.
     #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     /// What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -12066,7 +12071,8 @@ pub struct Job {
     /// How long is left, once the work has run long enough to say.
     #[serde(rename = "eta", skip_serializing_if = "Option::is_none")]
     pub eta: Option<Eta>,
-    /// What the work has cost so far. Present only for callers who may see cost.
+    /// What the work has cost so far. Present only for callers who may see cost, and absent for
+    /// everyone when the organisation does not show costs.
     #[serde(rename = "costSoFar", skip_serializing_if = "Option::is_none")]
     pub cost_so_far: Option<Cost>,
     /// When the work was requested.
@@ -12429,7 +12435,8 @@ pub struct EstimateIngestionResult {
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
     /// What the job would cost. Present only for callers who may see cost: those who may open the
-    /// knowledge base's settings. Every other caller still gets the documents, pages and time.
+    /// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    /// documents, pages and time are always given.
     #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     /// What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -12492,7 +12499,8 @@ pub struct EstimateLayoutAwareSearchResult {
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
     /// What the job would cost. Present only for callers who may see cost: those who may open the
-    /// knowledge base's settings. Every other caller still gets the documents, pages and time.
+    /// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    /// documents, pages and time are always given.
     #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     /// What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -13003,7 +13011,8 @@ pub struct EstimateFillInFieldsResult {
     #[serde(rename = "durationSeconds")]
     pub duration_seconds: NumberRange,
     /// What the job would cost. Present only for callers who may see cost: those who may open the
-    /// knowledge base's settings. Every other caller still gets the documents, pages and time.
+    /// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+    /// documents, pages and time are always given.
     #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
     pub cost: Option<Cost>,
     /// What is particular to the job, for example a fill-in's passages to read, or the improvements
@@ -15487,6 +15496,209 @@ impl ListVoicesPage {
             return Ok(None);
         }
         self.following.read().await.transpose()
+    }
+}
+
+/// How an organisation sees what its AI use costs. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`CostDisplay::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`CostDisplay::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum CostDisplay {
+    /// `usd`
+    Usd,
+    /// `percent_of_plan`
+    PercentOfPlan,
+    /// `hidden`
+    Hidden,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl CostDisplay {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            CostDisplay::Usd => "usd",
+            CostDisplay::PercentOfPlan => "percent_of_plan",
+            CostDisplay::Hidden => "hidden",
+            CostDisplay::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, CostDisplay::Unknown(_))
+    }
+}
+
+impl From<&str> for CostDisplay {
+    fn from(s: &str) -> Self {
+        match s {
+            "usd" => CostDisplay::Usd,
+            "percent_of_plan" => CostDisplay::PercentOfPlan,
+            "hidden" => CostDisplay::Hidden,
+            other => CostDisplay::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for CostDisplay {
+    fn from(s: String) -> Self {
+        CostDisplay::from(s.as_str())
+    }
+}
+
+impl Default for CostDisplay {
+    fn default() -> Self {
+        CostDisplay::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for CostDisplay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for CostDisplay {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for CostDisplay {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(CostDisplay::from(String::deserialize(d)?))
+    }
+}
+
+/// How an organisation sees what its AI use costs.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct OrganisationCostSettings {
+    /// The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is
+    /// given one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.
+    #[serde(rename = "etag")]
+    pub etag: String,
+    /// How people in the organisation see what AI use costs, in every workspace.
+    #[serde(rename = "display")]
+    pub display: CostDisplay,
+    /// What the organisation expects to spend on AI in a month. Usage is shown as a share of it.
+    /// Absent means Caitlyn's standard plan applies. It is kept while costs are shown another way.
+    /// Sent only to a caller who may change the cost settings.
+    #[serde(rename = "monthlyPlanUsd", skip_serializing_if = "Option::is_none")]
+    pub monthly_plan_usd: Option<f64>,
+    /// Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.
+    /// Sent only to a caller who may change the cost settings.
+    #[serde(rename = "standardMonthlyPlanUsd", skip_serializing_if = "Option::is_none")]
+    pub standard_monthly_plan_usd: Option<f64>,
+    /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
+    #[serde(skip)]
+    pub(crate) response_metadata: rt::ThingMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for OrganisationCostSettings {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        OrganisationCostSettings::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for OrganisationCostSettings {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| OrganisationCostSettings::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl OrganisationCostSettings {
+    /// The response this OrganisationCostSettings was read from (PROTOCOL.md 4.2): its HTTP status, request id and ETag. `Some` on a
+    /// thing from one response (get, update, create, `wait()`); `None` on a list item, a snapshot entry or a value
+    /// built in code. It is never serialised, and things compare equal whatever it holds.
+    pub fn response_metadata(&self) -> Option<&rt::ResponseMetadata> {
+        self.response_metadata.0.as_ref()
+    }
+
+    /// The JSON object this OrganisationCostSettings was read from, unknown fields included (PROTOCOL.md 4.1).
+    pub fn raw(&self) -> &rt::Raw {
+        &self.raw
+    }
+}
+
+/// The cost settings members that can be cleared. Open: an older SDK may send a newer value as a
+/// string.
+///
+/// Open: a value this SDK does not know yet is kept as [`ClearableCostSettingsField::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`ClearableCostSettingsField::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum ClearableCostSettingsField {
+    /// `monthlyPlanUsd`
+    MonthlyPlanUsd,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl ClearableCostSettingsField {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            ClearableCostSettingsField::MonthlyPlanUsd => "monthlyPlanUsd",
+            ClearableCostSettingsField::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, ClearableCostSettingsField::Unknown(_))
+    }
+}
+
+impl From<&str> for ClearableCostSettingsField {
+    fn from(s: &str) -> Self {
+        match s {
+            "monthlyPlanUsd" => ClearableCostSettingsField::MonthlyPlanUsd,
+            other => ClearableCostSettingsField::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for ClearableCostSettingsField {
+    fn from(s: String) -> Self {
+        ClearableCostSettingsField::from(s.as_str())
+    }
+}
+
+impl Default for ClearableCostSettingsField {
+    fn default() -> Self {
+        ClearableCostSettingsField::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for ClearableCostSettingsField {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for ClearableCostSettingsField {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ClearableCostSettingsField {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(ClearableCostSettingsField::from(String::deserialize(d)?))
     }
 }
 

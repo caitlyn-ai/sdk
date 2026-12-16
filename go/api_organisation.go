@@ -10,15 +10,19 @@ import (
 
 // Organisation holds the calls on caitlyn.organisation.
 //
-// The organisation the workspace belongs to, read-only in the public API:
-// `GET /v3/organisation`. In the SDKs it is `caitlyn.organisation`.
+// The organisation the workspace belongs to: `GET /v3/organisation`. Its name and primary workspace
+// are read-only; each settings area is a resource of its own, with its own permission and ETag. In
+// the SDKs it is `caitlyn.organisation`.
 type Organisation struct {
+	CostSettings *OrganisationCostSettingsCollection
+
 	c *Client
 }
 
 func newOrganisation(c *Client) *Organisation {
 	return &Organisation{
-		c: c,
+		CostSettings: newOrganisationCostSettingsCollection(c),
+		c:            c,
 	}
 }
 

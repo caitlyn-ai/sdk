@@ -238,6 +238,9 @@ const _GNVN = "GetNextVersionName";
 const _GNVNI = "GetNextVersionNameInput";
 const _GNVNO = "GetNextVersionNameOutput";
 const _GO = "GetOperation";
+const _GOCS = "GetOrganisationCostSettings";
+const _GOCSI = "GetOrganisationCostSettingsInput";
+const _GOCSO = "GetOrganisationCostSettingsOutput";
 const _GOI = "GetOperationInput";
 const _GOIe = "GetOrganisationInput";
 const _GOO = "GetOperationOutput";
@@ -400,6 +403,7 @@ const _NFE = "NotFoundError";
 const _NP = "NearbyPassages";
 const _NR = "NumberRange";
 const _O = "Operation";
+const _OCS = "OrganisationCostSettings";
 const _OD = "OrganisationDetails";
 const _OE = "OperationError";
 const _OL = "OperationList";
@@ -533,6 +537,9 @@ const _UIBO = "UpdateIngestionBatchOutput";
 const _UKB = "UpdateKnowledgeBase";
 const _UKBI = "UpdateKnowledgeBaseInput";
 const _UKBO = "UpdateKnowledgeBaseOutput";
+const _UOCS = "UpdateOrganisationCostSettings";
+const _UOCSI = "UpdateOrganisationCostSettingsInput";
+const _UOCSO = "UpdateOrganisationCostSettingsOutput";
 const _UP = "UploadPolicy";
 const _UPp = "UploadPurpose";
 const _UR = "UnattendedRun";
@@ -667,6 +674,7 @@ const _cSa = "caitlynSupport";
 const _cSo = "conversationScope";
 const _cSon = "connectSources";
 const _cSont = "contentSecurity";
+const _cSos = "costSettings";
 const _cT = "contentType";
 const _cTP = "contentTypePrefix";
 const _cU = "costUsd";
@@ -716,6 +724,7 @@ const _dee = "deep";
 const _def = "definitions";
 const _defa = "default";
 const _det = "details";
+const _di = "display";
 const _do = "document";
 const _doc = "documents";
 const _e = "error";
@@ -875,6 +884,7 @@ const _mF = "maxFiles";
 const _mI = "messageId";
 const _mM = "minimumMatch";
 const _mOT = "maxOutputTokens";
+const _mPU = "monthlyPlanUsd";
 const _mQ = "maxQueries";
 const _mR = "maxRetries";
 const _mRa = "maxResults";
@@ -1033,6 +1043,7 @@ const _sE = "sendEmail";
 const _sI = "secretId";
 const _sIt = "startedIn";
 const _sL = "skipLabel";
+const _sMPU = "standardMonthlyPlanUsd";
 const _sP = "stillProcessing";
 const _sPC = "scannedPageCount";
 const _sR = "stopRunning";
@@ -2092,6 +2103,16 @@ export var GetOperationOutput$: StaticStructureSchema = [3, n0, _GOO,
   [_o, _rI, _aV],
   [[() => Operation$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
 ];
+export var GetOrganisationCostSettingsInput$: StaticStructureSchema = [3, n0, _GOCSI,
+  0,
+  [],
+  []
+];
+export var GetOrganisationCostSettingsOutput$: StaticStructureSchema = [3, n0, _GOCSO,
+  0,
+  [_et, _cSos, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => OrganisationCostSettings$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
+];
 export var GetOrganisationInput$: StaticStructureSchema = [3, n0, _GOIe,
   0,
   [],
@@ -2632,6 +2653,11 @@ export var OperationTarget$: StaticStructureSchema = [3, n0, _OT,
   [_t, _i, _kBI],
   [0, 0, 0], 2
 ];
+export var OrganisationCostSettings$: StaticStructureSchema = [3, n0, _OCS,
+  0,
+  [_et, _di, _mPU, _sMPU],
+  [0, 0, 1, 1], 2
+];
 export var OrganisationDetails$: StaticStructureSchema = [3, n0, _OD,
   0,
   [_i, _n, _pW, _ini],
@@ -3097,6 +3123,16 @@ export var UpdateKnowledgeBaseOutput$: StaticStructureSchema = [3, n0, _UKBO,
   [_et, _kBn, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => KnowledgeBase$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
+export var UpdateOrganisationCostSettingsInput$: StaticStructureSchema = [3, n0, _UOCSI,
+  0,
+  [_iM, _di, _mPU, _cle],
+  [[0, { [_hH]: _IM }], 0, 1, 64 | 0], 1
+];
+export var UpdateOrganisationCostSettingsOutput$: StaticStructureSchema = [3, n0, _UOCSO,
+  0,
+  [_et, _cSos, _rI, _aV],
+  [[0, { [_hH]: _ET }], [() => OrganisationCostSettings$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
+];
 export var UpdateUnattendedRunInput$: StaticStructureSchema = [3, n0, _UURI,
   0,
   [_uRI, _iM, _ti],
@@ -3254,6 +3290,7 @@ var CitationList: StaticListSchema = [1, n0, _CLi,
   0, () => Citation$
 ];
 var ClearableAgentFieldList = 64 | 0;
+var ClearableCostSettingsFieldList = 64 | 0;
 var ClearableDocumentFieldList = 64 | 0;
 var ClearableDraftFieldList = 64 | 0;
 var ClearableKnowledgeBaseFieldList = 64 | 0;
@@ -3606,6 +3643,9 @@ export var GetOperation$: StaticOperationSchema = [9, n0, _GO,
 export var GetOrganisation$: StaticOperationSchema = [9, n0, _GOe,
   { [_ht]: ["GET", "/v3/organisation", 200] }, () => GetOrganisationInput$, () => GetOrganisationOutput$
 ];
+export var GetOrganisationCostSettings$: StaticOperationSchema = [9, n0, _GOCS,
+  { [_ht]: ["GET", "/v3/organisation/cost-settings", 200] }, () => GetOrganisationCostSettingsInput$, () => GetOrganisationCostSettingsOutput$
+];
 export var GetToolCall$: StaticOperationSchema = [9, n0, _GTC,
   { [_ht]: ["GET", "/v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}", 200] }, () => GetToolCallInput$, () => GetToolCallOutput$
 ];
@@ -3764,6 +3804,9 @@ export var UpdateIngestionBatchItem$: StaticOperationSchema = [9, n0, _UIBIp,
 ];
 export var UpdateKnowledgeBase$: StaticOperationSchema = [9, n0, _UKB,
   { [_ht]: ["PATCH", "/v3/knowledge-bases/{knowledgeBaseId}", 200] }, () => UpdateKnowledgeBaseInput$, () => UpdateKnowledgeBaseOutput$
+];
+export var UpdateOrganisationCostSettings$: StaticOperationSchema = [9, n0, _UOCS,
+  { [_ht]: ["PATCH", "/v3/organisation/cost-settings", 200] }, () => UpdateOrganisationCostSettingsInput$, () => UpdateOrganisationCostSettingsOutput$
 ];
 export var UpdateUnattendedRun$: StaticOperationSchema = [9, n0, _UUR,
   { [_ht]: ["PATCH", "/v3/unattended-runs/{unattendedRunId}", 200] }, () => UpdateUnattendedRunInput$, () => UpdateUnattendedRunOutput$

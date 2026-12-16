@@ -4120,7 +4120,8 @@ type UnattendedRun struct {
 	// The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
 	// counts and the model name are enough to work the cost out.
 	Usage *UnattendedRunUsage `json:"usage,omitempty"`
-	// What the run cost, in US dollars. Present only for callers who may see cost.
+	// What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
+	// has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
 	CostUsd *float64 `json:"costUsd,omitempty"`
 	// What the agent did in the run: how long it took, its steps, tool calls and phases, and the
 	// checks that held it back or let it through. Present once the run has ended.
@@ -6138,7 +6139,8 @@ type Operation struct {
 	Percent *int32 `json:"percent,omitempty"`
 	// How long is left, once the work has run long enough to say.
 	Eta *Eta `json:"eta,omitempty"`
-	// What the work has cost so far. Present only for callers who may see cost.
+	// What the work has cost so far. Present only for callers who may see cost, and absent for
+	// everyone when the organisation does not show costs.
 	CostSoFar *Cost `json:"costSoFar,omitempty"`
 	// When the work was requested.
 	CreatedAt time.Time `json:"createdAt"`
@@ -6339,7 +6341,8 @@ func (v *LatestVersion) RawJSON() json.RawMessage { return v.raw.JSON() }
 type ProcessingEstimate struct {
 	// How long it was expected to take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
-	// What it was expected to cost. Absent for callers who may not see cost.
+	// What it was expected to cost. Absent for callers who may not see cost, or when the organisation
+	// does not show costs.
 	Cost *Cost `json:"cost,omitempty"`
 	// True once refined from what ingestion measured of this document.
 	Refined bool `json:"refined"`
@@ -6929,7 +6932,8 @@ type EstimateDocumentVersionResult struct {
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
-	// knowledge base's settings. Every other caller still gets the documents, pages and time.
+	// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+	// documents, pages and time are always given.
 	Cost *Cost `json:"cost,omitempty"`
 	// What is particular to the job, for example a fill-in's passages to read, or the improvements
 	// reprocessing would bring.
@@ -6983,7 +6987,8 @@ type EstimateReprocessDocumentsResult struct {
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
-	// knowledge base's settings. Every other caller still gets the documents, pages and time.
+	// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+	// documents, pages and time are always given.
 	Cost *Cost `json:"cost,omitempty"`
 	// What is particular to the job, for example a fill-in's passages to read, or the improvements
 	// reprocessing would bring.
@@ -7184,7 +7189,8 @@ type Job struct {
 	Percent *int32 `json:"percent,omitempty"`
 	// How long is left, once the work has run long enough to say.
 	Eta *Eta `json:"eta,omitempty"`
-	// What the work has cost so far. Present only for callers who may see cost.
+	// What the work has cost so far. Present only for callers who may see cost, and absent for
+	// everyone when the organisation does not show costs.
 	CostSoFar *Cost `json:"costSoFar,omitempty"`
 	// When the work was requested.
 	CreatedAt time.Time `json:"createdAt"`
@@ -7440,7 +7446,8 @@ type EstimateIngestionResult struct {
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
-	// knowledge base's settings. Every other caller still gets the documents, pages and time.
+	// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+	// documents, pages and time are always given.
 	Cost *Cost `json:"cost,omitempty"`
 	// What is particular to the job, for example a fill-in's passages to read, or the improvements
 	// reprocessing would bring.
@@ -7494,7 +7501,8 @@ type EstimateLayoutAwareSearchResult struct {
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
-	// knowledge base's settings. Every other caller still gets the documents, pages and time.
+	// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+	// documents, pages and time are always given.
 	Cost *Cost `json:"cost,omitempty"`
 	// What is particular to the job, for example a fill-in's passages to read, or the improvements
 	// reprocessing would bring.
@@ -7796,7 +7804,8 @@ type EstimateFillInFieldsResult struct {
 	// How long the job would take, in seconds.
 	DurationSeconds NumberRange `json:"durationSeconds"`
 	// What the job would cost. Present only for callers who may see cost: those who may open the
-	// knowledge base's settings. Every other caller still gets the documents, pages and time.
+	// knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+	// documents, pages and time are always given.
 	Cost *Cost `json:"cost,omitempty"`
 	// What is particular to the job, for example a fill-in's passages to read, or the improvements
 	// reprocessing would bring.
@@ -9477,6 +9486,92 @@ func (v *ListVoicesPage) NextPage(ctx context.Context) (*ListVoicesPage, error) 
 		return nil, nil
 	}
 	return v.nextPage(ctx)
+}
+
+// CostDisplay: How an organisation sees what its AI use costs. Open: new values may be added.
+//
+// CostDisplay is open: a value this SDK does not know yet is kept as it is.
+type CostDisplay string
+
+// CostDisplay values known to this SDK.
+const (
+	CostDisplayUsd           CostDisplay = "usd"
+	CostDisplayPercentOfPlan CostDisplay = "percent_of_plan"
+	CostDisplayHidden        CostDisplay = "hidden"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v CostDisplay) Known() bool {
+	switch v {
+	case CostDisplayUsd, CostDisplayPercentOfPlan, CostDisplayHidden:
+		return true
+	}
+	return false
+}
+
+// OrganisationCostSettings: How an organisation sees what its AI use costs.
+//
+// Every call that gives a OrganisationCostSettings returns this type, as do lists and watch snapshots. One read from a
+// single response (a get, an update, a create, a Wait) carries that response's ResponseMetadata, and its ETag
+// filled from the ETag header when the body has none; a list item or a snapshot entry carries no metadata.
+type OrganisationCostSettings struct {
+	// The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is
+	// given one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.
+	ETag string `json:"etag"`
+	// How people in the organisation see what AI use costs, in every workspace.
+	Display CostDisplay `json:"display"`
+	// What the organisation expects to spend on AI in a month. Usage is shown as a share of it.
+	// Absent means Caitlyn's standard plan applies. It is kept while costs are shown another way.
+	// Sent only to a caller who may change the cost settings.
+	MonthlyPlanUsd *float64 `json:"monthlyPlanUsd,omitempty"`
+	// Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.
+	// Sent only to a caller who may change the cost settings.
+	StandardMonthlyPlanUsd *float64 `json:"standardMonthlyPlanUsd,omitempty"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *OrganisationCostSettings) UnmarshalJSON(b []byte) error {
+	type plain OrganisationCostSettings
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *OrganisationCostSettings) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *OrganisationCostSettings) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this OrganisationCostSettings was read from:
+// the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
+func (v *OrganisationCostSettings) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
+// ClearableCostSettingsField: The cost settings members that can be cleared. Open: an older SDK may
+// send a newer value as a
+// string.
+//
+// ClearableCostSettingsField is open: a value this SDK does not know yet is kept as it is.
+type ClearableCostSettingsField string
+
+// ClearableCostSettingsField values known to this SDK.
+const (
+	ClearableCostSettingsFieldMonthlyPlanUsd ClearableCostSettingsField = "monthlyPlanUsd"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v ClearableCostSettingsField) Known() bool {
+	switch v {
+	case ClearableCostSettingsFieldMonthlyPlanUsd:
+		return true
+	}
+	return false
 }
 
 // InitiativesRegisterSummary is a summary of an organisation's Initiatives register.

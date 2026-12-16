@@ -4583,7 +4583,8 @@ export interface UnattendedRun {
   usage?: UnattendedRunUsage | undefined;
 
   /**
-   * What the run cost, in US dollars. Present only for callers who may see cost.
+   * What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
+   * has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
    * @public
    */
   costUsd?: number | undefined;
@@ -7064,7 +7065,8 @@ export interface Operation {
   eta?: Eta | undefined;
 
   /**
-   * What the work has cost so far. Present only for callers who may see cost.
+   * What the work has cost so far. Present only for callers who may see cost, and absent for
+   * everyone when the organisation does not show costs.
    * @public
    */
   costSoFar?: Cost | undefined;
@@ -7229,7 +7231,8 @@ export interface ProcessingEstimate {
   durationSeconds: NumberRange;
 
   /**
-   * What it was expected to cost. Absent for callers who may not see cost.
+   * What it was expected to cost. Absent for callers who may not see cost, or when the organisation
+   * does not show costs.
    * @public
    */
   cost?: Cost | undefined;
@@ -8128,7 +8131,8 @@ export interface EstimateDocumentVersionOutput {
 
   /**
    * What the job would cost. Present only for callers who may see cost: those who may open the
-   * knowledge base's settings. Every other caller still gets the documents, pages and time.
+   * knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+   * documents, pages and time are always given.
    * @public
    */
   cost?: Cost | undefined;
@@ -8214,7 +8218,8 @@ export interface EstimateReprocessDocumentsOutput {
 
   /**
    * What the job would cost. Present only for callers who may see cost: those who may open the
-   * knowledge base's settings. Every other caller still gets the documents, pages and time.
+   * knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+   * documents, pages and time are always given.
    * @public
    */
   cost?: Cost | undefined;
@@ -8593,7 +8598,8 @@ export interface Job {
   eta?: Eta | undefined;
 
   /**
-   * What the work has cost so far. Present only for callers who may see cost.
+   * What the work has cost so far. Present only for callers who may see cost, and absent for
+   * everyone when the organisation does not show costs.
    * @public
    */
   costSoFar?: Cost | undefined;
@@ -8940,7 +8946,8 @@ export interface EstimateIngestionOutput {
 
   /**
    * What the job would cost. Present only for callers who may see cost: those who may open the
-   * knowledge base's settings. Every other caller still gets the documents, pages and time.
+   * knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+   * documents, pages and time are always given.
    * @public
    */
   cost?: Cost | undefined;
@@ -9014,7 +9021,8 @@ export interface EstimateLayoutAwareSearchOutput {
 
   /**
    * What the job would cost. Present only for callers who may see cost: those who may open the
-   * knowledge base's settings. Every other caller still gets the documents, pages and time.
+   * knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+   * documents, pages and time are always given.
    * @public
    */
   cost?: Cost | undefined;
@@ -9408,7 +9416,8 @@ export interface EstimateFillInFieldsOutput {
 
   /**
    * What the job would cost. Present only for callers who may see cost: those who may open the
-   * knowledge base's settings. Every other caller still gets the documents, pages and time.
+   * knowledge base's settings. Absent for everyone when the organisation does not show costs. The
+   * documents, pages and time are always given.
    * @public
    */
   cost?: Cost | undefined;

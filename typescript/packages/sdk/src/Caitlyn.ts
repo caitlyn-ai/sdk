@@ -268,6 +268,11 @@ import {
   GetOrganisationCommand,
 } from "./commands/GetOrganisationCommand";
 import {
+  type GetOrganisationCostSettingsCommandInput,
+  type GetOrganisationCostSettingsCommandOutput,
+  GetOrganisationCostSettingsCommand,
+} from "./commands/GetOrganisationCostSettingsCommand";
+import {
   type GetToolCallCommandInput,
   type GetToolCallCommandOutput,
   GetToolCallCommand,
@@ -521,6 +526,11 @@ import {
   UpdateKnowledgeBaseCommand,
 } from "./commands/UpdateKnowledgeBaseCommand";
 import {
+  type UpdateOrganisationCostSettingsCommandInput,
+  type UpdateOrganisationCostSettingsCommandOutput,
+  UpdateOrganisationCostSettingsCommand,
+} from "./commands/UpdateOrganisationCostSettingsCommand";
+import {
   type UpdateUnattendedRunCommandInput,
   type UpdateUnattendedRunCommandOutput,
   UpdateUnattendedRunCommand,
@@ -641,6 +651,7 @@ const commands = {
   GetNextVersionNameCommand,
   GetOperationCommand,
   GetOrganisationCommand,
+  GetOrganisationCostSettingsCommand,
   GetToolCallCommand,
   GetUnattendedRunCommand,
   GetUnattendedRunArtefactDownloadCommand,
@@ -694,6 +705,7 @@ const commands = {
   UpdateIngestionBatchCommand,
   UpdateIngestionBatchItemCommand,
   UpdateKnowledgeBaseCommand,
+  UpdateOrganisationCostSettingsCommand,
   UpdateUnattendedRunCommand,
   UpdateUnattendedRunTriggerCommand,
   UpdateWorkspaceCommand,
@@ -1676,6 +1688,24 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link GetOrganisationCostSettingsCommand}
+   */
+  getOrganisationCostSettings(): Promise<GetOrganisationCostSettingsCommandOutput>;
+  getOrganisationCostSettings(
+    args: GetOrganisationCostSettingsCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetOrganisationCostSettingsCommandOutput>;
+  getOrganisationCostSettings(
+    args: GetOrganisationCostSettingsCommandInput,
+    cb: (err: any, data?: GetOrganisationCostSettingsCommandOutput) => void
+  ): void;
+  getOrganisationCostSettings(
+    args: GetOrganisationCostSettingsCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetOrganisationCostSettingsCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link GetToolCallCommand}
    */
   getToolCall(
@@ -2584,6 +2614,23 @@ export interface Caitlyn {
     args: UpdateKnowledgeBaseCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: UpdateKnowledgeBaseCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link UpdateOrganisationCostSettingsCommand}
+   */
+  updateOrganisationCostSettings(
+    args: UpdateOrganisationCostSettingsCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<UpdateOrganisationCostSettingsCommandOutput>;
+  updateOrganisationCostSettings(
+    args: UpdateOrganisationCostSettingsCommandInput,
+    cb: (err: any, data?: UpdateOrganisationCostSettingsCommandOutput) => void
+  ): void;
+  updateOrganisationCostSettings(
+    args: UpdateOrganisationCostSettingsCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: UpdateOrganisationCostSettingsCommandOutput) => void
   ): void;
 
   /**

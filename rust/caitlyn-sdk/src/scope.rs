@@ -4834,6 +4834,11 @@ impl OrganisationScope {
         OrganisationScope { core }
     }
 
+    /// `caitlyn.organisation.costSettings`. It sends nothing.
+    pub fn cost_settings(&self) -> OrganisationCostSettingsScope {
+        OrganisationCostSettingsScope::from_ids(self.core.clone(), vec![])
+    }
+
     /// Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
     /// who can change the workspace, a summary of its Initiatives register.
     ///
@@ -4848,6 +4853,65 @@ impl OrganisationScope {
     pub fn get(&self) -> GetOrganisationRequest {
         let mut input = GetOrganisationInput::default();
         GetOrganisationRequest::new(self.core.clone(), input, vec![])
+    }
+}
+
+/// A scope, `caitlyn.organisation.costSettings`: one thing, with every call about it. Making it sends
+/// nothing.
+#[derive(Clone, Debug)]
+pub struct OrganisationCostSettingsScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+}
+
+impl OrganisationCostSettingsScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let _ = ids;
+        OrganisationCostSettingsScope { core }
+    }
+
+    /// Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured
+    /// against.
+    ///
+    /// It can be called from any workspace in the organisation, and the answer is the same in each.
+    /// Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
+    /// can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
+    /// caller who may change them. People with `config.organisation.costs.update` change them; for now
+    /// that is Caitlyn's developers.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 6.3.2; preview.
+    pub fn get(&self) -> GetOrganisationCostSettingsRequest {
+        let mut input = GetOrganisationCostSettingsInput::default();
+        GetOrganisationCostSettingsRequest::new(self.core.clone(), input, vec![])
+    }
+
+    /// Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is
+    /// required.
+    ///
+    /// Members that are absent stay unchanged. Call it on the organisation's primary workspace: any other
+    /// workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read
+    /// `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
+    /// `detail`. Returns the settings and their new ETag.
+    ///
+    /// Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
+    /// `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
+    /// can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::PreconditionFailed`] (412),
+    /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
+    /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 6.3.2; preview.
+    pub fn update(&self) -> UpdateOrganisationCostSettingsRequest {
+        let mut input = UpdateOrganisationCostSettingsInput::default();
+        UpdateOrganisationCostSettingsRequest::new(self.core.clone(), input, vec![])
     }
 }
 

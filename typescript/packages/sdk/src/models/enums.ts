@@ -1554,7 +1554,9 @@ export type KnowledgeBaseStatus = (typeof KnowledgeBaseStatus)[keyof typeof Know
  */
 export const CostUnit = {
   /**
-   * A percentage of the organisation's monthly usage allowance. 100 is the whole month.
+   * A percentage of the organisation's monthly plan, set in its cost settings
+   * (GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers
+   * who may change the cost settings.
    */
   PERCENT_OF_PLAN: "percent_of_plan",
   /**
@@ -2225,6 +2227,45 @@ export const ModelReasoning = {
  * @public
  */
 export type ModelReasoning = (typeof ModelReasoning)[keyof typeof ModelReasoning] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const CostDisplay = {
+  /**
+   * People in the organisation see no costs, and no budget or usage plan alerts are sent. Spend is
+   * still recorded, so costs from this time appear if they are shown again.
+   */
+  HIDDEN: "hidden",
+  /**
+   * People see costs as a percentage of the monthly plan, not in dollars.
+   */
+  PERCENT_OF_PLAN: "percent_of_plan",
+  /**
+   * Costs are shown in US dollars.
+   */
+  USD: "usd",
+} as const;
+/**
+ * @public
+ */
+export type CostDisplay = (typeof CostDisplay)[keyof typeof CostDisplay] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const ClearableCostSettingsField = {
+  /**
+   * The organisation's own monthly plan: Caitlyn's standard plan then applies.
+   */
+  MONTHLY_PLAN_USD: "monthlyPlanUsd",
+} as const;
+/**
+ * @public
+ */
+export type ClearableCostSettingsField = (typeof ClearableCostSettingsField)[keyof typeof ClearableCostSettingsField] | (string & {});
 
 /**
  * @public

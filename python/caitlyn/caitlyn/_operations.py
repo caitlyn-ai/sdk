@@ -1027,6 +1027,21 @@ GET_ORGANISATION: Final = OperationSpec(
     thing=True,
 )
 
+GET_ORGANISATION_COST_SETTINGS: Final = OperationSpec(
+    name="GetOrganisationCostSettings",
+    method="GET",
+    uri="/v3/organisation/cost-settings",
+    code=200,
+    members=(
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="6.3.2",
+    stability="preview",
+    thing=True,
+)
+
 GET_TOOL_CALL: Final = OperationSpec(
     name="GetToolCall",
     method="GET",
@@ -1811,7 +1826,7 @@ SEND_MESSAGE: Final = OperationSpec(
         Member("message", "message", "body"),
         Member("context", "context", "body"),
         Member("attachments", "attachments", "body"),
-        Member("input_answers", "inputAnswers", "body", since="6.2.1"),
+        Member("input_answers", "inputAnswers", "body", since="6.2.2"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
@@ -2062,6 +2077,26 @@ UPDATE_KNOWLEDGE_BASE: Final = OperationSpec(
     retry_safe=True,
     since="5.149.0",
     ranges=(("body", "/retrieval/resultsPerSearch", 1, 50), ("body", "/retrieval/minimumMatch", 0, 1), ("body", "/retrieval/minimumRelevance", 0, 1), ("body", "/features/nearbyPassages/count", 0, 2),),
+    stability="preview",
+    thing=True,
+)
+
+UPDATE_ORGANISATION_COST_SETTINGS: Final = OperationSpec(
+    name="UpdateOrganisationCostSettings",
+    method="PATCH",
+    uri="/v3/organisation/cost-settings",
+    code=200,
+    members=(
+        Member("if_match", "If-Match", "header"),
+        Member("display", "display", "body"),
+        Member("monthly_plan_usd", "monthlyPlanUsd", "body"),
+        Member("clear", "clear", "body"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="6.3.2",
+    ranges=(("body", "/monthlyPlanUsd", 0.01, 10000000),),
     stability="preview",
     thing=True,
 )

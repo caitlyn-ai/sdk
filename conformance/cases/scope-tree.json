@@ -2071,7 +2071,25 @@
                     "name": "get",
                     "operation": "GetOrganisation"
                 }
-            ]
+            ],
+            "children": {
+                "costSettings": {
+                    "kind": "scope",
+                    "path": "caitlyn.organisation.costSettings",
+                    "name": "costSettings",
+                    "resource": "CostSettings",
+                    "methods": [
+                        {
+                            "name": "get",
+                            "operation": "GetOrganisationCostSettings"
+                        },
+                        {
+                            "name": "update",
+                            "operation": "UpdateOrganisationCostSettings"
+                        }
+                    ]
+                }
+            }
         },
         "unattendedRuns": {
             "kind": "collection",

@@ -480,8 +480,16 @@
                     "term": "instance"
                 },
                 {
-                    "meaning": "A client on an instance: one primary workspace and any number of child workspaces. Read-only in the public API (GET /v3/organisation).",
+                    "meaning": "A client on an instance: one primary workspace and any number of child workspaces. Its name and primary workspace are read-only in the public API (GET /v3/organisation); each settings area is a resource of its own.",
                     "term": "organisation"
+                },
+                {
+                    "meaning": "How an organisation sees what its AI use costs, in every workspace: as money, as a share of its monthly plan, or not at all. It never changes what is recorded.",
+                    "term": "cost display"
+                },
+                {
+                    "meaning": "What an organisation expects to spend on AI in a month, which usage is shown as a share of. Caitlyn's standard plan applies until the organisation has its own.",
+                    "term": "monthly plan"
                 },
                 {
                     "meaning": "A space bound to a subdomain, belonging to an organisation. The current one is implied by the hostname.",
@@ -910,6 +918,9 @@
                 "config.domain.update": {
                     "scope": "config:write"
                 },
+                "config.organisation.costs.update": {
+                    "scope": "config:write"
+                },
                 "config.themes.read": {
                     "scope": "config:read"
                 },
@@ -971,9 +982,6 @@
                     "scope": "files:write"
                 },
                 "initiatives.assess": {
-                    "scope": "initiatives:write"
-                },
-                "initiatives.costs.manage": {
                     "scope": "initiatives:write"
                 },
                 "initiatives.govern": {
@@ -2439,12 +2447,12 @@
                 "workspace": {
                     "target": "ai.caitlyn.traits#WorkspaceRequirement",
                     "traits": {
-                        "smithy.api#documentation": "`primary` on operations that only the organisation's primary workspace serves; elsewhere\nthey are refused with 403 `PRIMARY_WORKSPACE_REQUIRED`."
+                        "smithy.api#documentation": "`primary` on operations that only the organisation's primary workspace serves; elsewhere\nthey are refused with 403 `PRIMARY_WORKSPACE_REQUIRED`. `primary` can't be combined with\n`whenPresent` or `hostConversation`, whose permission is checked only after the workspace."
                     }
                 }
             },
             "traits": {
-                "smithy.api#documentation": "The permission an operation checks, in the app's existing permission vocabulary\n(`AUTH_SETTINGS`). The OAuth scope is derived from it by the scope catalogue, never written by\nhand. The generated wrapper checks, in order: caller type (403), primary workspace (403), the\npermission (403), then the entity, version and document checks (404).",
+                "smithy.api#documentation": "The permission an operation checks, in the app's existing permission vocabulary\n(`AUTH_SETTINGS`). The OAuth scope is derived from it by the scope catalogue, never written by\nhand. The generated wrapper checks, in order: caller type (403), the permission (403), primary\nworkspace (403), then the entity, version and document checks (404). The permission comes before\nthe primary workspace so that only a caller who may call the operation is told the primary\nworkspace's hostname.",
                 "smithy.api#trait": {
                     "selector": "operation",
                     "conflicts": [
@@ -5864,6 +5872,30 @@
                 "smithy.api#documentation": "Agent members to clear."
             }
         },
+        "ai.caitlyn.v3#ClearableCostSettingsField": {
+            "type": "enum",
+            "members": {
+                "MONTHLY_PLAN_USD": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The organisation's own monthly plan: Caitlyn's standard plan then applies.",
+                        "smithy.api#enumValue": "monthlyPlanUsd"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "The cost settings members that can be cleared. Open: an older SDK may send a newer value as a\nstring."
+            }
+        },
+        "ai.caitlyn.v3#ClearableCostSettingsFieldList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#ClearableCostSettingsField"
+            },
+            "traits": {
+                "smithy.api#documentation": "Cost settings members to clear."
+            }
+        },
         "ai.caitlyn.v3#ClearableDocumentField": {
             "type": "enum",
             "members": {
@@ -7241,6 +7273,50 @@
                 "smithy.api#documentation": "What work is expected to cost, as a range, in the form the organisation sees its costs."
             }
         },
+        "ai.caitlyn.v3#CostDisplay": {
+            "type": "enum",
+            "members": {
+                "USD": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Costs are shown in US dollars.",
+                        "smithy.api#enumValue": "usd"
+                    }
+                },
+                "PERCENT_OF_PLAN": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "People see costs as a percentage of the monthly plan, not in dollars.",
+                        "smithy.api#enumValue": "percent_of_plan"
+                    }
+                },
+                "HIDDEN": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "People in the organisation see no costs, and no budget or usage plan alerts are sent. Spend is\nstill recorded, so costs from this time appear if they are shown again.",
+                        "smithy.api#enumValue": "hidden"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "How an organisation sees what its AI use costs. Open: new values may be added."
+            }
+        },
+        "ai.caitlyn.v3#CostSettings": {
+            "type": "resource",
+            "read": {
+                "target": "ai.caitlyn.v3#GetOrganisationCostSettings"
+            },
+            "update": {
+                "target": "ai.caitlyn.v3#UpdateOrganisationCostSettings"
+            },
+            "traits": {
+                "ai.caitlyn.traits#scope": {
+                    "collection": "costSettings"
+                },
+                "smithy.api#documentation": "How the organisation sees what its AI use costs: `GET /v3/organisation/cost-settings`. In the\nSDKs it is `caitlyn.organisation.costSettings`."
+            }
+        },
         "ai.caitlyn.v3#CostUnit": {
             "type": "enum",
             "members": {
@@ -7254,7 +7330,7 @@
                 "PERCENT_OF_PLAN": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "A percentage of the organisation's monthly usage allowance. 100 is the whole month.",
+                        "smithy.api#documentation": "A percentage of the organisation's monthly plan, set in its cost settings\n(GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers\nwho may change the cost settings.",
                         "smithy.api#enumValue": "percent_of_plan"
                     }
                 }
@@ -12809,7 +12885,7 @@
                 "cost": {
                     "target": "ai.caitlyn.v3#Cost",
                     "traits": {
-                        "smithy.api#documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Every other caller still gets the documents, pages and time."
+                        "smithy.api#documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Absent for everyone when the organisation does not show costs. The\ndocuments, pages and time are always given."
                     }
                 },
                 "details": {
@@ -16324,6 +16400,107 @@
                     "MissingPaginatedTrait"
                 ],
                 "smithy.api#title": "Get the organisation"
+            }
+        },
+        "ai.caitlyn.v3#GetOrganisationCostSettings": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#GetOrganisationCostSettingsInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#GetOrganisationCostSettingsOutput"
+            },
+            "traits": {
+                "ai.caitlyn.traits#permission": {
+                    "action": "config.domain.read",
+                    "callers": [
+                        "person",
+                        "api_client"
+                    ]
+                },
+                "ai.caitlyn.traits#since": "next",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured\nagainst.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each.\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who\ncan read the workspace's settings can see how costs are shown; the plans' amounts go only to a\ncaller who may change them. People with `config.organisation.costs.update` change them; for now\nthat is Caitlyn's developers.",
+                "smithy.api#examples": [
+                    {
+                        "title": "Costs shown in dollars, on Caitlyn's standard plan",
+                        "input": {},
+                        "output": {
+                            "etag": "\"5b1e90d7\"",
+                            "costSettings": {
+                                "etag": "\"5b1e90d7\"",
+                                "display": "usd",
+                                "standardMonthlyPlanUsd": 300
+                            }
+                        }
+                    },
+                    {
+                        "title": "Usage shown against the organisation's own plan, beside Caitlyn's standard plan",
+                        "input": {},
+                        "output": {
+                            "etag": "\"a7c24f08\"",
+                            "costSettings": {
+                                "etag": "\"a7c24f08\"",
+                                "display": "percent_of_plan",
+                                "monthlyPlanUsd": 1200,
+                                "standardMonthlyPlanUsd": 300
+                            }
+                        }
+                    },
+                    {
+                        "title": "Read by someone who may not change them: how costs are shown, and no amounts",
+                        "input": {},
+                        "output": {
+                            "etag": "\"a7c24f08\"",
+                            "costSettings": {
+                                "etag": "\"a7c24f08\"",
+                                "display": "percent_of_plan"
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "GET",
+                    "uri": "/v3/organisation/cost-settings"
+                },
+                "smithy.api#readonly": {},
+                "smithy.api#title": "Get the organisation's cost settings"
+            }
+        },
+        "ai.caitlyn.v3#GetOrganisationCostSettingsInput": {
+            "type": "structure",
+            "members": {},
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#GetOrganisationCostSettingsOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "etag": {
+                    "target": "ai.caitlyn.v3#EntityTag",
+                    "traits": {
+                        "smithy.api#documentation": "The cost settings' ETag; send it as `If-Match` to change them.",
+                        "smithy.api#httpHeader": "ETag",
+                        "smithy.api#required": {}
+                    }
+                },
+                "costSettings": {
+                    "target": "ai.caitlyn.v3#OrganisationCostSettings",
+                    "traits": {
+                        "smithy.api#documentation": "How costs are shown, and the monthly plan. It is the whole response body.",
+                        "smithy.api#httpPayload": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
             }
         },
         "ai.caitlyn.v3#GetOrganisationInput": {
@@ -25104,6 +25281,16 @@
                 "smithy.api#documentation": "Models an agent can use."
             }
         },
+        "ai.caitlyn.v3#MonthlyPlanUsd": {
+            "type": "double",
+            "traits": {
+                "smithy.api#documentation": "An organisation's monthly plan for AI use, in US dollars.",
+                "smithy.api#range": {
+                    "min": 0.01,
+                    "max": 10000000
+                }
+            }
+        },
         "ai.caitlyn.v3#MovedRule": {
             "type": "enum",
             "members": {
@@ -25319,7 +25506,7 @@
                     "target": "ai.caitlyn.v3#Cost",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.149.0",
-                        "smithy.api#documentation": "What the work has cost so far. Present only for callers who may see cost."
+                        "smithy.api#documentation": "What the work has cost so far. Present only for callers who may see cost, and absent for\neveryone when the organisation does not show costs."
                     }
                 },
                 "createdAt": {
@@ -25757,11 +25944,51 @@
             "read": {
                 "target": "ai.caitlyn.v3#GetOrganisation"
             },
+            "resources": [
+                {
+                    "target": "ai.caitlyn.v3#CostSettings"
+                }
+            ],
             "traits": {
                 "ai.caitlyn.traits#scope": {
                     "collection": "organisation"
                 },
-                "smithy.api#documentation": "The organisation the workspace belongs to, read-only in the public API:\n`GET /v3/organisation`. In the SDKs it is `caitlyn.organisation`."
+                "smithy.api#documentation": "The organisation the workspace belongs to: `GET /v3/organisation`. Its name and primary workspace\nare read-only; each settings area is a resource of its own, with its own permission and ETag. In\nthe SDKs it is `caitlyn.organisation`."
+            }
+        },
+        "ai.caitlyn.v3#OrganisationCostSettings": {
+            "type": "structure",
+            "members": {
+                "etag": {
+                    "target": "ai.caitlyn.v3#EntityTag",
+                    "traits": {
+                        "smithy.api#documentation": "The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is\ngiven one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "display": {
+                    "target": "ai.caitlyn.v3#CostDisplay",
+                    "traits": {
+                        "smithy.api#documentation": "How people in the organisation see what AI use costs, in every workspace.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "monthlyPlanUsd": {
+                    "target": "ai.caitlyn.v3#MonthlyPlanUsd",
+                    "traits": {
+                        "smithy.api#documentation": "What the organisation expects to spend on AI in a month. Usage is shown as a share of it.\nAbsent means Caitlyn's standard plan applies. It is kept while costs are shown another way.\nSent only to a caller who may change the cost settings."
+                    }
+                },
+                "standardMonthlyPlanUsd": {
+                    "target": "ai.caitlyn.v3#MonthlyPlanUsd",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "next",
+                        "smithy.api#documentation": "Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.\nSent only to a caller who may change the cost settings."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "How an organisation sees what its AI use costs."
             }
         },
         "ai.caitlyn.v3#OrganisationDetails": {
@@ -27160,7 +27387,7 @@
                 "cost": {
                     "target": "ai.caitlyn.v3#Cost",
                     "traits": {
-                        "smithy.api#documentation": "What it was expected to cost. Absent for callers who may not see cost."
+                        "smithy.api#documentation": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation\ndoes not show costs."
                     }
                 },
                 "refined": {
@@ -30162,7 +30389,7 @@
                 "inputAnswers": {
                     "target": "ai.caitlyn.v3#InputAnswerList",
                     "traits": {
-                        "ai.caitlyn.traits#since": "next",
+                        "ai.caitlyn.traits#since": "6.2.2",
                         "smithy.api#documentation": "Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or\n`inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,\nand not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at\n`/inputAnswers`, as is a question that is not open, or `values` a question does not accept.\n\n- **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open\n  question of the conversation's latest answer is answered together, recorded as the person's\n  own exactly as Caitlyn's chat records them, and the answer carries on from them in this\n  call's stream (`message.started` names the same answer). One left open is refused; questions\n  answered meanwhile get 409 `CONFLICT`.\n- **A connector's questions** while its background task runs (widget `tool`\n  `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream\n  says so with `input.answered`. It then carries the conversation's next answer, which is the\n  agent reporting the task once it ends, and ends with that answer's `message.completed`. A\n  task can run for hours, longer than a stream stays open: reconnect with WatchConversation and\n  `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited\n  for gets 409 `CONFLICT`."
                     }
                 }
@@ -31648,7 +31875,7 @@
                 "costUsd": {
                     "target": "smithy.api#Double",
                     "traits": {
-                        "smithy.api#documentation": "What the run cost, in US dollars. Present only for callers who may see cost."
+                        "smithy.api#documentation": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn\nhas set for the organisation's cost display; that permission is for Caitlyn's platform staff."
                     }
                 },
                 "work": {
@@ -34770,6 +34997,192 @@
                     "target": "ai.caitlyn.v3#KnowledgeBase",
                     "traits": {
                         "smithy.api#documentation": "The knowledge base, changed. It is the whole response body.",
+                        "smithy.api#httpPayload": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "ai.caitlyn.v3#UpdateOrganisationCostSettings": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#UpdateOrganisationCostSettingsInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#UpdateOrganisationCostSettingsOutput"
+            },
+            "errors": [
+                {
+                    "target": "ai.caitlyn.v3#PreconditionFailedError"
+                },
+                {
+                    "target": "ai.caitlyn.v3#PreconditionRequiredError"
+                }
+            ],
+            "traits": {
+                "ai.caitlyn.traits#permission": {
+                    "action": "config.organisation.costs.update",
+                    "callers": [
+                        "person"
+                    ],
+                    "workspace": "primary"
+                },
+                "ai.caitlyn.traits#since": "next",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is\nrequired.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other\nworkspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read\n`primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's\n`detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with\n`config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who\ncan read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
+                "smithy.api#examples": [
+                    {
+                        "title": "Show usage against a plan of USD 1,200 a month",
+                        "input": {
+                            "ifMatch": "\"5b1e90d7\"",
+                            "display": "percent_of_plan",
+                            "monthlyPlanUsd": 1200
+                        },
+                        "output": {
+                            "etag": "\"a7c24f08\"",
+                            "costSettings": {
+                                "etag": "\"a7c24f08\"",
+                                "display": "percent_of_plan",
+                                "monthlyPlanUsd": 1200,
+                                "standardMonthlyPlanUsd": 300
+                            }
+                        }
+                    },
+                    {
+                        "title": "Stop showing costs",
+                        "input": {
+                            "ifMatch": "\"a7c24f08\"",
+                            "display": "hidden"
+                        },
+                        "output": {
+                            "etag": "\"e3906b1d\"",
+                            "costSettings": {
+                                "etag": "\"e3906b1d\"",
+                                "display": "hidden",
+                                "monthlyPlanUsd": 1200,
+                                "standardMonthlyPlanUsd": 300
+                            }
+                        }
+                    },
+                    {
+                        "title": "Go back to Caitlyn's standard plan",
+                        "input": {
+                            "ifMatch": "\"e3906b1d\"",
+                            "clear": [
+                                "monthlyPlanUsd"
+                            ]
+                        },
+                        "output": {
+                            "etag": "\"0d58fa62\"",
+                            "costSettings": {
+                                "etag": "\"0d58fa62\"",
+                                "display": "hidden",
+                                "standardMonthlyPlanUsd": 300
+                            }
+                        }
+                    },
+                    {
+                        "title": "The cost settings changed since they were read",
+                        "input": {
+                            "ifMatch": "\"5b1e90d7\"",
+                            "display": "usd"
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#PreconditionFailedError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+                                "title": "The resource has changed",
+                                "status": 412,
+                                "code": "PRECONDITION_FAILED",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1"
+                            }
+                        }
+                    },
+                    {
+                        "title": "A cost manager calls on a child workspace",
+                        "input": {
+                            "ifMatch": "\"5b1e90d7\"",
+                            "display": "hidden"
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#PermissionDeniedError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/PRIMARY_WORKSPACE_REQUIRED",
+                                "title": "Only the primary workspace serves this operation",
+                                "status": 403,
+                                "code": "PRIMARY_WORKSPACE_REQUIRED",
+                                "detail": "Call this on your organisation’s primary workspace, harbourfreight.caitlyn.ai.",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2"
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "PATCH",
+                    "uri": "/v3/organisation/cost-settings"
+                },
+                "smithy.api#idempotent": {},
+                "smithy.api#title": "Update the organisation's cost settings"
+            }
+        },
+        "ai.caitlyn.v3#UpdateOrganisationCostSettingsInput": {
+            "type": "structure",
+            "members": {
+                "ifMatch": {
+                    "target": "ai.caitlyn.v3#EntityTagCondition",
+                    "traits": {
+                        "smithy.api#documentation": "The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send\na call without it; a raw HTTP request that leaves it out is refused with 428.",
+                        "smithy.api#httpHeader": "If-Match",
+                        "smithy.api#required": {}
+                    }
+                },
+                "display": {
+                    "target": "ai.caitlyn.v3#CostDisplay",
+                    "traits": {
+                        "smithy.api#documentation": "How people in the organisation see what AI use costs from now on, in every workspace."
+                    }
+                },
+                "monthlyPlanUsd": {
+                    "target": "ai.caitlyn.v3#MonthlyPlanUsd",
+                    "traits": {
+                        "ai.caitlyn.traits#clearable": {},
+                        "smithy.api#documentation": "What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard\nplan. It is kept while costs are shown another way."
+                    }
+                },
+                "clear": {
+                    "target": "ai.caitlyn.v3#ClearableCostSettingsFieldList",
+                    "traits": {
+                        "smithy.api#documentation": "Members to return to their default."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#UpdateOrganisationCostSettingsOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "etag": {
+                    "target": "ai.caitlyn.v3#EntityTag",
+                    "traits": {
+                        "smithy.api#documentation": "The cost settings' new ETag.",
+                        "smithy.api#httpHeader": "ETag",
+                        "smithy.api#required": {}
+                    }
+                },
+                "costSettings": {
+                    "target": "ai.caitlyn.v3#OrganisationCostSettings",
+                    "traits": {
+                        "smithy.api#documentation": "The cost settings, changed. They are the whole response body.",
                         "smithy.api#httpPayload": {},
                         "smithy.api#required": {}
                     }

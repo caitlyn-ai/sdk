@@ -24759,6 +24759,513 @@
                 }
             }
         },
+        "/v3/organisation/cost-settings": {
+            "get": {
+                "description": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured\nagainst.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each.\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who\ncan read the workspace's settings can see how costs are shown; the plans' amounts go only to a\ncaller who may change them. People with `config.organisation.costs.update` change them; for now\nthat is Caitlyn's developers.",
+                "operationId": "GetOrganisationCostSettings",
+                "responses": {
+                    "200": {
+                        "description": "GetOrganisationCostSettings 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The cost settings' ETag; send it as `If-Match` to change them.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The cost settings' ETag; send it as `If-Match` to change them."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "GetOrganisationCostSettings_example1": {
+                                        "summary": "Costs shown in dollars, on Caitlyn's standard plan",
+                                        "description": "",
+                                        "value": "\"5b1e90d7\""
+                                    },
+                                    "GetOrganisationCostSettings_example2": {
+                                        "summary": "Usage shown against the organisation's own plan, beside Caitlyn's standard plan",
+                                        "description": "",
+                                        "value": "\"a7c24f08\""
+                                    },
+                                    "GetOrganisationCostSettings_example3": {
+                                        "summary": "Read by someone who may not change them: how costs are shown, and no amounts",
+                                        "description": "",
+                                        "value": "\"a7c24f08\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganisationCostSettings"
+                                },
+                                "examples": {
+                                    "GetOrganisationCostSettings_example1": {
+                                        "summary": "Costs shown in dollars, on Caitlyn's standard plan",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"5b1e90d7\"",
+                                            "display": "usd",
+                                            "standardMonthlyPlanUsd": 300
+                                        }
+                                    },
+                                    "GetOrganisationCostSettings_example2": {
+                                        "summary": "Usage shown against the organisation's own plan, beside Caitlyn's standard plan",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"a7c24f08\"",
+                                            "display": "percent_of_plan",
+                                            "monthlyPlanUsd": 1200,
+                                            "standardMonthlyPlanUsd": 300
+                                        }
+                                    },
+                                    "GetOrganisationCostSettings_example3": {
+                                        "summary": "Read by someone who may not change them: how costs are shown, and no amounts",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"a7c24f08\"",
+                                            "display": "percent_of_plan"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "description": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is\nrequired.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other\nworkspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read\n`primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's\n`detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with\n`config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who\ncan read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
+                "operationId": "UpdateOrganisationCostSettings",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateOrganisationCostSettingsRequestContent"
+                            },
+                            "examples": {
+                                "UpdateOrganisationCostSettings_example1": {
+                                    "summary": "Show usage against a plan of USD 1,200 a month",
+                                    "description": "",
+                                    "value": {
+                                        "display": "percent_of_plan",
+                                        "monthlyPlanUsd": 1200
+                                    }
+                                },
+                                "UpdateOrganisationCostSettings_example2": {
+                                    "summary": "Stop showing costs",
+                                    "description": "",
+                                    "value": {
+                                        "display": "hidden"
+                                    }
+                                },
+                                "UpdateOrganisationCostSettings_example3": {
+                                    "summary": "Go back to Caitlyn's standard plan",
+                                    "description": "",
+                                    "value": {
+                                        "clear": [
+                                            "monthlyPlanUsd"
+                                        ]
+                                    }
+                                },
+                                "UpdateOrganisationCostSettings_example4": {
+                                    "summary": "The cost settings changed since they were read",
+                                    "description": "",
+                                    "value": {
+                                        "display": "usd"
+                                    }
+                                },
+                                "UpdateOrganisationCostSettings_example5": {
+                                    "summary": "A cost manager calls on a child workspace",
+                                    "description": "",
+                                    "value": {
+                                        "display": "hidden"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "parameters": [
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send\na call without it; a raw HTTP request that leaves it out is refused with 428.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 256,
+                            "minLength": 1,
+                            "description": "The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send\na call without it; a raw HTTP request that leaves it out is refused with 428."
+                        },
+                        "required": true,
+                        "examples": {
+                            "UpdateOrganisationCostSettings_example1": {
+                                "summary": "Show usage against a plan of USD 1,200 a month",
+                                "description": "",
+                                "value": "\"5b1e90d7\""
+                            },
+                            "UpdateOrganisationCostSettings_example2": {
+                                "summary": "Stop showing costs",
+                                "description": "",
+                                "value": "\"a7c24f08\""
+                            },
+                            "UpdateOrganisationCostSettings_example3": {
+                                "summary": "Go back to Caitlyn's standard plan",
+                                "description": "",
+                                "value": "\"e3906b1d\""
+                            },
+                            "UpdateOrganisationCostSettings_example4": {
+                                "summary": "The cost settings changed since they were read",
+                                "description": "",
+                                "value": "\"5b1e90d7\""
+                            },
+                            "UpdateOrganisationCostSettings_example5": {
+                                "summary": "A cost manager calls on a child workspace",
+                                "description": "",
+                                "value": "\"5b1e90d7\""
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "UpdateOrganisationCostSettings 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            },
+                            "ETag": {
+                                "description": "The cost settings' new ETag.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 256,
+                                    "minLength": 2,
+                                    "description": "The cost settings' new ETag."
+                                },
+                                "required": true,
+                                "examples": {
+                                    "UpdateOrganisationCostSettings_example1": {
+                                        "summary": "Show usage against a plan of USD 1,200 a month",
+                                        "description": "",
+                                        "value": "\"a7c24f08\""
+                                    },
+                                    "UpdateOrganisationCostSettings_example2": {
+                                        "summary": "Stop showing costs",
+                                        "description": "",
+                                        "value": "\"e3906b1d\""
+                                    },
+                                    "UpdateOrganisationCostSettings_example3": {
+                                        "summary": "Go back to Caitlyn's standard plan",
+                                        "description": "",
+                                        "value": "\"0d58fa62\""
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrganisationCostSettings"
+                                },
+                                "examples": {
+                                    "UpdateOrganisationCostSettings_example1": {
+                                        "summary": "Show usage against a plan of USD 1,200 a month",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"a7c24f08\"",
+                                            "display": "percent_of_plan",
+                                            "monthlyPlanUsd": 1200,
+                                            "standardMonthlyPlanUsd": 300
+                                        }
+                                    },
+                                    "UpdateOrganisationCostSettings_example2": {
+                                        "summary": "Stop showing costs",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"e3906b1d\"",
+                                            "display": "hidden",
+                                            "monthlyPlanUsd": 1200,
+                                            "standardMonthlyPlanUsd": 300
+                                        }
+                                    },
+                                    "UpdateOrganisationCostSettings_example3": {
+                                        "summary": "Go back to Caitlyn's standard plan",
+                                        "description": "",
+                                        "value": {
+                                            "etag": "\"0d58fa62\"",
+                                            "display": "hidden",
+                                            "standardMonthlyPlanUsd": 300
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                },
+                                "examples": {
+                                    "UpdateOrganisationCostSettings_example5": {
+                                        "summary": "A cost manager calls on a child workspace",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/PRIMARY_WORKSPACE_REQUIRED",
+                                            "title": "Only the primary workspace serves this operation",
+                                            "status": 403,
+                                            "code": "PRIMARY_WORKSPACE_REQUIRED",
+                                            "detail": "Call this on your organisation’s primary workspace, harbourfreight.caitlyn.ai.",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "412": {
+                        "description": "PreconditionFailedError 412 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreconditionFailedErrorResponseContent"
+                                },
+                                "examples": {
+                                    "UpdateOrganisationCostSettings_example4": {
+                                        "summary": "The cost settings changed since they were read",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+                                            "title": "The resource has changed",
+                                            "status": 412,
+                                            "code": "PRECONDITION_FAILED",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "428": {
+                        "description": "PreconditionRequiredError 428 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreconditionRequiredErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v3/tools": {
             "get": {
                 "description": "Lists Caitlyn's own tools, which an agent's phases can use.\n\nA phase names one of these tools with `tools[].name`. Tools on an MCP server are not in this list.",
@@ -32056,6 +32563,13 @@
                     "avatar"
                 ]
             },
+            "ClearableCostSettingsField": {
+                "type": "string",
+                "description": "The cost settings members that can be cleared. Open: an older SDK may send a newer value as a\nstring.",
+                "enum": [
+                    "monthlyPlanUsd"
+                ]
+            },
             "ClearableDocumentField": {
                 "type": "string",
                 "description": "The document members that can be cleared. Open: `metadata.<key>` and `extraMetadata.<key>` remove\none key, and an older SDK may send a newer value as a string.",
@@ -32492,6 +33006,15 @@
                     "high",
                     "low",
                     "unit"
+                ]
+            },
+            "CostDisplay": {
+                "type": "string",
+                "description": "How an organisation sees what its AI use costs. Open: new values may be added.",
+                "enum": [
+                    "usd",
+                    "percent_of_plan",
+                    "hidden"
                 ]
             },
             "CostUnit": {
@@ -37019,6 +37542,39 @@
                     "document"
                 ]
             },
+            "OrganisationCostSettings": {
+                "type": "object",
+                "description": "How an organisation sees what its AI use costs.",
+                "properties": {
+                    "etag": {
+                        "type": "string",
+                        "maxLength": 256,
+                        "minLength": 2,
+                        "description": "The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is\ngiven one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept."
+                    },
+                    "display": {
+                        "$ref": "#/components/schemas/CostDisplay"
+                    },
+                    "monthlyPlanUsd": {
+                        "type": "number",
+                        "maximum": 10000000,
+                        "minimum": 0.01,
+                        "description": "What the organisation expects to spend on AI in a month. Usage is shown as a share of it.\nAbsent means Caitlyn's standard plan applies. It is kept while costs are shown another way.\nSent only to a caller who may change the cost settings.",
+                        "format": "double"
+                    },
+                    "standardMonthlyPlanUsd": {
+                        "type": "number",
+                        "maximum": 10000000,
+                        "minimum": 0.01,
+                        "description": "Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.\nSent only to a caller who may change the cost settings.",
+                        "format": "double"
+                    }
+                },
+                "required": [
+                    "display",
+                    "etag"
+                ]
+            },
             "OrganisationDetails": {
                 "type": "object",
                 "description": "An organisation: the customer, which owns one or more workspaces.",
@@ -39111,7 +39667,7 @@
                     },
                     "costUsd": {
                         "type": "number",
-                        "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                        "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn\nhas set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                         "format": "double"
                     },
                     "work": {
@@ -40115,6 +40671,28 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ClearableKnowledgeBaseField"
+                        },
+                        "description": "Members to return to their default."
+                    }
+                }
+            },
+            "UpdateOrganisationCostSettingsRequestContent": {
+                "type": "object",
+                "properties": {
+                    "display": {
+                        "$ref": "#/components/schemas/CostDisplay"
+                    },
+                    "monthlyPlanUsd": {
+                        "type": "number",
+                        "maximum": 10000000,
+                        "minimum": 0.01,
+                        "description": "What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard\nplan. It is kept while costs are shown another way.",
+                        "format": "double"
+                    },
+                    "clear": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClearableCostSettingsField"
                         },
                         "description": "Members to return to their default."
                     }

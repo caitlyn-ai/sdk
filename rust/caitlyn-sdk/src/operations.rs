@@ -9066,6 +9066,114 @@ impl std::future::IntoFuture for GetOrganisationRequest {
     }
 }
 
+/// The input of GetOrganisationCostSettings. The scope a call is made on fills its identifiers;
+/// [`GetOrganisationCostSettingsRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetOrganisationCostSettingsInput {}
+
+static OP_GET_ORGANISATION_COST_SETTINGS: rt::Operation = rt::Operation {
+    name: "GetOrganisationCostSettings",
+    method: "GET",
+    since: Some("6.3.2"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_organisation_cost_settings(input: &GetOrganisationCostSettingsInput) -> Result<rt::Request, rt::Error> {
+    let _ = input;
+    let req = rt::Request::new(["/v3/organisation/cost-settings"].concat());
+    Ok(req)
+}
+
+async fn read_get_organisation_cost_settings(resp: rt::Response) -> Result<OrganisationCostSettings, rt::Error> {
+    let metadata = resp.metadata();
+    let etag = resp.header("etag");
+    let mut out: OrganisationCostSettings = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = etag.unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request GetOrganisationCostSettings sends: made by
+/// `client.organisation().cost_settings().get(…)`. Set the members the call did not take as arguments,
+/// and the call options, then `.send().await` it (or `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetOrganisationCostSettingsRequest {
+    core: rt::Client,
+    input: GetOrganisationCostSettingsInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetOrganisationCostSettingsRequest {
+    pub(crate) fn new(core: rt::Client, input: GetOrganisationCostSettingsInput, ids: Vec<String>) -> Self {
+        GetOrganisationCostSettingsRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetOrganisationCostSettingsInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetOrganisationCostSettingsInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<OrganisationCostSettings, Error>> {
+        let GetOrganisationCostSettingsRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_organisation_cost_settings(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_GET_ORGANISATION_COST_SETTINGS, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_get_organisation_cost_settings(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetOrganisationCostSettingsRequest {
+    type Output = Result<OrganisationCostSettings, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<OrganisationCostSettings, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of GetToolCall. The scope a call is made on fills its identifiers; [`GetToolCallRequest`]
 /// sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -16732,7 +16840,7 @@ pub struct SendMessageInput {
     /// `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
     /// for gets 409 `CONFLICT`.
     ///
-    /// Since Caitlyn 6.2.1: refused before sending to an older server.
+    /// Since Caitlyn 6.2.2: refused before sending to an older server.
     #[serde(rename = "inputAnswers", skip_serializing_if = "Option::is_none")]
     pub input_answers: Option<Vec<InputAnswer>>,
 }
@@ -16755,7 +16863,7 @@ fn build_send_message(input: &SendMessageInput) -> Result<rt::Request, rt::Error
     }
     let mut req = rt::Request::new(["/v3/conversations/", &rt::path_label(&input.conversation_id), "/messages"].concat());
     if input.input_answers.is_some() {
-        req.since("inputAnswers", "6.2.1");
+        req.since("inputAnswers", "6.2.2");
     }
     req.json_body(input)?;
     Ok(req)
@@ -19877,6 +19985,158 @@ impl UpdateKnowledgeBaseRequest {
 impl std::future::IntoFuture for UpdateKnowledgeBaseRequest {
     type Output = Result<KnowledgeBase, Error>;
     type IntoFuture = rt::BoxFuture<'static, Result<KnowledgeBase, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of UpdateOrganisationCostSettings. The scope a call is made on fills its identifiers;
+/// [`UpdateOrganisationCostSettingsRequest`] sets the rest. `If-Match` is the call option
+/// `.if_match(etag)` (required: without it the request fails before anything is sent). `.if_match("*")`
+/// (any version) is sent only when you pass it yourself: no helper fills it in.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateOrganisationCostSettingsInput {
+    /// How people in the organisation see what AI use costs from now on, in every workspace.
+    #[serde(rename = "display", skip_serializing_if = "Option::is_none")]
+    pub display: Option<CostDisplay>,
+    /// What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard
+    /// plan. It is kept while costs are shown another way.
+    #[serde(rename = "monthlyPlanUsd", skip_serializing_if = "Option::is_none")]
+    pub monthly_plan_usd: Option<f64>,
+    /// Members to return to their default.
+    #[serde(rename = "clear", skip_serializing_if = "Option::is_none")]
+    pub clear: Option<Vec<ClearableCostSettingsField>>,
+}
+
+static OP_UPDATE_ORGANISATION_COST_SETTINGS: rt::Operation = rt::Operation {
+    name: "UpdateOrganisationCostSettings",
+    method: "PATCH",
+    since: Some("6.3.2"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: true,
+    retryable: &[503, 429],
+    ranges: &[rt::Range {
+        place: "body",
+        path: "/monthlyPlanUsd",
+        min: Some(0.01),
+        max: Some(10000000.0),
+    }],
+};
+
+fn build_update_organisation_cost_settings(input: &UpdateOrganisationCostSettingsInput) -> Result<rt::Request, rt::Error> {
+    let mut req = rt::Request::new(["/v3/organisation/cost-settings"].concat());
+    req.json_body(input)?;
+    Ok(req)
+}
+
+async fn read_update_organisation_cost_settings(resp: rt::Response) -> Result<OrganisationCostSettings, rt::Error> {
+    let metadata = resp.metadata();
+    let etag = resp.header("etag");
+    let mut out: OrganisationCostSettings = resp.json().await?;
+    if out.etag.is_empty() {
+        out.etag = etag.unwrap_or_default();
+    }
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request UpdateOrganisationCostSettings sends: made by
+/// `client.organisation().cost_settings().update(…)`. Set the members the call did not take as
+/// arguments, and the call options, then `.send().await` it (or `.await` it). It sends nothing until
+/// then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct UpdateOrganisationCostSettingsRequest {
+    core: rt::Client,
+    input: UpdateOrganisationCostSettingsInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl UpdateOrganisationCostSettingsRequest {
+    pub(crate) fn new(core: rt::Client, input: UpdateOrganisationCostSettingsInput, ids: Vec<String>) -> Self {
+        UpdateOrganisationCostSettingsRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// How people in the organisation see what AI use costs from now on, in every workspace.
+    pub fn display(mut self, v: impl Into<CostDisplay>) -> Self {
+        self.input.display = Some(v.into());
+        self
+    }
+
+    /// What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard
+    /// plan. It is kept while costs are shown another way.
+    pub fn monthly_plan_usd(mut self, v: f64) -> Self {
+        self.input.monthly_plan_usd = Some(v);
+        self
+    }
+
+    /// Members to return to their default.
+    pub fn clear(mut self, v: impl IntoIterator<Item = impl Into<ClearableCostSettingsField>>) -> Self {
+        self.input.clear = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Sets every member at once, from an [`UpdateOrganisationCostSettingsInput`]. The identifiers the
+    /// scope filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: UpdateOrganisationCostSettingsInput) -> Self {
+        self.input = input;
+        self
+    }
+
+    /// Sends `If-Match: etag` (required: without it the call fails with 428): refused with [`Error::PreconditionFailed`] (412) if the thing changed since it was read.
+    pub fn if_match(mut self, etag: impl Into<String>) -> Self {
+        self.opts = self.opts.if_match(etag);
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<OrganisationCostSettings, Error>> {
+        let UpdateOrganisationCostSettingsRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_update_organisation_cost_settings(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_UPDATE_ORGANISATION_COST_SETTINGS, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_update_organisation_cost_settings(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for UpdateOrganisationCostSettingsRequest {
+    type Output = Result<OrganisationCostSettings, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<OrganisationCostSettings, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()

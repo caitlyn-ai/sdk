@@ -3,8 +3,8 @@
   "tree": {
     "schemaVersion": 1,
     "cli": {
-      "version": "0.14.0-beta.5",
-      "modelVersion": "6.2.1"
+      "version": "0.14.0-beta.6",
+      "modelVersion": "6.3.2"
     },
     "agentMode": {
       "on": false
@@ -32162,6 +32162,7 @@
         "usage": "caitlyn organisation",
         "generated": false,
         "subcommands": [
+          "cost-settings",
           "get"
         ],
         "exitCodes": [
@@ -32169,6 +32170,448 @@
           2
         ],
         "docs": "https://build.caitlyn.ai/cli/reference/organisation/"
+      },
+      {
+        "path": [
+          "organisation",
+          "cost-settings"
+        ],
+        "name": "organisation cost-settings",
+        "kind": "group",
+        "summary": "Work with cost settings",
+        "usage": "caitlyn organisation cost-settings",
+        "generated": false,
+        "subcommands": [
+          "get",
+          "update"
+        ],
+        "exitCodes": [
+          0,
+          2
+        ],
+        "docs": "https://build.caitlyn.ai/cli/reference/organisation/cost-settings/"
+      },
+      {
+        "path": [
+          "organisation",
+          "cost-settings",
+          "get"
+        ],
+        "name": "organisation cost-settings get",
+        "kind": "command",
+        "summary": "Get the organisation's cost settings",
+        "description": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured against.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each. Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who can read the workspace's settings can see how costs are shown; the plans' amounts go only to a caller who may change them. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers.",
+        "usage": "caitlyn organisation cost-settings get [flags]",
+        "generated": true,
+        "impact": "read",
+        "beta": true,
+        "stability": "preview",
+        "since": "6.3.2",
+        "permission": {
+          "action": "config.domain.read",
+          "scope": "config:read",
+          "callers": [
+            "person",
+            "api_client"
+          ]
+        },
+        "operation": "GetOrganisationCostSettings",
+        "sdk": "caitlyn.organisation.costSettings.get",
+        "http": {
+          "method": "GET",
+          "path": "/api/v3/organisation/cost-settings"
+        },
+        "exitCodes": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          6,
+          8,
+          10,
+          11,
+          130
+        ],
+        "errors": [
+          {
+            "code": "AGENT_NOT_FOUND",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "AGENT_VERSION_NOT_FOUND",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "ATTACHMENTS_NOT_ACCEPTED",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "CONFIGURATION_TOO_LARGE",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "FIELD_READ_ONLY",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "INVALID_CURSOR",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "ORIGIN_NOT_VALID",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNKNOWN_FIELD",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNKNOWN_FILTER",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNKNOWN_SORT",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "VALIDATION_FAILED",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "VERSION_NOT_ARCHIVABLE",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "VERSION_NOT_DELETABLE",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNAUTHENTICATED",
+            "status": 401,
+            "exitCode": 4
+          },
+          {
+            "code": "NOT_AVAILABLE_TO_CREDENTIALS",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "PERMISSION_DENIED",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "PRIMARY_WORKSPACE_REQUIRED",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "RUN_AS_REQUIRED",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "RETIRED",
+            "status": 410,
+            "exitCode": 6
+          },
+          {
+            "code": "RATE_LIMITED",
+            "status": 429,
+            "exitCode": 11
+          },
+          {
+            "code": "INTERNAL",
+            "status": 500,
+            "exitCode": 1
+          },
+          {
+            "code": "SERVICE_UNAVAILABLE",
+            "status": 503,
+            "exitCode": 1
+          }
+        ],
+        "examples": [
+          {
+            "title": "Costs shown in dollars, on Caitlyn's standard plan",
+            "line": "caitlyn organisation cost-settings get",
+            "exitCode": 0
+          },
+          {
+            "title": "Usage shown against the organisation's own plan, beside Caitlyn's standard plan",
+            "line": "caitlyn organisation cost-settings get",
+            "exitCode": 0
+          },
+          {
+            "title": "Read by someone who may not change them: how costs are shown, and no amounts",
+            "line": "caitlyn organisation cost-settings get",
+            "exitCode": 0
+          }
+        ],
+        "docs": "https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#get"
+      },
+      {
+        "path": [
+          "organisation",
+          "cost-settings",
+          "update"
+        ],
+        "name": "organisation cost-settings update",
+        "kind": "command",
+        "summary": "Update the organisation's cost settings",
+        "description": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is required.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's `detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
+        "usage": "caitlyn organisation cost-settings update [flags]",
+        "generated": true,
+        "flags": [
+          {
+            "name": "clear",
+            "type": "stringArray",
+            "enum": [
+              "monthlyPlanUsd"
+            ],
+            "repeatable": true,
+            "description": "Clear a member: monthlyPlanUsd. Repeatable"
+          },
+          {
+            "name": "display",
+            "type": "string",
+            "valueType": "enum",
+            "enum": [
+              "usd",
+              "percent_of_plan",
+              "hidden"
+            ],
+            "member": "display",
+            "description": "How people in the organisation see what AI use costs from now on, in every workspace. One of: usd, percent_of_plan, hidden."
+          },
+          {
+            "name": "from-file",
+            "shorthand": "f",
+            "type": "string",
+            "description": "The whole input from a JSON or YAML file, or - for stdin. Flags override it"
+          },
+          {
+            "name": "generate-input",
+            "type": "bool",
+            "description": "Print an input skeleton (YAML) with every member and its documentation"
+          },
+          {
+            "name": "if-match",
+            "type": "string",
+            "description": "Only if the thing still has this ETag (412 otherwise). Required: read it with --query etag"
+          },
+          {
+            "name": "monthly-plan-usd",
+            "type": "string",
+            "valueType": "number",
+            "member": "monthlyPlanUsd",
+            "min": 0.01,
+            "max": 10000000,
+            "description": "What the organisation expects to spend on AI in a month."
+          },
+          {
+            "name": "set",
+            "type": "stringArray",
+            "repeatable": true,
+            "description": "Set a nested member: path=value, @file reads a file, json:… parses JSON. Repeatable"
+          }
+        ],
+        "impact": "write",
+        "beta": true,
+        "stability": "preview",
+        "since": "6.3.2",
+        "permission": {
+          "action": "config.organisation.costs.update",
+          "scope": "config:write",
+          "callers": [
+            "person"
+          ]
+        },
+        "operation": "UpdateOrganisationCostSettings",
+        "sdk": "caitlyn.organisation.costSettings.update",
+        "http": {
+          "method": "PATCH",
+          "path": "/api/v3/organisation/cost-settings"
+        },
+        "exitCodes": [
+          0,
+          1,
+          2,
+          4,
+          5,
+          6,
+          7,
+          8,
+          10,
+          11,
+          130
+        ],
+        "errors": [
+          {
+            "code": "AGENT_NOT_FOUND",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "AGENT_VERSION_NOT_FOUND",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "ATTACHMENTS_NOT_ACCEPTED",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "CONFIGURATION_TOO_LARGE",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "FIELD_READ_ONLY",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "INVALID_CURSOR",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "ORIGIN_NOT_VALID",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNKNOWN_FIELD",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNKNOWN_FILTER",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNKNOWN_SORT",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "VALIDATION_FAILED",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "VERSION_NOT_ARCHIVABLE",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "VERSION_NOT_DELETABLE",
+            "status": 400,
+            "exitCode": 1
+          },
+          {
+            "code": "UNAUTHENTICATED",
+            "status": 401,
+            "exitCode": 4
+          },
+          {
+            "code": "NOT_AVAILABLE_TO_CREDENTIALS",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "PERMISSION_DENIED",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "PRIMARY_WORKSPACE_REQUIRED",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "RUN_AS_REQUIRED",
+            "status": 403,
+            "exitCode": 5
+          },
+          {
+            "code": "RETIRED",
+            "status": 410,
+            "exitCode": 6
+          },
+          {
+            "code": "PRECONDITION_FAILED",
+            "status": 412,
+            "exitCode": 7
+          },
+          {
+            "code": "PRECONDITION_REQUIRED",
+            "status": 428,
+            "exitCode": 7
+          },
+          {
+            "code": "RATE_LIMITED",
+            "status": 429,
+            "exitCode": 11
+          },
+          {
+            "code": "INTERNAL",
+            "status": 500,
+            "exitCode": 1
+          },
+          {
+            "code": "SERVICE_UNAVAILABLE",
+            "status": 503,
+            "exitCode": 1
+          }
+        ],
+        "examples": [
+          {
+            "title": "Show usage against a plan of USD 1,200 a month",
+            "line": "caitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display percent_of_plan \\\n    --monthly-plan-usd 1200",
+            "exitCode": 0
+          },
+          {
+            "title": "Stop showing costs",
+            "line": "caitlyn organisation cost-settings update --if-match '\"a7c24f08\"' --display hidden",
+            "exitCode": 0
+          },
+          {
+            "title": "Go back to Caitlyn's standard plan",
+            "line": "caitlyn organisation cost-settings update --if-match '\"e3906b1d\"' --clear monthlyPlanUsd",
+            "exitCode": 0
+          },
+          {
+            "title": "The cost settings changed since they were read",
+            "line": "caitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display usd",
+            "error": "PRECONDITION_FAILED",
+            "exitCode": 7
+          },
+          {
+            "title": "A cost manager calls on a child workspace",
+            "line": "caitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display hidden",
+            "error": "PRIMARY_WORKSPACE_REQUIRED",
+            "exitCode": 5
+          }
+        ],
+        "docs": "https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#update"
       },
       {
         "path": [
@@ -37583,6 +38026,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -37729,6 +38174,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -37945,6 +38392,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -38137,6 +38586,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -38465,6 +38916,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -38839,6 +39292,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -38985,6 +39440,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -39315,6 +39772,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -39837,6 +40296,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -40006,6 +40467,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -40069,6 +40532,7 @@
           "knowledge-bases ingestion batches start",
           "knowledge-bases ingestion batches update",
           "knowledge-bases update",
+          "organisation cost-settings update",
           "unattended-run-triggers update",
           "unattended-runs update",
           "workspace update"
@@ -40101,6 +40565,7 @@
           "knowledge-bases folders update",
           "knowledge-bases ingestion batches update",
           "knowledge-bases update",
+          "organisation cost-settings update",
           "unattended-run-triggers update",
           "unattended-runs update",
           "workspace update"
@@ -40229,6 +40694,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -40375,6 +40842,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -40567,6 +41036,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -40713,6 +41184,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -40929,6 +41402,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -41215,6 +41690,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -41361,6 +41838,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -41507,6 +41986,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -41653,6 +42134,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -41799,6 +42282,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -42221,6 +42706,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -42367,6 +42854,8 @@
           "knowledge-bases update",
           "knowledge-bases watch",
           "me",
+          "organisation cost-settings get",
+          "organisation cost-settings update",
           "organisation get",
           "unattended-run-triggers delete",
           "unattended-run-triggers get",
@@ -44560,12 +45049,29 @@
       ],
       "title": "caitlyn organisation",
       "summary": "The organisation your workspace belongs to",
-      "markdown": "The organisation your workspace belongs to\n\n```sh\ncaitlyn organisation <command> [flags]\n```\n\n| Command | Description |\n| --- | --- |\n| [`caitlyn organisation get`](https://build.caitlyn.ai/cli/reference/organisation/#get) | Get the organisation |\n\n## get\n\nGet the organisation (preview)\n\n```sh\ncaitlyn organisation get [flags]\n```\n\nGets the organisation the workspace belongs to: its name, its primary workspace and, for a caller who can change the workspace, a summary of its Initiatives register.\n\nIt can be called from any workspace in the organisation.\n\n| | |\n| --- | --- |\n| Impact | `read`: reads only |\n| Needs | `config.domain.read` (scope `config:read`) |\n| Who can run it | People and API clients |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 5.181.0 |\n| In the SDKs | [`caitlyn.organisation.get`](https://build.caitlyn.ai/sdk/get-organisation/) |\n| In the HTTP API | [`GET /api/v3/organisation`](https://build.caitlyn.ai/api/get-organisation/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-get.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-get.output.json); `caitlyn help organisation get --format json` prints them too |\n\n### Flags\n\nOnly the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Read the organisation from a child workspace\ncaitlyn organisation get\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n",
+      "markdown": "The organisation your workspace belongs to\n\n```sh\ncaitlyn organisation <command> [flags]\n```\n\n| Command | Description |\n| --- | --- |\n| [`caitlyn organisation cost-settings`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/) | Work with cost settings |\n| [`caitlyn organisation get`](https://build.caitlyn.ai/cli/reference/organisation/#get) | Get the organisation |\n\n## cost-settings\n\nWork with cost settings. See [`caitlyn organisation cost-settings`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/): `get`, `update`.\n\n## get\n\nGet the organisation (preview)\n\n```sh\ncaitlyn organisation get [flags]\n```\n\nGets the organisation the workspace belongs to: its name, its primary workspace and, for a caller who can change the workspace, a summary of its Initiatives register.\n\nIt can be called from any workspace in the organisation.\n\n| | |\n| --- | --- |\n| Impact | `read`: reads only |\n| Needs | `config.domain.read` (scope `config:read`) |\n| Who can run it | People and API clients |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 5.181.0 |\n| In the SDKs | [`caitlyn.organisation.get`](https://build.caitlyn.ai/sdk/get-organisation/) |\n| In the HTTP API | [`GET /api/v3/organisation`](https://build.caitlyn.ai/api/get-organisation/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-get.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-get.output.json); `caitlyn help organisation get --format json` prints them too |\n\n### Flags\n\nOnly the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Read the organisation from a child workspace\ncaitlyn organisation get\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n",
       "commands": [
         "organisation get"
       ],
       "operations": [
         "GetOrganisation"
+      ]
+    },
+    {
+      "path": [
+        "organisation",
+        "cost-settings"
+      ],
+      "title": "caitlyn organisation cost-settings",
+      "summary": "Work with cost settings",
+      "markdown": "Work with cost settings\n\n```sh\ncaitlyn organisation cost-settings <command> [flags]\n```\n\n| Command | Description |\n| --- | --- |\n| [`caitlyn organisation cost-settings get`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#get) | Get the organisation's cost settings |\n| [`caitlyn organisation cost-settings update`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#update) | Update the organisation's cost settings |\n\n## get\n\nGet the organisation's cost settings (preview)\n\n```sh\ncaitlyn organisation cost-settings get [flags]\n```\n\nGets how the organisation sees what its AI use costs, and the monthly plan its usage is measured against.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each. Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who can read the workspace's settings can see how costs are shown; the plans' amounts go only to a caller who may change them. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers.\n\n| | |\n| --- | --- |\n| Impact | `read`: reads only |\n| Needs | `config.domain.read` (scope `config:read`) |\n| Who can run it | People and API clients |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 6.3.2 |\n| In the SDKs | [`caitlyn.organisation.costSettings.get`](https://build.caitlyn.ai/sdk/get-organisation-cost-settings/) |\n| In the HTTP API | [`GET /api/v3/organisation/cost-settings`](https://build.caitlyn.ai/api/get-organisation-cost-settings/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-get.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-get.output.json); `caitlyn help organisation cost-settings get --format json` prints them too |\n\n### Flags\n\nOnly the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Costs shown in dollars, on Caitlyn's standard plan\ncaitlyn organisation cost-settings get\n\n# Usage shown against the organisation's own plan, beside Caitlyn's standard plan\ncaitlyn organisation cost-settings get\n\n# Read by someone who may not change them: how costs are shown, and no amounts\ncaitlyn organisation cost-settings get\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n\n## update\n\nUpdate the organisation's cost settings (preview)\n\n```sh\ncaitlyn organisation cost-settings update [flags]\n```\n\nChanges how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is required.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's `detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.\n\n| | |\n| --- | --- |\n| Impact | `write`: changes drafts or your own work |\n| Needs | `config.organisation.costs.update` (scope `config:write`) |\n| Who can run it | People |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 6.3.2 |\n| In the SDKs | [`caitlyn.organisation.costSettings.update`](https://build.caitlyn.ai/sdk/update-organisation-cost-settings/) |\n| In the HTTP API | [`PATCH /api/v3/organisation/cost-settings`](https://build.caitlyn.ai/api/update-organisation-cost-settings/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-update.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-update.output.json); `caitlyn help organisation cost-settings update --format json` prints them too |\n\n### Flags\n\n| Flag | Type | Description |\n| --- | --- | --- |\n| `--clear` | string, repeatable | Clear a member: monthlyPlanUsd. Repeatable. |\n| `--display` | enum | How people in the organisation see what AI use costs from now on, in every workspace. One of: usd, percent_of_plan, hidden. |\n| `-f`, `--from-file` | string | The whole input from a JSON or YAML file, or - for stdin. Flags override it. |\n| `--generate-input` | bool | Print an input skeleton (YAML) with every member and its documentation. |\n| `--if-match` | string | Only if the thing still has this ETag (412 otherwise). Required: read it with --query etag. |\n| `--monthly-plan-usd` | number | What the organisation expects to spend on AI in a month. From 0.01 to 10000000. |\n| `--set` | string, repeatable | Set a nested member: path=value, @file reads a file, json:… parses JSON. Repeatable. |\n\nAnd the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Show usage against a plan of USD 1,200 a month\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display percent_of_plan \\\n    --monthly-plan-usd 1200\n\n# Stop showing costs\ncaitlyn organisation cost-settings update --if-match '\"a7c24f08\"' --display hidden\n\n# Go back to Caitlyn's standard plan\ncaitlyn organisation cost-settings update --if-match '\"e3906b1d\"' --clear monthlyPlanUsd\n\n# The cost settings changed since they were read: fails with PRECONDITION_FAILED, exit code 7\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display usd\n\n# A cost manager calls on a child workspace: fails with PRIMARY_WORKSPACE_REQUIRED, exit code 5\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display hidden\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 7 | Conflict or stale | `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n",
+      "commands": [
+        "organisation cost-settings get",
+        "organisation cost-settings update"
+      ],
+      "operations": [
+        "GetOrganisationCostSettings",
+        "UpdateOrganisationCostSettings"
       ]
     },
     {
@@ -60761,7 +61267,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -72628,7 +73134,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -85311,7 +85817,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -91065,7 +91571,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -91403,7 +91909,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -91793,7 +92299,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -93186,7 +93692,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -94227,7 +94733,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -94759,7 +95265,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -94974,7 +95480,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -95474,7 +95980,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -96105,7 +96611,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -96672,7 +97178,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -97007,7 +97513,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -97362,7 +97868,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -98034,7 +98540,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -98249,7 +98755,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -98809,7 +99315,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -99024,7 +99530,7 @@
             "properties": {
               "cost": {
                 "$ref": "#/$defs/Cost",
-                "description": "What it was expected to cost. Absent for callers who may not see cost."
+                "description": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation does not show costs."
               },
               "durationSeconds": {
                 "$ref": "#/$defs/NumberRange",
@@ -99980,7 +100486,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -101483,7 +101989,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -101831,7 +102337,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -102386,7 +102892,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -107183,7 +107689,7 @@
             "properties": {
               "costSoFar": {
                 "$ref": "#/$defs/Cost",
-                "description": "What the work has cost so far. Present only for callers who may see cost."
+                "description": "What the work has cost so far. Present only for callers who may see cost, and absent for everyone when the organisation does not show costs."
               },
               "createdAt": {
                 "description": "When the work was requested.",
@@ -108188,6 +108694,150 @@
         ],
         "title": "GetCaller output",
         "type": "object"
+      }
+    },
+    "organisation cost-settings get": {
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {},
+        "title": "GetOrganisationCostSettings input",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "OrganisationCostSettings": {
+            "description": "How an organisation sees what its AI use costs.",
+            "properties": {
+              "display": {
+                "description": "How people in the organisation see what AI use costs, in every workspace.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan",
+                  "hidden"
+                ],
+                "type": "string"
+              },
+              "etag": {
+                "description": "The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is given one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.",
+                "maxLength": 256,
+                "minLength": 2,
+                "type": "string"
+              },
+              "monthlyPlanUsd": {
+                "description": "What the organisation expects to spend on AI in a month. Usage is shown as a share of it. Absent means Caitlyn's standard plan applies. It is kept while costs are shown another way. Sent only to a caller who may change the cost settings.",
+                "maximum": 10000000,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "standardMonthlyPlanUsd": {
+                "description": "Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only. Sent only to a caller who may change the cost settings.",
+                "maximum": 10000000,
+                "minimum": 0.01,
+                "type": "number"
+              }
+            },
+            "required": [
+              "display",
+              "etag"
+            ],
+            "type": "object"
+          }
+        },
+        "$ref": "#/$defs/OrganisationCostSettings",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "How costs are shown, and the monthly plan. It is the whole response body.",
+        "title": "GetOrganisationCostSettings output"
+      }
+    },
+    "organisation cost-settings update": {
+      "input": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "clear": {
+            "description": "Members to return to their default.",
+            "items": {
+              "enum": [
+                "monthlyPlanUsd"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "display": {
+            "description": "How people in the organisation see what AI use costs from now on, in every workspace.",
+            "enum": [
+              "usd",
+              "percent_of_plan",
+              "hidden"
+            ],
+            "type": "string"
+          },
+          "ifMatch": {
+            "description": "The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send a call without it; a raw HTTP request that leaves it out is refused with 428.",
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string",
+            "x-caitlyn-location": "header"
+          },
+          "monthlyPlanUsd": {
+            "description": "What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard plan. It is kept while costs are shown another way.",
+            "maximum": 10000000,
+            "minimum": 0.01,
+            "type": "number"
+          }
+        },
+        "required": [
+          "ifMatch"
+        ],
+        "title": "UpdateOrganisationCostSettings input",
+        "type": "object"
+      },
+      "output": {
+        "$defs": {
+          "OrganisationCostSettings": {
+            "description": "How an organisation sees what its AI use costs.",
+            "properties": {
+              "display": {
+                "description": "How people in the organisation see what AI use costs, in every workspace.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan",
+                  "hidden"
+                ],
+                "type": "string"
+              },
+              "etag": {
+                "description": "The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is given one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.",
+                "maxLength": 256,
+                "minLength": 2,
+                "type": "string"
+              },
+              "monthlyPlanUsd": {
+                "description": "What the organisation expects to spend on AI in a month. Usage is shown as a share of it. Absent means Caitlyn's standard plan applies. It is kept while costs are shown another way. Sent only to a caller who may change the cost settings.",
+                "maximum": 10000000,
+                "minimum": 0.01,
+                "type": "number"
+              },
+              "standardMonthlyPlanUsd": {
+                "description": "Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only. Sent only to a caller who may change the cost settings.",
+                "maximum": 10000000,
+                "minimum": 0.01,
+                "type": "number"
+              }
+            },
+            "required": [
+              "display",
+              "etag"
+            ],
+            "type": "object"
+          }
+        },
+        "$ref": "#/$defs/OrganisationCostSettings",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "description": "The cost settings, changed. They are the whole response body.",
+        "title": "UpdateOrganisationCostSettings output"
       }
     },
     "organisation get": {
@@ -110669,7 +111319,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -111487,7 +112137,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -112350,7 +113000,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -113629,7 +114279,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {
@@ -114435,7 +115085,7 @@
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
               "costUsd": {
-                "description": "What the run cost, in US dollars. Present only for callers who may see cost.",
+                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
                 "type": "number"
               },
               "endedAt": {

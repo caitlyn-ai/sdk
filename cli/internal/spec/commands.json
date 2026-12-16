@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.5",
-  "modelVersion": "6.2.1",
+  "version": "0.14.0-beta.6",
+  "modelVersion": "6.3.2",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -110,6 +110,7 @@
     "config.domain.manage-all": "config:admin",
     "config.domain.read": "config:read",
     "config.domain.update": "config:write",
+    "config.organisation.costs.update": "config:write",
     "config.themes.read": "config:read",
     "config.themes.update": "config:write",
     "developer.act-as-roles": "developer:admin",
@@ -131,7 +132,6 @@
     "files.read": "files:read",
     "files.update": "files:write",
     "initiatives.assess": "initiatives:write",
-    "initiatives.costs.manage": "initiatives:write",
     "initiatives.govern": "initiatives:admin",
     "initiatives.list": "initiatives:read",
     "initiatives.oversight.view": "initiatives:read",
@@ -2837,6 +2837,28 @@
       ],
       "place": "caitlyn.organisation.get",
       "operation": "GetOrganisation",
+      "args": [],
+      "identifiers": []
+    },
+    {
+      "path": [
+        "organisation",
+        "cost-settings",
+        "get"
+      ],
+      "place": "caitlyn.organisation.costSettings.get",
+      "operation": "GetOrganisationCostSettings",
+      "args": [],
+      "identifiers": []
+    },
+    {
+      "path": [
+        "organisation",
+        "cost-settings",
+        "update"
+      ],
+      "place": "caitlyn.organisation.costSettings.update",
+      "operation": "UpdateOrganisationCostSettings",
       "args": [],
       "identifiers": []
     },
@@ -12465,7 +12487,7 @@
           "name": "cost",
           "location": "body",
           "wire": "cost",
-          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Every other caller still gets the documents, pages and time.",
+          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Absent for everyone when the organisation does not show costs. The\ndocuments, pages and time are always given.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -12762,7 +12784,7 @@
           "name": "cost",
           "location": "body",
           "wire": "cost",
-          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Every other caller still gets the documents, pages and time.",
+          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Absent for everyone when the organisation does not show costs. The\ndocuments, pages and time are always given.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -13055,7 +13077,7 @@
           "name": "cost",
           "location": "body",
           "wire": "cost",
-          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Every other caller still gets the documents, pages and time.",
+          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Absent for everyone when the organisation does not show costs. The\ndocuments, pages and time are always given.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -13337,7 +13359,7 @@
           "name": "cost",
           "location": "body",
           "wire": "cost",
-          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Every other caller still gets the documents, pages and time.",
+          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Absent for everyone when the organisation does not show costs. The\ndocuments, pages and time are always given.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -13635,7 +13657,7 @@
           "name": "cost",
           "location": "body",
           "wire": "cost",
-          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Every other caller still gets the documents, pages and time.",
+          "documentation": "What the job would cost. Present only for callers who may see cost: those who may open the\nknowledge base's settings. Absent for everyone when the organisation does not show costs. The\ndocuments, pages and time are always given.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -17977,6 +17999,185 @@
                   "sandbox.harbourfreight.caitlyn.ai"
                 ]
               }
+            }
+          }
+        }
+      ]
+    },
+    "GetOrganisationCostSettings": {
+      "name": "GetOrganisationCostSettings",
+      "method": "GET",
+      "uri": "/v3/organisation/cost-settings",
+      "code": 200,
+      "stability": "preview",
+      "title": "Get the organisation's cost settings",
+      "documentation": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured\nagainst.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each.\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who\ncan read the workspace's settings can see how costs are shown; the plans' amounts go only to a\ncaller who may change them. People with `config.organisation.costs.update` change them; for now\nthat is Caitlyn's developers.",
+      "since": "6.3.2",
+      "readonly": true,
+      "retrySafe": true,
+      "input": [],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "etag",
+          "location": "header",
+          "wire": "ETag",
+          "required": true,
+          "documentation": "The cost settings' ETag; send it as `If-Match` to change them.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 2,
+            "max": 256
+          }
+        },
+        {
+          "name": "costSettings",
+          "location": "payload",
+          "wire": "costSettings",
+          "required": true,
+          "documentation": "How costs are shown, and the monthly plan. It is the whole response body.",
+          "type": {
+            "type": "ref",
+            "ref": "OrganisationCostSettings"
+          }
+        }
+      ],
+      "permission": {
+        "action": "config.domain.read",
+        "callers": [
+          "person",
+          "api_client"
+        ],
+        "scope": "config:read"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Costs shown in dollars, on Caitlyn's standard plan",
+          "input": {},
+          "output": {
+            "etag": "\"5b1e90d7\"",
+            "costSettings": {
+              "etag": "\"5b1e90d7\"",
+              "display": "usd",
+              "standardMonthlyPlanUsd": 300
+            }
+          }
+        },
+        {
+          "title": "Usage shown against the organisation's own plan, beside Caitlyn's standard plan",
+          "input": {},
+          "output": {
+            "etag": "\"a7c24f08\"",
+            "costSettings": {
+              "etag": "\"a7c24f08\"",
+              "display": "percent_of_plan",
+              "monthlyPlanUsd": 1200,
+              "standardMonthlyPlanUsd": 300
+            }
+          }
+        },
+        {
+          "title": "Read by someone who may not change them: how costs are shown, and no amounts",
+          "input": {},
+          "output": {
+            "etag": "\"a7c24f08\"",
+            "costSettings": {
+              "etag": "\"a7c24f08\"",
+              "display": "percent_of_plan"
             }
           }
         }
@@ -29642,7 +29843,7 @@
             "min": 1,
             "max": 20
           },
-          "since": "6.2.1"
+          "since": "6.2.2"
         }
       ],
       "output": [
@@ -34120,6 +34321,310 @@
               "status": 412,
               "code": "PRECONDITION_FAILED",
               "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BA3"
+            }
+          }
+        }
+      ]
+    },
+    "UpdateOrganisationCostSettings": {
+      "name": "UpdateOrganisationCostSettings",
+      "method": "PATCH",
+      "uri": "/v3/organisation/cost-settings",
+      "code": 200,
+      "stability": "preview",
+      "title": "Update the organisation's cost settings",
+      "documentation": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is\nrequired.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other\nworkspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read\n`primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's\n`detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with\n`config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who\ncan read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
+      "since": "6.3.2",
+      "idempotent": true,
+      "ifMatch": {
+        "member": "ifMatch",
+        "required": true
+      },
+      "retrySafe": true,
+      "input": [
+        {
+          "name": "ifMatch",
+          "location": "header",
+          "wire": "If-Match",
+          "required": true,
+          "documentation": "The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send\na call without it; a raw HTTP request that leaves it out is refused with 428.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 256
+          }
+        },
+        {
+          "name": "display",
+          "location": "body",
+          "wire": "display",
+          "documentation": "How people in the organisation see what AI use costs from now on, in every workspace.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "usd",
+              "percent_of_plan",
+              "hidden"
+            ]
+          }
+        },
+        {
+          "name": "monthlyPlanUsd",
+          "location": "body",
+          "wire": "monthlyPlanUsd",
+          "documentation": "What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard\nplan. It is kept while costs are shown another way.",
+          "type": {
+            "type": "number"
+          },
+          "range": {
+            "min": 0.01,
+            "max": 10000000
+          },
+          "clearable": true
+        },
+        {
+          "name": "clear",
+          "location": "body",
+          "wire": "clear",
+          "documentation": "Members to return to their default.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "enum",
+              "values": [
+                "monthlyPlanUsd"
+              ]
+            }
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "etag",
+          "location": "header",
+          "wire": "ETag",
+          "required": true,
+          "documentation": "The cost settings' new ETag.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 2,
+            "max": 256
+          }
+        },
+        {
+          "name": "costSettings",
+          "location": "payload",
+          "wire": "costSettings",
+          "required": true,
+          "documentation": "The cost settings, changed. They are the whole response body.",
+          "type": {
+            "type": "ref",
+            "ref": "OrganisationCostSettings"
+          }
+        }
+      ],
+      "permission": {
+        "action": "config.organisation.costs.update",
+        "callers": [
+          "person"
+        ],
+        "workspace": "primary",
+        "scope": "config:write"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        },
+        {
+          "shape": "PreconditionFailedError",
+          "status": 412,
+          "codes": [
+            "PRECONDITION_FAILED"
+          ]
+        },
+        {
+          "shape": "PreconditionRequiredError",
+          "status": 428,
+          "codes": [
+            "PRECONDITION_REQUIRED"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Show usage against a plan of USD 1,200 a month",
+          "input": {
+            "ifMatch": "\"5b1e90d7\"",
+            "display": "percent_of_plan",
+            "monthlyPlanUsd": 1200
+          },
+          "output": {
+            "etag": "\"a7c24f08\"",
+            "costSettings": {
+              "etag": "\"a7c24f08\"",
+              "display": "percent_of_plan",
+              "monthlyPlanUsd": 1200,
+              "standardMonthlyPlanUsd": 300
+            }
+          }
+        },
+        {
+          "title": "Stop showing costs",
+          "input": {
+            "ifMatch": "\"a7c24f08\"",
+            "display": "hidden"
+          },
+          "output": {
+            "etag": "\"e3906b1d\"",
+            "costSettings": {
+              "etag": "\"e3906b1d\"",
+              "display": "hidden",
+              "monthlyPlanUsd": 1200,
+              "standardMonthlyPlanUsd": 300
+            }
+          }
+        },
+        {
+          "title": "Go back to Caitlyn's standard plan",
+          "input": {
+            "ifMatch": "\"e3906b1d\"",
+            "clear": [
+              "monthlyPlanUsd"
+            ]
+          },
+          "output": {
+            "etag": "\"0d58fa62\"",
+            "costSettings": {
+              "etag": "\"0d58fa62\"",
+              "display": "hidden",
+              "standardMonthlyPlanUsd": 300
+            }
+          }
+        },
+        {
+          "title": "The cost settings changed since they were read",
+          "input": {
+            "ifMatch": "\"5b1e90d7\"",
+            "display": "usd"
+          },
+          "error": {
+            "shape": "PreconditionFailedError",
+            "content": {
+              "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+              "title": "The resource has changed",
+              "status": 412,
+              "code": "PRECONDITION_FAILED",
+              "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1"
+            }
+          }
+        },
+        {
+          "title": "A cost manager calls on a child workspace",
+          "input": {
+            "ifMatch": "\"5b1e90d7\"",
+            "display": "hidden"
+          },
+          "error": {
+            "shape": "PermissionDeniedError",
+            "content": {
+              "type": "https://build.caitlyn.ai/errors/PRIMARY_WORKSPACE_REQUIRED",
+              "title": "Only the primary workspace serves this operation",
+              "status": 403,
+              "code": "PRIMARY_WORKSPACE_REQUIRED",
+              "detail": "Call this on your organisation’s primary workspace, harbourfreight.caitlyn.ai.",
+              "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2"
             }
           }
         }
@@ -42661,7 +43166,7 @@
           "name": "costSoFar",
           "location": "body",
           "wire": "costSoFar",
-          "documentation": "What the work has cost so far. Present only for callers who may see cost.",
+          "documentation": "What the work has cost so far. Present only for callers who may see cost, and absent for\neveryone when the organisation does not show costs.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -45051,7 +45556,7 @@
           "name": "costSoFar",
           "location": "body",
           "wire": "costSoFar",
-          "documentation": "What the work has cost so far. Present only for callers who may see cost.",
+          "documentation": "What the work has cost so far. Present only for callers who may see cost, and absent for\neveryone when the organisation does not show costs.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -45335,6 +45840,68 @@
             "type": "ref",
             "ref": "Operation"
           }
+        }
+      ]
+    },
+    "OrganisationCostSettings": {
+      "type": "structure",
+      "documentation": "How an organisation sees what its AI use costs.",
+      "members": [
+        {
+          "name": "etag",
+          "location": "body",
+          "wire": "etag",
+          "required": true,
+          "documentation": "The cost settings' ETag, as in the `ETag` header. A caller who may not change the settings is\ngiven one that covers `display` only, which `UpdateOrganisationCostSettings` does not accept.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 2,
+            "max": 256
+          }
+        },
+        {
+          "name": "display",
+          "location": "body",
+          "wire": "display",
+          "required": true,
+          "documentation": "How people in the organisation see what AI use costs, in every workspace.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "usd",
+              "percent_of_plan",
+              "hidden"
+            ]
+          }
+        },
+        {
+          "name": "monthlyPlanUsd",
+          "location": "body",
+          "wire": "monthlyPlanUsd",
+          "documentation": "What the organisation expects to spend on AI in a month. Usage is shown as a share of it.\nAbsent means Caitlyn's standard plan applies. It is kept while costs are shown another way.\nSent only to a caller who may change the cost settings.",
+          "type": {
+            "type": "number"
+          },
+          "range": {
+            "min": 0.01,
+            "max": 10000000
+          }
+        },
+        {
+          "name": "standardMonthlyPlanUsd",
+          "location": "body",
+          "wire": "standardMonthlyPlanUsd",
+          "documentation": "Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.\nSent only to a caller who may change the cost settings.",
+          "type": {
+            "type": "number"
+          },
+          "range": {
+            "min": 0.01,
+            "max": 10000000
+          },
+          "since": "6.3.2"
         }
       ]
     },
@@ -46623,7 +47190,7 @@
           "name": "cost",
           "location": "body",
           "wire": "cost",
-          "documentation": "What it was expected to cost. Absent for callers who may not see cost.",
+          "documentation": "What it was expected to cost. Absent for callers who may not see cost, or when the organisation\ndoes not show costs.",
           "type": {
             "type": "ref",
             "ref": "Cost"
@@ -47865,7 +48432,7 @@
           "name": "costUsd",
           "location": "body",
           "wire": "costUsd",
-          "documentation": "What the run cost, in US dollars. Present only for callers who may see cost.",
+          "documentation": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn\nhas set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
           "type": {
             "type": "number"
           }

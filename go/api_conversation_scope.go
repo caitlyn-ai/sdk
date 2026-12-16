@@ -197,7 +197,7 @@ type SendMessageInput struct {
 	// task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
 	// `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
 	// for gets 409 `CONFLICT`.
-	// Since Caitlyn 6.2.1: refused before sending to an older server.
+	// Since Caitlyn 6.2.2: refused before sending to an older server.
 	InputAnswers []InputAnswer `json:"inputAnswers,omitzero"`
 }
 
@@ -225,7 +225,7 @@ func buildSendMessage(in *sendMessageParams) (*core.Request, error) {
 	}
 	req := core.NewRequest("/v3/conversations/" + core.PathLabel(in.ConversationID) + "/messages")
 	if len(in.InputAnswers) > 0 {
-		req.Set = append(req.Set, core.Since{Member: "inputAnswers", Version: "6.2.1"})
+		req.Set = append(req.Set, core.Since{Member: "inputAnswers", Version: "6.2.2"})
 	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err

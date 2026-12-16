@@ -102,6 +102,7 @@ from caitlyn.models import (
     CaitlynSupportSettings,
     Caller,
     ClearableAgentField,
+    ClearableCostSettingsField,
     ClearableDocumentField,
     ClearableDraftField,
     ClearableKnowledgeBaseField,
@@ -113,6 +114,7 @@ from caitlyn.models import (
     ContextItem,
     Conversation,
     ConversationSettings,
+    CostDisplay,
     CreateDocumentResult,
     CreateDocumentVersionResult,
     CreateFolderResult,
@@ -200,6 +202,7 @@ from caitlyn.models import (
     OperationKind,
     OperationStatus,
     OperationTargetType,
+    OrganisationCostSettings,
     OrganisationDetails,
     PartialDates,
     PolicyBinding,
@@ -2651,7 +2654,7 @@ class ConversationScope:
                   `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
                   for gets 409 `CONFLICT`.
 
-                Added in Caitlyn 6.2.1.
+                Added in Caitlyn 6.2.2.
 
         Raises:
             ConflictError: HTTP 409.
@@ -6508,15 +6511,17 @@ class UploadScope:
 
 
 class OrganisationScope:
-    """`caitlyn.organisation`: The organisation the workspace belongs to, read-only in the public API: `GET /v3/organisation`.
+    """`caitlyn.organisation`: The organisation the workspace belongs to: `GET /v3/organisation`.
 
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
     """
 
+    cost_settings: CostSettingsScope
 
     def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
+        self.cost_settings = CostSettingsScope(core, self._ids)
 
     def get(self) -> OrganisationDetails:
         """Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
@@ -6537,6 +6542,92 @@ class OrganisationScope:
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
         """
         return self._core.request(_operations.GET_ORGANISATION, {}, OrganisationDetails)
+
+
+class CostSettingsScope:
+    """`caitlyn.organisation.cost_settings`: How the organisation sees what its AI use costs: `GET /v3/organisation/cost-settings`.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def get(self) -> OrganisationCostSettings:
+        """Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured
+        against.
+
+        It can be called from any workspace in the organisation, and the answer is the same in each.
+        Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
+        can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
+        caller who may change them. People with `config.organisation.costs.update` change them; for now
+        that is Caitlyn's developers.
+
+        Added in Caitlyn 6.3.2. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
+
+        Raises:
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(_operations.GET_ORGANISATION_COST_SETTINGS, {}, OrganisationCostSettings)
+
+    def update(
+        self,
+        *,
+        if_match: str,
+        display: Literal["usd", "percent_of_plan", "hidden"] | CostDisplay | None = None,
+        monthly_plan_usd: float | None = None,
+        clear: Sequence[Literal["monthlyPlanUsd"] | ClearableCostSettingsField] | None = None,
+    ) -> OrganisationCostSettings:
+        """Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is
+        required.
+
+        Members that are absent stay unchanged. Call it on the organisation's primary workspace: any other
+        workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read
+        `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
+        `detail`. Returns the settings and their new ETag.
+
+        Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
+        `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
+        can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+
+        Added in Caitlyn 6.3.2. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
+
+        Args:
+            if_match: The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send
+                a call without it; a raw HTTP request that leaves it out is refused with 428.
+            display: How people in the organisation see what AI use costs from now on, in every workspace.
+            monthly_plan_usd: What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard
+                plan. It is kept while costs are shown another way.
+            clear: Members to return to their default.
+
+        Raises:
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return self._core.request(
+            _operations.UPDATE_ORGANISATION_COST_SETTINGS,
+            {"if_match": if_match, "display": display, "monthly_plan_usd": monthly_plan_usd, "clear": clear},
+            OrganisationCostSettings,
+        )
 
 
 class UnattendedRunsCollection:
@@ -9972,7 +10063,7 @@ class AsyncConversationScope:
                   `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
                   for gets 409 `CONFLICT`.
 
-                Added in Caitlyn 6.2.1.
+                Added in Caitlyn 6.2.2.
 
         Raises:
             ConflictError: HTTP 409.
@@ -13859,15 +13950,17 @@ class AsyncUploadScope:
 
 
 class AsyncOrganisationScope:
-    """`caitlyn.organisation`: The organisation the workspace belongs to, read-only in the public API: `GET /v3/organisation`.
+    """`caitlyn.organisation`: The organisation the workspace belongs to: `GET /v3/organisation`.
 
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
     """
 
+    cost_settings: AsyncCostSettingsScope
 
     def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
+        self.cost_settings = AsyncCostSettingsScope(core, self._ids)
 
     async def get(self) -> OrganisationDetails:
         """Gets the organisation the workspace belongs to: its name, its primary workspace and, for a caller
@@ -13888,6 +13981,92 @@ class AsyncOrganisationScope:
             CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
         """
         return await self._core.request(_operations.GET_ORGANISATION, {}, OrganisationDetails)
+
+
+class AsyncCostSettingsScope:
+    """`caitlyn.organisation.cost_settings`: How the organisation sees what its AI use costs: `GET /v3/organisation/cost-settings`.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    async def get(self) -> OrganisationCostSettings:
+        """Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured
+        against.
+
+        It can be called from any workspace in the organisation, and the answer is the same in each.
+        Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
+        can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
+        caller who may change them. People with `config.organisation.costs.update` change them; for now
+        that is Caitlyn's developers.
+
+        Added in Caitlyn 6.3.2. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
+
+        Raises:
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(_operations.GET_ORGANISATION_COST_SETTINGS, {}, OrganisationCostSettings)
+
+    async def update(
+        self,
+        *,
+        if_match: str,
+        display: Literal["usd", "percent_of_plan", "hidden"] | CostDisplay | None = None,
+        monthly_plan_usd: float | None = None,
+        clear: Sequence[Literal["monthlyPlanUsd"] | ClearableCostSettingsField] | None = None,
+    ) -> OrganisationCostSettings:
+        """Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is
+        required.
+
+        Members that are absent stay unchanged. Call it on the organisation's primary workspace: any other
+        workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read
+        `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
+        `detail`. Returns the settings and their new ETag.
+
+        Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
+        `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
+        can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+
+        Added in Caitlyn 6.3.2. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
+
+        Args:
+            if_match: The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send
+                a call without it; a raw HTTP request that leaves it out is refused with 428.
+            display: How people in the organisation see what AI use costs from now on, in every workspace.
+            monthly_plan_usd: What the organisation expects to spend on AI in a month. Clear it to use Caitlyn's standard
+                plan. It is kept while costs are shown another way.
+            clear: Members to return to their default.
+
+        Raises:
+            PreconditionFailedError: HTTP 412.
+            PreconditionRequiredError: HTTP 428.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+
+        `if_match="*"` (any version) is sent only when you pass it yourself: no helper fills it in.
+        """
+        return await self._core.request(
+            _operations.UPDATE_ORGANISATION_COST_SETTINGS,
+            {"if_match": if_match, "display": display, "monthly_plan_usd": monthly_plan_usd, "clear": clear},
+            OrganisationCostSettings,
+        )
 
 
 class AsyncUnattendedRunsCollection:

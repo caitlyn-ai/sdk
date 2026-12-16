@@ -8952,6 +8952,130 @@
       }
     },
     {
+      "id": "GetOrganisationCostSettings: Costs shown in dollars, on Caitlyn's standard plan",
+      "operation": "GetOrganisationCostSettings",
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"5b1e90d7\""
+        },
+        "body": {
+          "etag": "\"5b1e90d7\"",
+          "display": "usd",
+          "standardMonthlyPlanUsd": 300
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"5b1e90d7\"",
+          "display": "usd",
+          "standardMonthlyPlanUsd": 300
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetOrganisationCostSettings: Usage shown against the organisation's own plan, beside Caitlyn's standard plan",
+      "operation": "GetOrganisationCostSettings",
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"a7c24f08\""
+        },
+        "body": {
+          "etag": "\"a7c24f08\"",
+          "display": "percent_of_plan",
+          "monthlyPlanUsd": 1200,
+          "standardMonthlyPlanUsd": 300
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"a7c24f08\"",
+          "display": "percent_of_plan",
+          "monthlyPlanUsd": 1200,
+          "standardMonthlyPlanUsd": 300
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetOrganisationCostSettings: Read by someone who may not change them: how costs are shown, and no amounts",
+      "operation": "GetOrganisationCostSettings",
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"a7c24f08\""
+        },
+        "body": {
+          "etag": "\"a7c24f08\"",
+          "display": "percent_of_plan"
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"a7c24f08\"",
+          "display": "percent_of_plan"
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetOrganisationCostSettings: permission denied (403, synthesised)",
+      "operation": "GetOrganisationCostSettings",
+      "synthesised": true,
+      "input": {},
+      "request": {
+        "method": "GET",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetOrganisationCostSettings.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "GetToolCall: A connector's result, too large to list",
       "operation": "GetToolCall",
       "input": {
@@ -18516,6 +18640,255 @@
           "code": "NOT_FOUND",
           "shape": "NotFoundError",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
+      "id": "UpdateOrganisationCostSettings: Show usage against a plan of USD 1,200 a month",
+      "operation": "UpdateOrganisationCostSettings",
+      "input": {
+        "ifMatch": "\"5b1e90d7\"",
+        "display": "percent_of_plan",
+        "monthlyPlanUsd": 1200
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {
+          "if-match": "\"5b1e90d7\""
+        },
+        "body": {
+          "display": "percent_of_plan",
+          "monthlyPlanUsd": 1200
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"a7c24f08\""
+        },
+        "body": {
+          "etag": "\"a7c24f08\"",
+          "display": "percent_of_plan",
+          "monthlyPlanUsd": 1200,
+          "standardMonthlyPlanUsd": 300
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"a7c24f08\"",
+          "display": "percent_of_plan",
+          "monthlyPlanUsd": 1200,
+          "standardMonthlyPlanUsd": 300
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateOrganisationCostSettings: Stop showing costs",
+      "operation": "UpdateOrganisationCostSettings",
+      "input": {
+        "ifMatch": "\"a7c24f08\"",
+        "display": "hidden"
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {
+          "if-match": "\"a7c24f08\""
+        },
+        "body": {
+          "display": "hidden"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"e3906b1d\""
+        },
+        "body": {
+          "etag": "\"e3906b1d\"",
+          "display": "hidden",
+          "monthlyPlanUsd": 1200,
+          "standardMonthlyPlanUsd": 300
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"e3906b1d\"",
+          "display": "hidden",
+          "monthlyPlanUsd": 1200,
+          "standardMonthlyPlanUsd": 300
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateOrganisationCostSettings: Go back to Caitlyn's standard plan",
+      "operation": "UpdateOrganisationCostSettings",
+      "input": {
+        "ifMatch": "\"e3906b1d\"",
+        "clear": [
+          "monthlyPlanUsd"
+        ]
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {
+          "if-match": "\"e3906b1d\""
+        },
+        "body": {
+          "clear": [
+            "monthlyPlanUsd"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "ETag": "\"0d58fa62\""
+        },
+        "body": {
+          "etag": "\"0d58fa62\"",
+          "display": "hidden",
+          "standardMonthlyPlanUsd": 300
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"0d58fa62\"",
+          "display": "hidden",
+          "standardMonthlyPlanUsd": 300
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "UpdateOrganisationCostSettings: The cost settings changed since they were read",
+      "operation": "UpdateOrganisationCostSettings",
+      "input": {
+        "ifMatch": "\"5b1e90d7\"",
+        "display": "usd"
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {
+          "if-match": "\"5b1e90d7\""
+        },
+        "body": {
+          "display": "usd"
+        }
+      },
+      "response": {
+        "status": 412,
+        "shape": "PreconditionFailedError",
+        "code": "PRECONDITION_FAILED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PRECONDITION_FAILED",
+          "title": "The resource has changed",
+          "status": 412,
+          "code": "PRECONDITION_FAILED",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 412,
+          "code": "PRECONDITION_FAILED",
+          "shape": "PreconditionFailedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF1"
+        }
+      }
+    },
+    {
+      "id": "UpdateOrganisationCostSettings: A cost manager calls on a child workspace",
+      "operation": "UpdateOrganisationCostSettings",
+      "input": {
+        "ifMatch": "\"5b1e90d7\"",
+        "display": "hidden"
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {
+          "if-match": "\"5b1e90d7\""
+        },
+        "body": {
+          "display": "hidden"
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PRIMARY_WORKSPACE_REQUIRED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PRIMARY_WORKSPACE_REQUIRED",
+          "title": "Only the primary workspace serves this operation",
+          "status": 403,
+          "code": "PRIMARY_WORKSPACE_REQUIRED",
+          "detail": "Call this on your organisation’s primary workspace, harbourfreight.caitlyn.ai.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PRIMARY_WORKSPACE_REQUIRED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BF2"
+        }
+      }
+    },
+    {
+      "id": "UpdateOrganisationCostSettings: permission denied (403, synthesised)",
+      "operation": "UpdateOrganisationCostSettings",
+      "synthesised": true,
+      "input": {
+        "ifMatch": "\"5b1e90d7\"",
+        "display": "percent_of_plan",
+        "monthlyPlanUsd": 1200
+      },
+      "request": {
+        "method": "PATCH",
+        "path": "/v3/organisation/cost-settings",
+        "query": {},
+        "headers": {
+          "if-match": "\"5b1e90d7\""
+        },
+        "body": {
+          "display": "percent_of_plan",
+          "monthlyPlanUsd": 1200
+        }
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call UpdateOrganisationCostSettings.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
         }
       }
     },
