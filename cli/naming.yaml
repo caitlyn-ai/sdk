@@ -198,6 +198,8 @@ groups:
     short: A conversation's messages
     long: |
       Lists a conversation's messages, oldest first, with their citations.
+  conversations messages tool-calls:
+    short: The tool calls an answer made, each with its whole result
   knowledge-bases:
     short: Knowledge bases and their documents, folders, fields and access
     long: |
