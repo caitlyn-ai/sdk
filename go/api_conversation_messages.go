@@ -11,7 +11,7 @@ import (
 )
 
 // ConversationMessages holds the calls on caitlyn.conversations(conversationId).messages as a whole
-// (List).
+// (List). One of them is MessageScope, made by its parent's Message method.
 type ConversationMessages struct {
 	c              *Client
 	conversationID string

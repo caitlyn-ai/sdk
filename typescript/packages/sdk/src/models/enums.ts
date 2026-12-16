@@ -785,7 +785,7 @@ export const HistoryChangeKind = {
    */
   PUBLISH: "publish",
   /**
-   * Live was pointed back at a version it had pointed at before.
+   * Live was returned to a version it had pointed at before, through a new copy of that version.
    */
   ROLLBACK: "rollback",
 } as const;
@@ -908,6 +908,30 @@ export type ProgressUnit = (typeof ProgressUnit)[keyof typeof ProgressUnit] | (s
  * @public
  * @enum
  */
+export const InputRequestStatus = {
+  /**
+   * Answered, declined or dismissed; `answer` says how.
+   */
+  ANSWERED: "answered",
+  /**
+   * No longer waiting, and never answered: the conversation moved on to a later message, or the connector that
+   * asked stopped waiting. Final.
+   */
+  EXPIRED: "expired",
+  /**
+   * Waiting for the person.
+   */
+  OPEN: "open",
+} as const;
+/**
+ * @public
+ */
+export type InputRequestStatus = (typeof InputRequestStatus)[keyof typeof InputRequestStatus] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
 export const MessageRole = {
   /**
    * The agent.
@@ -922,6 +946,74 @@ export const MessageRole = {
  * @public
  */
 export type MessageRole = (typeof MessageRole)[keyof typeof MessageRole] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const ToolArgumentsOmission = {
+  /**
+   * Larger than 16,384 bytes of JSON, so a page of messages stays a bounded size: read them whole with
+   * GetToolCall.
+   */
+  TOO_LARGE: "too_large",
+} as const;
+/**
+ * @public
+ */
+export type ToolArgumentsOmission = (typeof ToolArgumentsOmission)[keyof typeof ToolArgumentsOmission] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const ToolResultOmission = {
+  /**
+   * The tool's result may hold text from documents without the references Caitlyn checks a reader's
+   * access by, so it cannot be narrowed to what the caller may read now: one that reads documents or
+   * works from them (such as `queryKnowledgeBase`), or a built-in tool not yet known to return none.
+   */
+  DOCUMENT_ACCESS: "document_access",
+  /**
+   * Results are the conversation's owner's: someone it is shared with sees each call, not what it
+   * returned.
+   */
+  OWNER_ONLY: "owner_only",
+  /**
+   * Larger than 16,384 bytes of JSON, the size past which Caitlyn stores a tool result outside the
+   * conversation, where the agent reads it back only when it needs it again; or larger than that once
+   * the passages the caller may read are put back. ListMessages does not show those results, so a page
+   * of messages stays a bounded size: read one whole with GetToolCall.
+   */
+  TOO_LARGE: "too_large",
+} as const;
+/**
+ * @public
+ */
+export type ToolResultOmission = (typeof ToolResultOmission)[keyof typeof ToolResultOmission] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const ToolStatus = {
+  /**
+   * The call failed.
+   */
+  FAILED: "failed",
+  /**
+   * The answer ended before the call finished. Only on a saved answer's `toolCalls`.
+   */
+  INTERRUPTED: "interrupted",
+  /**
+   * The call succeeded.
+   */
+  SUCCEEDED: "succeeded",
+} as const;
+/**
+ * @public
+ */
+export type ToolStatus = (typeof ToolStatus)[keyof typeof ToolStatus] | (string & {});
 
 /**
  * @public
@@ -1335,6 +1427,29 @@ export const DocumentDeleteStatus = {
  * @public
  */
 export type DocumentDeleteStatus = (typeof DocumentDeleteStatus)[keyof typeof DocumentDeleteStatus] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const InputAnswerAction = {
+  /**
+   * Answered it, with `values`.
+   */
+  ACCEPT: "accept",
+  /**
+   * Dismissed it without choosing.
+   */
+  CANCEL: "cancel",
+  /**
+   * Chose not to answer it.
+   */
+  DECLINE: "decline",
+} as const;
+/**
+ * @public
+ */
+export type InputAnswerAction = (typeof InputAnswerAction)[keyof typeof InputAnswerAction] | (string & {});
 
 /**
  * @public

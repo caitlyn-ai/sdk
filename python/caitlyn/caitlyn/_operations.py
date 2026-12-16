@@ -980,6 +980,21 @@ GET_KNOWLEDGE_BASE: Final = OperationSpec(
     thing=True,
 )
 
+GET_NEXT_VERSION_NAME: Final = OperationSpec(
+    name="GetNextVersionName",
+    method="GET",
+    uri="/v3/agents/{agentId}/versions/draft/next-name",
+    code=200,
+    members=(
+        Member("agent_id", "agentId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.219.0",
+    stability="preview",
+)
+
 GET_OPERATION: Final = OperationSpec(
     name="GetOperation",
     method="GET",
@@ -1010,6 +1025,23 @@ GET_ORGANISATION: Final = OperationSpec(
     since="5.181.0",
     stability="preview",
     thing=True,
+)
+
+GET_TOOL_CALL: Final = OperationSpec(
+    name="GetToolCall",
+    method="GET",
+    uri="/v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}",
+    code=200,
+    members=(
+        Member("conversation_id", "conversationId", "label"),
+        Member("message_id", "messageId", "label"),
+        Member("tool_call_id", "toolCallId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="5.218.0",
+    stability="preview",
 )
 
 GET_UNATTENDED_RUN: Final = OperationSpec(
@@ -1757,6 +1789,7 @@ SAVE_DRAFT_VERSION: Final = OperationSpec(
         Member("agent_id", "agentId", "label"),
         Member("idempotency_key", "Idempotency-Key", "header", idempotency_token=True),
         Member("if_match", "If-Match", "header"),
+        Member("from_", "from", "body", since="5.219.0"),
         Member("name", "name", "body"),
         Member("note", "note", "body"),
     ),
@@ -1778,6 +1811,7 @@ SEND_MESSAGE: Final = OperationSpec(
         Member("message", "message", "body"),
         Member("context", "context", "body"),
         Member("attachments", "attachments", "body"),
+        Member("input_answers", "inputAnswers", "body", since="6.2.1"),
     ),
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},

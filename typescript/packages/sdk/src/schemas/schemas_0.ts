@@ -234,6 +234,9 @@ const _GIBO = "GetIngestionBatchOutput";
 const _GKB = "GetKnowledgeBase";
 const _GKBI = "GetKnowledgeBaseInput";
 const _GKBO = "GetKnowledgeBaseOutput";
+const _GNVN = "GetNextVersionName";
+const _GNVNI = "GetNextVersionNameInput";
+const _GNVNO = "GetNextVersionNameOutput";
 const _GO = "GetOperation";
 const _GOI = "GetOperationInput";
 const _GOIe = "GetOrganisationInput";
@@ -242,6 +245,9 @@ const _GOOe = "GetOrganisationOutput";
 const _GOe = "GetOrganisation";
 const _GS = "GuardrailSummary";
 const _GSL = "GuardrailSummaryList";
+const _GTC = "GetToolCall";
+const _GTCI = "GetToolCallInput";
+const _GTCO = "GetToolCallOutput";
 const _GU = "GetUpload";
 const _GUI = "GetUploadInput";
 const _GUO = "GetUploadOutput";
@@ -263,6 +269,8 @@ const _GWO = "GetWorkspaceOutput";
 const _HE = "HistoryEntry";
 const _HEL = "HistoryEntryList";
 const _HP = "HoldingPhrases";
+const _IA = "InputAnswer";
+const _IAL = "InputAnswerList";
 const _IB = "IngestionBatch";
 const _IBC = "IngestionBatchCounts";
 const _IBF = "IngestionBatchFailure";
@@ -279,6 +287,8 @@ const _IIIL = "IngestionItemInputList";
 const _IK = "Idempotency-Key";
 const _IM = "If-Match";
 const _IP = "IngestionPolicy";
+const _IR = "InputRequest";
+const _IRL = "InputRequestList";
 const _IRS = "InitiativesRegisterSummary";
 const _J = "Job";
 const _JI = "JourneyIntroduction";
@@ -384,6 +394,8 @@ const _MSi = "MixpanelSettings";
 const _MSo = "ModelSettings";
 const _MSod = "ModelSummary";
 const _MT = "MixpanelToken";
+const _MTC = "MessageToolCall";
+const _MTCL = "MessageToolCallList";
 const _NFE = "NotFoundError";
 const _NP = "NearbyPassages";
 const _NR = "NumberRange";
@@ -596,6 +608,7 @@ const _aIt = "attachmentId";
 const _aIv = "avatarId";
 const _aL = "actionLabel";
 const _aMI = "awaitMoreItems";
+const _aO = "argumentsOmitted";
 const _aPCC = "automaticPhaseChangeCount";
 const _aRC = "attributionRetryCount";
 const _aRCu = "auditRefusalCount";
@@ -616,6 +629,7 @@ const _ag = "agent";
 const _an = "answers";
 const _ana = "analytics";
 const _ans = "answer";
+const _ar = "arguments";
 const _at = "attachments";
 const _b = "before";
 const _bL = "buttonLabel";
@@ -794,15 +808,18 @@ const _ho = "host";
 const _hos = "hostname";
 const _ht = "http";
 const _i = "id";
+const _iA = "inputAnswers";
 const _iBI = "ingestionBatchId";
 const _iC = "itemCount";
 const _iF = "inheritedFrom";
 const _iI = "itemId";
+const _iIn = "inputId";
 const _iIt = "itemIds";
 const _iK = "idempotencyKey";
 const _iM = "ifMatch";
 const _iMn = "intervalMs";
 const _iP = "inputPlaceholder";
+const _iR = "inputRequests";
 const _iT = "idempotencyToken";
 const _iTM = "inactivityTimeoutMs";
 const _iTn = "inputTokens";
@@ -963,6 +980,7 @@ const _r = "roles";
 const _rA = "runAs";
 const _rAS = "retryAfterSeconds";
 const _rAe = "remembersAnswer";
+const _rB = "resultBytes";
 const _rE = "resultEvaluation";
 const _rF = "replayedFrom";
 const _rH = "requiredHeaders";
@@ -971,6 +989,7 @@ const _rIe = "resumeIntro";
 const _rIes = "restartIn";
 const _rIo = "roleId";
 const _rIu = "ruleIds";
+const _rO = "resultOmitted";
 const _rOE = "repliesOnEntry";
 const _rOEA = "rotationOverlapEndsAt";
 const _rP = "remembersPreferences";
@@ -980,6 +999,7 @@ const _rS = "remembersSummaries";
 const _rSI = "reviewStageId";
 const _rT = "requiredTools";
 const _rUC = "requiresUserChoice";
+const _rWC = "resultWithheldCount";
 const _rWD = "revealsWithheldDocuments";
 const _re = "readers";
 const _rea = "reasoning";
@@ -1045,9 +1065,12 @@ const _su = "summary";
 const _sub = "subject";
 const _suc = "succeeded";
 const _t = "type";
+const _tC = "toolCall";
 const _tCBN = "toolCallsByName";
 const _tCC = "toolCallCount";
 const _tCCo = "toolCallChecks";
+const _tCI = "toolCallId";
+const _tCo = "toolCalls";
 const _tI = "targetId";
 const _tIr = "triggerId";
 const _tK = "topK";
@@ -1119,6 +1142,7 @@ const _we = "webhook";
 const _wh = "when";
 const _wi = "with";
 const _wi_ = "webhook-id";
+const _wid = "widget";
 const _wo = "workspace";
 const _wor = "work";
 const _ws = "webhook-signature";
@@ -2048,6 +2072,16 @@ export var GetKnowledgeBaseOutput$: StaticStructureSchema = [3, n0, _GKBO,
   [_et, _kBn, _rI, _aV],
   [[0, { [_hH]: _ET }], [() => KnowledgeBase$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 2
 ];
+export var GetNextVersionNameInput$: StaticStructureSchema = [3, n0, _GNVNI,
+  0,
+  [_aI],
+  [[0, 1]], 1
+];
+export var GetNextVersionNameOutput$: StaticStructureSchema = [3, n0, _GNVNO,
+  0,
+  [_n, _rI, _aV],
+  [0, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
+];
 export var GetOperationInput$: StaticStructureSchema = [3, n0, _GOI,
   0,
   [_kBI, _oI],
@@ -2067,6 +2101,16 @@ export var GetOrganisationOutput$: StaticStructureSchema = [3, n0, _GOOe,
   0,
   [_or, _rI, _aV],
   [[() => OrganisationDetails$, 16], [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
+];
+export var GetToolCallInput$: StaticStructureSchema = [3, n0, _GTCI,
+  0,
+  [_cI, _mI, _tCI],
+  [[0, 1], [0, 1], [0, 1]], 3
+];
+export var GetToolCallOutput$: StaticStructureSchema = [3, n0, _GTCO,
+  0,
+  [_tC, _rI, _aV],
+  [() => MessageToolCall$, [0, { [_hH]: _CRI }], [0, { [_hH]: _CAV }]], 1
 ];
 export var GetUnattendedRunArtefactDownloadInput$: StaticStructureSchema = [3, n0, _GURADI,
   0,
@@ -2187,6 +2231,16 @@ export var InitiativesRegisterSummary$: StaticStructureSchema = [3, n0, _IRS,
   0,
   [_uW],
   [64 | 0], 1
+];
+export var InputAnswer$: StaticStructureSchema = [3, n0, _IA,
+  0,
+  [_iIn, _act, _va],
+  [0, 0, 15], 2
+];
+export var InputRequest$: StaticStructureSchema = [3, n0, _IR,
+  0,
+  [_i, _wid, _st, _ans],
+  [0, 15, 0, 15], 3
 ];
 export var ItemCreateResult$: StaticStructureSchema = [3, n0, _ICR,
   0,
@@ -2510,13 +2564,18 @@ export var MemoryStoreSummary$: StaticStructureSchema = [3, n0, _MSS,
 ];
 export var Message$: StaticStructureSchema = [3, n0, _M,
   0,
-  [_i, _ro, _tex, _cA, _aVg, _ci, _at],
-  [0, 0, 0, 5, 0, () => CitationList, () => MessageAttachmentList], 4
+  [_i, _ro, _tex, _cA, _aVg, _ci, _at, _tCo, _iR],
+  [0, 0, 0, 5, 0, () => CitationList, () => MessageAttachmentList, () => MessageToolCallList, () => InputRequestList], 4
 ];
 export var MessageAttachment$: StaticStructureSchema = [3, n0, _MA,
   0,
   [_n, _cT, _bS],
   [0, 0, 1], 3
+];
+export var MessageToolCall$: StaticStructureSchema = [3, n0, _MTC,
+  0,
+  [_tCI, _tN, _st, _ar, _aO, _resu, _rB, _rO, _rWC],
+  [0, 0, 0, 15, 0, 15, 1, 0, 1], 3
 ];
 export var MetadataChoice$: StaticStructureSchema = [3, n0, _MC,
   0,
@@ -2785,8 +2844,8 @@ export var RunAttachment$: StaticStructureSchema = [3, n0, _RAun,
 ];
 export var SaveDraftVersionInput$: StaticStructureSchema = [3, n0, _SDVI,
   0,
-  [_aI, _iK, _iM, _n, _no],
-  [[0, 1], [0, { [_hH]: _IK, [_iT]: 1 }], [0, { [_hH]: _IM }], 0, 0], 1
+  [_aI, _iK, _iM, _fr, _n, _no],
+  [[0, 1], [0, { [_hH]: _IK, [_iT]: 1 }], [0, { [_hH]: _IM }], 0, 0, 0], 1
 ];
 export var SaveDraftVersionOutput$: StaticStructureSchema = [3, n0, _SDVO,
   0,
@@ -2795,8 +2854,8 @@ export var SaveDraftVersionOutput$: StaticStructureSchema = [3, n0, _SDVO,
 ];
 export var SendMessageInput$: StaticStructureSchema = [3, n0, _SMI,
   0,
-  [_cI, _mes, _cont, _at],
-  [[0, 1], 0, () => ContextItemList, () => AttachmentList], 1
+  [_cI, _mes, _cont, _at, _iA],
+  [[0, 1], 0, () => ContextItemList, () => AttachmentList, () => InputAnswerList], 1
 ];
 export var SendMessageOutput$: StaticStructureSchema = [3, n0, _SMO,
   0,
@@ -3258,6 +3317,12 @@ var IngestionBatchList: StaticListSchema = [1, n0, _IBL,
 var IngestionItemInputList: StaticListSchema = [1, n0, _IIIL,
   0, () => IngestionItemInput$
 ];
+var InputAnswerList: StaticListSchema = [1, n0, _IAL,
+  0, () => InputAnswer$
+];
+var InputRequestList: StaticListSchema = [1, n0, _IRL,
+  0, () => InputRequest$
+];
 var ItemCreateResultList: StaticListSchema = [1, n0, _ICRL,
   0, () => ItemCreateResult$
 ];
@@ -3276,6 +3341,9 @@ var MessageAttachmentList: StaticListSchema = [1, n0, _MAL,
 ];
 var MessageList: StaticListSchema = [1, n0, _ML,
   0, () => Message$
+];
+var MessageToolCallList: StaticListSchema = [1, n0, _MTCL,
+  0, () => MessageToolCall$
 ];
 var MetadataChoiceList: StaticListSchema = [1, n0, _MCL,
   0, () => MetadataChoice$
@@ -3529,11 +3597,17 @@ export var GetIngestionBatchItem$: StaticOperationSchema = [9, n0, _GIBIe,
 export var GetKnowledgeBase$: StaticOperationSchema = [9, n0, _GKB,
   { [_ht]: ["GET", "/v3/knowledge-bases/{knowledgeBaseId}", 200] }, () => GetKnowledgeBaseInput$, () => GetKnowledgeBaseOutput$
 ];
+export var GetNextVersionName$: StaticOperationSchema = [9, n0, _GNVN,
+  { [_ht]: ["GET", "/v3/agents/{agentId}/versions/draft/next-name", 200] }, () => GetNextVersionNameInput$, () => GetNextVersionNameOutput$
+];
 export var GetOperation$: StaticOperationSchema = [9, n0, _GO,
   { [_ht]: ["GET", "/v3/knowledge-bases/{knowledgeBaseId}/operations/{operationId}", 200] }, () => GetOperationInput$, () => GetOperationOutput$
 ];
 export var GetOrganisation$: StaticOperationSchema = [9, n0, _GOe,
   { [_ht]: ["GET", "/v3/organisation", 200] }, () => GetOrganisationInput$, () => GetOrganisationOutput$
+];
+export var GetToolCall$: StaticOperationSchema = [9, n0, _GTC,
+  { [_ht]: ["GET", "/v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}", 200] }, () => GetToolCallInput$, () => GetToolCallOutput$
 ];
 export var GetUnattendedRun$: StaticOperationSchema = [9, n0, _GUR,
   { [_ht]: ["GET", "/v3/unattended-runs/{unattendedRunId}", 200] }, () => GetUnattendedRunInput$, () => GetUnattendedRunOutput$

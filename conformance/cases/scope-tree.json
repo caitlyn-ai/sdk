@@ -139,6 +139,16 @@
                         ],
                         "methods": [
                             {
+                                "name": "nextVersionName",
+                                "operation": "GetNextVersionName",
+                                "fills": [
+                                    {
+                                        "member": "agentId",
+                                        "identifier": "agentId"
+                                    }
+                                ]
+                            },
+                            {
                                 "name": "replace",
                                 "operation": "ReplaceDraftVersion",
                                 "fills": [
@@ -797,7 +807,58 @@
                                 {
                                     "name": "messageId"
                                 }
-                            ]
+                            ],
+                            "children": {
+                                "toolCalls": {
+                                    "kind": "collection",
+                                    "path": "caitlyn.conversations(conversationId).messages(messageId).toolCalls",
+                                    "name": "toolCalls",
+                                    "resource": "ToolCallResource",
+                                    "singular": "toolCall",
+                                    "identifiers": [
+                                        {
+                                            "name": "toolCallId"
+                                        }
+                                    ],
+                                    "scope": {
+                                        "kind": "scope",
+                                        "path": "caitlyn.conversations(conversationId).messages(messageId).toolCalls(toolCallId)",
+                                        "name": "toolCalls",
+                                        "resource": "ToolCallResource",
+                                        "identifiers": [
+                                            {
+                                                "name": "conversationId"
+                                            },
+                                            {
+                                                "name": "messageId"
+                                            },
+                                            {
+                                                "name": "toolCallId"
+                                            }
+                                        ],
+                                        "methods": [
+                                            {
+                                                "name": "get",
+                                                "operation": "GetToolCall",
+                                                "fills": [
+                                                    {
+                                                        "member": "conversationId",
+                                                        "identifier": "conversationId"
+                                                    },
+                                                    {
+                                                        "member": "messageId",
+                                                        "identifier": "messageId"
+                                                    },
+                                                    {
+                                                        "member": "toolCallId",
+                                                        "identifier": "toolCallId"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
                         }
                     }
                 }

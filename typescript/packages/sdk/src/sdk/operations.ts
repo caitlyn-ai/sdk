@@ -57,8 +57,10 @@ import { GetHistoryEntryCommand } from "../commands/GetHistoryEntryCommand";
 import { GetIngestionBatchCommand } from "../commands/GetIngestionBatchCommand";
 import { GetIngestionBatchItemCommand } from "../commands/GetIngestionBatchItemCommand";
 import { GetKnowledgeBaseCommand } from "../commands/GetKnowledgeBaseCommand";
+import { GetNextVersionNameCommand } from "../commands/GetNextVersionNameCommand";
 import { GetOperationCommand } from "../commands/GetOperationCommand";
 import { GetOrganisationCommand } from "../commands/GetOrganisationCommand";
+import { GetToolCallCommand } from "../commands/GetToolCallCommand";
 import { GetUnattendedRunCommand } from "../commands/GetUnattendedRunCommand";
 import { GetUnattendedRunArtefactDownloadCommand } from "../commands/GetUnattendedRunArtefactDownloadCommand";
 import { GetUnattendedRunAttachmentDownloadCommand } from "../commands/GetUnattendedRunAttachmentDownloadCommand";
@@ -146,8 +148,8 @@ import { WatchOperationCommand } from "../commands/WatchOperationCommand";
 import { WatchUnattendedRunCommand } from "../commands/WatchUnattendedRunCommand";
 import { WatchWorkspaceEventsCommand } from "../commands/WatchWorkspaceEventsCommand";
 import { sendFile, resolveUploadTarget, type FileInput } from "@caitlyn-ai/sdk-core";
-import type { Access, Agent, AgentAvatarInput, AgentMarkInput, AgentVersion, ArchiveAgentVersionInput, Artefact, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, Folder, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetCallerInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetOrganisationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GetWorkspaceInput, GuardrailSummary, HistoryEntry, IngestionBatch, IngestionBatchItem, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, MemoryStoreSummary, Message, ModelSummary, Operation, OrganisationDetails, PolicyReviewSummary, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, RunAttachment, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, SendUnattendedRunTriggerDeliveryInput, StartIngestionBatchInput, ToolSummary, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, UpdateWorkspaceInput, Upload, VoiceSummary, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput, WorkspaceDetails } from "../models/models";
-import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, Caller, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
+import type { Access, Agent, AgentAvatarInput, AgentMarkInput, AgentVersion, ArchiveAgentVersionInput, Artefact, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, Folder, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetCallerInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetNextVersionNameInput, GetOperationInput, GetOrganisationInput, GetToolCallInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GetWorkspaceInput, GuardrailSummary, HistoryEntry, IngestionBatch, IngestionBatchItem, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, MemoryStoreSummary, Message, ModelSummary, Operation, OrganisationDetails, PolicyReviewSummary, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, RunAttachment, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, SendUnattendedRunTriggerDeliveryInput, StartIngestionBatchInput, ToolSummary, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, UpdateWorkspaceInput, Upload, VoiceSummary, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput, WorkspaceDetails } from "../models/models";
+import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, Caller, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, NextVersionName, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, ToolCall, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
 import { ConversationEventNames, KnowledgeBaseEventNames, OperationEventNames, UnattendedRunEventNames, WorkspaceEventNames, type ConversationEvent, type KnowledgeBaseEvent, type OperationEvent, type UnattendedRunEvent, type WorkspaceEvent } from "./events";
 import type { EventPlan } from "@caitlyn-ai/sdk-core";
 import { Citation$, Document$, DocumentProcessing$, FieldError$, Folder$, IngestionBatch$, Job$, KnowledgeBase$, Message$, Operation$, UnattendedRun$, UnattendedRunProgress$ } from "../schemas/schemas_0";
@@ -811,6 +813,16 @@ export function getKnowledgeBase(client: CaitlynClient, input: GetKnowledgeBaseI
   return client.send(new GetKnowledgeBaseCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<KnowledgeBase & __MetadataBearer>>(out, "knowledgeBase")) as Promise<WithRaw<KnowledgeBase & __MetadataBearer>>;
 }
 
+/** The name the next version saved or published without a name will be given.
+ * 
+ * It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+ * the caller chooses whether to name the version. It is not held: another version saved first takes
+ * it, and the next is then one higher. */
+export function getNextVersionName(client: CaitlynClient, input: GetNextVersionNameInput, options: CallOptions = {}): Promise<WithRaw<NextVersionName & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new GetNextVersionNameCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<NextVersionName & __MetadataBearer>>;
+}
+
 /** Gets one Operation: where its work is, how far it has got, and how it ended.
  * 
  * The caller needs the access it would need to read the Operation's target; anyone else gets 404.
@@ -827,6 +839,17 @@ export function getOperation(client: CaitlynClient, input: GetOperationInput, op
 export function getOrganisation(client: CaitlynClient, input: GetOrganisationInput, options: CallOptions = {}): Promise<WithRaw<OrganisationDetails & __MetadataBearer>> {
   const { signal, ...rest } = options;
   return client.send(new GetOrganisationCommand({ ...input, ...rest }), { abortSignal: signal }).then((out) => thingOf<WithRaw<OrganisationDetails & __MetadataBearer>>(out, "organisation")) as Promise<WithRaw<OrganisationDetails & __MetadataBearer>>;
+}
+
+/** Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the
+ * conversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored
+ * result that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in
+ * ListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are
+ * only those from documents the caller may read now, and a result that cannot be narrowed so is not
+ * returned. */
+export function getToolCall(client: CaitlynClient, input: GetToolCallInput, options: CallOptions = {}): Promise<WithRaw<ToolCall & __MetadataBearer>> {
+  const { signal, ...rest } = options;
+  return client.send(new GetToolCallCommand({ ...input, ...rest }), { abortSignal: signal }) as Promise<WithRaw<ToolCall & __MetadataBearer>>;
 }
 
 /** Gets an unattended run: where it is, why it failed, its answer, and what it cost.
@@ -1207,14 +1230,16 @@ export function listVoices(client: CaitlynClient, input: ListVoicesInput, option
  * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
  * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
  * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
- * history for a named version. Called on a named version, it
- * points live at that version, which rolls back when live pointed at it before: nothing is copied,
- * and the history entry's `kind` is `rollback`.
+ * history for a named version. Called on a named version that was never live, it points live at
+ * that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+ * version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+ * `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+ * so live's history shows each version as it went live, in order.
  * 
  * A version's first publish records who published it and when on the version itself (`publishedAt`
  * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
  * `published` once live moves on, and it never changes again. An archived version is
- * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+ * refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
  * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
  * 
  * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -1340,11 +1365,13 @@ export function rotateUnattendedRunTrigger(client: CaitlynClient, input: RotateU
  * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
  * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
  * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
- * tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
- * as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
- * was compared, the server reads it again and tries again, up to three attempts in all, then refuses
- * with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
- * refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
+ * tested; without it, the draft is saved as it is now. With `from`, another version is copied
+ * instead, so a published version can be the start of a new draft without touching the draft.
+ * `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+ * by another write while it is being saved, and no ETag was compared, the server reads it again and
+ * tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+ * try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+ * `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
  * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it. */
 export function saveDraftVersion(client: CaitlynClient, input: Omit<SaveDraftVersionInput, "idempotencyKey" | "ifMatch">, options: CallOptions & { idempotencyKey?: string; ifMatch?: string } = {}): Promise<WithRaw<AgentVersion & __MetadataBearer>> {
   const { signal, ...rest } = options;

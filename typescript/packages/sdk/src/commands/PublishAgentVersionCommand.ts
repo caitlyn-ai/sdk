@@ -28,14 +28,16 @@ export interface PublishAgentVersionCommandOutput extends PublishAgentVersionOut
  * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
  * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
  * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
- * history for a named version. Called on a named version, it
- * points live at that version, which rolls back when live pointed at it before: nothing is copied,
- * and the history entry's `kind` is `rollback`.
+ * history for a named version. Called on a named version that was never live, it points live at
+ * that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+ * version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+ * `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+ * so live's history shows each version as it went live, in order.
  *
  * A version's first publish records who published it and when on the version itself (`publishedAt`
  * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
  * `published` once live moves on, and it never changes again. An archived version is
- * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+ * refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
  * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
  *
  * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -1080,13 +1082,16 @@ export interface PublishAgentVersionCommandOutput extends PublishAgentVersionOut
  *       displayName: "Aroha Ngata",
  *       userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *     },
+ *     changedMembers: [
+ *       "guidance.instructions"
+ *     ],
  *     id: "0193a6f9-1b2c-7d3e-8f40-516273849506",
  *     kind: "rollback",
- *     note: "The November wording confused casual staff.",
+ *     note: "Rolled back to october-release. The November wording confused casual staff.",
  *     previousVersion: "november-release",
  *     previousVersionId: "4C1E9A27",
- *     version: "october-release",
- *     versionId: "9B03D6F2"
+ *     version: "v8",
+ *     versionId: "7D2A5C90"
  *   },
  *   live: {
  *     publishedAt: "2026-11-15T21:40:00.000Z",
@@ -1094,19 +1099,24 @@ export interface PublishAgentVersionCommandOutput extends PublishAgentVersionOut
  *       displayName: "Aroha Ngata",
  *       userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
  *     },
- *     version: "october-release",
- *     versionId: "9B03D6F2"
+ *     version: "v8",
+ *     versionId: "7D2A5C90"
  *   },
  *   version: {
  *     agentId: "GHT7YRWXPL",
- *     basedOn: "draft",
- *     createdAt: "2026-10-01T22:10:00.000Z",
- *     etag: `"october-release-1-Hn7cVb3kRd9wYu"`,
- *     name: "october-release",
- *     publishedAt: "2026-10-01T22:10:00.000Z",
+ *     basedOn: "october-release",
+ *     createdAt: "2026-11-15T21:40:00.000Z",
+ *     createdBy: {
+ *       displayName: "Aroha Ngata",
+ *       userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
+ *     },
+ *     etag: `"v8-1-Hn7cVb3kRd9wYu"`,
+ *     name: "v8",
+ *     note: "Rolled back to october-release. The November wording confused casual staff.",
+ *     publishedAt: "2026-11-15T21:40:00.000Z",
  *     source: "publish",
  *     status: "live",
- *     versionId: "9B03D6F2"
+ *     versionId: "7D2A5C90"
  *   }
  * }
  * *\/

@@ -4368,6 +4368,49 @@ impl<'de> Deserialize<'de> for DeleteAgentResult {
     }
 }
 
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct NextVersionName {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The name, `v<n>`.
+    #[serde(rename = "name")]
+    pub name: String,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for NextVersionName {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        NextVersionName::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for NextVersionName {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| NextVersionName::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// How a version was made. Open: new values may be added.
 ///
 /// Open: a value this SDK does not know yet is kept as [`VersionSource::Unknown`], never an error.
@@ -4602,7 +4645,9 @@ pub struct AgentVersion {
     #[serde(rename = "note", skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
     /// The members that differ from the version this one was made from (`basedOn`); for the draft,
-    /// from live. Lists are compared by their items' keys.
+    /// from live. A version made from the draft differs from live until it has been live, as the
+    /// draft does; once it has been live it lists what its first publish changed against the version
+    /// live before it, since the draft has changed since. Lists are compared by their items' keys.
     #[serde(rename = "changedMembers", skip_serializing_if = "Option::is_none")]
     pub changed_members: Option<Vec<String>>,
     /// The version's configuration. Present on a single read and on the draft operations; absent in
@@ -6126,6 +6171,124 @@ impl<'de> Deserialize<'de> for Citation {
     }
 }
 
+/// Whether a question is still waiting. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`InputRequestStatus::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`InputRequestStatus::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum InputRequestStatus {
+    /// `open`
+    Open,
+    /// `answered`
+    Answered,
+    /// `expired`
+    Expired,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl InputRequestStatus {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            InputRequestStatus::Open => "open",
+            InputRequestStatus::Answered => "answered",
+            InputRequestStatus::Expired => "expired",
+            InputRequestStatus::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, InputRequestStatus::Unknown(_))
+    }
+}
+
+impl From<&str> for InputRequestStatus {
+    fn from(s: &str) -> Self {
+        match s {
+            "open" => InputRequestStatus::Open,
+            "answered" => InputRequestStatus::Answered,
+            "expired" => InputRequestStatus::Expired,
+            other => InputRequestStatus::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for InputRequestStatus {
+    fn from(s: String) -> Self {
+        InputRequestStatus::from(s.as_str())
+    }
+}
+
+impl Default for InputRequestStatus {
+    fn default() -> Self {
+        InputRequestStatus::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for InputRequestStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for InputRequestStatus {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for InputRequestStatus {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(InputRequestStatus::from(String::deserialize(d)?))
+    }
+}
+
+/// A question an answer asked the person with a card, and whether it has been answered: the agent's
+/// (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card
+/// asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in
+/// Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct InputRequest {
+    /// The question's identifier, which SendMessage's `inputAnswers` answers it by.
+    #[serde(rename = "id")]
+    pub id: String,
+    /// The card, exactly as `input.requested` streamed it: for the agent's question, its tool,
+    /// `toolCallId` and input; for a connector's, `{tool: "connectorQuestion", inputId, input}`, whose
+    /// `input` names the connector and its tool, and holds what it asks (`message`, in its own words),
+    /// its `mode` (`form` or `url`), and its `requestedSchema` or the `url` it sends the person to.
+    #[serde(rename = "widget")]
+    pub widget: serde_json::Value,
+    /// Whether the question is still waiting.
+    #[serde(rename = "status")]
+    pub status: InputRequestStatus,
+    /// How it was answered, once it has been: the card's result as its tool defines it.
+    #[serde(rename = "answer", skip_serializing_if = "Option::is_none")]
+    pub answer: Option<serde_json::Value>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for InputRequest {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        InputRequest::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for InputRequest {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| InputRequest::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// Who wrote a message. Open: new values may be added.
 ///
 /// Open: a value this SDK does not know yet is kept as [`MessageRole::Unknown`], never an error.
@@ -6199,6 +6362,286 @@ impl<'de> Deserialize<'de> for MessageRole {
     }
 }
 
+/// Why a tool call's arguments are not shown. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`ToolArgumentsOmission::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`ToolArgumentsOmission::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum ToolArgumentsOmission {
+    /// `too_large`
+    TooLarge,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl ToolArgumentsOmission {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            ToolArgumentsOmission::TooLarge => "too_large",
+            ToolArgumentsOmission::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, ToolArgumentsOmission::Unknown(_))
+    }
+}
+
+impl From<&str> for ToolArgumentsOmission {
+    fn from(s: &str) -> Self {
+        match s {
+            "too_large" => ToolArgumentsOmission::TooLarge,
+            other => ToolArgumentsOmission::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for ToolArgumentsOmission {
+    fn from(s: String) -> Self {
+        ToolArgumentsOmission::from(s.as_str())
+    }
+}
+
+impl Default for ToolArgumentsOmission {
+    fn default() -> Self {
+        ToolArgumentsOmission::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for ToolArgumentsOmission {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for ToolArgumentsOmission {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolArgumentsOmission {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(ToolArgumentsOmission::from(String::deserialize(d)?))
+    }
+}
+
+/// Why a tool call's result is not shown. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`ToolResultOmission::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`ToolResultOmission::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum ToolResultOmission {
+    /// `too_large`
+    TooLarge,
+    /// `owner_only`
+    OwnerOnly,
+    /// `document_access`
+    DocumentAccess,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl ToolResultOmission {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            ToolResultOmission::TooLarge => "too_large",
+            ToolResultOmission::OwnerOnly => "owner_only",
+            ToolResultOmission::DocumentAccess => "document_access",
+            ToolResultOmission::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, ToolResultOmission::Unknown(_))
+    }
+}
+
+impl From<&str> for ToolResultOmission {
+    fn from(s: &str) -> Self {
+        match s {
+            "too_large" => ToolResultOmission::TooLarge,
+            "owner_only" => ToolResultOmission::OwnerOnly,
+            "document_access" => ToolResultOmission::DocumentAccess,
+            other => ToolResultOmission::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for ToolResultOmission {
+    fn from(s: String) -> Self {
+        ToolResultOmission::from(s.as_str())
+    }
+}
+
+impl Default for ToolResultOmission {
+    fn default() -> Self {
+        ToolResultOmission::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for ToolResultOmission {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for ToolResultOmission {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolResultOmission {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(ToolResultOmission::from(String::deserialize(d)?))
+    }
+}
+
+/// How a tool call ended. Open: new values may be added. Every value is final.
+///
+/// Open: a value this SDK does not know yet is kept as [`ToolStatus::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`ToolStatus::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum ToolStatus {
+    /// `succeeded`
+    Succeeded,
+    /// `failed`
+    Failed,
+    /// `interrupted`
+    Interrupted,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl ToolStatus {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            ToolStatus::Succeeded => "succeeded",
+            ToolStatus::Failed => "failed",
+            ToolStatus::Interrupted => "interrupted",
+            ToolStatus::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, ToolStatus::Unknown(_))
+    }
+}
+
+impl From<&str> for ToolStatus {
+    fn from(s: &str) -> Self {
+        match s {
+            "succeeded" => ToolStatus::Succeeded,
+            "failed" => ToolStatus::Failed,
+            "interrupted" => ToolStatus::Interrupted,
+            other => ToolStatus::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for ToolStatus {
+    fn from(s: String) -> Self {
+        ToolStatus::from(s.as_str())
+    }
+}
+
+impl Default for ToolStatus {
+    fn default() -> Self {
+        ToolStatus::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for ToolStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for ToolStatus {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolStatus {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(ToolStatus::from(String::deserialize(d)?))
+    }
+}
+
+/// A tool call an answer made, as it ended.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct MessageToolCall {
+    /// The call's identifier, as `tool.started` and `tool.finished` named it.
+    #[serde(rename = "toolCallId")]
+    pub tool_call_id: String,
+    /// The tool called.
+    #[serde(rename = "toolName")]
+    pub tool_name: String,
+    /// The arguments the agent called it with, when they can be shown: else `argumentsOmitted` says why.
+    #[serde(rename = "arguments", skip_serializing_if = "Option::is_none")]
+    pub arguments: Option<serde_json::Value>,
+    /// Why `arguments` is absent although the call was made with some.
+    #[serde(rename = "argumentsOmitted", skip_serializing_if = "Option::is_none")]
+    pub arguments_omitted: Option<ToolArgumentsOmission>,
+    /// How the call ended.
+    #[serde(rename = "status")]
+    pub status: ToolStatus,
+    /// The call's result, as the agent read it, when it can be shown: else `resultOmitted` says why.
+    /// A knowledge-base search's passages are only those from documents the caller may read now;
+    /// `resultWithheldCount` counts the others, which are left out.
+    #[serde(rename = "result", skip_serializing_if = "Option::is_none")]
+    pub result: Option<serde_json::Value>,
+    /// The size of the call's whole result, in bytes of JSON, when it has one the caller may have. For a
+    /// `too_large` result stored outside the conversation it is the size Caitlyn stored; for one kept in
+    /// it,
+    /// the size it would have as the caller reads it, passages put back.
+    #[serde(rename = "resultBytes", skip_serializing_if = "Option::is_none")]
+    pub result_bytes: Option<i64>,
+    /// Why `result` is absent although the call has one.
+    #[serde(rename = "resultOmitted", skip_serializing_if = "Option::is_none")]
+    pub result_omitted: Option<ToolResultOmission>,
+    /// How many passages of the result were left out because the caller may not read their documents
+    /// now, or because their access cannot be checked: a knowledge-base search's passage with no reference
+    /// to its document, or a passage another agent's answer quoted. Absent when none were.
+    #[serde(rename = "resultWithheldCount", skip_serializing_if = "Option::is_none")]
+    pub result_withheld_count: Option<i32>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for MessageToolCall {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        MessageToolCall::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for MessageToolCall {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| MessageToolCall::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// A message in a conversation.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
@@ -6221,6 +6664,18 @@ pub struct Message {
     /// The documents the message carries, in the order they were sent.
     #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<MessageAttachment>>,
+    /// The tool calls an answer made, in order. Absent on a person's message and on an answer that
+    /// called none. On a `message.completed` streamed as the answer ends, also absent when the answer was
+    /// not saved in time, and in an unattended run's watch, whose `unattended_run.ended` carries them in
+    /// the run's `result`: read the answer with ListMessages. A question the agent asked with a card is in
+    /// `inputRequests`, not here.
+    #[serde(rename = "toolCalls", skip_serializing_if = "Option::is_none")]
+    pub tool_calls: Option<Vec<MessageToolCall>>,
+    /// The questions an answer asked with cards, in order, each as `input.requested` streamed it and
+    /// whether it has been answered. Absent when it asked none. A question the agent withdrew before
+    /// the answer ended is left out, though `input.requested` streamed it.
+    #[serde(rename = "inputRequests", skip_serializing_if = "Option::is_none")]
+    pub input_requests: Option<Vec<InputRequest>>,
     /// When the message was written.
     #[serde(rename = "createdAt", with = "::caitlyn_sdk_core::time::rfc3339")]
     pub created_at: chrono::DateTime<chrono::Utc>,
@@ -8583,6 +9038,164 @@ impl ListMessagesPage {
             return Ok(None);
         }
         self.following.read().await.transpose()
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct ToolCall {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The call, with its whole result where the caller may have it.
+    #[serde(rename = "toolCall")]
+    pub tool_call: MessageToolCall,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for ToolCall {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        ToolCall::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for ToolCall {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| ToolCall::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// What a person did with a question. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`InputAnswerAction::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`InputAnswerAction::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum InputAnswerAction {
+    /// `accept`
+    Accept,
+    /// `decline`
+    Decline,
+    /// `cancel`
+    Cancel,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl InputAnswerAction {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            InputAnswerAction::Accept => "accept",
+            InputAnswerAction::Decline => "decline",
+            InputAnswerAction::Cancel => "cancel",
+            InputAnswerAction::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, InputAnswerAction::Unknown(_))
+    }
+}
+
+impl From<&str> for InputAnswerAction {
+    fn from(s: &str) -> Self {
+        match s {
+            "accept" => InputAnswerAction::Accept,
+            "decline" => InputAnswerAction::Decline,
+            "cancel" => InputAnswerAction::Cancel,
+            other => InputAnswerAction::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for InputAnswerAction {
+    fn from(s: String) -> Self {
+        InputAnswerAction::from(s.as_str())
+    }
+}
+
+impl Default for InputAnswerAction {
+    fn default() -> Self {
+        InputAnswerAction::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for InputAnswerAction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for InputAnswerAction {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for InputAnswerAction {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(InputAnswerAction::from(String::deserialize(d)?))
+    }
+}
+
+/// An answer to one question the agent asked with a card.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct InputAnswer {
+    /// The question answered: `widget.toolCallId` of its `input.requested` event, or its `id` in
+    /// the answer's `inputRequests`.
+    #[serde(rename = "inputId")]
+    pub input_id: String,
+    /// What the person did with the question.
+    #[serde(rename = "action")]
+    pub action: InputAnswerAction,
+    /// The answer. For a form (`askViaForm`, or a connector's question with `mode` `form`), each
+    /// field's value by its name: text for `askViaForm`, and for a connector's form the type its
+    /// `requestedSchema` gives the field. For any other card, the card's result as its tool defines it,
+    /// for example `{"selection": "yes"}` for `askViaButtons`. Required when `action` is `accept` on a
+    /// form or card, absent for a connector's page (`mode` `url`), and never with `decline` or
+    /// `cancel`.
+    #[serde(rename = "values", skip_serializing_if = "Option::is_none")]
+    pub values: Option<serde_json::Value>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for InputAnswer {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        InputAnswer::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for InputAnswer {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| InputAnswer::deserialize(v), |o, r| o.raw = r)
     }
 }
 
@@ -16784,6 +17397,38 @@ impl<'de> Deserialize<'de> for ConversationCreatedEvent {
     }
 }
 
+/// The data of `input.answered`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct InputAnswered {
+    /// The question answered.
+    #[serde(rename = "inputId")]
+    pub input_id: String,
+    /// What the person did with it.
+    #[serde(rename = "action")]
+    pub action: InputAnswerAction,
+    /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.
+    #[serde(skip)]
+    pub event_id: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for InputAnswered {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        InputAnswered::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for InputAnswered {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| InputAnswered::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// The data of `input.requested`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
@@ -17138,79 +17783,6 @@ impl<'de> Deserialize<'de> for TextDelta {
     }
 }
 
-/// How a tool call ended. Open: new values may be added. Every value is final.
-///
-/// Open: a value this SDK does not know yet is kept as [`ToolStatus::Unknown`], never an error.
-/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
-/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`ToolStatus::as_str`]
-/// for a value this version does not name.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-#[non_exhaustive]
-pub enum ToolStatus {
-    /// `succeeded`
-    Succeeded,
-    /// `failed`
-    Failed,
-    /// A value this SDK does not know yet, as received.
-    Unknown(String),
-}
-
-impl ToolStatus {
-    /// The value as sent on the wire.
-    pub fn as_str(&self) -> &str {
-        match self {
-            ToolStatus::Succeeded => "succeeded",
-            ToolStatus::Failed => "failed",
-            ToolStatus::Unknown(s) => s,
-        }
-    }
-
-    /// Whether this SDK knows the value.
-    pub fn is_known(&self) -> bool {
-        !matches!(self, ToolStatus::Unknown(_))
-    }
-}
-
-impl From<&str> for ToolStatus {
-    fn from(s: &str) -> Self {
-        match s {
-            "succeeded" => ToolStatus::Succeeded,
-            "failed" => ToolStatus::Failed,
-            other => ToolStatus::Unknown(other.to_owned()),
-        }
-    }
-}
-
-impl From<String> for ToolStatus {
-    fn from(s: String) -> Self {
-        ToolStatus::from(s.as_str())
-    }
-}
-
-impl Default for ToolStatus {
-    fn default() -> Self {
-        ToolStatus::Unknown(String::new())
-    }
-}
-
-impl std::fmt::Display for ToolStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl Serialize for ToolStatus {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for ToolStatus {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Ok(ToolStatus::from(String::deserialize(d)?))
-    }
-}
-
 /// The data of `tool.finished`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
@@ -17311,6 +17883,8 @@ pub enum ConversationEvent {
     ToolFinished(ToolFinished),
     /// `input.requested`
     InputRequested(InputRequested),
+    /// `input.answered`
+    InputAnswered(InputAnswered),
     /// `message.completed`
     MessageCompleted(MessageCompleted),
     /// `message.failed`
@@ -17331,6 +17905,7 @@ impl ConversationEvent {
             ConversationEvent::ToolStarted(v) => v.event_id.as_deref(),
             ConversationEvent::ToolFinished(v) => v.event_id.as_deref(),
             ConversationEvent::InputRequested(v) => v.event_id.as_deref(),
+            ConversationEvent::InputAnswered(v) => v.event_id.as_deref(),
             ConversationEvent::MessageCompleted(v) => v.event_id.as_deref(),
             ConversationEvent::MessageFailed(v) => v.event_id.as_deref(),
             ConversationEvent::StreamReset(v) => v.event_id.as_deref(),
@@ -17348,6 +17923,7 @@ impl ConversationEvent {
             ConversationEvent::ToolStarted(_) => "tool.started",
             ConversationEvent::ToolFinished(_) => "tool.finished",
             ConversationEvent::InputRequested(_) => "input.requested",
+            ConversationEvent::InputAnswered(_) => "input.answered",
             ConversationEvent::MessageCompleted(_) => "message.completed",
             ConversationEvent::MessageFailed(_) => "message.failed",
             ConversationEvent::StreamReset(_) => "stream.reset",
@@ -17367,6 +17943,7 @@ impl Serialize for ConversationEvent {
             ConversationEvent::ToolStarted(e) => serde_json::to_value(e),
             ConversationEvent::ToolFinished(e) => serde_json::to_value(e),
             ConversationEvent::InputRequested(e) => serde_json::to_value(e),
+            ConversationEvent::InputAnswered(e) => serde_json::to_value(e),
             ConversationEvent::MessageCompleted(e) => serde_json::to_value(e),
             ConversationEvent::MessageFailed(e) => serde_json::to_value(e),
             ConversationEvent::StreamReset(e) => serde_json::to_value(e),
@@ -17435,6 +18012,11 @@ pub(crate) fn decode_conversation_event(
             let mut v: InputRequested = serde_json::from_slice(data)?;
             v.event_id = id.map(str::to_owned);
             rt::Decoded::Event(ConversationEvent::InputRequested(v))
+        }
+        "input.answered" => {
+            let mut v: InputAnswered = serde_json::from_slice(data)?;
+            v.event_id = id.map(str::to_owned);
+            rt::Decoded::Event(ConversationEvent::InputAnswered(v))
         }
         "message.completed" => {
             let mut v: MessageCompleted = serde_json::from_slice(data)?;

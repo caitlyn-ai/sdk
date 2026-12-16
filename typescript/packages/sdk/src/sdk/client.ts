@@ -17,8 +17,8 @@ import { CompleteIngestionBatchUploadsCommand } from "../commands/CompleteIngest
 import { CancelIngestionBatchCommand } from "../commands/CancelIngestionBatchCommand";
 import { ListDocumentsCommand } from "../commands/ListDocumentsCommand";
 import { EstimateIngestionCommand } from "../commands/EstimateIngestionCommand";
-import type { Access, Agent, AgentVersion, ArchiveAgentVersionInput, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetOperationInput, GetOrganisationInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GetWorkspaceInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, OrganisationDetails, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, UpdateWorkspaceInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput, WorkspaceDetails } from "../models/models";
-import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
+import type { Access, Agent, AgentVersion, ArchiveAgentVersionInput, BatchCreateIngestionBatchItemsInput, BatchDeleteDocumentsInput, CancelDocumentProcessingInput, CancelIngestionBatchInput, CancelIngestionBatchItemInput, CancelOperationInput, CancelUnattendedRunInput, CompareAgentVersionsInput, CompleteIngestionBatchUploadsInput, Conversation, CreateAgentInput, CreateConversationInput, CreateDocumentInput, CreateDocumentVersionInput, CreateFieldInput, CreateFolderInput, CreateIngestionBatchInput, CreateIngestionBatchUploadPolicyInput, CreateKnowledgeBaseInput, CreateUnattendedRunInput, CreateUnattendedRunTriggerInput, CreateUploadInput, DeleteAgentInput, DeleteAgentVersionInput, DeleteDocumentInput, DeleteDocumentVersionInput, DeleteFieldInput, DeleteFolderInput, DeleteKnowledgeBaseInput, DeleteUnattendedRunInput, DeleteUnattendedRunTriggerInput, Document, DocumentVersion, EnableLayoutAwareSearchInput, EstimateDocumentVersionInput, EstimateFillInFieldsInput, EstimateIngestionInput, EstimateLayoutAwareSearchInput, EstimateReprocessDocumentsInput, Field, FillInFieldsInput, GetAccessInput, GetAgentInput, GetAgentVersionInput, GetConversationInput, GetDocumentContentInput, GetDocumentDownloadInput, GetDocumentInput, GetDocumentVersionInput, GetFieldInput, GetHistoryEntryInput, GetIngestionBatchInput, GetIngestionBatchItemInput, GetKnowledgeBaseInput, GetNextVersionNameInput, GetOperationInput, GetOrganisationInput, GetToolCallInput, GetUnattendedRunArtefactDownloadInput, GetUnattendedRunAttachmentDownloadInput, GetUnattendedRunInput, GetUnattendedRunTriggerInput, GetUploadInput, GetWorkspaceInput, HistoryEntry, IngestionBatch, IngestionBatchItem, Job, KnowledgeBase, ListAgentVersionsInput, ListAgentVersionsOutput, ListAgentsInput, ListAgentsOutput, ListConversationsInput, ListConversationsOutput, ListDocumentVersionsInput, ListDocumentVersionsOutput, ListDocumentsInput, ListDocumentsOutput, ListFieldsInput, ListFieldsOutput, ListFoldersInput, ListFoldersOutput, ListGuardrailsInput, ListGuardrailsOutput, ListHistoryEntriesInput, ListHistoryEntriesOutput, ListIngestionBatchItemsInput, ListIngestionBatchItemsOutput, ListIngestionBatchesInput, ListIngestionBatchesOutput, ListKnowledgeBasesInput, ListKnowledgeBasesOutput, ListMemoryStoresInput, ListMemoryStoresOutput, ListMessagesInput, ListMessagesOutput, ListModelsInput, ListModelsOutput, ListOperationsInput, ListOperationsOutput, ListToolsInput, ListToolsOutput, ListUnattendedRunArtefactsInput, ListUnattendedRunArtefactsOutput, ListUnattendedRunAttachmentsInput, ListUnattendedRunAttachmentsOutput, ListUnattendedRunMessagesInput, ListUnattendedRunMessagesOutput, ListUnattendedRunPolicyReviewsInput, ListUnattendedRunPolicyReviewsOutput, ListUnattendedRunTriggersInput, ListUnattendedRunTriggersOutput, ListUnattendedRunsInput, ListUnattendedRunsOutput, ListVoicesInput, ListVoicesOutput, Operation, OrganisationDetails, PublishAgentVersionInput, PutAccessInput, ReplaceDraftVersionInput, ReplayUnattendedRunInput, ReprocessDocumentsInput, ResetDraftVersionInput, RestoreAgentVersionInput, RetryDocumentInput, RotateUnattendedRunTriggerInput, SaveDraftVersionInput, SendMessageInput, SendMessageOutput, StartIngestionBatchInput, UnattendedRun, UnattendedRunTrigger, UpdateAgentInput, UpdateAgentVersionInput, UpdateDocumentInput, UpdateDraftVersionInput, UpdateFieldInput, UpdateFolderInput, UpdateIngestionBatchInput, UpdateIngestionBatchItemInput, UpdateKnowledgeBaseInput, UpdateUnattendedRunInput, UpdateUnattendedRunTriggerInput, UpdateWorkspaceInput, Upload, WatchConversationInput, WatchConversationOutput, WatchKnowledgeBaseInput, WatchKnowledgeBaseOutput, WatchOperationInput, WatchOperationOutput, WatchUnattendedRunInput, WatchUnattendedRunOutput, WatchWorkspaceEventsInput, WatchWorkspaceEventsOutput, WorkspaceDetails } from "../models/models";
+import type { BatchCreateIngestionBatchItemsResult, BatchDeleteDocumentsResult, CompareAgentVersionsResult, CompleteIngestionBatchUploadsResult, CreateDocumentResult, CreateDocumentVersionResult, CreateFolderResult, CreateUploadResult, DeleteAgentResult, DeleteAgentVersionResult, DeleteDocumentVersionResult, DeleteFieldResult, DeleteFolderResult, DeleteKnowledgeBaseResult, DeleteUnattendedRunResult, DeleteUnattendedRunTriggerResult, DocumentContent, DocumentDownload, EnableLayoutAwareSearchResult, EstimateDocumentVersionResult, EstimateFillInFieldsResult, EstimateIngestionResult, EstimateLayoutAwareSearchResult, EstimateReprocessDocumentsResult, FillInFieldsResult, IngestionBatchUploadPolicy, NextVersionName, PublishAgentVersionResult, ReprocessDocumentsResult, RetryDocumentResult, StartIngestionBatchResult, ToolCall, UnattendedRunArtefactDownload, UnattendedRunAttachmentDownload, UpdateDocumentResult, UpdateFolderResult } from "./results";
 import type { KnowledgeBaseEvent, KnowledgeBaseSnapshot, UnattendedRunEvent } from "./events";
 
 /** The identifiers a scope holds, by name. */
@@ -165,6 +165,12 @@ export interface AgentConversationsNamespace {
 export interface AgentDraftScope {
   readonly agentId: string;
   readonly version: "draft";
+  /** The name the next version saved or published without a name will be given.
+   * 
+   * It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+   * the caller chooses whether to name the version. It is not held: another version saved first takes
+   * it, and the next is then one higher. */
+  nextVersionName(options?: CallOptions): ReturnType<typeof ops.getNextVersionName>;
   /** Replaces the draft with a whole configuration; `If-Match` is optional.
    * 
    * The draft becomes exactly the configuration sent, with defaults for every absent member: this is
@@ -186,11 +192,13 @@ export interface AgentDraftScope {
    * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
    * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
    * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-   * tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
-   * as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
-   * was compared, the server reads it again and tries again, up to three attempts in all, then refuses
-   * with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
-   * refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
+   * tested; without it, the draft is saved as it is now. With `from`, another version is copied
+   * instead, so a published version can be the start of a new draft without touching the draft.
+   * `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+   * by another write while it is being saved, and no ETag was compared, the server reads it again and
+   * tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+   * try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+   * `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
    * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it. */
   save(name?: SaveDraftVersionInput["name"], input?: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.saveDraftVersion>;
   /** Saves the draft as a new named version, without changing live.
@@ -198,11 +206,13 @@ export interface AgentDraftScope {
    * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
    * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
    * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-   * tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
-   * as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
-   * was compared, the server reads it again and tries again, up to three attempts in all, then refuses
-   * with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
-   * refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
+   * tested; without it, the draft is saved as it is now. With `from`, another version is copied
+   * instead, so a published version can be the start of a new draft without touching the draft.
+   * `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+   * by another write while it is being saved, and no ETag was compared, the server reads it again and
+   * tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+   * try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+   * `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
    * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it. */
   save(input: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.saveDraftVersion>;
   /** Edits the draft with a partial update of its configuration.
@@ -239,14 +249,16 @@ export interface AgentDraftScope {
    * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
    * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
    * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-   * history for a named version. Called on a named version, it
-   * points live at that version, which rolls back when live pointed at it before: nothing is copied,
-   * and the history entry's `kind` is `rollback`.
+   * history for a named version. Called on a named version that was never live, it points live at
+   * that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+   * version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+   * `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+   * so live's history shows each version as it went live, in order.
    * 
    * A version's first publish records who published it and when on the version itself (`publishedAt`
    * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
    * `published` once live moves on, and it never changes again. An archived version is
-   * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+   * refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
    * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
    * 
    * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -440,14 +452,16 @@ export interface AgentVersionScope {
    * Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
    * `v<n>`, then points live at it, so live always names a version. It needs the publish permission
    * on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-   * history for a named version. Called on a named version, it
-   * points live at that version, which rolls back when live pointed at it before: nothing is copied,
-   * and the history entry's `kind` is `rollback`.
+   * history for a named version. Called on a named version that was never live, it points live at
+   * that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+   * version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+   * `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+   * so live's history shows each version as it went live, in order.
    * 
    * A version's first publish records who published it and when on the version itself (`publishedAt`
    * and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
    * `published` once live moves on, and it never changes again. An archived version is
-   * refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+   * refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
    * database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
    * 
    * An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -708,6 +722,26 @@ export interface ConversationMessagesCollection {
 export interface ConversationMessageScope {
   readonly conversationId: string;
   readonly messageId: string;
+  readonly toolCalls: ConversationMessageToolCallsCollection;
+}
+
+/** `caitlyn.conversations(conversationId).messages(messageId).toolCalls`: call it with an identifier for one thing's scope; its methods act on the collection. */
+export interface ConversationMessageToolCallsCollection {
+  (toolCallId: string): ConversationMessageToolCallScope;
+}
+
+/** `caitlyn.conversations(conversationId).messages(messageId).toolCalls(toolCallId)`: a scope; making it sends nothing. */
+export interface ConversationMessageToolCallScope {
+  readonly conversationId: string;
+  readonly messageId: string;
+  readonly toolCallId: string;
+  /** Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the
+   * conversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored
+   * result that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in
+   * ListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are
+   * only those from documents the caller may read now, and a result that cannot be narrowed so is not
+   * returned. */
+  get(options?: CallOptions): ReturnType<typeof ops.getToolCall>;
 }
 
 /** `caitlyn.events`: a scope; making it sends nothing. */
@@ -1788,6 +1822,7 @@ function makeAgentDraftScope(c: CaitlynClient, ids: Ids): AgentDraftScope {
   return {
     agentId: ids.agentId,
     version: ids.version as "draft",
+    nextVersionName: (options?: CallOptions): ReturnType<typeof ops.getNextVersionName> => ops.getNextVersionName(c, { agentId: ids.agentId } as Parameters<typeof ops.getNextVersionName>[1], options),
     replace: (input?: Omit<ReplaceDraftVersionInput, "agentId" | "ifMatch">, options?: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }): ReturnType<typeof ops.replaceDraftVersion> => ops.replaceDraftVersion(c, { ...input, agentId: ids.agentId } as Parameters<typeof ops.replaceDraftVersion>[1], options),
     reset: (from: ResetDraftVersionInput["from"], options: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.resetDraftVersion> => ops.resetDraftVersion(c, { from, agentId: ids.agentId } as Parameters<typeof ops.resetDraftVersion>[1], options),
     save: (...args: [name?: SaveDraftVersionInput["name"], input?: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }] | [input: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, options?: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }]): ReturnType<typeof ops.saveDraftVersion> => ((name: SaveDraftVersionInput["name"] | undefined, input: Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name"> | undefined, options: CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string } | undefined) => ops.saveDraftVersion(c, { ...input, name, agentId: ids.agentId } as Parameters<typeof ops.saveDraftVersion>[1], options))(...primaryArgs<SaveDraftVersionInput["name"], Omit<SaveDraftVersionInput, "agentId" | "idempotencyKey" | "ifMatch" | "name">, CallOptions & { idempotencyKey?: string; /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch?: string }>(args)),
@@ -1947,6 +1982,21 @@ function makeConversationMessageScope(c: CaitlynClient, ids: Ids): ConversationM
   return {
     conversationId: ids.conversationId,
     messageId: ids.messageId,
+    toolCalls: makeConversationMessageToolCallsCollection(c, ids),
+  };
+}
+
+function makeConversationMessageToolCallsCollection(c: CaitlynClient, ids: Ids): ConversationMessageToolCallsCollection {
+  return Object.assign((toolCallId: string) => makeConversationMessageToolCallScope(c, { ...ids, toolCallId }), {
+  });
+}
+
+function makeConversationMessageToolCallScope(c: CaitlynClient, ids: Ids): ConversationMessageToolCallScope {
+  return {
+    conversationId: ids.conversationId,
+    messageId: ids.messageId,
+    toolCallId: ids.toolCallId,
+    get: (options?: CallOptions): ReturnType<typeof ops.getToolCall> => ops.getToolCall(c, { conversationId: ids.conversationId, messageId: ids.messageId, toolCallId: ids.toolCallId } as Parameters<typeof ops.getToolCall>[1], options),
   };
 }
 

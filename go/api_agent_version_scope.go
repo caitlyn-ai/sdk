@@ -174,14 +174,16 @@ func (s *AgentVersionScope) Compare(ctx context.Context, in *CompareAgentVersion
 // Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
 // `v<n>`, then points live at it, so live always names a version. It needs the publish permission
 // on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-// history for a named version. Called on a named version, it
-// points live at that version, which rolls back when live pointed at it before: nothing is copied,
-// and the history entry's `kind` is `rollback`.
+// history for a named version. Called on a named version that was never live, it points live at
+// that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+// version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+// `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+// so live's history shows each version as it went live, in order.
 //
 // A version's first publish records who published it and when on the version itself (`publishedAt`
 // and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
 // `published` once live moves on, and it never changes again. An archived version is
-// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+// refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
 // database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 //
 // An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20

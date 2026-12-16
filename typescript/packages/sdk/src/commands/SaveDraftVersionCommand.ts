@@ -28,11 +28,13 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  * Live does not change, and the draft carries on as before. The new version's `status` is `draft`
  * until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
  * once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
- * tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
- * as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
- * was compared, the server reads it again and tries again, up to three attempts in all, then refuses
- * with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
- * refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
+ * tested; without it, the draft is saved as it is now. With `from`, another version is copied
+ * instead, so a published version can be the start of a new draft without touching the draft.
+ * `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+ * by another write while it is being saved, and no ETag was compared, the server reads it again and
+ * tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+ * try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+ * `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
  * `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
@@ -46,6 +48,7 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  *   agentId: "STRING_VALUE", // required
  *   idempotencyKey: "STRING_VALUE",
  *   ifMatch: "STRING_VALUE",
+ *   from: "STRING_VALUE",
  *   name: "STRING_VALUE",
  *   note: "STRING_VALUE",
  * };
@@ -660,6 +663,47 @@ export interface SaveDraftVersionCommandOutput extends SaveDraftVersionOutput, _
  *     note: "Quotes the policy clause it relied on.",
  *     source: "save",
  *     versionId: "7D2F4B91"
+ *   }
+ * }
+ * *\/
+ * ```
+ *
+ * @example Start a new draft from a published version
+ * ```javascript
+ * //
+ * const input = {
+ *   agentId: "GHT7YRWXPL",
+ *   from: "october-release",
+ *   idempotencyKey: "8a2d4c6e-1b3f-4a5c-9e7d-0f1a2b3c4d5e"
+ * };
+ * const command = new SaveDraftVersionCommand(input);
+ * const response = await client.send(command);
+ * /* response is
+ * {
+ *   etag: `"v9-1-Qm4Tz8LkWp2HcN"`,
+ *   location: "/api/v3/agents/GHT7YRWXPL/versions/v9",
+ *   version: {
+ *     agentId: "GHT7YRWXPL",
+ *     basedOn: "october-release",
+ *     configuration: {
+ *       guidance: {
+ *         instructions: "Answer leave and pay questions."
+ *       },
+ *       models: {
+ *         answer: {
+ *           model: "claude-sonnet-5-5"
+ *         }
+ *       }
+ *     },
+ *     createdAt: "2026-12-09T01:02:03.000Z",
+ *     createdBy: {
+ *       displayName: "Aroha Ngata",
+ *       userId: "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64"
+ *     },
+ *     etag: `"v9-1-Qm4Tz8LkWp2HcN"`,
+ *     name: "v9",
+ *     source: "save",
+ *     versionId: "5E1B9C72"
  *   }
  * }
  * *\/

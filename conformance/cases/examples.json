@@ -8644,6 +8644,101 @@
       }
     },
     {
+      "id": "GetNextVersionName: The name an unnamed save would be given",
+      "operation": "GetNextVersionName",
+      "input": {
+        "agentId": "GHT7YRWXPL"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/agents/GHT7YRWXPL/versions/draft/next-name",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "name": "v8"
+        }
+      },
+      "expected": {
+        "output": {
+          "name": "v8"
+        }
+      }
+    },
+    {
+      "id": "GetNextVersionName: An agent that does not exist, or that the caller may not see",
+      "operation": "GetNextVersionName",
+      "input": {
+        "agentId": "NOPE0000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/agents/NOPE0000/versions/draft/next-name",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73"
+        }
+      }
+    },
+    {
+      "id": "GetNextVersionName: permission denied (403, synthesised)",
+      "operation": "GetNextVersionName",
+      "synthesised": true,
+      "input": {
+        "agentId": "GHT7YRWXPL"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/agents/GHT7YRWXPL/versions/draft/next-name",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetNextVersionName.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "GetOperation: A document's ingestion, half done",
       "operation": "GetOperation",
       "input": {
@@ -8844,6 +8939,139 @@
           "status": 403,
           "code": "PERMISSION_DENIED",
           "detail": "The caller may not call GetOrganisation.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
+      "id": "GetToolCall: A connector's result, too large to list",
+      "operation": "GetToolCall",
+      "input": {
+        "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+        "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+        "toolCallId": "tooluse_7Hc2"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/conversations/0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47/messages/0193a6f2-8a11-7b2c-9d3e-4f5061728395/tool-calls/tooluse_7Hc2",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "toolCall": {
+            "toolCallId": "tooluse_7Hc2",
+            "toolName": "studios_list_recordings",
+            "arguments": {
+              "project": "hartley"
+            },
+            "status": "succeeded",
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "312 recordings"
+                }
+              ]
+            },
+            "resultBytes": 48213
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "toolCall": {
+            "toolCallId": "tooluse_7Hc2",
+            "toolName": "studios_list_recordings",
+            "arguments": {
+              "project": "hartley"
+            },
+            "status": "succeeded",
+            "result": {
+              "content": [
+                {
+                  "type": "text",
+                  "text": "312 recordings"
+                }
+              ]
+            },
+            "resultBytes": 48213
+          }
+        }
+      }
+    },
+    {
+      "id": "GetToolCall: A message or tool call the conversation does not have",
+      "operation": "GetToolCall",
+      "input": {
+        "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+        "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+        "toolCallId": "tooluse_missing"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/conversations/0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47/messages/0193a6f2-8a11-7b2c-9d3e-4f5061728395/tool-calls/tooluse_missing",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH3",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH3"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH3"
+        }
+      }
+    },
+    {
+      "id": "GetToolCall: permission denied (403, synthesised)",
+      "operation": "GetToolCall",
+      "synthesised": true,
+      "input": {
+        "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+        "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+        "toolCallId": "tooluse_7Hc2"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/conversations/0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47/messages/0193a6f2-8a11-7b2c-9d3e-4f5061728395/tool-calls/tooluse_7Hc2",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetToolCall.",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
         }
       },
@@ -13380,8 +13608,8 @@
         },
         "body": {
           "live": {
-            "version": "october-release",
-            "versionId": "9B03D6F2",
+            "version": "v8",
+            "versionId": "7D2A5C90",
             "publishedAt": "2026-11-15T21:40:00.000Z",
             "publishedBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -13389,21 +13617,26 @@
             }
           },
           "version": {
-            "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+            "etag": "\"v8-1-Hn7cVb3kRd9wYu\"",
             "agentId": "GHT7YRWXPL",
-            "name": "october-release",
-            "versionId": "9B03D6F2",
+            "name": "v8",
+            "versionId": "7D2A5C90",
             "source": "publish",
-            "basedOn": "draft",
+            "basedOn": "october-release",
             "status": "live",
-            "createdAt": "2026-10-01T22:10:00.000Z",
-            "publishedAt": "2026-10-01T22:10:00.000Z"
+            "createdAt": "2026-11-15T21:40:00.000Z",
+            "createdBy": {
+              "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+              "displayName": "Aroha Ngata"
+            },
+            "publishedAt": "2026-11-15T21:40:00.000Z",
+            "note": "Rolled back to october-release. The November wording confused casual staff."
           },
           "historyEntry": {
             "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
             "agentId": "GHT7YRWXPL",
-            "version": "october-release",
-            "versionId": "9B03D6F2",
+            "version": "v8",
+            "versionId": "7D2A5C90",
             "previousVersion": "november-release",
             "previousVersionId": "4C1E9A27",
             "kind": "rollback",
@@ -13412,7 +13645,10 @@
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
               "displayName": "Aroha Ngata"
             },
-            "note": "The November wording confused casual staff."
+            "note": "Rolled back to october-release. The November wording confused casual staff.",
+            "changedMembers": [
+              "guidance.instructions"
+            ]
           }
         }
       },
@@ -13420,8 +13656,8 @@
         "output": {
           "etag": "\"live-OX3eglzDNKzdvym8\"",
           "live": {
-            "version": "october-release",
-            "versionId": "9B03D6F2",
+            "version": "v8",
+            "versionId": "7D2A5C90",
             "publishedAt": "2026-11-15T21:40:00.000Z",
             "publishedBy": {
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -13429,21 +13665,26 @@
             }
           },
           "version": {
-            "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+            "etag": "\"v8-1-Hn7cVb3kRd9wYu\"",
             "agentId": "GHT7YRWXPL",
-            "name": "october-release",
-            "versionId": "9B03D6F2",
+            "name": "v8",
+            "versionId": "7D2A5C90",
             "source": "publish",
-            "basedOn": "draft",
+            "basedOn": "october-release",
             "status": "live",
-            "createdAt": "2026-10-01T22:10:00.000Z",
-            "publishedAt": "2026-10-01T22:10:00.000Z"
+            "createdAt": "2026-11-15T21:40:00.000Z",
+            "createdBy": {
+              "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+              "displayName": "Aroha Ngata"
+            },
+            "publishedAt": "2026-11-15T21:40:00.000Z",
+            "note": "Rolled back to october-release. The November wording confused casual staff."
           },
           "historyEntry": {
             "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
             "agentId": "GHT7YRWXPL",
-            "version": "october-release",
-            "versionId": "9B03D6F2",
+            "version": "v8",
+            "versionId": "7D2A5C90",
             "previousVersion": "november-release",
             "previousVersionId": "4C1E9A27",
             "kind": "rollback",
@@ -13452,7 +13693,10 @@
               "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
               "displayName": "Aroha Ngata"
             },
-            "note": "The November wording confused casual staff."
+            "note": "Rolled back to october-release. The November wording confused casual staff.",
+            "changedMembers": [
+              "guidance.instructions"
+            ]
           }
         }
       }
@@ -15440,6 +15684,82 @@
       }
     },
     {
+      "id": "SaveDraftVersion: Start a new draft from a published version",
+      "operation": "SaveDraftVersion",
+      "input": {
+        "agentId": "GHT7YRWXPL",
+        "idempotencyKey": "8a2d4c6e-1b3f-4a5c-9e7d-0f1a2b3c4d5e",
+        "from": "october-release"
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/agents/GHT7YRWXPL/versions/draft/save",
+        "query": {},
+        "headers": {
+          "idempotency-key": "8a2d4c6e-1b3f-4a5c-9e7d-0f1a2b3c4d5e"
+        },
+        "body": {
+          "from": "october-release"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "ETag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+          "Location": "/api/v3/agents/GHT7YRWXPL/versions/v9"
+        },
+        "body": {
+          "etag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+          "name": "v9",
+          "versionId": "5E1B9C72",
+          "source": "save",
+          "basedOn": "october-release",
+          "agentId": "GHT7YRWXPL",
+          "createdAt": "2026-12-09T01:02:03.000Z",
+          "createdBy": {
+            "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+            "displayName": "Aroha Ngata"
+          },
+          "configuration": {
+            "guidance": {
+              "instructions": "Answer leave and pay questions."
+            },
+            "models": {
+              "answer": {
+                "model": "claude-sonnet-5-5"
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "output": {
+          "etag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+          "name": "v9",
+          "versionId": "5E1B9C72",
+          "source": "save",
+          "basedOn": "october-release",
+          "agentId": "GHT7YRWXPL",
+          "createdAt": "2026-12-09T01:02:03.000Z",
+          "createdBy": {
+            "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+            "displayName": "Aroha Ngata"
+          },
+          "configuration": {
+            "guidance": {
+              "instructions": "Answer leave and pay questions."
+            },
+            "models": {
+              "answer": {
+                "model": "claude-sonnet-5-5"
+              }
+            }
+          }
+        },
+        "thing": true
+      }
+    },
+    {
       "id": "SaveDraftVersion: A version name the agent already uses",
       "operation": "SaveDraftVersion",
       "input": {
@@ -15620,6 +15940,48 @@
           "attachments": [
             {
               "uploadId": "0193a6f2-1112-7a2b-8c3d-4e5f60718293"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "stream": true
+      },
+      "expected": {
+        "output": null
+      }
+    },
+    {
+      "id": "SendMessage: Answer the form the agent asked with",
+      "operation": "SendMessage",
+      "input": {
+        "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+        "inputAnswers": [
+          {
+            "inputId": "tooluse_2f8a1c",
+            "action": "accept",
+            "values": {
+              "companyName": "Hartley Builders",
+              "region": "Canterbury"
+            }
+          }
+        ]
+      },
+      "request": {
+        "method": "POST",
+        "path": "/v3/conversations/0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47/messages",
+        "query": {},
+        "headers": {},
+        "body": {
+          "inputAnswers": [
+            {
+              "inputId": "tooluse_2f8a1c",
+              "action": "accept",
+              "values": {
+                "companyName": "Hartley Builders",
+                "region": "Canterbury"
+              }
             }
           ]
         }

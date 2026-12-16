@@ -1394,7 +1394,8 @@
                 "theme",
                 "me",
                 "layout-aware-search-estimate",
-                "content"
+                "content",
+                "next-name"
             ],
             "uncountableCollections": [
                 "history"
@@ -3571,7 +3572,7 @@
                 "changedMembers": {
                     "target": "ai.caitlyn.v3#ConfigurationPathList",
                     "traits": {
-                        "smithy.api#documentation": "The members that differ from the version this one was made from (`basedOn`); for the draft,\nfrom live. Lists are compared by their items' keys."
+                        "smithy.api#documentation": "The members that differ from the version this one was made from (`basedOn`); for the draft,\nfrom live. A version made from the draft differs from live until it has been live, as the\ndraft does; once it has been live it lists what its first publish changed against the version\nlive before it, since the draft has changed since. Lists are compared by their items' keys."
                     }
                 },
                 "configuration": {
@@ -7000,8 +7001,17 @@
                     "target": "ai.caitlyn.v3#InputRequested",
                     "traits": {
                         "ai.caitlyn.traits#eventClass": "public",
-                        "smithy.api#documentation": "The agent asked the person for input through a widget.",
+                        "smithy.api#documentation": "The agent asked the person for input through a widget, or a connector did while its background\ntask runs (`widget.tool` `connectorQuestion`). The final list is the saved answer's\n`inputRequests`, as ListMessages shows it. If a question of the agent's streamed earlier is not\nin `message.completed`, confirm with ListMessages before treating it as withdrawn:\n`message.completed` also leaves the list out when it could not be read in time. A withdrawn\nquestion cannot be answered.",
                         "smithy.api#jsonName": "input.requested"
+                    }
+                },
+                "inputAnswered": {
+                    "target": "ai.caitlyn.v3#InputAnswered",
+                    "traits": {
+                        "ai.caitlyn.traits#eventClass": "public",
+                        "ai.caitlyn.traits#since": "5.218.0",
+                        "smithy.api#documentation": "SendMessage's `inputAnswers` answered a connector's question; the answer went to the connector.",
+                        "smithy.api#jsonName": "input.answered"
                     }
                 },
                 "messageCompleted": {
@@ -7078,6 +7088,11 @@
             "list": {
                 "target": "ai.caitlyn.v3#ListMessages"
             },
+            "resources": [
+                {
+                    "target": "ai.caitlyn.v3#ToolCallResource"
+                }
+            ],
             "traits": {
                 "ai.caitlyn.traits#scope": {
                     "collection": "messages",
@@ -11850,6 +11865,9 @@
             },
             "operations": [
                 {
+                    "target": "ai.caitlyn.v3#GetNextVersionName"
+                },
+                {
                     "target": "ai.caitlyn.v3#ReplaceDraftVersion"
                 },
                 {
@@ -16019,6 +16037,110 @@
                 "smithy.api#output": {}
             }
         },
+        "ai.caitlyn.v3#GetNextVersionName": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#GetNextVersionNameInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#GetNextVersionNameOutput"
+            },
+            "errors": [
+                {
+                    "target": "ai.caitlyn.v3#NotFoundError"
+                }
+            ],
+            "traits": {
+                "ai.caitlyn.traits#clientMethod": {
+                    "name": "nextVersionName"
+                },
+                "ai.caitlyn.traits#permission": {
+                    "action": "agents.aliases.update",
+                    "entity": {
+                        "type": "agents",
+                        "from": "agentId",
+                        "level": "update",
+                        "fixedVersion": "draft"
+                    },
+                    "callers": [
+                        "person",
+                        "api_client"
+                    ]
+                },
+                "ai.caitlyn.traits#since": "5.219.0",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "The name the next version saved or published without a name will be given.\n\nIt is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before\nthe caller chooses whether to name the version. It is not held: another version saved first takes\nit, and the next is then one higher.",
+                "smithy.api#examples": [
+                    {
+                        "title": "The name an unnamed save would be given",
+                        "input": {
+                            "agentId": "GHT7YRWXPL"
+                        },
+                        "output": {
+                            "name": "v8"
+                        }
+                    },
+                    {
+                        "title": "An agent that does not exist, or that the caller may not see",
+                        "input": {
+                            "agentId": "NOPE0000"
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#NotFoundError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+                                "title": "Not found",
+                                "status": 404,
+                                "code": "NOT_FOUND",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73"
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "GET",
+                    "uri": "/v3/agents/{agentId}/versions/draft/next-name"
+                },
+                "smithy.api#readonly": {},
+                "smithy.api#title": "Get the next version name"
+            }
+        },
+        "ai.caitlyn.v3#GetNextVersionNameInput": {
+            "type": "structure",
+            "members": {
+                "agentId": {
+                    "target": "ai.caitlyn.v3#AgentId",
+                    "traits": {
+                        "smithy.api#documentation": "The agent whose next version is named.",
+                        "smithy.api#httpLabel": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#GetNextVersionNameOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "name": {
+                    "target": "ai.caitlyn.v3#AgentVersionName",
+                    "traits": {
+                        "smithy.api#documentation": "The name, `v<n>`.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "ai.caitlyn.v3#GetOperation": {
             "type": "operation",
             "input": {
@@ -16224,6 +16346,149 @@
                     "traits": {
                         "smithy.api#documentation": "The organisation's name, its primary workspace and its register summary. It is the whole\nresponse body.",
                         "smithy.api#httpPayload": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "ai.caitlyn.v3#GetToolCall": {
+            "type": "operation",
+            "input": {
+                "target": "ai.caitlyn.v3#GetToolCallInput"
+            },
+            "output": {
+                "target": "ai.caitlyn.v3#GetToolCallOutput"
+            },
+            "errors": [
+                {
+                    "target": "ai.caitlyn.v3#NotFoundError"
+                }
+            ],
+            "traits": {
+                "ai.caitlyn.traits#audit": {
+                    "reason": "Returns what a tool returned during a conversation, which is part of its transcript."
+                },
+                "ai.caitlyn.traits#permission": {
+                    "action": "chat-session-messages.read",
+                    "entity": {
+                        "type": "conversations",
+                        "from": "conversationId",
+                        "level": "read"
+                    },
+                    "conversationAgent": {
+                        "level": "list"
+                    },
+                    "callers": [
+                        "person",
+                        "api_client",
+                        "guest"
+                    ]
+                },
+                "ai.caitlyn.traits#since": "5.218.0",
+                "ai.caitlyn.traits#stability": "preview",
+                "smithy.api#documentation": "Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the\nconversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored\nresult that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in\nListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are\nonly those from documents the caller may read now, and a result that cannot be narrowed so is not\nreturned.",
+                "smithy.api#examples": [
+                    {
+                        "title": "A connector's result, too large to list",
+                        "input": {
+                            "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+                            "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+                            "toolCallId": "tooluse_7Hc2"
+                        },
+                        "output": {
+                            "toolCall": {
+                                "toolCallId": "tooluse_7Hc2",
+                                "toolName": "studios_list_recordings",
+                                "arguments": {
+                                    "project": "hartley"
+                                },
+                                "status": "succeeded",
+                                "result": {
+                                    "content": [
+                                        {
+                                            "type": "text",
+                                            "text": "312 recordings"
+                                        }
+                                    ]
+                                },
+                                "resultBytes": 48213
+                            }
+                        }
+                    },
+                    {
+                        "title": "A message or tool call the conversation does not have",
+                        "input": {
+                            "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+                            "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+                            "toolCallId": "tooluse_missing"
+                        },
+                        "error": {
+                            "shapeId": "ai.caitlyn.v3#NotFoundError",
+                            "content": {
+                                "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+                                "title": "Not found",
+                                "status": 404,
+                                "code": "NOT_FOUND",
+                                "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH3"
+                            }
+                        }
+                    }
+                ],
+                "smithy.api#http": {
+                    "method": "GET",
+                    "uri": "/v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}"
+                },
+                "smithy.api#readonly": {},
+                "smithy.api#title": "Get a tool call"
+            }
+        },
+        "ai.caitlyn.v3#GetToolCallInput": {
+            "type": "structure",
+            "members": {
+                "conversationId": {
+                    "target": "ai.caitlyn.v3#ConversationId",
+                    "traits": {
+                        "smithy.api#documentation": "The conversation the answer is in.",
+                        "smithy.api#httpLabel": {},
+                        "smithy.api#required": {}
+                    }
+                },
+                "messageId": {
+                    "target": "ai.caitlyn.v3#MessageId",
+                    "traits": {
+                        "smithy.api#documentation": "The answer that made the call.",
+                        "smithy.api#httpLabel": {},
+                        "smithy.api#required": {}
+                    }
+                },
+                "toolCallId": {
+                    "target": "ai.caitlyn.v3#ToolCallId",
+                    "traits": {
+                        "smithy.api#documentation": "The call, as `toolCalls` names it.",
+                        "smithy.api#httpLabel": {},
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "ai.caitlyn.v3#GetToolCallOutput": {
+            "type": "structure",
+            "mixins": [
+                {
+                    "target": "ai.caitlyn.v3#ResponseHeaders"
+                }
+            ],
+            "members": {
+                "toolCall": {
+                    "target": "ai.caitlyn.v3#MessageToolCall",
+                    "traits": {
+                        "smithy.api#documentation": "The call, with its whole result where the caller may have it.",
                         "smithy.api#required": {}
                     }
                 }
@@ -17269,7 +17534,7 @@
                 "ROLLBACK": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "Live was pointed back at a version it had pointed at before.",
+                        "smithy.api#documentation": "Live was returned to a version it had pointed at before, through a new copy of that version.",
                         "smithy.api#enumValue": "rollback"
                     }
                 },
@@ -18593,6 +18858,98 @@
                 "smithy.api#documentation": "A summary of an organisation's Initiatives register."
             }
         },
+        "ai.caitlyn.v3#InputAnswer": {
+            "type": "structure",
+            "members": {
+                "inputId": {
+                    "target": "ai.caitlyn.v3#InputRequestId",
+                    "traits": {
+                        "smithy.api#documentation": "The question answered: `widget.toolCallId` of its `input.requested` event, or its `id` in\nthe answer's `inputRequests`.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "action": {
+                    "target": "ai.caitlyn.v3#InputAnswerAction",
+                    "traits": {
+                        "smithy.api#documentation": "What the person did with the question.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "values": {
+                    "target": "ai.caitlyn.v3#OpenJson",
+                    "traits": {
+                        "smithy.api#documentation": "The answer. For a form (`askViaForm`, or a connector's question with `mode` `form`), each\nfield's value by its name: text for `askViaForm`, and for a connector's form the type its\n`requestedSchema` gives the field. For any other card, the card's result as its tool defines it,\nfor example `{\"selection\": \"yes\"}` for `askViaButtons`. Required when `action` is `accept` on a\nform or card, absent for a connector's page (`mode` `url`), and never with `decline` or\n`cancel`."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "An answer to one question the agent asked with a card."
+            }
+        },
+        "ai.caitlyn.v3#InputAnswerAction": {
+            "type": "enum",
+            "members": {
+                "ACCEPT": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Answered it, with `values`.",
+                        "smithy.api#enumValue": "accept"
+                    }
+                },
+                "DECLINE": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Chose not to answer it.",
+                        "smithy.api#enumValue": "decline"
+                    }
+                },
+                "CANCEL": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Dismissed it without choosing.",
+                        "smithy.api#enumValue": "cancel"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "What a person did with a question. Open: new values may be added."
+            }
+        },
+        "ai.caitlyn.v3#InputAnswerList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#InputAnswer"
+            },
+            "traits": {
+                "smithy.api#documentation": "Answers to the questions an answer is waiting on.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 20
+                }
+            }
+        },
+        "ai.caitlyn.v3#InputAnswered": {
+            "type": "structure",
+            "members": {
+                "inputId": {
+                    "target": "ai.caitlyn.v3#InputRequestId",
+                    "traits": {
+                        "smithy.api#documentation": "The question answered.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "action": {
+                    "target": "ai.caitlyn.v3#InputAnswerAction",
+                    "traits": {
+                        "smithy.api#documentation": "What the person did with it.",
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "The data of `input.answered`."
+            }
+        },
         "ai.caitlyn.v3#InputPlaceholder": {
             "type": "string",
             "traits": {
@@ -18601,6 +18958,90 @@
                     "min": 0,
                     "max": 200
                 }
+            }
+        },
+        "ai.caitlyn.v3#InputRequest": {
+            "type": "structure",
+            "members": {
+                "id": {
+                    "target": "ai.caitlyn.v3#InputRequestId",
+                    "traits": {
+                        "smithy.api#documentation": "The question's identifier, which SendMessage's `inputAnswers` answers it by.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "widget": {
+                    "target": "ai.caitlyn.v3#OpenJson",
+                    "traits": {
+                        "smithy.api#documentation": "The card, exactly as `input.requested` streamed it: for the agent's question, its tool,\n`toolCallId` and input; for a connector's, `{tool: \"connectorQuestion\", inputId, input}`, whose\n`input` names the connector and its tool, and holds what it asks (`message`, in its own words),\nits `mode` (`form` or `url`), and its `requestedSchema` or the `url` it sends the person to.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "status": {
+                    "target": "ai.caitlyn.v3#InputRequestStatus",
+                    "traits": {
+                        "smithy.api#documentation": "Whether the question is still waiting.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "answer": {
+                    "target": "ai.caitlyn.v3#OpenJson",
+                    "traits": {
+                        "smithy.api#documentation": "How it was answered, once it has been: the card's result as its tool defines it."
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A question an answer asked the person with a card, and whether it has been answered: the agent's\n(an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card\nasking them to connect a connector (`connectMcp`). A connect card is settled by connecting in\nCaitlyn, so SendMessage's `inputAnswers` refuses an answer to it."
+            }
+        },
+        "ai.caitlyn.v3#InputRequestId": {
+            "type": "string",
+            "traits": {
+                "smithy.api#documentation": "A question's identifier, unique within the conversation.",
+                "smithy.api#length": {
+                    "min": 1,
+                    "max": 128
+                }
+            }
+        },
+        "ai.caitlyn.v3#InputRequestList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#InputRequest"
+            },
+            "traits": {
+                "smithy.api#documentation": "The questions an answer asked with cards."
+            }
+        },
+        "ai.caitlyn.v3#InputRequestStatus": {
+            "type": "enum",
+            "members": {
+                "OPEN": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Waiting for the person.",
+                        "smithy.api#enumValue": "open"
+                    }
+                },
+                "ANSWERED": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Answered, declined or dismissed; `answer` says how.",
+                        "smithy.api#enumValue": "answered"
+                    }
+                },
+                "EXPIRED": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.218.0",
+                        "smithy.api#documentation": "No longer waiting, and never answered: the conversation moved on to a later message, or the connector that\nasked stopped waiting. Final.",
+                        "smithy.api#enumValue": "expired"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Whether a question is still waiting. Open: new values may be added."
             }
         },
         "ai.caitlyn.v3#InputRequested": {
@@ -24045,6 +24486,20 @@
                         "smithy.api#documentation": "The documents the message carries, in the order they were sent."
                     }
                 },
+                "toolCalls": {
+                    "target": "ai.caitlyn.v3#MessageToolCallList",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.218.0",
+                        "smithy.api#documentation": "The tool calls an answer made, in order. Absent on a person's message and on an answer that\ncalled none. On a `message.completed` streamed as the answer ends, also absent when the answer was\nnot saved in time, and in an unattended run's watch, whose `unattended_run.ended` carries them in\nthe run's `result`: read the answer with ListMessages. A question the agent asked with a card is in `inputRequests`, not here."
+                    }
+                },
+                "inputRequests": {
+                    "target": "ai.caitlyn.v3#InputRequestList",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.218.0",
+                        "smithy.api#documentation": "The questions an answer asked with cards, in order, each as `input.requested` streamed it and\nwhether it has been answered. Absent when it asked none. A question the agent withdrew before\nthe answer ended is left out, though `input.requested` streamed it."
+                    }
+                },
                 "createdAt": {
                     "target": "ai.caitlyn.v3#DateTime",
                     "traits": {
@@ -24244,6 +24699,86 @@
                     "min": 1,
                     "max": 32000
                 }
+            }
+        },
+        "ai.caitlyn.v3#MessageToolCall": {
+            "type": "structure",
+            "members": {
+                "toolCallId": {
+                    "target": "ai.caitlyn.v3#ToolCallId",
+                    "traits": {
+                        "smithy.api#documentation": "The call's identifier, as `tool.started` and `tool.finished` named it.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "toolName": {
+                    "target": "ai.caitlyn.v3#ToolName",
+                    "traits": {
+                        "smithy.api#documentation": "The tool called.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "arguments": {
+                    "target": "ai.caitlyn.v3#OpenJson",
+                    "traits": {
+                        "smithy.api#documentation": "The arguments the agent called it with, when they can be shown: else `argumentsOmitted` says why."
+                    }
+                },
+                "argumentsOmitted": {
+                    "target": "ai.caitlyn.v3#ToolArgumentsOmission",
+                    "traits": {
+                        "smithy.api#documentation": "Why `arguments` is absent although the call was made with some."
+                    }
+                },
+                "status": {
+                    "target": "ai.caitlyn.v3#ToolStatus",
+                    "traits": {
+                        "smithy.api#documentation": "How the call ended.",
+                        "smithy.api#required": {}
+                    }
+                },
+                "result": {
+                    "target": "ai.caitlyn.v3#OpenJson",
+                    "traits": {
+                        "smithy.api#documentation": "The call's result, as the agent read it, when it can be shown: else `resultOmitted` says why.\nA knowledge-base search's passages are only those from documents the caller may read now;\n`resultWithheldCount` counts the others, which are left out."
+                    }
+                },
+                "resultBytes": {
+                    "target": "smithy.api#Long",
+                    "traits": {
+                        "smithy.api#documentation": "The size of the call's whole result, in bytes of JSON, when it has one the caller may have. For a\n`too_large` result stored outside the conversation it is the size Caitlyn stored; for one kept in it,\nthe size it would have as the caller reads it, passages put back.",
+                        "smithy.api#range": {
+                            "min": 0
+                        }
+                    }
+                },
+                "resultOmitted": {
+                    "target": "ai.caitlyn.v3#ToolResultOmission",
+                    "traits": {
+                        "smithy.api#documentation": "Why `result` is absent although the call has one."
+                    }
+                },
+                "resultWithheldCount": {
+                    "target": "smithy.api#Integer",
+                    "traits": {
+                        "smithy.api#documentation": "How many passages of the result were left out because the caller may not read their documents\nnow, or because their access cannot be checked: a knowledge-base search's passage with no reference\nto its document, or a passage another agent's answer quoted. Absent when none were.",
+                        "smithy.api#range": {
+                            "min": 1
+                        }
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A tool call an answer made, as it ended."
+            }
+        },
+        "ai.caitlyn.v3#MessageToolCallList": {
+            "type": "list",
+            "member": {
+                "target": "ai.caitlyn.v3#MessageToolCall"
+            },
+            "traits": {
+                "smithy.api#documentation": "The tool calls an answer made."
             }
         },
         "ai.caitlyn.v3#MetadataChoice": {
@@ -26993,7 +27528,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself (`publishedAt`\nand `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and\n`published` once live moves on, and it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or\n`If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish\napplies to live as it is. Returns live, the version published, and the history entry the publish wrote.",
+                "smithy.api#documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version that was never live, it points live at\nthat version and copies nothing. Called on a version live pointed at before, it rolls back: the\nversion is kept as a new version named `v<n>`, based on the earlier one, with a note that starts\n`Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,\nso live's history shows each version as it went live, in order.\n\nA version's first publish records who published it and when on the version itself (`publishedAt`\nand `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and\n`published` once live moves on, and it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or\n`If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish\napplies to live as it is. Returns live, the version published, and the history entry the publish wrote.",
                 "smithy.api#examples": [
                     {
                         "title": "Publish the tested draft as a new version",
@@ -27063,8 +27598,8 @@
                         "output": {
                             "etag": "\"live-OX3eglzDNKzdvym8\"",
                             "live": {
-                                "version": "october-release",
-                                "versionId": "9B03D6F2",
+                                "version": "v8",
+                                "versionId": "7D2A5C90",
                                 "publishedAt": "2026-11-15T21:40:00.000Z",
                                 "publishedBy": {
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -27072,21 +27607,26 @@
                                 }
                             },
                             "version": {
-                                "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+                                "etag": "\"v8-1-Hn7cVb3kRd9wYu\"",
                                 "agentId": "GHT7YRWXPL",
-                                "name": "october-release",
-                                "versionId": "9B03D6F2",
+                                "name": "v8",
+                                "versionId": "7D2A5C90",
                                 "source": "publish",
-                                "basedOn": "draft",
+                                "basedOn": "october-release",
                                 "status": "live",
-                                "createdAt": "2026-10-01T22:10:00.000Z",
-                                "publishedAt": "2026-10-01T22:10:00.000Z"
+                                "createdAt": "2026-11-15T21:40:00.000Z",
+                                "createdBy": {
+                                    "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                    "displayName": "Aroha Ngata"
+                                },
+                                "publishedAt": "2026-11-15T21:40:00.000Z",
+                                "note": "Rolled back to october-release. The November wording confused casual staff."
                             },
                             "historyEntry": {
                                 "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
                                 "agentId": "GHT7YRWXPL",
-                                "version": "october-release",
-                                "versionId": "9B03D6F2",
+                                "version": "v8",
+                                "versionId": "7D2A5C90",
                                 "previousVersion": "november-release",
                                 "previousVersionId": "4C1E9A27",
                                 "kind": "rollback",
@@ -27095,7 +27635,10 @@
                                     "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                                     "displayName": "Aroha Ngata"
                                 },
-                                "note": "The November wording confused casual staff."
+                                "note": "Rolled back to october-release. The November wording confused casual staff.",
+                                "changedMembers": [
+                                    "guidance.instructions"
+                                ]
                             }
                         }
                     },
@@ -29146,7 +29689,7 @@
                 },
                 "ai.caitlyn.traits#since": "5.149.0",
                 "ai.caitlyn.traits#stability": "preview",
-                "smithy.api#documentation": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated\nas no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag\nwas compared, the server reads it again and tries again, up to three attempts in all, then refuses\nwith 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is\nrefused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
+                "smithy.api#documentation": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. With `from`, another version is copied\ninstead, so a published version can be the start of a new draft without touching the draft.\n`If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed\nby another write while it is being saved, and no ETag was compared, the server reads it again and\ntries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so\ntry again. With an ETag, a version that changed is refused with 412 and not tried again. Without\n`name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
                 "smithy.api#examples": [
                     {
                         "title": "Keep the tested draft as a version",
@@ -29176,6 +29719,41 @@
                                 "configuration": {
                                     "guidance": {
                                         "instructions": "Answer leave and pay questions. Quote the policy clause you relied on."
+                                    },
+                                    "models": {
+                                        "answer": {
+                                            "model": "claude-sonnet-5-5"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "title": "Start a new draft from a published version",
+                        "input": {
+                            "agentId": "GHT7YRWXPL",
+                            "idempotencyKey": "8a2d4c6e-1b3f-4a5c-9e7d-0f1a2b3c4d5e",
+                            "from": "october-release"
+                        },
+                        "output": {
+                            "location": "/api/v3/agents/GHT7YRWXPL/versions/v9",
+                            "etag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+                            "version": {
+                                "etag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+                                "name": "v9",
+                                "versionId": "5E1B9C72",
+                                "source": "save",
+                                "basedOn": "october-release",
+                                "agentId": "GHT7YRWXPL",
+                                "createdAt": "2026-12-09T01:02:03.000Z",
+                                "createdBy": {
+                                    "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                                    "displayName": "Aroha Ngata"
+                                },
+                                "configuration": {
+                                    "guidance": {
+                                        "instructions": "Answer leave and pay questions."
                                     },
                                     "models": {
                                         "answer": {
@@ -29235,8 +29813,15 @@
                 "ifMatch": {
                     "target": "ai.caitlyn.v3#EntityTagCondition",
                     "traits": {
-                        "smithy.api#documentation": "The draft's ETag. When given, a draft that has changed since is refused with 412. `*`\ncompares no ETag, as if none were sent.",
+                        "smithy.api#documentation": "The ETag of the version copied: the draft's, or with `from` that version's. When given, a\nversion that has changed since is refused with 412. `*` compares no ETag, as if none were\nsent.",
                         "smithy.api#httpHeader": "If-Match"
+                    }
+                },
+                "from": {
+                    "target": "ai.caitlyn.v3#AgentVersionReference",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.219.0",
+                        "smithy.api#documentation": "The version to copy instead of the draft: a version's ID or name, or `live`. The new version\nis based on it, and the draft is unchanged."
                     }
                 },
                 "name": {
@@ -29453,6 +30038,23 @@
                         }
                     },
                     {
+                        "title": "Answer the form the agent asked with",
+                        "documentation": "The answer carries on from the form in this call's stream, as it does when the person fills the form in Caitlyn.",
+                        "input": {
+                            "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+                            "inputAnswers": [
+                                {
+                                    "inputId": "tooluse_2f8a1c",
+                                    "action": "accept",
+                                    "values": {
+                                        "companyName": "Hartley Builders",
+                                        "region": "Canterbury"
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
                         "title": "An attachment whose upload cannot be used",
                         "input": {
                             "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
@@ -29542,7 +30144,7 @@
                 "message": {
                     "target": "ai.caitlyn.v3#MessageText",
                     "traits": {
-                        "smithy.api#documentation": "The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent\nis then asked to use them, and the conversation shows the message as its documents alone. A\ncall with neither is refused with 400 `VALIDATION_FAILED` at `/message`."
+                        "smithy.api#documentation": "The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent\nis then asked to use them, and the conversation shows the message as its documents alone. A\ncall with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`."
                     }
                 },
                 "context": {
@@ -29555,6 +30157,13 @@
                     "target": "ai.caitlyn.v3#AttachmentList",
                     "traits": {
                         "smithy.api#documentation": "Documents the message carries. The answering agent version's `attachments.maxFiles`\nlimits the whole conversation: a message carrying more than `maxFiles` on its own is\nrefused with 400 `VALIDATION_FAILED` at `/attachments`, and an upload that would take the\nconversation over its limit with 400 `VALIDATION_FAILED` at `/attachments/N/uploadId`.\nEach upload must be the caller's, reserved for this conversation (CreateUpload with\n`purpose.conversationId`), received and not yet used; otherwise the call is refused with\n400 `VALIDATION_FAILED` at `/attachments/N/uploadId`. Each upload is used up when the\nmessage is saved."
+                    }
+                },
+                "inputAnswers": {
+                    "target": "ai.caitlyn.v3#InputAnswerList",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "next",
+                        "smithy.api#documentation": "Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or\n`inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,\nand not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at\n`/inputAnswers`, as is a question that is not open, or `values` a question does not accept.\n\n- **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open\n  question of the conversation's latest answer is answered together, recorded as the person's\n  own exactly as Caitlyn's chat records them, and the answer carries on from them in this\n  call's stream (`message.started` names the same answer). One left open is refused; questions\n  answered meanwhile get 409 `CONFLICT`.\n- **A connector's questions** while its background task runs (widget `tool`\n  `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream\n  says so with `input.answered`. It then carries the conversation's next answer, which is the\n  agent reporting the task once it ends, and ends with that answer's `message.completed`. A\n  task can run for hours, longer than a stream stays open: reconnect with WatchConversation and\n  `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited\n  for gets 409 `CONFLICT`."
                     }
                 }
             },
@@ -30179,6 +30788,21 @@
                 }
             }
         },
+        "ai.caitlyn.v3#ToolArgumentsOmission": {
+            "type": "enum",
+            "members": {
+                "TOO_LARGE": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Larger than 16,384 bytes of JSON, so a page of messages stays a bounded size: read them whole with\nGetToolCall.",
+                        "smithy.api#enumValue": "too_large"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Why a tool call's arguments are not shown. Open: new values may be added."
+            }
+        },
         "ai.caitlyn.v3#ToolCallChecks": {
             "type": "structure",
             "members": {
@@ -30240,6 +30864,30 @@
                     "min": 1,
                     "max": 256
                 }
+            }
+        },
+        "ai.caitlyn.v3#ToolCallResource": {
+            "type": "resource",
+            "identifiers": {
+                "conversationId": {
+                    "target": "ai.caitlyn.v3#ConversationId"
+                },
+                "messageId": {
+                    "target": "ai.caitlyn.v3#MessageId"
+                },
+                "toolCallId": {
+                    "target": "ai.caitlyn.v3#ToolCallId"
+                }
+            },
+            "read": {
+                "target": "ai.caitlyn.v3#GetToolCall"
+            },
+            "traits": {
+                "ai.caitlyn.traits#scope": {
+                    "collection": "toolCalls",
+                    "singular": "toolCall"
+                },
+                "smithy.api#documentation": "A tool call an answer made."
             }
         },
         "ai.caitlyn.v3#ToolDescription": {
@@ -30338,6 +30986,35 @@
                 }
             }
         },
+        "ai.caitlyn.v3#ToolResultOmission": {
+            "type": "enum",
+            "members": {
+                "TOO_LARGE": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Larger than 16,384 bytes of JSON, the size past which Caitlyn stores a tool result outside the\nconversation, where the agent reads it back only when it needs it again; or larger than that once\nthe passages the caller may read are put back. ListMessages does not show those results, so a page\nof messages stays a bounded size: read one whole with GetToolCall.",
+                        "smithy.api#enumValue": "too_large"
+                    }
+                },
+                "OWNER_ONLY": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "Results are the conversation's owner's: someone it is shared with sees each call, not what it\nreturned.",
+                        "smithy.api#enumValue": "owner_only"
+                    }
+                },
+                "DOCUMENT_ACCESS": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "smithy.api#documentation": "The tool's result may hold text from documents without the references Caitlyn checks a reader's\naccess by, so it cannot be narrowed to what the caller may read now: one that reads documents or\nworks from them (such as `queryKnowledgeBase`), or a built-in tool not yet known to return none.",
+                        "smithy.api#enumValue": "document_access"
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "Why a tool call's result is not shown. Open: new values may be added."
+            }
+        },
         "ai.caitlyn.v3#ToolSearchSettings": {
             "type": "structure",
             "members": {
@@ -30406,6 +31083,14 @@
                     "traits": {
                         "smithy.api#documentation": "The call failed.",
                         "smithy.api#enumValue": "failed"
+                    }
+                },
+                "INTERRUPTED": {
+                    "target": "smithy.api#Unit",
+                    "traits": {
+                        "ai.caitlyn.traits#since": "5.218.0",
+                        "smithy.api#documentation": "The answer ended before the call finished. Only on a saved answer's `toolCalls`.",
+                        "smithy.api#enumValue": "interrupted"
                     }
                 }
             },

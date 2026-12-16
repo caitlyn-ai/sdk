@@ -253,6 +253,11 @@ import {
   GetKnowledgeBaseCommand,
 } from "./commands/GetKnowledgeBaseCommand";
 import {
+  type GetNextVersionNameCommandInput,
+  type GetNextVersionNameCommandOutput,
+  GetNextVersionNameCommand,
+} from "./commands/GetNextVersionNameCommand";
+import {
   type GetOperationCommandInput,
   type GetOperationCommandOutput,
   GetOperationCommand,
@@ -262,6 +267,11 @@ import {
   type GetOrganisationCommandOutput,
   GetOrganisationCommand,
 } from "./commands/GetOrganisationCommand";
+import {
+  type GetToolCallCommandInput,
+  type GetToolCallCommandOutput,
+  GetToolCallCommand,
+} from "./commands/GetToolCallCommand";
 import {
   type GetUnattendedRunArtefactDownloadCommandInput,
   type GetUnattendedRunArtefactDownloadCommandOutput,
@@ -628,8 +638,10 @@ const commands = {
   GetIngestionBatchCommand,
   GetIngestionBatchItemCommand,
   GetKnowledgeBaseCommand,
+  GetNextVersionNameCommand,
   GetOperationCommand,
   GetOrganisationCommand,
+  GetToolCallCommand,
   GetUnattendedRunCommand,
   GetUnattendedRunArtefactDownloadCommand,
   GetUnattendedRunAttachmentDownloadCommand,
@@ -1612,6 +1624,23 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link GetNextVersionNameCommand}
+   */
+  getNextVersionName(
+    args: GetNextVersionNameCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetNextVersionNameCommandOutput>;
+  getNextVersionName(
+    args: GetNextVersionNameCommandInput,
+    cb: (err: any, data?: GetNextVersionNameCommandOutput) => void
+  ): void;
+  getNextVersionName(
+    args: GetNextVersionNameCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetNextVersionNameCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link GetOperationCommand}
    */
   getOperation(
@@ -1644,6 +1673,23 @@ export interface Caitlyn {
     args: GetOrganisationCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: GetOrganisationCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link GetToolCallCommand}
+   */
+  getToolCall(
+    args: GetToolCallCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetToolCallCommandOutput>;
+  getToolCall(
+    args: GetToolCallCommandInput,
+    cb: (err: any, data?: GetToolCallCommandOutput) => void
+  ): void;
+  getToolCall(
+    args: GetToolCallCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetToolCallCommandOutput) => void
   ): void;
 
   /**

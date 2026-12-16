@@ -2616,6 +2616,46 @@ func (v *DeleteAgentResult) RawJSON() json.RawMessage { return v.raw.JSON() }
 // (the zero value for a result built in code).
 func (v *DeleteAgentResult) ResponseMetadata() core.ResponseMetadata { return v.metadata }
 
+// NextVersionName is generated from the Caitlyn model.
+//
+// Header-bound members are filled from the response headers; Raw holds the body as received.
+type NextVersionName struct {
+	// The identifier support uses to find this request. The same value is in every error body;
+	// quote it to support.
+	// From the Caitlyn-Request-Id response header.
+	RequestID *string `json:"-"`
+	// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+	// seen and refuse to call operations or send members newer than it.
+	// From the Caitlyn-Api-Version response header.
+	APIVersion *string `json:"-"`
+	// The name, `v<n>`.
+	Name string `json:"name"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *NextVersionName) UnmarshalJSON(b []byte) error {
+	type plain NextVersionName
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *NextVersionName) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *NextVersionName) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this result was read from
+// (the zero value for a result built in code).
+func (v *NextVersionName) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
 // VersionSource: How a version was made. Open: new values may be added.
 //
 // VersionSource is open: a value this SDK does not know yet is kept as it is.
@@ -2713,7 +2753,9 @@ type AgentVersion struct {
 	// The note written when the version was saved or published.
 	Note *string `json:"note,omitempty"`
 	// The members that differ from the version this one was made from (`basedOn`); for the draft,
-	// from live. Lists are compared by their items' keys.
+	// from live. A version made from the draft differs from live until it has been live, as the
+	// draft does; once it has been live it lists what its first publish changed against the version
+	// live before it, since the draft has changed since. Lists are compared by their items' keys.
 	ChangedMembers []string `json:"changedMembers,omitzero"`
 	// The version's configuration. Present on a single read and on the draft operations; absent in
 	// ListAgentVersions rows and in PublishAgentVersion's `version`.
@@ -3676,6 +3718,64 @@ func (v *Citation) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *Citation) RawJSON() json.RawMessage { return v.raw.JSON() }
 
+// InputRequestStatus: Whether a question is still waiting. Open: new values may be added.
+//
+// InputRequestStatus is open: a value this SDK does not know yet is kept as it is.
+type InputRequestStatus string
+
+// InputRequestStatus values known to this SDK.
+const (
+	InputRequestStatusOpen     InputRequestStatus = "open"
+	InputRequestStatusAnswered InputRequestStatus = "answered"
+	InputRequestStatusExpired  InputRequestStatus = "expired"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v InputRequestStatus) Known() bool {
+	switch v {
+	case InputRequestStatusOpen, InputRequestStatusAnswered, InputRequestStatusExpired:
+		return true
+	}
+	return false
+}
+
+// InputRequest: A question an answer asked the person with a card, and whether it has been answered:
+// the agent's
+// (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card
+// asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in
+// Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.
+type InputRequest struct {
+	// The question's identifier, which SendMessage's `inputAnswers` answers it by.
+	ID string `json:"id"`
+	// The card, exactly as `input.requested` streamed it: for the agent's question, its tool,
+	// `toolCallId` and input; for a connector's, `{tool: "connectorQuestion", inputId, input}`, whose
+	// `input` names the connector and its tool, and holds what it asks (`message`, in its own words),
+	// its `mode` (`form` or `url`), and its `requestedSchema` or the `url` it sends the person to.
+	Widget any `json:"widget"`
+	// Whether the question is still waiting.
+	Status InputRequestStatus `json:"status"`
+	// How it was answered, once it has been: the card's result as its tool defines it.
+	Answer any `json:"answer,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *InputRequest) UnmarshalJSON(b []byte) error {
+	type plain InputRequest
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *InputRequest) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *InputRequest) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // MessageRole: Who wrote a message. Open: new values may be added.
 //
 // MessageRole is open: a value this SDK does not know yet is kept as it is.
@@ -3696,6 +3796,114 @@ func (v MessageRole) Known() bool {
 	return false
 }
 
+// ToolArgumentsOmission: Why a tool call's arguments are not shown. Open: new values may be added.
+//
+// ToolArgumentsOmission is open: a value this SDK does not know yet is kept as it is.
+type ToolArgumentsOmission string
+
+// ToolArgumentsOmission values known to this SDK.
+const (
+	ToolArgumentsOmissionTooLarge ToolArgumentsOmission = "too_large"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v ToolArgumentsOmission) Known() bool {
+	switch v {
+	case ToolArgumentsOmissionTooLarge:
+		return true
+	}
+	return false
+}
+
+// ToolResultOmission: Why a tool call's result is not shown. Open: new values may be added.
+//
+// ToolResultOmission is open: a value this SDK does not know yet is kept as it is.
+type ToolResultOmission string
+
+// ToolResultOmission values known to this SDK.
+const (
+	ToolResultOmissionTooLarge       ToolResultOmission = "too_large"
+	ToolResultOmissionOwnerOnly      ToolResultOmission = "owner_only"
+	ToolResultOmissionDocumentAccess ToolResultOmission = "document_access"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v ToolResultOmission) Known() bool {
+	switch v {
+	case ToolResultOmissionTooLarge, ToolResultOmissionOwnerOnly, ToolResultOmissionDocumentAccess:
+		return true
+	}
+	return false
+}
+
+// ToolStatus: How a tool call ended. Open: new values may be added. Every value is final.
+//
+// ToolStatus is open: a value this SDK does not know yet is kept as it is.
+type ToolStatus string
+
+// ToolStatus values known to this SDK.
+const (
+	ToolStatusSucceeded   ToolStatus = "succeeded"
+	ToolStatusFailed      ToolStatus = "failed"
+	ToolStatusInterrupted ToolStatus = "interrupted"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v ToolStatus) Known() bool {
+	switch v {
+	case ToolStatusSucceeded, ToolStatusFailed, ToolStatusInterrupted:
+		return true
+	}
+	return false
+}
+
+// MessageToolCall is a tool call an answer made, as it ended.
+type MessageToolCall struct {
+	// The call's identifier, as `tool.started` and `tool.finished` named it.
+	ToolCallID string `json:"toolCallId"`
+	// The tool called.
+	ToolName string `json:"toolName"`
+	// The arguments the agent called it with, when they can be shown: else `argumentsOmitted` says why.
+	Arguments any `json:"arguments,omitempty"`
+	// Why `arguments` is absent although the call was made with some.
+	ArgumentsOmitted *ToolArgumentsOmission `json:"argumentsOmitted,omitempty"`
+	// How the call ended.
+	Status ToolStatus `json:"status"`
+	// The call's result, as the agent read it, when it can be shown: else `resultOmitted` says why.
+	// A knowledge-base search's passages are only those from documents the caller may read now;
+	// `resultWithheldCount` counts the others, which are left out.
+	Result any `json:"result,omitempty"`
+	// The size of the call's whole result, in bytes of JSON, when it has one the caller may have. For a
+	// `too_large` result stored outside the conversation it is the size Caitlyn stored; for one kept in
+	// it,
+	// the size it would have as the caller reads it, passages put back.
+	ResultBytes *int64 `json:"resultBytes,omitempty"`
+	// Why `result` is absent although the call has one.
+	ResultOmitted *ToolResultOmission `json:"resultOmitted,omitempty"`
+	// How many passages of the result were left out because the caller may not read their documents
+	// now, or because their access cannot be checked: a knowledge-base search's passage with no reference
+	// to its document, or a passage another agent's answer quoted. Absent when none were.
+	ResultWithheldCount *int32 `json:"resultWithheldCount,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *MessageToolCall) UnmarshalJSON(b []byte) error {
+	type plain MessageToolCall
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *MessageToolCall) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *MessageToolCall) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // Message is a message in a conversation.
 type Message struct {
 	// The identifier that matches the message across its events and ListMessages.
@@ -3710,6 +3918,16 @@ type Message struct {
 	Citations []Citation `json:"citations,omitzero"`
 	// The documents the message carries, in the order they were sent.
 	Attachments []MessageAttachment `json:"attachments,omitzero"`
+	// The tool calls an answer made, in order. Absent on a person's message and on an answer that
+	// called none. On a `message.completed` streamed as the answer ends, also absent when the answer was
+	// not saved in time, and in an unattended run's watch, whose `unattended_run.ended` carries them in
+	// the run's `result`: read the answer with ListMessages. A question the agent asked with a card is in
+	// `inputRequests`, not here.
+	ToolCalls []MessageToolCall `json:"toolCalls,omitzero"`
+	// The questions an answer asked with cards, in order, each as `input.requested` streamed it and
+	// whether it has been answered. Absent when it asked none. A question the agent withdrew before
+	// the answer ended is left out, though `input.requested` streamed it.
+	InputRequests []InputRequest `json:"inputRequests,omitzero"`
 	// When the message was written.
 	CreatedAt time.Time `json:"createdAt"`
 
@@ -5124,6 +5342,101 @@ func (v *ListMessagesPage) NextPage(ctx context.Context) (*ListMessagesPage, err
 	}
 	return v.nextPage(ctx)
 }
+
+// ToolCall is generated from the Caitlyn model.
+//
+// Header-bound members are filled from the response headers; Raw holds the body as received.
+type ToolCall struct {
+	// The identifier support uses to find this request. The same value is in every error body;
+	// quote it to support.
+	// From the Caitlyn-Request-Id response header.
+	RequestID *string `json:"-"`
+	// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+	// seen and refuse to call operations or send members newer than it.
+	// From the Caitlyn-Api-Version response header.
+	APIVersion *string `json:"-"`
+	// The call, with its whole result where the caller may have it.
+	ToolCall MessageToolCall `json:"toolCall"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *ToolCall) UnmarshalJSON(b []byte) error {
+	type plain ToolCall
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *ToolCall) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *ToolCall) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this result was read from
+// (the zero value for a result built in code).
+func (v *ToolCall) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
+// InputAnswerAction: What a person did with a question. Open: new values may be added.
+//
+// InputAnswerAction is open: a value this SDK does not know yet is kept as it is.
+type InputAnswerAction string
+
+// InputAnswerAction values known to this SDK.
+const (
+	InputAnswerActionAccept  InputAnswerAction = "accept"
+	InputAnswerActionDecline InputAnswerAction = "decline"
+	InputAnswerActionCancel  InputAnswerAction = "cancel"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v InputAnswerAction) Known() bool {
+	switch v {
+	case InputAnswerActionAccept, InputAnswerActionDecline, InputAnswerActionCancel:
+		return true
+	}
+	return false
+}
+
+// InputAnswer is an answer to one question the agent asked with a card.
+type InputAnswer struct {
+	// The question answered: `widget.toolCallId` of its `input.requested` event, or its `id` in
+	// the answer's `inputRequests`.
+	InputID string `json:"inputId"`
+	// What the person did with the question.
+	Action InputAnswerAction `json:"action"`
+	// The answer. For a form (`askViaForm`, or a connector's question with `mode` `form`), each
+	// field's value by its name: text for `askViaForm`, and for a connector's form the type its
+	// `requestedSchema` gives the field. For any other card, the card's result as its tool defines it,
+	// for example `{"selection": "yes"}` for `askViaButtons`. Required when `action` is `accept` on a
+	// form or card, absent for a connector's page (`mode` `url`), and never with `decline` or
+	// `cancel`.
+	Values any `json:"values,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *InputAnswer) UnmarshalJSON(b []byte) error {
+	type plain InputAnswer
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *InputAnswer) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *InputAnswer) RawJSON() json.RawMessage { return v.raw.JSON() }
 
 // CredentialKind: What kind of credential made a request. Open: new values may be added.
 //
@@ -10512,6 +10825,42 @@ func (*ConversationCreatedEvent) EventType() string { return "conversation.creat
 
 func (*ConversationCreatedEvent) isWorkspaceEvent() {}
 
+// InputAnswered is the data of `input.answered`.
+type InputAnswered struct {
+	// The question answered.
+	InputID string `json:"inputId"`
+	// What the person did with it.
+	Action InputAnswerAction `json:"action"`
+
+	eventID string
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *InputAnswered) UnmarshalJSON(b []byte) error {
+	type plain InputAnswered
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *InputAnswered) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *InputAnswered) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// EventID returns the event's SSE id: empty when the value is not an event itself, such as another event's data.
+func (v *InputAnswered) EventID() string { return v.eventID }
+
+// EventType returns the event's SSE event name, "input.answered".
+func (*InputAnswered) EventType() string { return "input.answered" }
+
+func (*InputAnswered) isConversationEvent() {}
+
 // InputRequested is the data of `input.requested`.
 type InputRequested struct {
 	// The widget the agent asks the person to fill in.
@@ -10853,26 +11202,6 @@ func (*TextDelta) isConversationEvent() {}
 
 func (*TextDelta) isUnattendedRunEvent() {}
 
-// ToolStatus: How a tool call ended. Open: new values may be added. Every value is final.
-//
-// ToolStatus is open: a value this SDK does not know yet is kept as it is.
-type ToolStatus string
-
-// ToolStatus values known to this SDK.
-const (
-	ToolStatusSucceeded ToolStatus = "succeeded"
-	ToolStatusFailed    ToolStatus = "failed"
-)
-
-// Known reports whether v is one of the values known to this SDK.
-func (v ToolStatus) Known() bool {
-	switch v {
-	case ToolStatusSucceeded, ToolStatusFailed:
-		return true
-	}
-	return false
-}
-
 // ToolFinished is the data of `tool.finished`.
 type ToolFinished struct {
 	// Matches the tool call's finish to its start.
@@ -10962,10 +11291,10 @@ func (*ToolStarted) isUnattendedRunEvent() {}
 // event names they do not know.
 //
 // ConversationEvent is one of*MessageStarted, *PhaseChanged, *ProgressUpdated, *TextDelta,
-// *CitationAdded, *ToolStarted, *ToolFinished, *InputRequested, *MessageCompleted, *MessageFailed,
-// *StreamReset. Switch on its type; event names this SDK does not know are skipped. On a stream with a
-// final event, an error event ends the stream with a typed error instead; on a watch it is delivered
-// like any other.
+// *CitationAdded, *ToolStarted, *ToolFinished, *InputRequested, *InputAnswered, *MessageCompleted,
+// *MessageFailed, *StreamReset. Switch on its type; event names this SDK does not know are skipped. On
+// a stream with a final event, an error event ends the stream with a typed error instead; on a watch
+// it is delivered like any other.
 //
 //	switch e := ev.(type) {
 //	case *MessageStarted:
@@ -11028,6 +11357,12 @@ func decodeConversationEvent(errorFor core.ErrorFor, raise bool) func(name, id s
 			return v, true, nil
 		case "input.requested":
 			v := &InputRequested{eventID: id}
+			if err := json.Unmarshal(data, v); err != nil {
+				return nil, false, err
+			}
+			return v, true, nil
+		case "input.answered":
+			v := &InputAnswered{eventID: id}
 			if err := json.Unmarshal(data, v); err != nil {
 				return nil, false, err
 			}

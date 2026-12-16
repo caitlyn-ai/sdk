@@ -5,6 +5,7 @@ import type {
   CaitlynSupportAccess,
   ClearableKnowledgeBaseField,
   ClearableWorkspaceField,
+  KnowledgeBaseStatus,
   ModelReasoning,
   OperationKind,
   OperationStatus,
@@ -22,6 +23,7 @@ import type {
   AnalyticsSettingsChanges,
   Artefact,
   ContextItem,
+  IngestionBatch,
   KnowledgeBase,
   KnowledgeBaseFeatures,
   Message,
@@ -36,6 +38,175 @@ import type {
   UnattendedRun,
   UnattendedRunTrigger,
 } from "./models_0";
+
+/**
+ * @public
+ */
+export interface UpdateIngestionBatchOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The batch's new ETag.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The batch, changed. It is the whole response body.
+   * @public
+   */
+  batch: IngestionBatch;
+}
+
+/**
+ * @public
+ */
+export interface ListKnowledgeBasesInput {
+  /**
+   * The most knowledge bases to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+
+  /**
+   * Only knowledge bases in this state.
+   * @public
+   */
+  status?: KnowledgeBaseStatus | undefined;
+}
+
+/**
+ * @public
+ */
+export interface ListKnowledgeBasesOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of knowledge bases.
+   * @public
+   */
+  items: KnowledgeBase[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface CancelOperationInput {
+  /**
+   * The knowledge base the Operation's work is on.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * The Operation to cancel.
+   * @public
+   */
+  operationId: string;
+}
+
+/**
+ * @public
+ */
+export interface CancelOperationOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The Operation as it stands after the request. It is the whole response body.
+   * @public
+   */
+  operation: Operation;
+}
+
+/**
+ * @public
+ */
+export interface GetOperationInput {
+  /**
+   * The knowledge base the Operation's work is on.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * The Operation to get.
+   * @public
+   */
+  operationId: string;
+}
+
+/**
+ * @public
+ */
+export interface GetOperationOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The Operation as it stands now. It is the whole response body.
+   * @public
+   */
+  operation: Operation;
+}
 
 /**
  * @public

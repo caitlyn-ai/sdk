@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.4",
-  "modelVersion": "5.205.0",
+  "version": "0.14.0-beta.5",
+  "modelVersion": "6.2.1",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -374,6 +374,24 @@
           ]
         }
       ]
+    },
+    {
+      "path": [
+        "agents",
+        "draft",
+        "next-version-name"
+      ],
+      "place": "caitlyn.agents(agentId).draft.nextVersionName",
+      "operation": "GetNextVersionName",
+      "args": [
+        {
+          "identifier": "agentId",
+          "members": [
+            "agentId"
+          ]
+        }
+      ],
+      "identifiers": []
     },
     {
       "path": [
@@ -1103,6 +1121,38 @@
           "identifier": "conversationId",
           "members": [
             "conversationId"
+          ]
+        }
+      ]
+    },
+    {
+      "path": [
+        "conversations",
+        "messages",
+        "tool-calls",
+        "get"
+      ],
+      "place": "caitlyn.conversations(conversationId).messages(messageId).toolCalls(toolCallId).get",
+      "operation": "GetToolCall",
+      "args": [
+        {
+          "identifier": "toolCallId",
+          "members": [
+            "toolCallId"
+          ]
+        }
+      ],
+      "identifiers": [
+        {
+          "identifier": "conversationId",
+          "members": [
+            "conversationId"
+          ]
+        },
+        {
+          "identifier": "messageId",
+          "members": [
+            "messageId"
           ]
         }
       ]
@@ -17379,6 +17429,193 @@
         }
       ]
     },
+    "GetNextVersionName": {
+      "name": "GetNextVersionName",
+      "method": "GET",
+      "uri": "/v3/agents/{agentId}/versions/draft/next-name",
+      "code": 200,
+      "stability": "preview",
+      "title": "Get the next version name",
+      "documentation": "The name the next version saved or published without a name will be given.\n\nIt is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before\nthe caller chooses whether to name the version. It is not held: another version saved first takes\nit, and the next is then one higher.",
+      "since": "5.219.0",
+      "readonly": true,
+      "retrySafe": true,
+      "input": [
+        {
+          "name": "agentId",
+          "location": "label",
+          "wire": "agentId",
+          "required": true,
+          "documentation": "The agent whose next version is named.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "name",
+          "location": "body",
+          "wire": "name",
+          "required": true,
+          "documentation": "The name, `v<n>`.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 63
+          },
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+        }
+      ],
+      "permission": {
+        "action": "agents.aliases.update",
+        "entity": {
+          "type": "agents",
+          "from": "agentId",
+          "level": "update",
+          "fixedVersion": "draft"
+        },
+        "callers": [
+          "person",
+          "api_client"
+        ],
+        "scope": "agents:write"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        },
+        {
+          "shape": "NotFoundError",
+          "status": 404,
+          "codes": [
+            "NOT_FOUND",
+            "NO_LIVE_VERSION"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "The name an unnamed save would be given",
+          "input": {
+            "agentId": "GHT7YRWXPL"
+          },
+          "output": {
+            "name": "v8"
+          }
+        },
+        {
+          "title": "An agent that does not exist, or that the caller may not see",
+          "input": {
+            "agentId": "NOPE0000"
+          },
+          "error": {
+            "shape": "NotFoundError",
+            "content": {
+              "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+              "title": "Not found",
+              "status": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B73"
+            }
+          }
+        }
+      ]
+    },
     "GetOperation": {
       "name": "GetOperation",
       "method": "GET",
@@ -17740,6 +17977,240 @@
                   "sandbox.harbourfreight.caitlyn.ai"
                 ]
               }
+            }
+          }
+        }
+      ]
+    },
+    "GetToolCall": {
+      "name": "GetToolCall",
+      "method": "GET",
+      "uri": "/v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}",
+      "code": 200,
+      "stability": "preview",
+      "title": "Get a tool call",
+      "documentation": "Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the\nconversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored\nresult that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in\nListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are\nonly those from documents the caller may read now, and a result that cannot be narrowed so is not\nreturned.",
+      "since": "5.218.0",
+      "readonly": true,
+      "retrySafe": true,
+      "input": [
+        {
+          "name": "conversationId",
+          "location": "label",
+          "wire": "conversationId",
+          "required": true,
+          "documentation": "The conversation the answer is in.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "messageId",
+          "location": "label",
+          "wire": "messageId",
+          "required": true,
+          "documentation": "The answer that made the call.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "toolCallId",
+          "location": "label",
+          "wire": "toolCallId",
+          "required": true,
+          "documentation": "The call, as `toolCalls` names it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        }
+      ],
+      "output": [
+        {
+          "name": "requestId",
+          "location": "header",
+          "wire": "Caitlyn-Request-Id",
+          "documentation": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "apiVersion",
+          "location": "header",
+          "wire": "Caitlyn-Api-Version",
+          "documentation": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 5,
+            "max": 32
+          },
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        },
+        {
+          "name": "toolCall",
+          "location": "body",
+          "wire": "toolCall",
+          "required": true,
+          "documentation": "The call, with its whole result where the caller may have it.",
+          "type": {
+            "type": "ref",
+            "ref": "MessageToolCall"
+          }
+        }
+      ],
+      "permission": {
+        "action": "chat-session-messages.read",
+        "entity": {
+          "type": "conversations",
+          "from": "conversationId",
+          "level": "read"
+        },
+        "conversationAgent": {
+          "level": "list"
+        },
+        "callers": [
+          "person",
+          "api_client",
+          "guest"
+        ],
+        "scope": "chat:read"
+      },
+      "errors": [
+        {
+          "shape": "GoneError",
+          "status": 410,
+          "codes": [
+            "RETIRED"
+          ]
+        },
+        {
+          "shape": "InternalError",
+          "status": 500,
+          "codes": [
+            "INTERNAL"
+          ]
+        },
+        {
+          "shape": "PermissionDeniedError",
+          "status": 403,
+          "codes": [
+            "PERMISSION_DENIED",
+            "NOT_AVAILABLE_TO_CREDENTIALS",
+            "PRIMARY_WORKSPACE_REQUIRED",
+            "RUN_AS_REQUIRED"
+          ]
+        },
+        {
+          "shape": "ServiceUnavailableError",
+          "status": 503,
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ]
+        },
+        {
+          "shape": "TooManyRequestsError",
+          "status": 429,
+          "codes": [
+            "RATE_LIMITED"
+          ]
+        },
+        {
+          "shape": "UnauthenticatedError",
+          "status": 401,
+          "codes": [
+            "UNAUTHENTICATED"
+          ]
+        },
+        {
+          "shape": "ValidationError",
+          "status": 400,
+          "codes": [
+            "VALIDATION_FAILED",
+            "UNKNOWN_FIELD",
+            "UNKNOWN_FILTER",
+            "UNKNOWN_SORT",
+            "INVALID_CURSOR",
+            "VERSION_NOT_DELETABLE",
+            "VERSION_NOT_ARCHIVABLE",
+            "CONFIGURATION_TOO_LARGE",
+            "ATTACHMENTS_NOT_ACCEPTED",
+            "FIELD_READ_ONLY",
+            "AGENT_NOT_FOUND",
+            "AGENT_VERSION_NOT_FOUND",
+            "ORIGIN_NOT_VALID"
+          ]
+        },
+        {
+          "shape": "NotFoundError",
+          "status": 404,
+          "codes": [
+            "NOT_FOUND",
+            "NO_LIVE_VERSION"
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "A connector's result, too large to list",
+          "input": {
+            "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+            "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+            "toolCallId": "tooluse_7Hc2"
+          },
+          "output": {
+            "toolCall": {
+              "toolCallId": "tooluse_7Hc2",
+              "toolName": "studios_list_recordings",
+              "arguments": {
+                "project": "hartley"
+              },
+              "status": "succeeded",
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "312 recordings"
+                  }
+                ]
+              },
+              "resultBytes": 48213
+            }
+          }
+        },
+        {
+          "title": "A message or tool call the conversation does not have",
+          "input": {
+            "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+            "messageId": "0193a6f2-8a11-7b2c-9d3e-4f5061728395",
+            "toolCallId": "tooluse_missing"
+          },
+          "error": {
+            "shape": "NotFoundError",
+            "content": {
+              "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+              "title": "Not found",
+              "status": 404,
+              "code": "NOT_FOUND",
+              "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BH3"
             }
           }
         }
@@ -25696,7 +26167,7 @@
       "code": 200,
       "stability": "preview",
       "title": "Publish a version",
-      "documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version, it\npoints live at that version, which rolls back when live pointed at it before: nothing is copied,\nand the history entry's `kind` is `rollback`.\n\nA version's first publish records who published it and when on the version itself (`publishedAt`\nand `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and\n`published` once live moves on, and it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or\n`If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish\napplies to live as it is. Returns live, the version published, and the history entry the publish wrote.",
+      "documentation": "Publishes a version: live then points at it.\n\nCalled on `draft`, it first keeps the draft as a new version, named `name` or, without one,\n`v<n>`, then points live at it, so live always names a version. It needs the publish permission\non the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and\nhistory for a named version. Called on a named version that was never live, it points live at\nthat version and copies nothing. Called on a version live pointed at before, it rolls back: the\nversion is kept as a new version named `v<n>`, based on the earlier one, with a note that starts\n`Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,\nso live's history shows each version as it went live, in order.\n\nA version's first publish records who published it and when on the version itself (`publishedAt`\nand `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and\n`published` once live moves on, and it never changes again. An archived version is\nrefused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one\ndatabase transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.\n\nAn agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20\nare archived, by `Caitlyn`: never live, the draft, a draft version, or a version something uses.\nThat never fails the publish.\n\nTwo publishes cannot silently overwrite each other when the caller says what it expects live to\nbe: `expectedLive` names the version by its ID or name (or is `none` before the first publish), or\n`If-Match` carries live's ETag. Either, when stale, is refused with 412; with neither, the publish\napplies to live as it is. Returns live, the version published, and the history entry the publish wrote.",
       "since": "5.149.0",
       "idempotencyHeader": "Idempotency-Key",
       "ifMatch": {
@@ -26083,8 +26554,8 @@
           "output": {
             "etag": "\"live-OX3eglzDNKzdvym8\"",
             "live": {
-              "version": "october-release",
-              "versionId": "9B03D6F2",
+              "version": "v8",
+              "versionId": "7D2A5C90",
               "publishedAt": "2026-11-15T21:40:00.000Z",
               "publishedBy": {
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
@@ -26092,21 +26563,26 @@
               }
             },
             "version": {
-              "etag": "\"october-release-1-Hn7cVb3kRd9wYu\"",
+              "etag": "\"v8-1-Hn7cVb3kRd9wYu\"",
               "agentId": "GHT7YRWXPL",
-              "name": "october-release",
-              "versionId": "9B03D6F2",
+              "name": "v8",
+              "versionId": "7D2A5C90",
               "source": "publish",
-              "basedOn": "draft",
+              "basedOn": "october-release",
               "status": "live",
-              "createdAt": "2026-10-01T22:10:00.000Z",
-              "publishedAt": "2026-10-01T22:10:00.000Z"
+              "createdAt": "2026-11-15T21:40:00.000Z",
+              "createdBy": {
+                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                "displayName": "Aroha Ngata"
+              },
+              "publishedAt": "2026-11-15T21:40:00.000Z",
+              "note": "Rolled back to october-release. The November wording confused casual staff."
             },
             "historyEntry": {
               "id": "0193a6f9-1b2c-7d3e-8f40-516273849506",
               "agentId": "GHT7YRWXPL",
-              "version": "october-release",
-              "versionId": "9B03D6F2",
+              "version": "v8",
+              "versionId": "7D2A5C90",
               "previousVersion": "november-release",
               "previousVersionId": "4C1E9A27",
               "kind": "rollback",
@@ -26115,7 +26591,10 @@
                 "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
                 "displayName": "Aroha Ngata"
               },
-              "note": "The November wording confused casual staff."
+              "note": "Rolled back to october-release. The November wording confused casual staff.",
+              "changedMembers": [
+                "guidance.instructions"
+              ]
             }
           }
         },
@@ -28687,7 +29166,7 @@
       "code": 201,
       "stability": "preview",
       "title": "Save the draft as a version",
-      "documentation": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated\nas no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag\nwas compared, the server reads it again and tries again, up to three attempts in all, then refuses\nwith 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is\nrefused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
+      "documentation": "Saves the draft as a new named version, without changing live.\n\nLive does not change, and the draft carries on as before. The new version's `status` is `draft`\nuntil it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and\nonce published it never changes. Send the draft's ETag as `If-Match` to save only the draft you\ntested; without it, the draft is saved as it is now. With `from`, another version is copied\ninstead, so a published version can be the start of a new draft without touching the draft.\n`If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed\nby another write while it is being saved, and no ETag was compared, the server reads it again and\ntries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so\ntry again. With an ETag, a version that changed is refused with 412 and not tried again. Without\n`name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422\n`VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.",
       "since": "5.149.0",
       "idempotencyHeader": "Idempotency-Key",
       "ifMatch": {
@@ -28730,7 +29209,7 @@
           "name": "ifMatch",
           "location": "header",
           "wire": "If-Match",
-          "documentation": "The draft's ETag. When given, a draft that has changed since is refused with 412. `*`\ncompares no ETag, as if none were sent.",
+          "documentation": "The ETag of the version copied: the draft's, or with `from` that version's. When given, a\nversion that has changed since is refused with 412. `*` compares no ETag, as if none were\nsent.",
           "type": {
             "type": "string"
           },
@@ -28738,6 +29217,21 @@
             "min": 1,
             "max": 256
           }
+        },
+        {
+          "name": "from",
+          "location": "body",
+          "wire": "from",
+          "documentation": "The version to copy instead of the draft: a version's ID or name, or `live`. The new version\nis based on it, and the draft is unchanged.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          },
+          "pattern": "^([a-z0-9][a-z0-9._-]{0,62}|[A-Z0-9]{1,128})$",
+          "since": "5.219.0"
         },
         {
           "name": "name",
@@ -29007,6 +29501,41 @@
           }
         },
         {
+          "title": "Start a new draft from a published version",
+          "input": {
+            "agentId": "GHT7YRWXPL",
+            "idempotencyKey": "8a2d4c6e-1b3f-4a5c-9e7d-0f1a2b3c4d5e",
+            "from": "october-release"
+          },
+          "output": {
+            "location": "/api/v3/agents/GHT7YRWXPL/versions/v9",
+            "etag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+            "version": {
+              "etag": "\"v9-1-Qm4Tz8LkWp2HcN\"",
+              "name": "v9",
+              "versionId": "5E1B9C72",
+              "source": "save",
+              "basedOn": "october-release",
+              "agentId": "GHT7YRWXPL",
+              "createdAt": "2026-12-09T01:02:03.000Z",
+              "createdBy": {
+                "userId": "3c9e2f4a-6b1d-4e8f-a2c7-5d0b9e1f3a64",
+                "displayName": "Aroha Ngata"
+              },
+              "configuration": {
+                "guidance": {
+                  "instructions": "Answer leave and pay questions."
+                },
+                "models": {
+                  "answer": {
+                    "model": "claude-sonnet-5-5"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
           "title": "A version name the agent already uses",
           "input": {
             "agentId": "GHT7YRWXPL",
@@ -29055,7 +29584,7 @@
           "name": "message",
           "location": "body",
           "wire": "message",
-          "documentation": "The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent\nis then asked to use them, and the conversation shows the message as its documents alone. A\ncall with neither is refused with 400 `VALIDATION_FAILED` at `/message`.",
+          "documentation": "The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent\nis then asked to use them, and the conversation shows the message as its documents alone. A\ncall with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`.",
           "type": {
             "type": "string"
           },
@@ -29096,6 +29625,24 @@
             "min": 1,
             "max": 10
           }
+        },
+        {
+          "name": "inputAnswers",
+          "location": "body",
+          "wire": "inputAnswers",
+          "documentation": "Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or\n`inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,\nand not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at\n`/inputAnswers`, as is a question that is not open, or `values` a question does not accept.\n\n- **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open\n  question of the conversation's latest answer is answered together, recorded as the person's\n  own exactly as Caitlyn's chat records them, and the answer carries on from them in this\n  call's stream (`message.started` names the same answer). One left open is refused; questions\n  answered meanwhile get 409 `CONFLICT`.\n- **A connector's questions** while its background task runs (widget `tool`\n  `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream\n  says so with `input.answered`. It then carries the conversation's next answer, which is the\n  agent reporting the task once it ends, and ends with that answer's `message.completed`. A\n  task can run for hours, longer than a stream stays open: reconnect with WatchConversation and\n  `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited\n  for gets 409 `CONFLICT`.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "ref",
+              "ref": "InputAnswer"
+            }
+          },
+          "length": {
+            "min": 1,
+            "max": 20
+          },
+          "since": "6.2.1"
         }
       ],
       "output": [
@@ -29154,6 +29701,7 @@
           "tool.started",
           "tool.finished",
           "input.requested",
+          "input.answered",
           "message.completed",
           "message.failed",
           "stream.reset"
@@ -29296,6 +29844,23 @@
             "attachments": [
               {
                 "uploadId": "0193a6f2-1112-7a2b-8c3d-4e5f60718293"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Answer the form the agent asked with",
+          "documentation": "The answer carries on from the form in this call's stream, as it does when the person fills the form in Caitlyn.",
+          "input": {
+            "conversationId": "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+            "inputAnswers": [
+              {
+                "inputId": "tooluse_2f8a1c",
+                "action": "accept",
+                "values": {
+                  "companyName": "Hartley Builders",
+                  "region": "Canterbury"
+                }
               }
             ]
           }
@@ -34719,6 +35284,7 @@
           "tool.started",
           "tool.finished",
           "input.requested",
+          "input.answered",
           "message.completed",
           "message.failed",
           "stream.reset"
@@ -36787,7 +37353,7 @@
           "name": "changedMembers",
           "location": "body",
           "wire": "changedMembers",
-          "documentation": "The members that differ from the version this one was made from (`basedOn`); for the draft,\nfrom live. Lists are compared by their items' keys.",
+          "documentation": "The members that differ from the version this one was made from (`basedOn`); for the draft,\nfrom live. A version made from the draft differs from live until it has been live, as the\ndraft does; once it has been live it lists what its first publish changed against the version\nlive before it, since the draft has changed since. Lists are compared by their items' keys.",
           "type": {
             "type": "list",
             "member": {
@@ -38519,11 +39085,22 @@
           "name": "inputRequested",
           "location": "body",
           "wire": "input.requested",
-          "documentation": "The agent asked the person for input through a widget.",
+          "documentation": "The agent asked the person for input through a widget, or a connector did while its background\ntask runs (`widget.tool` `connectorQuestion`). The final list is the saved answer's\n`inputRequests`, as ListMessages shows it. If a question of the agent's streamed earlier is not\nin `message.completed`, confirm with ListMessages before treating it as withdrawn:\n`message.completed` also leaves the list out when it could not be read in time. A withdrawn\nquestion cannot be answered.",
           "type": {
             "type": "ref",
             "ref": "InputRequested"
           }
+        },
+        {
+          "name": "inputAnswered",
+          "location": "body",
+          "wire": "input.answered",
+          "documentation": "SendMessage's `inputAnswers` answered a connector's question; the answer went to the connector.",
+          "type": {
+            "type": "ref",
+            "ref": "InputAnswered"
+          },
+          "since": "5.218.0"
         },
         {
           "name": "messageCompleted",
@@ -41685,6 +42262,139 @@
         }
       ]
     },
+    "InputAnswer": {
+      "type": "structure",
+      "documentation": "An answer to one question the agent asked with a card.",
+      "members": [
+        {
+          "name": "inputId",
+          "location": "body",
+          "wire": "inputId",
+          "required": true,
+          "documentation": "The question answered: `widget.toolCallId` of its `input.requested` event, or its `id` in\nthe answer's `inputRequests`.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "action",
+          "location": "body",
+          "wire": "action",
+          "required": true,
+          "documentation": "What the person did with the question.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "accept",
+              "decline",
+              "cancel"
+            ]
+          }
+        },
+        {
+          "name": "values",
+          "location": "body",
+          "wire": "values",
+          "documentation": "The answer. For a form (`askViaForm`, or a connector's question with `mode` `form`), each\nfield's value by its name: text for `askViaForm`, and for a connector's form the type its\n`requestedSchema` gives the field. For any other card, the card's result as its tool defines it,\nfor example `{\"selection\": \"yes\"}` for `askViaButtons`. Required when `action` is `accept` on a\nform or card, absent for a connector's page (`mode` `url`), and never with `decline` or\n`cancel`.",
+          "type": {
+            "type": "document"
+          }
+        }
+      ]
+    },
+    "InputAnswered": {
+      "type": "structure",
+      "documentation": "The data of `input.answered`.",
+      "members": [
+        {
+          "name": "inputId",
+          "location": "body",
+          "wire": "inputId",
+          "required": true,
+          "documentation": "The question answered.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "action",
+          "location": "body",
+          "wire": "action",
+          "required": true,
+          "documentation": "What the person did with it.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "accept",
+              "decline",
+              "cancel"
+            ]
+          }
+        }
+      ]
+    },
+    "InputRequest": {
+      "type": "structure",
+      "documentation": "A question an answer asked the person with a card, and whether it has been answered: the agent's\n(an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card\nasking them to connect a connector (`connectMcp`). A connect card is settled by connecting in\nCaitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
+      "members": [
+        {
+          "name": "id",
+          "location": "body",
+          "wire": "id",
+          "required": true,
+          "documentation": "The question's identifier, which SendMessage's `inputAnswers` answers it by.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "widget",
+          "location": "body",
+          "wire": "widget",
+          "required": true,
+          "documentation": "The card, exactly as `input.requested` streamed it: for the agent's question, its tool,\n`toolCallId` and input; for a connector's, `{tool: \"connectorQuestion\", inputId, input}`, whose\n`input` names the connector and its tool, and holds what it asks (`message`, in its own words),\nits `mode` (`form` or `url`), and its `requestedSchema` or the `url` it sends the person to.",
+          "type": {
+            "type": "document"
+          }
+        },
+        {
+          "name": "status",
+          "location": "body",
+          "wire": "status",
+          "required": true,
+          "documentation": "Whether the question is still waiting.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "open",
+              "answered",
+              "expired"
+            ]
+          }
+        },
+        {
+          "name": "answer",
+          "location": "body",
+          "wire": "answer",
+          "documentation": "How it was answered, once it has been: the card's result as its tool defines it.",
+          "type": {
+            "type": "document"
+          }
+        }
+      ]
+    },
     "InputRequested": {
       "type": "structure",
       "documentation": "The data of `input.requested`.",
@@ -43361,6 +44071,34 @@
           }
         },
         {
+          "name": "toolCalls",
+          "location": "body",
+          "wire": "toolCalls",
+          "documentation": "The tool calls an answer made, in order. Absent on a person's message and on an answer that\ncalled none. On a `message.completed` streamed as the answer ends, also absent when the answer was\nnot saved in time, and in an unattended run's watch, whose `unattended_run.ended` carries them in\nthe run's `result`: read the answer with ListMessages. A question the agent asked with a card is in `inputRequests`, not here.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "ref",
+              "ref": "MessageToolCall"
+            }
+          },
+          "since": "5.218.0"
+        },
+        {
+          "name": "inputRequests",
+          "location": "body",
+          "wire": "inputRequests",
+          "documentation": "The questions an answer asked with cards, in order, each as `input.requested` streamed it and\nwhether it has been answered. Absent when it asked none. A question the agent withdrew before\nthe answer ended is left out, though `input.requested` streamed it.",
+          "type": {
+            "type": "list",
+            "member": {
+              "type": "ref",
+              "ref": "InputRequest"
+            }
+          },
+          "since": "5.218.0"
+        },
+        {
           "name": "createdAt",
           "location": "body",
           "wire": "createdAt",
@@ -43731,6 +44469,123 @@
           "length": {
             "min": 1,
             "max": 256
+          }
+        }
+      ]
+    },
+    "MessageToolCall": {
+      "type": "structure",
+      "documentation": "A tool call an answer made, as it ended.",
+      "members": [
+        {
+          "name": "toolCallId",
+          "location": "body",
+          "wire": "toolCallId",
+          "required": true,
+          "documentation": "The call's identifier, as `tool.started` and `tool.finished` named it.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 128
+          }
+        },
+        {
+          "name": "toolName",
+          "location": "body",
+          "wire": "toolName",
+          "required": true,
+          "documentation": "The tool called.",
+          "type": {
+            "type": "string"
+          },
+          "length": {
+            "min": 1,
+            "max": 256
+          }
+        },
+        {
+          "name": "arguments",
+          "location": "body",
+          "wire": "arguments",
+          "documentation": "The arguments the agent called it with, when they can be shown: else `argumentsOmitted` says why.",
+          "type": {
+            "type": "document"
+          }
+        },
+        {
+          "name": "argumentsOmitted",
+          "location": "body",
+          "wire": "argumentsOmitted",
+          "documentation": "Why `arguments` is absent although the call was made with some.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "too_large"
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "location": "body",
+          "wire": "status",
+          "required": true,
+          "documentation": "How the call ended.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "succeeded",
+              "failed",
+              "interrupted"
+            ]
+          }
+        },
+        {
+          "name": "result",
+          "location": "body",
+          "wire": "result",
+          "documentation": "The call's result, as the agent read it, when it can be shown: else `resultOmitted` says why.\nA knowledge-base search's passages are only those from documents the caller may read now;\n`resultWithheldCount` counts the others, which are left out.",
+          "type": {
+            "type": "document"
+          }
+        },
+        {
+          "name": "resultBytes",
+          "location": "body",
+          "wire": "resultBytes",
+          "documentation": "The size of the call's whole result, in bytes of JSON, when it has one the caller may have. For a\n`too_large` result stored outside the conversation it is the size Caitlyn stored; for one kept in it,\nthe size it would have as the caller reads it, passages put back.",
+          "type": {
+            "type": "integer"
+          },
+          "range": {
+            "min": 0
+          }
+        },
+        {
+          "name": "resultOmitted",
+          "location": "body",
+          "wire": "resultOmitted",
+          "documentation": "Why `result` is absent although the call has one.",
+          "type": {
+            "type": "enum",
+            "values": [
+              "too_large",
+              "owner_only",
+              "document_access"
+            ]
+          }
+        },
+        {
+          "name": "resultWithheldCount",
+          "location": "body",
+          "wire": "resultWithheldCount",
+          "documentation": "How many passages of the result were left out because the caller may not read their documents\nnow, or because their access cannot be checked: a knowledge-base search's passage with no reference\nto its document, or a passage another agent's answer quoted. Absent when none were.",
+          "type": {
+            "type": "integer"
+          },
+          "range": {
+            "min": 1
           }
         }
       ]
@@ -46357,7 +47212,8 @@
             "type": "enum",
             "values": [
               "succeeded",
-              "failed"
+              "failed",
+              "interrupted"
             ]
           }
         },

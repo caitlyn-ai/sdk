@@ -31,6 +31,8 @@ import type {
   IngestionItemReason,
   IngestionItemResolution,
   IngestionItemStatus,
+  InputAnswerAction,
+  InputRequestStatus,
   ItemCreateStatus,
   KnowledgeBaseStatus,
   LiveAvatarProvider,
@@ -56,6 +58,9 @@ import type {
   SearchType,
   SpeechToTextProvider,
   StartMode,
+  ToolArgumentsOmission,
+  ToolResultOmission,
+  ToolStatus,
   ToolUse,
   TransitionKind,
   TransitionMatchSource,
@@ -2439,6 +2444,42 @@ export interface DeleteAgentOutput {
 }
 
 /**
+ * @public
+ */
+export interface GetNextVersionNameInput {
+  /**
+   * The agent whose next version is named.
+   * @public
+   */
+  agentId: string;
+}
+
+/**
+ * @public
+ */
+export interface GetNextVersionNameOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The name, `v<n>`.
+   * @public
+   */
+  name: string;
+}
+
+/**
  * The members of an agent configuration, shared by the configuration a version returns and by the
  * draft's update and replace operations.
  * @public
@@ -2681,7 +2722,9 @@ export interface AgentVersion {
 
   /**
    * The members that differ from the version this one was made from (`basedOn`); for the draft,
-   * from live. Lists are compared by their items' keys.
+   * from live. A version made from the draft differs from live until it has been live, as the
+   * draft does; once it has been live it lists what its first publish changed against the version
+   * live before it, since the draft has changed since. Lists are compared by their items' keys.
    * @public
    */
   changedMembers?: string[] | undefined;
@@ -2812,11 +2855,19 @@ export interface SaveDraftVersionInput {
   idempotencyKey?: string | undefined;
 
   /**
-   * The draft's ETag. When given, a draft that has changed since is refused with 412. `*`
-   * compares no ETag, as if none were sent.
+   * The ETag of the version copied: the draft's, or with `from` that version's. When given, a
+   * version that has changed since is refused with 412. `*` compares no ETag, as if none were
+   * sent.
    * @public
    */
   ifMatch?: string | undefined;
+
+  /**
+   * The version to copy instead of the draft: a version's ID or name, or `live`. The new version
+   * is based on it, and the draft is unchanged.
+   * @public
+   */
+  from?: string | undefined;
 
   /**
    * The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
@@ -4182,6 +4233,108 @@ export interface Citation {
 }
 
 /**
+ * A question an answer asked the person with a card, and whether it has been answered: the agent's
+ * (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card
+ * asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in
+ * Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.
+ * @public
+ */
+export interface InputRequest {
+  /**
+   * The question's identifier, which SendMessage's `inputAnswers` answers it by.
+   * @public
+   */
+  id: string;
+
+  /**
+   * The card, exactly as `input.requested` streamed it: for the agent's question, its tool,
+   * `toolCallId` and input; for a connector's, `\{tool: "connectorQuestion", inputId, input\}`, whose
+   * `input` names the connector and its tool, and holds what it asks (`message`, in its own words),
+   * its `mode` (`form` or `url`), and its `requestedSchema` or the `url` it sends the person to.
+   * @public
+   */
+  widget: __DocumentType;
+
+  /**
+   * Whether the question is still waiting.
+   * @public
+   */
+  status: InputRequestStatus;
+
+  /**
+   * How it was answered, once it has been: the card's result as its tool defines it.
+   * @public
+   */
+  answer?: __DocumentType | undefined;
+}
+
+/**
+ * A tool call an answer made, as it ended.
+ * @public
+ */
+export interface MessageToolCall {
+  /**
+   * The call's identifier, as `tool.started` and `tool.finished` named it.
+   * @public
+   */
+  toolCallId: string;
+
+  /**
+   * The tool called.
+   * @public
+   */
+  toolName: string;
+
+  /**
+   * The arguments the agent called it with, when they can be shown: else `argumentsOmitted` says why.
+   * @public
+   */
+  arguments?: __DocumentType | undefined;
+
+  /**
+   * Why `arguments` is absent although the call was made with some.
+   * @public
+   */
+  argumentsOmitted?: ToolArgumentsOmission | undefined;
+
+  /**
+   * How the call ended.
+   * @public
+   */
+  status: ToolStatus;
+
+  /**
+   * The call's result, as the agent read it, when it can be shown: else `resultOmitted` says why.
+   * A knowledge-base search's passages are only those from documents the caller may read now;
+   * `resultWithheldCount` counts the others, which are left out.
+   * @public
+   */
+  result?: __DocumentType | undefined;
+
+  /**
+   * The size of the call's whole result, in bytes of JSON, when it has one the caller may have. For a
+   * `too_large` result stored outside the conversation it is the size Caitlyn stored; for one kept in it,
+   * the size it would have as the caller reads it, passages put back.
+   * @public
+   */
+  resultBytes?: number | undefined;
+
+  /**
+   * Why `result` is absent although the call has one.
+   * @public
+   */
+  resultOmitted?: ToolResultOmission | undefined;
+
+  /**
+   * How many passages of the result were left out because the caller may not read their documents
+   * now, or because their access cannot be checked: a knowledge-base search's passage with no reference
+   * to its document, or a passage another agent's answer quoted. Absent when none were.
+   * @public
+   */
+  resultWithheldCount?: number | undefined;
+}
+
+/**
  * A message in a conversation.
  * @public
  */
@@ -4221,6 +4374,23 @@ export interface Message {
    * @public
    */
   attachments?: MessageAttachment[] | undefined;
+
+  /**
+   * The tool calls an answer made, in order. Absent on a person's message and on an answer that
+   * called none. On a `message.completed` streamed as the answer ends, also absent when the answer was
+   * not saved in time, and in an unattended run's watch, whose `unattended_run.ended` carries them in
+   * the run's `result`: read the answer with ListMessages. A question the agent asked with a card is in `inputRequests`, not here.
+   * @public
+   */
+  toolCalls?: MessageToolCall[] | undefined;
+
+  /**
+   * The questions an answer asked with cards, in order, each as `input.requested` streamed it and
+   * whether it has been answered. Absent when it asked none. A question the agent withdrew before
+   * the answer ended is left out, though `input.requested` streamed it.
+   * @public
+   */
+  inputRequests?: InputRequest[] | undefined;
 
   /**
    * When the message was written.
@@ -6006,6 +6176,54 @@ export interface ListMessagesOutput {
 /**
  * @public
  */
+export interface GetToolCallInput {
+  /**
+   * The conversation the answer is in.
+   * @public
+   */
+  conversationId: string;
+
+  /**
+   * The answer that made the call.
+   * @public
+   */
+  messageId: string;
+
+  /**
+   * The call, as `toolCalls` names it.
+   * @public
+   */
+  toolCallId: string;
+}
+
+/**
+ * @public
+ */
+export interface GetToolCallOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The call, with its whole result where the caller may have it.
+   * @public
+   */
+  toolCall: MessageToolCall;
+}
+
+/**
+ * @public
+ */
 export interface GetConversationInput {
   /**
    * The conversation to get.
@@ -6040,6 +6258,36 @@ export interface GetConversationOutput {
 }
 
 /**
+ * An answer to one question the agent asked with a card.
+ * @public
+ */
+export interface InputAnswer {
+  /**
+   * The question answered: `widget.toolCallId` of its `input.requested` event, or its `id` in
+   * the answer's `inputRequests`.
+   * @public
+   */
+  inputId: string;
+
+  /**
+   * What the person did with the question.
+   * @public
+   */
+  action: InputAnswerAction;
+
+  /**
+   * The answer. For a form (`askViaForm`, or a connector's question with `mode` `form`), each
+   * field's value by its name: text for `askViaForm`, and for a connector's form the type its
+   * `requestedSchema` gives the field. For any other card, the card's result as its tool defines it,
+   * for example `\{"selection": "yes"\}` for `askViaButtons`. Required when `action` is `accept` on a
+   * form or card, absent for a connector's page (`mode` `url`), and never with `decline` or
+   * `cancel`.
+   * @public
+   */
+  values?: __DocumentType | undefined;
+}
+
+/**
  * @public
  */
 export interface SendMessageInput {
@@ -6052,7 +6300,7 @@ export interface SendMessageInput {
   /**
    * The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
    * is then asked to use them, and the conversation shows the message as its documents alone. A
-   * call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+   * call with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`.
    * @public
    */
   message?: string | undefined;
@@ -6076,6 +6324,28 @@ export interface SendMessageInput {
    * @public
    */
   attachments?: AttachmentReference[] | undefined;
+
+  /**
+   * Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or
+   * `inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,
+   * and not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at
+   * `/inputAnswers`, as is a question that is not open, or `values` a question does not accept.
+   *
+   * - **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open
+   *   question of the conversation's latest answer is answered together, recorded as the person's
+   *   own exactly as Caitlyn's chat records them, and the answer carries on from them in this
+   *   call's stream (`message.started` names the same answer). One left open is refused; questions
+   *   answered meanwhile get 409 `CONFLICT`.
+   * - **A connector's questions** while its background task runs (widget `tool`
+   *   `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream
+   *   says so with `input.answered`. It then carries the conversation's next answer, which is the
+   *   agent reporting the task once it ends, and ends with that answer's `message.completed`. A
+   *   task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
+   *   `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
+   *   for gets 409 `CONFLICT`.
+   * @public
+   */
+  inputAnswers?: InputAnswer[] | undefined;
 }
 
 /**
@@ -10829,173 +11099,4 @@ export interface UpdateIngestionBatchInput {
    * @public
    */
   policy?: IngestionPolicy | undefined;
-}
-
-/**
- * @public
- */
-export interface UpdateIngestionBatchOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The batch's new ETag.
-   * @public
-   */
-  etag: string;
-
-  /**
-   * The batch, changed. It is the whole response body.
-   * @public
-   */
-  batch: IngestionBatch;
-}
-
-/**
- * @public
- */
-export interface ListKnowledgeBasesInput {
-  /**
-   * The most knowledge bases to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-
-  /**
-   * Only knowledge bases in this state.
-   * @public
-   */
-  status?: KnowledgeBaseStatus | undefined;
-}
-
-/**
- * @public
- */
-export interface ListKnowledgeBasesOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of knowledge bases.
-   * @public
-   */
-  items: KnowledgeBase[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface CancelOperationInput {
-  /**
-   * The knowledge base the Operation's work is on.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * The Operation to cancel.
-   * @public
-   */
-  operationId: string;
-}
-
-/**
- * @public
- */
-export interface CancelOperationOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The Operation as it stands after the request. It is the whole response body.
-   * @public
-   */
-  operation: Operation;
-}
-
-/**
- * @public
- */
-export interface GetOperationInput {
-  /**
-   * The knowledge base the Operation's work is on.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * The Operation to get.
-   * @public
-   */
-  operationId: string;
-}
-
-/**
- * @public
- */
-export interface GetOperationOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The Operation as it stands now. It is the whole response body.
-   * @public
-   */
-  operation: Operation;
 }

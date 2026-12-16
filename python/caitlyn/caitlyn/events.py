@@ -18,6 +18,7 @@ from caitlyn.models import (
     FieldError,
     Folder,
     IngestionBatch,
+    InputAnswerAction,
     InputRequested,
     Job,
     KnowledgeBase,
@@ -145,7 +146,13 @@ class ToolFinishedEvent(CaitlynEvent):
 
 
 class InputRequestedEvent(CaitlynEvent):
-    """The `input.requested` event. The agent asked the person for input through a widget."""
+    """The `input.requested` event. The agent asked the person for input through a widget, or a connector did while its background
+    task runs (`widget.tool` `connectorQuestion`). The final list is the saved answer's
+    `inputRequests`, as ListMessages shows it. If a question of the agent's streamed earlier is not
+    in `message.completed`, confirm with ListMessages before treating it as withdrawn:
+    `message.completed` also leaves the list out when it could not be read in time. A withdrawn
+    question cannot be answered.
+    """
 
     widget: JsonValue | None = None
     """The widget the agent asks the person to fill in."""
@@ -154,6 +161,20 @@ class InputRequestedEvent(CaitlynEvent):
     def type(self) -> Literal["input.requested"]:
         """The SSE event name."""
         return "input.requested"
+
+
+class InputAnsweredEvent(CaitlynEvent):
+    """The `input.answered` event. SendMessage's `inputAnswers` answered a connector's question; the answer went to the connector."""
+
+    input_id: str
+    """The question answered."""
+    action: InputAnswerAction
+    """What the person did with it."""
+
+    @property
+    def type(self) -> Literal["input.answered"]:
+        """The SSE event name."""
+        return "input.answered"
 
 
 class MessageCompletedEvent(CaitlynEvent):
@@ -222,7 +243,7 @@ class StreamResetEvent(CaitlynEvent):
         return "stream.reset"
 
 
-ConversationEvent: TypeAlias = MessageStartedEvent | PhaseChangedEvent | ProgressUpdatedEvent | TextDeltaEvent | CitationAddedEvent | ToolStartedEvent | ToolFinishedEvent | InputRequestedEvent | MessageCompletedEvent | MessageFailedEvent | StreamResetEvent
+ConversationEvent: TypeAlias = MessageStartedEvent | PhaseChangedEvent | ProgressUpdatedEvent | TextDeltaEvent | CitationAddedEvent | ToolStartedEvent | ToolFinishedEvent | InputRequestedEvent | InputAnsweredEvent | MessageCompletedEvent | MessageFailedEvent | StreamResetEvent
 """The events on a conversation's answer stream, each named by its SSE `event:` line. Clients skip
 event names they do not know.
 
@@ -238,6 +259,7 @@ CONVERSATION_EVENT_TYPES: Final[dict[str, type[ConversationEvent]]] = {
     "tool.started": ToolStartedEvent,
     "tool.finished": ToolFinishedEvent,
     "input.requested": InputRequestedEvent,
+    "input.answered": InputAnsweredEvent,
     "message.completed": MessageCompletedEvent,
     "message.failed": MessageFailedEvent,
     "stream.reset": StreamResetEvent,

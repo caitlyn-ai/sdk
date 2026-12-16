@@ -35,6 +35,19 @@ func newDraftScope(c *Client, agentID string) *DraftScope {
 	}
 }
 
+// NextVersionName the name the next version saved or published without a name will be given.
+//
+// It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+// the caller chooses whether to name the version. It is not held: another version saved first takes
+// it, and the next is then one higher.
+//
+// Since Caitlyn 5.219.0; preview.
+func (s *DraftScope) NextVersionName(ctx context.Context, opts ...CallOption) (*NextVersionName, error) {
+	p := &getNextVersionNameParams{}
+	p.AgentID = s.agentID
+	return s.c.callGetNextVersionName(ctx, p, opts)
+}
+
 // Replace replaces the draft with a whole configuration; `If-Match` is optional.
 //
 // The draft becomes exactly the configuration sent, with defaults for every absent member: this is
@@ -100,12 +113,14 @@ func (s *DraftScope) Reset(ctx context.Context, in *ResetDraftVersionInput, opts
 // Live does not change, and the draft carries on as before. The new version's `status` is `draft`
 // until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
 // once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-// tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
-// as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
-// was compared, the server reads it again and tries again, up to three attempts in all, then refuses
-// with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
-// refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft
-// too large to copy in one database transaction is refused with 422
+// tested; without it, the draft is saved as it is now. With `from`, another version is copied
+// instead, so a published version can be the start of a new draft without touching the draft.
+// `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+// by another write while it is being saved, and no ETag was compared, the server reads it again and
+// tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+// try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+// `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction
+// is refused with 422
 // `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 //
 // caitlyn.WithIfMatch(etag) is optional: without it the change applies to the thing as it stands; with
@@ -116,6 +131,7 @@ func (s *DraftScope) Reset(ctx context.Context, in *ResetDraftVersionInput, opts
 func (s *DraftScope) Save(ctx context.Context, in *SaveDraftVersionInput, opts ...CallOption) (*AgentVersion, error) {
 	p := &saveDraftVersionParams{}
 	if in != nil {
+		p.From = in.From
 		p.Name = in.Name
 		p.Note = in.Note
 	}
@@ -209,14 +225,16 @@ func (s *DraftScope) Compare(ctx context.Context, in *CompareAgentVersionsInput,
 // Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
 // `v<n>`, then points live at it, so live always names a version. It needs the publish permission
 // on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-// history for a named version. Called on a named version, it
-// points live at that version, which rolls back when live pointed at it before: nothing is copied,
-// and the history entry's `kind` is `rollback`.
+// history for a named version. Called on a named version that was never live, it points live at
+// that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+// version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+// `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+// so live's history shows each version as it went live, in order.
 //
 // A version's first publish records who published it and when on the version itself (`publishedAt`
 // and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
 // `published` once live moves on, and it never changes again. An archived version is
-// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+// refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
 // database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 //
 // An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -353,6 +371,51 @@ func (c *Client) callGetAgentVersion(ctx context.Context, p *getAgentVersionPara
 		return nil, err
 	}
 	return readGetAgentVersion(resp)
+}
+
+// getNextVersionNameParams is every member of GetNextVersionName's input: the caller's, and those the scope fills.
+type getNextVersionNameParams struct {
+	AgentID string `json:"-"`
+}
+
+var opGetNextVersionName = &core.Operation{
+	Name:      "GetNextVersionName",
+	Method:    "GET",
+	Since:     "5.219.0",
+	RetrySafe: true,
+	Retryable: []int{503, 429},
+	Errors:    errorForStatus,
+}
+
+func buildGetNextVersionName(in *getNextVersionNameParams) (*core.Request, error) {
+	if in.AgentID == "" {
+		return nil, core.MissingInput("GetNextVersionName", "agentId")
+	}
+	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/draft/next-name")
+	return req, nil
+}
+
+func readGetNextVersionName(resp *core.Response) (*NextVersionName, error) {
+	out := &NextVersionName{}
+	if err := resp.DecodeJSON(out); err != nil {
+		return nil, err
+	}
+	out.APIVersion = resp.HeaderPtr("Caitlyn-Api-Version")
+	out.RequestID = resp.HeaderPtr("Caitlyn-Request-Id")
+	out.metadata = resp.Metadata()
+	return out, nil
+}
+
+func (c *Client) callGetNextVersionName(ctx context.Context, p *getNextVersionNameParams, opts []CallOption) (*NextVersionName, error) {
+	req, err := buildGetNextVersionName(p)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.core.Do(ctx, opGetNextVersionName, req, opts)
+	if err != nil {
+		return nil, err
+	}
+	return readGetNextVersionName(resp)
 }
 
 // PublishAgentVersionInput is what the caller gives PublishAgentVersion; the scope it is called on
@@ -673,6 +736,10 @@ func (c *Client) callResetDraftVersion(ctx context.Context, p *resetDraftVersion
 // identifiers. If-Match is the call option WithIfMatch (optional). The idempotency key is generated,
 // or set with WithIdempotencyKey.
 type SaveDraftVersionInput struct {
+	// The version to copy instead of the draft: a version's ID or name, or `live`. The new version
+	// is based on it, and the draft is unchanged.
+	// Since Caitlyn 5.219.0: refused before sending to an older server.
+	From *string `json:"from,omitempty"`
 	// The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
 	// name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
 	// version `v<n>`, one more than the highest `v` number the agent has used.
@@ -684,6 +751,7 @@ type SaveDraftVersionInput struct {
 // saveDraftVersionParams is every member of SaveDraftVersion's input: the caller's, and those the scope fills.
 type saveDraftVersionParams struct {
 	AgentID string  `json:"-"`
+	From    *string `json:"from,omitempty"`
 	Name    *string `json:"name,omitempty"`
 	Note    *string `json:"note,omitempty"`
 }
@@ -703,6 +771,9 @@ func buildSaveDraftVersion(in *saveDraftVersionParams) (*core.Request, error) {
 		return nil, core.MissingInput("SaveDraftVersion", "agentId")
 	}
 	req := core.NewRequest("/v3/agents/" + core.PathLabel(in.AgentID) + "/versions/draft/save")
+	if in.From != nil {
+		req.Set = append(req.Set, core.Since{Member: "from", Version: "5.219.0"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}

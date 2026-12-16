@@ -34,6 +34,12 @@ func newConversationScope(c *Client, conversationID string) *ConversationScope {
 // ID is the conversation's identifier this scope was made with.
 func (s *ConversationScope) ID() string { return s.conversationID }
 
+// Message is one of caitlyn.conversations(conversationId).messages by its message id: a reference made
+// without sending anything, whose calls fill it in.
+func (s *ConversationScope) Message(messageID string) *MessageScope {
+	return newMessageScope(s.c, s.conversationID, messageID)
+}
+
 // Get gets a conversation: its agent and version, its title and whether it is answering.
 //
 // Read its messages with ListMessages, and follow it with WatchConversation. A conversation the
@@ -75,6 +81,7 @@ func (s *ConversationScope) send(ctx context.Context, in *SendMessageInput, opts
 		p.Message = in.Message
 		p.Context = in.Context
 		p.Attachments = in.Attachments
+		p.InputAnswers = in.InputAnswers
 	}
 	p.ConversationID = s.conversationID
 	return s.c.streamSendMessage(ctx, p, opts)
@@ -159,7 +166,7 @@ func (c *Client) callGetConversation(ctx context.Context, p *getConversationPara
 type SendMessageInput struct {
 	// The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
 	// is then asked to use them, and the conversation shows the message as its documents alone. A
-	// call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+	// call with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`.
 	Message *string `json:"message,omitempty"`
 	// Structured context for this message only, at most 20 items and 16 KB in total. Not
 	// stored on the conversation.
@@ -173,6 +180,25 @@ type SendMessageInput struct {
 	// 400 `VALIDATION_FAILED` at `/attachments/N/uploadId`. Each upload is used up when the
 	// message is saved.
 	Attachments []AttachmentReference `json:"attachments,omitzero"`
+	// Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or
+	// `inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,
+	// and not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at
+	// `/inputAnswers`, as is a question that is not open, or `values` a question does not accept.
+	//
+	// - **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open
+	// question of the conversation's latest answer is answered together, recorded as the person's
+	// own exactly as Caitlyn's chat records them, and the answer carries on from them in this
+	// call's stream (`message.started` names the same answer). One left open is refused; questions
+	// answered meanwhile get 409 `CONFLICT`.
+	// - **A connector's questions** while its background task runs (widget `tool`
+	// `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream
+	// says so with `input.answered`. It then carries the conversation's next answer, which is the
+	// agent reporting the task once it ends, and ends with that answer's `message.completed`. A
+	// task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
+	// `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
+	// for gets 409 `CONFLICT`.
+	// Since Caitlyn 6.2.1: refused before sending to an older server.
+	InputAnswers []InputAnswer `json:"inputAnswers,omitzero"`
 }
 
 // sendMessageParams is every member of SendMessage's input: the caller's, and those the scope fills.
@@ -181,6 +207,7 @@ type sendMessageParams struct {
 	Message        *string               `json:"message,omitempty"`
 	Context        []ContextItem         `json:"context,omitzero"`
 	Attachments    []AttachmentReference `json:"attachments,omitzero"`
+	InputAnswers   []InputAnswer         `json:"inputAnswers,omitzero"`
 }
 
 var opSendMessage = &core.Operation{
@@ -197,6 +224,9 @@ func buildSendMessage(in *sendMessageParams) (*core.Request, error) {
 		return nil, core.MissingInput("SendMessage", "conversationId")
 	}
 	req := core.NewRequest("/v3/conversations/" + core.PathLabel(in.ConversationID) + "/messages")
+	if len(in.InputAnswers) > 0 {
+		req.Set = append(req.Set, core.Since{Member: "inputAnswers", Version: "6.2.1"})
+	}
 	if err := req.JSONBody(in); err != nil {
 		return nil, err
 	}

@@ -65,6 +65,13 @@ export interface SendMessageCommandOutput extends Omit<SendMessageOutput, "event
  *       uploadId: "STRING_VALUE", // required
  *     },
  *   ],
+ *   inputAnswers: [ // InputAnswerList
+ *     { // InputAnswer
+ *       inputId: "STRING_VALUE", // required
+ *       action: "accept" || "decline" || "cancel", // required
+ *       values: "DOCUMENT_VALUE",
+ *     },
+ *   ],
  * };
  * const command = new SendMessageCommand(input);
  * const response = await client.send(command);
@@ -190,6 +197,34 @@ export interface SendMessageCommandOutput extends Omit<SendMessageOutput, "event
  *   ],
  *   conversationId: "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
  *   message: "Does this leave form match our policy?"
+ * };
+ * const command = new SendMessageCommand(input);
+ * const response = await client.send(command);
+ * // consume or destroy the stream to free the socket.
+ * const bytes = await response.events.transformToByteArray();
+ * // const str = await response.events.transformToString();
+ * // response.events.destroy(); // only applicable to Node.js Readable streams.
+ *
+ * /* response is
+ * { /* metadata only *\/ }
+ * *\/
+ * ```
+ *
+ * @example Answer the form the agent asked with
+ * ```javascript
+ * // The answer carries on from the form in this call's stream, as it does when the person fills the form in Caitlyn.
+ * const input = {
+ *   conversationId: "0193a6f2-7c4e-7b1a-9d2e-3f5a8c1b0e47",
+ *   inputAnswers: [
+ *     {
+ *       action: "accept",
+ *       inputId: "tooluse_2f8a1c",
+ *       values: {
+ *         companyName: "Hartley Builders",
+ *         region: "Canterbury"
+ *       }
+ *     }
+ *   ]
  * };
  * const command = new SendMessageCommand(input);
  * const response = await client.send(command);

@@ -113,6 +113,27 @@ export interface ReplayUnattendedRunCommandOutput extends ReplayUnattendedRunOut
  * //           byteSize: Number("long"), // required
  * //         },
  * //       ],
+ * //       toolCalls: [ // MessageToolCallList
+ * //         { // MessageToolCall
+ * //           toolCallId: "STRING_VALUE", // required
+ * //           toolName: "STRING_VALUE", // required
+ * //           arguments: "DOCUMENT_VALUE",
+ * //           argumentsOmitted: "too_large",
+ * //           status: "succeeded" || "failed" || "interrupted", // required
+ * //           result: "DOCUMENT_VALUE",
+ * //           resultBytes: Number("long"),
+ * //           resultOmitted: "too_large" || "owner_only" || "document_access",
+ * //           resultWithheldCount: Number("int"),
+ * //         },
+ * //       ],
+ * //       inputRequests: [ // InputRequestList
+ * //         { // InputRequest
+ * //           id: "STRING_VALUE", // required
+ * //           widget: "DOCUMENT_VALUE", // required
+ * //           status: "open" || "answered" || "expired", // required
+ * //           answer: "DOCUMENT_VALUE",
+ * //         },
+ * //       ],
  * //       createdAt: new Date("TIMESTAMP"), // required
  * //     },
  * //     usage: { // UnattendedRunUsage

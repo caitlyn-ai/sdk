@@ -158,6 +158,7 @@ from caitlyn.models import (
     IngestionItemResolution,
     IngestionItemStatus,
     IngestionPolicy,
+    InputAnswer,
     Job,
     JourneySettings,
     KnowledgeBase,
@@ -194,6 +195,7 @@ from caitlyn.models import (
     Message,
     MetadataChoice,
     ModelSummary,
+    NextVersionName,
     Operation,
     OperationKind,
     OperationStatus,
@@ -212,6 +214,7 @@ from caitlyn.models import (
     RunAttachment,
     StartIngestionBatchResult,
     StartMode,
+    ToolCall,
     ToolSummary,
     TriggerFieldValue,
     TriggerOwner,
@@ -738,6 +741,32 @@ class DraftScope:
         """The `version` this scope holds."""
         return self._ids["version"]
 
+    def next_version_name(self) -> NextVersionName:
+        """The name the next version saved or published without a name will be given.
+
+        It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+        the caller chooses whether to name the version. It is not held: another version saved first takes
+        it, and the next is then one higher.
+
+        Added in Caitlyn 5.219.0. Stability: preview. `GET /v3/agents/{agentId}/versions/draft/next-name` (GetNextVersionName).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_NEXT_VERSION_NAME,
+            {"agent_id": self._ids["agentId"]},
+            NextVersionName,
+        )
+
     def replace(
         self,
         *,
@@ -875,6 +904,7 @@ class DraftScope:
         *,
         idempotency_key: str | None = None,
         if_match: str | None = None,
+        from_: str | None = None,
         note: str | None = None,
     ) -> AgentVersion:
         """Saves the draft as a new named version, without changing live.
@@ -882,11 +912,13 @@ class DraftScope:
         Live does not change, and the draft carries on as before. The new version's `status` is `draft`
         until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
         once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-        tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
-        as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
-        was compared, the server reads it again and tries again, up to three attempts in all, then refuses
-        with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
-        refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
+        tested; without it, the draft is saved as it is now. With `from`, another version is copied
+        instead, so a published version can be the start of a new draft without touching the draft.
+        `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+        by another write while it is being saved, and no ETag was compared, the server reads it again and
+        tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+        try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+        `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
         `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 
         Added in Caitlyn 5.149.0. Stability: preview. `POST /v3/agents/{agentId}/versions/draft/save` (SaveDraftVersion).
@@ -894,8 +926,13 @@ class DraftScope:
         Args:
             idempotency_key: Makes the request safe to retry. The SDKs generate one per call when the caller does not
                 supply one.
-            if_match: The draft's ETag. When given, a draft that has changed since is refused with 412. `*`
-                compares no ETag, as if none were sent.
+            if_match: The ETag of the version copied: the draft's, or with `from` that version's. When given, a
+                version that has changed since is refused with 412. `*` compares no ETag, as if none were
+                sent.
+            from_: The version to copy instead of the draft: a version's ID or name, or `live`. The new version
+                is based on it, and the draft is unchanged.
+
+                Added in Caitlyn 5.219.0.
             name: The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
                 name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
                 version `v<n>`, one more than the highest `v` number the agent has used.
@@ -921,7 +958,7 @@ class DraftScope:
         """
         return self._core.request(
             _operations.SAVE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "idempotency_key": idempotency_key, "if_match": if_match, "name": name, "note": note},
+            {"agent_id": self._ids["agentId"], "idempotency_key": idempotency_key, "if_match": if_match, "from_": from_, "name": name, "note": note},
             AgentVersion,
         )
 
@@ -1096,14 +1133,16 @@ class DraftScope:
         Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
         `v<n>`, then points live at it, so live always names a version. It needs the publish permission
         on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-        history for a named version. Called on a named version, it
-        points live at that version, which rolls back when live pointed at it before: nothing is copied,
-        and the history entry's `kind` is `rollback`.
+        history for a named version. Called on a named version that was never live, it points live at
+        that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+        version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+        `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+        so live's history shows each version as it went live, in order.
 
         A version's first publish records who published it and when on the version itself (`publishedAt`
         and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
         `published` once live moves on, and it never changes again. An archived version is
-        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
         database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 
         An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -1845,14 +1884,16 @@ class AgentVersionScope:
         Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
         `v<n>`, then points live at it, so live always names a version. It needs the publish permission
         on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-        history for a named version. Called on a named version, it
-        points live at that version, which rolls back when live pointed at it before: nothing is copied,
-        and the history entry's `kind` is `rollback`.
+        history for a named version. Called on a named version that was never live, it points live at
+        that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+        version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+        `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+        so live's history shows each version as it went live, in order.
 
         A version's first publish records who published it and when on the version itself (`publishedAt`
         and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
         `published` once live moves on, and it never changes again. An archived version is
-        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
         database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 
         An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -2557,6 +2598,7 @@ class ConversationScope:
         *,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        input_answers: Sequence[InputAnswer] | None = None,
     ) -> EventStream[ConversationEvent, Message]:
         """Sends a message and streams the answer as server-sent events.
 
@@ -2580,7 +2622,7 @@ class ConversationScope:
         Args:
             message: The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
                 is then asked to use them, and the conversation shows the message as its documents alone. A
-                call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+                call with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`.
             context: Structured context for this message only, at most 20 items and 16 KB in total. Not
                 stored on the conversation.
             attachments: Documents the message carries. The answering agent version's `attachments.maxFiles`
@@ -2591,6 +2633,25 @@ class ConversationScope:
                 `purpose.conversationId`), received and not yet used; otherwise the call is refused with
                 400 `VALIDATION_FAILED` at `/attachments/N/uploadId`. Each upload is used up when the
                 message is saved.
+            input_answers: Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or
+                `inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,
+                and not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at
+                `/inputAnswers`, as is a question that is not open, or `values` a question does not accept.
+
+                - **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open
+                  question of the conversation's latest answer is answered together, recorded as the person's
+                  own exactly as Caitlyn's chat records them, and the answer carries on from them in this
+                  call's stream (`message.started` names the same answer). One left open is refused; questions
+                  answered meanwhile get 409 `CONFLICT`.
+                - **A connector's questions** while its background task runs (widget `tool`
+                  `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream
+                  says so with `input.answered`. It then carries the conversation's next answer, which is the
+                  agent reporting the task once it ends, and ends with that answer's `message.completed`. A
+                  task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
+                  `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
+                  for gets 409 `CONFLICT`.
+
+                Added in Caitlyn 6.2.1.
 
         Raises:
             ConflictError: HTTP 409.
@@ -2611,7 +2672,7 @@ class ConversationScope:
         The request is sent when the call is made, whether or not the stream is read.
         """
         attachments_refs = attachment_refs(attachments, lambda f: UploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"conversationId": self._ids["conversationId"]}))) if attachments is not None else None
-        params: dict[str, object] = {"conversation_id": self._ids["conversationId"], "message": message, "context": context, "attachments": attachments_refs}
+        params: dict[str, object] = {"conversation_id": self._ids["conversationId"], "message": message, "context": context, "attachments": attachments_refs, "input_answers": input_answers}
         stream = self._core.stream(
             _operations.SEND_MESSAGE,
             params,
@@ -2731,10 +2792,12 @@ class ConversationMessageScope:
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
     """
 
+    tool_calls: ToolCallsCollection
 
     def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
+        self.tool_calls = ToolCallsCollection(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -2750,6 +2813,78 @@ class ConversationMessageScope:
     def message_id(self) -> str:
         """The `messageId` this scope holds."""
         return self._ids["messageId"]
+
+
+class ToolCallsCollection:
+    """`caitlyn.conversations(conversation_id).messages(message_id).tool_calls`: Call it with tool_call_id for one of them."""
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, tool_call_id: str) -> ToolCallScope:
+        """The scope of one: `caitlyn.conversations(conversation_id).messages(message_id).tool_calls(tool_call_id)`. Sends nothing."""
+        return ToolCallScope(self._core, {**self._ids, "toolCallId": tool_call_id})
+
+
+class ToolCallScope:
+    """`caitlyn.conversations(conversation_id).messages(message_id).tool_calls(tool_call_id)`: A tool call an answer made.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: SyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `toolCallId` this scope holds."""
+        return self._ids["toolCallId"]
+
+    @property
+    def conversation_id(self) -> str:
+        """The `conversationId` this scope holds."""
+        return self._ids["conversationId"]
+
+    @property
+    def message_id(self) -> str:
+        """The `messageId` this scope holds."""
+        return self._ids["messageId"]
+
+    @property
+    def tool_call_id(self) -> str:
+        """The `toolCallId` this scope holds."""
+        return self._ids["toolCallId"]
+
+    def get(self) -> ToolCall:
+        """Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the
+        conversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored
+        result that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in
+        ListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are
+        only those from documents the caller may read now, and a result that cannot be narrowed so is not
+        returned.
+
+        Added in Caitlyn 5.218.0. Stability: preview. `GET /v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}` (GetToolCall).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_TOOL_CALL,
+            {"conversation_id": self._ids["conversationId"], "message_id": self._ids["messageId"], "tool_call_id": self._ids["toolCallId"]},
+            ToolCall,
+        )
 
 
 class EventsScope:
@@ -7912,6 +8047,32 @@ class AsyncDraftScope:
         """The `version` this scope holds."""
         return self._ids["version"]
 
+    async def next_version_name(self) -> NextVersionName:
+        """The name the next version saved or published without a name will be given.
+
+        It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+        the caller chooses whether to name the version. It is not held: another version saved first takes
+        it, and the next is then one higher.
+
+        Added in Caitlyn 5.219.0. Stability: preview. `GET /v3/agents/{agentId}/versions/draft/next-name` (GetNextVersionName).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_NEXT_VERSION_NAME,
+            {"agent_id": self._ids["agentId"]},
+            NextVersionName,
+        )
+
     async def replace(
         self,
         *,
@@ -8049,6 +8210,7 @@ class AsyncDraftScope:
         *,
         idempotency_key: str | None = None,
         if_match: str | None = None,
+        from_: str | None = None,
         note: str | None = None,
     ) -> AgentVersion:
         """Saves the draft as a new named version, without changing live.
@@ -8056,11 +8218,13 @@ class AsyncDraftScope:
         Live does not change, and the draft carries on as before. The new version's `status` is `draft`
         until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
         once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-        tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
-        as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
-        was compared, the server reads it again and tries again, up to three attempts in all, then refuses
-        with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
-        refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
+        tested; without it, the draft is saved as it is now. With `from`, another version is copied
+        instead, so a published version can be the start of a new draft without touching the draft.
+        `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+        by another write while it is being saved, and no ETag was compared, the server reads it again and
+        tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+        try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+        `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction is refused with 422
         `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
 
         Added in Caitlyn 5.149.0. Stability: preview. `POST /v3/agents/{agentId}/versions/draft/save` (SaveDraftVersion).
@@ -8068,8 +8232,13 @@ class AsyncDraftScope:
         Args:
             idempotency_key: Makes the request safe to retry. The SDKs generate one per call when the caller does not
                 supply one.
-            if_match: The draft's ETag. When given, a draft that has changed since is refused with 412. `*`
-                compares no ETag, as if none were sent.
+            if_match: The ETag of the version copied: the draft's, or with `from` that version's. When given, a
+                version that has changed since is refused with 412. `*` compares no ETag, as if none were
+                sent.
+            from_: The version to copy instead of the draft: a version's ID or name, or `live`. The new version
+                is based on it, and the draft is unchanged.
+
+                Added in Caitlyn 5.219.0.
             name: The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
                 name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
                 version `v<n>`, one more than the highest `v` number the agent has used.
@@ -8095,7 +8264,7 @@ class AsyncDraftScope:
         """
         return await self._core.request(
             _operations.SAVE_DRAFT_VERSION,
-            {"agent_id": self._ids["agentId"], "idempotency_key": idempotency_key, "if_match": if_match, "name": name, "note": note},
+            {"agent_id": self._ids["agentId"], "idempotency_key": idempotency_key, "if_match": if_match, "from_": from_, "name": name, "note": note},
             AgentVersion,
         )
 
@@ -8270,14 +8439,16 @@ class AsyncDraftScope:
         Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
         `v<n>`, then points live at it, so live always names a version. It needs the publish permission
         on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-        history for a named version. Called on a named version, it
-        points live at that version, which rolls back when live pointed at it before: nothing is copied,
-        and the history entry's `kind` is `rollback`.
+        history for a named version. Called on a named version that was never live, it points live at
+        that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+        version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+        `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+        so live's history shows each version as it went live, in order.
 
         A version's first publish records who published it and when on the version itself (`publishedAt`
         and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
         `published` once live moves on, and it never changes again. An archived version is
-        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
         database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 
         An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -9024,14 +9195,16 @@ class AsyncAgentVersionScope:
         Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
         `v<n>`, then points live at it, so live always names a version. It needs the publish permission
         on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-        history for a named version. Called on a named version, it
-        points live at that version, which rolls back when live pointed at it before: nothing is copied,
-        and the history entry's `kind` is `rollback`.
+        history for a named version. Called on a named version that was never live, it points live at
+        that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+        version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+        `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+        so live's history shows each version as it went live, in order.
 
         A version's first publish records who published it and when on the version itself (`publishedAt`
         and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
         `published` once live moves on, and it never changes again. An archived version is
-        refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+        refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
         database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 
         An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -9746,6 +9919,7 @@ class AsyncConversationScope:
         *,
         context: Sequence[ContextItem] | None = None,
         attachments: Sequence[FileInput | UploadId | AttachmentReference] | None = None,
+        input_answers: Sequence[InputAnswer] | None = None,
     ) -> AsyncEventStream[ConversationEvent, Message]:
         """Sends a message and streams the answer as server-sent events.
 
@@ -9769,7 +9943,7 @@ class AsyncConversationScope:
         Args:
             message: The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
                 is then asked to use them, and the conversation shows the message as its documents alone. A
-                call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+                call with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`.
             context: Structured context for this message only, at most 20 items and 16 KB in total. Not
                 stored on the conversation.
             attachments: Documents the message carries. The answering agent version's `attachments.maxFiles`
@@ -9780,6 +9954,25 @@ class AsyncConversationScope:
                 `purpose.conversationId`), received and not yet used; otherwise the call is refused with
                 400 `VALIDATION_FAILED` at `/attachments/N/uploadId`. Each upload is used up when the
                 message is saved.
+            input_answers: Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or
+                `inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,
+                and not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at
+                `/inputAnswers`, as is a question that is not open, or `values` a question does not accept.
+
+                - **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open
+                  question of the conversation's latest answer is answered together, recorded as the person's
+                  own exactly as Caitlyn's chat records them, and the answer carries on from them in this
+                  call's stream (`message.started` names the same answer). One left open is refused; questions
+                  answered meanwhile get 409 `CONFLICT`.
+                - **A connector's questions** while its background task runs (widget `tool`
+                  `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream
+                  says so with `input.answered`. It then carries the conversation's next answer, which is the
+                  agent reporting the task once it ends, and ends with that answer's `message.completed`. A
+                  task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
+                  `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
+                  for gets 409 `CONFLICT`.
+
+                Added in Caitlyn 6.2.1.
 
         Raises:
             ConflictError: HTTP 409.
@@ -9800,7 +9993,7 @@ class AsyncConversationScope:
         The request is sent when the call is made, whether or not the stream is read.
         """
         attachments_refs = await attachment_refs_async(attachments, lambda f: AsyncUploadsCollection(self._core, {}).send(f, purpose=UploadPurpose.model_validate({"conversationId": self._ids["conversationId"]}))) if attachments is not None else None
-        params: dict[str, object] = {"conversation_id": self._ids["conversationId"], "message": message, "context": context, "attachments": attachments_refs}
+        params: dict[str, object] = {"conversation_id": self._ids["conversationId"], "message": message, "context": context, "attachments": attachments_refs, "input_answers": input_answers}
         stream = self._core.stream(
             _operations.SEND_MESSAGE,
             params,
@@ -9925,10 +10118,12 @@ class AsyncConversationMessageScope:
     Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
     """
 
+    tool_calls: AsyncToolCallsCollection
 
     def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
         self._core = core
         self._ids: dict[str, Any] = dict(ids)
+        self.tool_calls = AsyncToolCallsCollection(core, self._ids)
 
     @property
     def id(self) -> str:
@@ -9944,6 +10139,78 @@ class AsyncConversationMessageScope:
     def message_id(self) -> str:
         """The `messageId` this scope holds."""
         return self._ids["messageId"]
+
+
+class AsyncToolCallsCollection:
+    """`caitlyn.conversations(conversation_id).messages(message_id).tool_calls`: Call it with tool_call_id for one of them."""
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    def __call__(self, tool_call_id: str) -> AsyncToolCallScope:
+        """The scope of one: `caitlyn.conversations(conversation_id).messages(message_id).tool_calls(tool_call_id)`. Sends nothing."""
+        return AsyncToolCallScope(self._core, {**self._ids, "toolCallId": tool_call_id})
+
+
+class AsyncToolCallScope:
+    """`caitlyn.conversations(conversation_id).messages(message_id).tool_calls(tool_call_id)`: A tool call an answer made.
+
+    Making it sends nothing: a scope is a reference, and each call on it fills in its identifiers.
+    """
+
+
+    def __init__(self, core: AsyncClientCore, ids: Mapping[str, Any]) -> None:
+        self._core = core
+        self._ids: dict[str, Any] = dict(ids)
+
+    @property
+    def id(self) -> str:
+        """The `toolCallId` this scope holds."""
+        return self._ids["toolCallId"]
+
+    @property
+    def conversation_id(self) -> str:
+        """The `conversationId` this scope holds."""
+        return self._ids["conversationId"]
+
+    @property
+    def message_id(self) -> str:
+        """The `messageId` this scope holds."""
+        return self._ids["messageId"]
+
+    @property
+    def tool_call_id(self) -> str:
+        """The `toolCallId` this scope holds."""
+        return self._ids["toolCallId"]
+
+    async def get(self) -> ToolCall:
+        """Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the
+        conversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored
+        result that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in
+        ListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are
+        only those from documents the caller may read now, and a result that cannot be narrowed so is not
+        returned.
+
+        Added in Caitlyn 5.218.0. Stability: preview. `GET /v3/conversations/{conversationId}/messages/{messageId}/tool-calls/{toolCallId}` (GetToolCall).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_TOOL_CALL,
+            {"conversation_id": self._ids["conversationId"], "message_id": self._ids["messageId"], "tool_call_id": self._ids["toolCallId"]},
+            ToolCall,
+        )
 
 
 class AsyncEventsScope:

@@ -583,6 +583,24 @@ impl AgentDraftScope {
         AgentDraftUnattendedRunTriggers::from_ids(self.core.clone(), vec![self.agent_id.clone(), self.version.clone()])
     }
 
+    /// The name the next version saved or published without a name will be given.
+    ///
+    /// It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+    /// the caller chooses whether to name the version. It is not held: another version saved first takes
+    /// it, and the next is then one higher.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.219.0; preview.
+    pub fn next_version_name(&self) -> GetNextVersionNameRequest {
+        let mut input = GetNextVersionNameInput::default();
+        input.agent_id = self.agent_id.clone();
+        GetNextVersionNameRequest::new(self.core.clone(), input, vec![self.agent_id.clone(), self.version.clone()])
+    }
+
     /// Replaces the draft with a whole configuration; `If-Match` is optional.
     ///
     /// The draft becomes exactly the configuration sent, with defaults for every absent member: this is
@@ -632,12 +650,14 @@ impl AgentDraftScope {
     /// Live does not change, and the draft carries on as before. The new version's `status` is `draft`
     /// until it is first published: until then it can be edited (UpdateAgentVersion) and deleted, and
     /// once published it never changes. Send the draft's ETag as `If-Match` to save only the draft you
-    /// tested; without it, the draft is saved as it is now. `If-Match: *` compares no ETag: it is treated
-    /// as no `If-Match`. If the draft is changed by another write while it is being saved, and no ETag
-    /// was compared, the server reads it again and tries again, up to three attempts in all, then refuses
-    /// with 409 `CONFLICT`: the draft kept changing, so try again. With an ETag, a draft that changed is
-    /// refused with 412 and not tried again. Without `name`, the server names the version `v<n>`. A draft
-    /// too large to copy in one database transaction is refused with 422
+    /// tested; without it, the draft is saved as it is now. With `from`, another version is copied
+    /// instead, so a published version can be the start of a new draft without touching the draft.
+    /// `If-Match: *` compares no ETag: it is treated as no `If-Match`. If the version copied is changed
+    /// by another write while it is being saved, and no ETag was compared, the server reads it again and
+    /// tries again, up to three attempts in all, then refuses with 409 `CONFLICT`: it kept changing, so
+    /// try again. With an ETag, a version that changed is refused with 412 and not tried again. Without
+    /// `name`, the server names the version `v<n>`. A draft too large to copy in one database transaction
+    /// is refused with 422
     /// `VERSION_TOO_LARGE`. Returns the new version, and `Location` names it.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
@@ -731,14 +751,16 @@ impl AgentDraftScope {
     /// Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
     /// `v<n>`, then points live at it, so live always names a version. It needs the publish permission
     /// on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-    /// history for a named version. Called on a named version, it
-    /// points live at that version, which rolls back when live pointed at it before: nothing is copied,
-    /// and the history entry's `kind` is `rollback`.
+    /// history for a named version. Called on a named version that was never live, it points live at
+    /// that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+    /// version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+    /// `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+    /// so live's history shows each version as it went live, in order.
     ///
     /// A version's first publish records who published it and when on the version itself (`publishedAt`
     /// and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
     /// `published` once live moves on, and it never changes again. An archived version is
-    /// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+    /// refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
     /// database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
     ///
     /// An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -1257,14 +1279,16 @@ impl AgentVersionScope {
     /// Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
     /// `v<n>`, then points live at it, so live always names a version. It needs the publish permission
     /// on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-    /// history for a named version. Called on a named version, it
-    /// points live at that version, which rolls back when live pointed at it before: nothing is copied,
-    /// and the history entry's `kind` is `rollback`.
+    /// history for a named version. Called on a named version that was never live, it points live at
+    /// that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+    /// version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+    /// `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+    /// so live's history shows each version as it went live, in order.
     ///
     /// A version's first publish records who published it and when on the version itself (`publishedAt`
     /// and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
     /// `published` once live moves on, and it never changes again. An archived version is
-    /// refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+    /// refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
     /// database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
     ///
     /// An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -1925,6 +1949,82 @@ impl ConversationMessageScope {
     /// The identifier of the thing this scope is.
     pub fn id(&self) -> &str {
         &self.message_id
+    }
+
+    /// One of the tool_calls, by its toolCallId. It sends nothing.
+    pub fn tool_call(&self, tool_call_id: impl Into<String>) -> ToolCallScope {
+        ToolCallScope::from_ids(
+            self.core.clone(),
+            vec![self.conversation_id.clone(), self.message_id.clone(), tool_call_id.into()],
+        )
+    }
+}
+
+/// A scope, `caitlyn.conversations(conversationId).messages(messageId).toolCalls(toolCallId)`: one
+/// thing, with every call about it. Making it sends nothing.
+#[derive(Clone, Debug)]
+pub struct ToolCallScope {
+    #[allow(dead_code)]
+    pub(crate) core: rt::Client,
+    pub(crate) conversation_id: String,
+    pub(crate) message_id: String,
+    pub(crate) tool_call_id: String,
+}
+
+impl ToolCallScope {
+    pub(crate) fn from_ids(core: rt::Client, ids: Vec<String>) -> Self {
+        let mut ids = ids.into_iter();
+        ToolCallScope {
+            core,
+            conversation_id: ids.next().unwrap_or_default(),
+            message_id: ids.next().unwrap_or_default(),
+            tool_call_id: ids.next().unwrap_or_default(),
+        }
+    }
+
+    /// The `conversationId` this scope holds.
+    pub fn conversation_id(&self) -> &str {
+        &self.conversation_id
+    }
+
+    /// The `messageId` this scope holds.
+    pub fn message_id(&self) -> &str {
+        &self.message_id
+    }
+
+    /// The `toolCallId` this scope holds.
+    pub fn tool_call_id(&self) -> &str {
+        &self.tool_call_id
+    }
+
+    /// The identifier of the thing this scope is.
+    pub fn id(&self) -> &str {
+        &self.tool_call_id
+    }
+
+    /// Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the
+    /// conversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored
+    /// result that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in
+    /// ListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are
+    /// only those from documents the caller may read now, and a result that cannot be narrowed so is not
+    /// returned.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 5.218.0; preview.
+    pub fn get(&self) -> GetToolCallRequest {
+        let mut input = GetToolCallInput::default();
+        input.conversation_id = self.conversation_id.clone();
+        input.message_id = self.message_id.clone();
+        input.tool_call_id = self.tool_call_id.clone();
+        GetToolCallRequest::new(
+            self.core.clone(),
+            input,
+            vec![self.conversation_id.clone(), self.message_id.clone(), self.tool_call_id.clone()],
+        )
     }
 }
 

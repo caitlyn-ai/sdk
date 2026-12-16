@@ -8718,6 +8718,122 @@ impl std::future::IntoFuture for GetKnowledgeBaseRequest {
     }
 }
 
+/// The input of GetNextVersionName. The scope a call is made on fills its identifiers;
+/// [`GetNextVersionNameRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetNextVersionNameInput {
+    /// The agent whose next version is named.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub agent_id: String,
+}
+
+static OP_GET_NEXT_VERSION_NAME: rt::Operation = rt::Operation {
+    name: "GetNextVersionName",
+    method: "GET",
+    since: Some("5.219.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_next_version_name(input: &GetNextVersionNameInput) -> Result<rt::Request, rt::Error> {
+    if input.agent_id.is_empty() {
+        return Err(rt::Error::missing_input("GetNextVersionName", "agentId"));
+    }
+    let req = rt::Request::new(["/v3/agents/", &rt::path_label(&input.agent_id), "/versions/draft/next-name"].concat());
+    Ok(req)
+}
+
+async fn read_get_next_version_name(resp: rt::Response) -> Result<NextVersionName, rt::Error> {
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: NextVersionName = resp.json().await?;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request GetNextVersionName sends: made by `client.agent(…).draft().next_version_name(…)`. Set
+/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetNextVersionNameRequest {
+    core: rt::Client,
+    input: GetNextVersionNameInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetNextVersionNameRequest {
+    pub(crate) fn new(core: rt::Client, input: GetNextVersionNameInput, ids: Vec<String>) -> Self {
+        GetNextVersionNameRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetNextVersionNameInput`]. The identifiers the scope filled are
+    /// kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetNextVersionNameInput) -> Self {
+        if input.agent_id.is_empty() {
+            input.agent_id = std::mem::take(&mut self.input.agent_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<NextVersionName, Error>> {
+        let GetNextVersionNameRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_next_version_name(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_GET_NEXT_VERSION_NAME, req, &opts).await.map_err(Error::from)?;
+            let out = read_get_next_version_name(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetNextVersionNameRequest {
+    type Output = Result<NextVersionName, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<NextVersionName, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of GetOperation. The scope a call is made on fills its identifiers;
 /// [`GetOperationRequest`] sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -8944,6 +9060,154 @@ impl GetOrganisationRequest {
 impl std::future::IntoFuture for GetOrganisationRequest {
     type Output = Result<OrganisationDetails, Error>;
     type IntoFuture = rt::BoxFuture<'static, Result<OrganisationDetails, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetToolCall. The scope a call is made on fills its identifiers; [`GetToolCallRequest`]
+/// sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetToolCallInput {
+    /// The conversation the answer is in.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub conversation_id: String,
+    /// The answer that made the call.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub message_id: String,
+    /// The call, as `toolCalls` names it.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub tool_call_id: String,
+}
+
+static OP_GET_TOOL_CALL: rt::Operation = rt::Operation {
+    name: "GetToolCall",
+    method: "GET",
+    since: Some("5.218.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_tool_call(input: &GetToolCallInput) -> Result<rt::Request, rt::Error> {
+    if input.conversation_id.is_empty() {
+        return Err(rt::Error::missing_input("GetToolCall", "conversationId"));
+    }
+    if input.message_id.is_empty() {
+        return Err(rt::Error::missing_input("GetToolCall", "messageId"));
+    }
+    if input.tool_call_id.is_empty() {
+        return Err(rt::Error::missing_input("GetToolCall", "toolCallId"));
+    }
+    let req = rt::Request::new(
+        [
+            "/v3/conversations/",
+            &rt::path_label(&input.conversation_id),
+            "/messages/",
+            &rt::path_label(&input.message_id),
+            "/tool-calls/",
+            &rt::path_label(&input.tool_call_id),
+        ]
+        .concat(),
+    );
+    Ok(req)
+}
+
+async fn read_get_tool_call(resp: rt::Response) -> Result<ToolCall, rt::Error> {
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: ToolCall = resp.json().await?;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request GetToolCall sends: made by `client.conversation(…).message(…).tool_call(…).get(…)`. Set
+/// the members the call did not take as arguments, and the call options, then `.send().await` it (or
+/// `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetToolCallRequest {
+    core: rt::Client,
+    input: GetToolCallInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetToolCallRequest {
+    pub(crate) fn new(core: rt::Client, input: GetToolCallInput, ids: Vec<String>) -> Self {
+        GetToolCallRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetToolCallInput`]. The identifiers the scope filled are kept
+    /// where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetToolCallInput) -> Self {
+        if input.conversation_id.is_empty() {
+            input.conversation_id = std::mem::take(&mut self.input.conversation_id);
+        }
+        if input.message_id.is_empty() {
+            input.message_id = std::mem::take(&mut self.input.message_id);
+        }
+        if input.tool_call_id.is_empty() {
+            input.tool_call_id = std::mem::take(&mut self.input.tool_call_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<ToolCall, Error>> {
+        let GetToolCallRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_tool_call(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_GET_TOOL_CALL, req, &opts).await.map_err(Error::from)?;
+            let out = read_get_tool_call(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetToolCallRequest {
+    type Output = Result<ToolCall, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<ToolCall, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()
@@ -16272,6 +16536,12 @@ pub struct SaveDraftVersionInput {
     /// Sent in the path.
     #[serde(skip)]
     pub agent_id: String,
+    /// The version to copy instead of the draft: a version's ID or name, or `live`. The new version
+    /// is based on it, and the draft is unchanged.
+    ///
+    /// Since Caitlyn 5.219.0: refused before sending to an older server.
+    #[serde(rename = "from", skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
     /// The new version's name, unique within the agent, and never `draft`, `live`, `latest` or `none`. A
     /// name already used is refused with 409 `ALREADY_EXISTS`. Without one, the server names the
     /// version `v<n>`, one more than the highest `v` number the agent has used.
@@ -16299,6 +16569,9 @@ fn build_save_draft_version(input: &SaveDraftVersionInput) -> Result<rt::Request
         return Err(rt::Error::missing_input("SaveDraftVersion", "agentId"));
     }
     let mut req = rt::Request::new(["/v3/agents/", &rt::path_label(&input.agent_id), "/versions/draft/save"].concat());
+    if input.from.is_some() {
+        req.since("from", "5.219.0");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -16336,6 +16609,13 @@ impl SaveDraftVersionRequest {
             opts: rt::CallOptions::default(),
             ids,
         }
+    }
+
+    /// The version to copy instead of the draft: a version's ID or name, or `live`. The new version
+    /// is based on it, and the draft is unchanged.
+    pub fn from(mut self, v: impl Into<String>) -> Self {
+        self.input.from = Some(v.into());
+        self
     }
 
     /// Why it was saved, at most 2,000 characters.
@@ -16417,7 +16697,7 @@ pub struct SendMessageInput {
     pub conversation_id: String,
     /// The message, at most 32,000 characters. Leave it out to send only `attachments`: the agent
     /// is then asked to use them, and the conversation shows the message as its documents alone. A
-    /// call with neither is refused with 400 `VALIDATION_FAILED` at `/message`.
+    /// call with neither, and no `inputAnswers`, is refused with 400 `VALIDATION_FAILED` at `/message`.
     #[serde(rename = "message", skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     /// Structured context for this message only, at most 20 items and 16 KB in total. Not
@@ -16434,6 +16714,27 @@ pub struct SendMessageInput {
     /// message is saved.
     #[serde(rename = "attachments", skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<AttachmentReference>>,
+    /// Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or
+    /// `inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,
+    /// and not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at
+    /// `/inputAnswers`, as is a question that is not open, or `values` a question does not accept.
+    ///
+    /// - **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open
+    /// question of the conversation's latest answer is answered together, recorded as the person's
+    /// own exactly as Caitlyn's chat records them, and the answer carries on from them in this
+    /// call's stream (`message.started` names the same answer). One left open is refused; questions
+    /// answered meanwhile get 409 `CONFLICT`.
+    /// - **A connector's questions** while its background task runs (widget `tool`
+    /// `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream
+    /// says so with `input.answered`. It then carries the conversation's next answer, which is the
+    /// agent reporting the task once it ends, and ends with that answer's `message.completed`. A
+    /// task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
+    /// `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
+    /// for gets 409 `CONFLICT`.
+    ///
+    /// Since Caitlyn 6.2.1: refused before sending to an older server.
+    #[serde(rename = "inputAnswers", skip_serializing_if = "Option::is_none")]
+    pub input_answers: Option<Vec<InputAnswer>>,
 }
 
 static OP_SEND_MESSAGE: rt::Operation = rt::Operation {
@@ -16453,6 +16754,9 @@ fn build_send_message(input: &SendMessageInput) -> Result<rt::Request, rt::Error
         return Err(rt::Error::missing_input("SendMessage", "conversationId"));
     }
     let mut req = rt::Request::new(["/v3/conversations/", &rt::path_label(&input.conversation_id), "/messages"].concat());
+    if input.input_answers.is_some() {
+        req.since("inputAnswers", "6.2.1");
+    }
     req.json_body(input)?;
     Ok(req)
 }
@@ -16497,6 +16801,28 @@ impl SendMessageRequest {
     /// used up by the call, so making it again with the same files uploads them again.
     pub fn attachments(mut self, v: impl IntoIterator<Item = impl Into<rt::Attachment>>) -> Self {
         self.attach = Some(v.into_iter().map(Into::into).collect());
+        self
+    }
+
+    /// Answers questions instead of sending a message, each by its `inputId` (`input.requested`, or
+    /// `inputRequests` on an answer in ListMessages). Not with `message`, `attachments` or `context`,
+    /// and not both kinds of question at once: either is refused with 400 `VALIDATION_FAILED` at
+    /// `/inputAnswers`, as is a question that is not open, or `values` a question does not accept.
+    ///
+    /// - **The agent's questions** (askVia cards, whose widget's `tool` starts `askVia`): every open
+    /// question of the conversation's latest answer is answered together, recorded as the person's
+    /// own exactly as Caitlyn's chat records them, and the answer carries on from them in this
+    /// call's stream (`message.started` names the same answer). One left open is refused; questions
+    /// answered meanwhile get 409 `CONFLICT`.
+    /// - **A connector's questions** while its background task runs (widget `tool`
+    /// `connectorQuestion`): each answer goes to the connector, never to the agent, and the stream
+    /// says so with `input.answered`. It then carries the conversation's next answer, which is the
+    /// agent reporting the task once it ends, and ends with that answer's `message.completed`. A
+    /// task can run for hours, longer than a stream stays open: reconnect with WatchConversation and
+    /// `Last-Event-ID`, as for any stream the server ends early. One answered or no longer waited
+    /// for gets 409 `CONFLICT`.
+    pub fn input_answers(mut self, v: impl IntoIterator<Item = InputAnswer>) -> Self {
+        self.input.input_answers = Some(v.into_iter().collect());
         self
     }
 

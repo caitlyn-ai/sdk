@@ -1476,6 +1476,30 @@ class DeleteAgentResult(CaitlynResult):
     """
 
 
+class NextVersionName(CaitlynResult):
+    """The result: The name the next version saved or published without a name will be given.
+
+    It is `v<n>`, one more than the highest `v` number the agent has used, so a form can show it before
+    the caller chooses whether to name the version. It is not held: another version saved first takes
+    it, and the next is then one higher.
+    """
+
+    name: str
+    """The name, `v<n>`."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
 class VersionSource(OpenEnum):
     """How a version was made. Open: new values may be added.
 
@@ -1575,7 +1599,9 @@ class AgentVersion(CaitlynModel):
     """The note written when the version was saved or published."""
     changed_members: list[str] | None = None
     """The members that differ from the version this one was made from (`basedOn`); for the draft,
-    from live. Lists are compared by their items' keys.
+    from live. A version made from the draft differs from live until it has been live, as the
+    draft does; once it has been live it lists what its first publish changed against the version
+    live before it, since the draft has changed since. Lists are compared by their items' keys.
     """
     configuration: AgentConfiguration | None = None
     """The version's configuration. Present on a single read and on the draft operations; absent in
@@ -1655,7 +1681,7 @@ class HistoryChangeKind(OpenEnum):
     PUBLISH = "publish"
     """A version was published that live had not pointed at before."""
     ROLLBACK = "rollback"
-    """Live was pointed back at a version it had pointed at before."""
+    """Live was returned to a version it had pointed at before, through a new copy of that version."""
     MIGRATION = "migration"
     """Live was set when the agent was carried over from before v3."""
 
@@ -2213,6 +2239,43 @@ class Citation(CaitlynModel):
     """
 
 
+class InputRequestStatus(OpenEnum):
+    """Whether a question is still waiting. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    OPEN = "open"
+    """Waiting for the person."""
+    ANSWERED = "answered"
+    """Answered, declined or dismissed; `answer` says how."""
+    EXPIRED = "expired"
+    """No longer waiting, and never answered: the conversation moved on to a later message, or the connector that
+    asked stopped waiting. Final.
+    """
+
+
+class InputRequest(CaitlynModel):
+    """A question an answer asked the person with a card, and whether it has been answered: the agent's
+    (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card
+    asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in
+    Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.
+    """
+
+    id: str
+    """The question's identifier, which SendMessage's `inputAnswers` answers it by."""
+    widget: JsonValue
+    """The card, exactly as `input.requested` streamed it: for the agent's question, its tool,
+    `toolCallId` and input; for a connector's, `{tool: "connectorQuestion", inputId, input}`, whose
+    `input` names the connector and its tool, and holds what it asks (`message`, in its own words),
+    its `mode` (`form` or `url`), and its `requestedSchema` or the `url` it sends the person to.
+    """
+    status: InputRequestStatus
+    """Whether the question is still waiting."""
+    answer: JsonValue | None = None
+    """How it was answered, once it has been: the card's result as its tool defines it."""
+
+
 class MessageRole(OpenEnum):
     """Who wrote a message. Open: new values may be added.
 
@@ -2223,6 +2286,87 @@ class MessageRole(OpenEnum):
     """The person or client that sent it."""
     ASSISTANT = "assistant"
     """The agent."""
+
+
+class ToolArgumentsOmission(OpenEnum):
+    """Why a tool call's arguments are not shown. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    TOO_LARGE = "too_large"
+    """Larger than 16,384 bytes of JSON, so a page of messages stays a bounded size: read them whole with
+    GetToolCall.
+    """
+
+
+class ToolResultOmission(OpenEnum):
+    """Why a tool call's result is not shown. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    TOO_LARGE = "too_large"
+    """Larger than 16,384 bytes of JSON, the size past which Caitlyn stores a tool result outside the
+    conversation, where the agent reads it back only when it needs it again; or larger than that once
+    the passages the caller may read are put back. ListMessages does not show those results, so a page
+    of messages stays a bounded size: read one whole with GetToolCall.
+    """
+    OWNER_ONLY = "owner_only"
+    """Results are the conversation's owner's: someone it is shared with sees each call, not what it
+    returned.
+    """
+    DOCUMENT_ACCESS = "document_access"
+    """The tool's result may hold text from documents without the references Caitlyn checks a reader's
+    access by, so it cannot be narrowed to what the caller may read now: one that reads documents or
+    works from them (such as `queryKnowledgeBase`), or a built-in tool not yet known to return none.
+    """
+
+
+class ToolStatus(OpenEnum):
+    """How a tool call ended. Open: new values may be added. Every value is final.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    SUCCEEDED = "succeeded"
+    """The call succeeded."""
+    FAILED = "failed"
+    """The call failed."""
+    INTERRUPTED = "interrupted"
+    """The answer ended before the call finished. Only on a saved answer's `toolCalls`."""
+
+
+class MessageToolCall(CaitlynModel):
+    """A tool call an answer made, as it ended."""
+
+    tool_call_id: str
+    """The call's identifier, as `tool.started` and `tool.finished` named it."""
+    tool_name: str
+    """The tool called."""
+    arguments: JsonValue | None = None
+    """The arguments the agent called it with, when they can be shown: else `argumentsOmitted` says why."""
+    arguments_omitted: ToolArgumentsOmission | None = None
+    """Why `arguments` is absent although the call was made with some."""
+    status: ToolStatus
+    """How the call ended."""
+    result: JsonValue | None = None
+    """The call's result, as the agent read it, when it can be shown: else `resultOmitted` says why.
+    A knowledge-base search's passages are only those from documents the caller may read now;
+    `resultWithheldCount` counts the others, which are left out.
+    """
+    result_bytes: int | None = None
+    """The size of the call's whole result, in bytes of JSON, when it has one the caller may have. For a
+    `too_large` result stored outside the conversation it is the size Caitlyn stored; for one kept in it,
+    the size it would have as the caller reads it, passages put back.
+    """
+    result_omitted: ToolResultOmission | None = None
+    """Why `result` is absent although the call has one."""
+    result_withheld_count: int | None = None
+    """How many passages of the result were left out because the caller may not read their documents
+    now, or because their access cannot be checked: a knowledge-base search's passage with no reference
+    to its document, or a passage another agent's answer quoted. Absent when none were.
+    """
 
 
 class Message(CaitlynModel):
@@ -2240,6 +2384,21 @@ class Message(CaitlynModel):
     """The passages an answer cites, in citation number order."""
     attachments: list[MessageAttachment] | None = None
     """The documents the message carries, in the order they were sent."""
+    tool_calls: list[MessageToolCall] | None = None
+    """The tool calls an answer made, in order. Absent on a person's message and on an answer that
+    called none. On a `message.completed` streamed as the answer ends, also absent when the answer was
+    not saved in time, and in an unattended run's watch, whose `unattended_run.ended` carries them in
+    the run's `result`: read the answer with ListMessages. A question the agent asked with a card is in `inputRequests`, not here.
+
+    Added in Caitlyn 5.218.0.
+    """
+    input_requests: list[InputRequest] | None = None
+    """The questions an answer asked with cards, in order, each as `input.requested` streamed it and
+    whether it has been answered. Absent when it asked none. A question the agent withdrew before
+    the answer ended is left out, though `input.requested` streamed it.
+
+    Added in Caitlyn 5.218.0.
+    """
     created_at: datetime
     """When the message was written."""
 
@@ -2697,14 +2856,16 @@ class PublishAgentVersionResult(CaitlynResult):
     Called on `draft`, it first keeps the draft as a new version, named `name` or, without one,
     `v<n>`, then points live at it, so live always names a version. It needs the publish permission
     on the agent, update on the agent, and the version's own grant: the draft grant for `draft`, and
-    history for a named version. Called on a named version, it
-    points live at that version, which rolls back when live pointed at it before: nothing is copied,
-    and the history entry's `kind` is `rollback`.
+    history for a named version. Called on a named version that was never live, it points live at
+    that version and copies nothing. Called on a version live pointed at before, it rolls back: the
+    version is kept as a new version named `v<n>`, based on the earlier one, with a note that starts
+    `Rolled back to <name>.`, and live points at the copy. The history entry's `kind` is `rollback`,
+    so live's history shows each version as it went live, in order.
 
     A version's first publish records who published it and when on the version itself (`publishedAt`
     and `publishedBy`), and a version in `draft` status is never `draft` again: it is `live`, and
     `published` once live moves on, and it never changes again. An archived version is
-    refused with 409 `VERSION_ARCHIVED`; restore it first. A draft too large to copy in one
+    refused with 409 `VERSION_ARCHIVED`; restore it first. A version too large to copy in one
     database transaction is refused with 422 `VERSION_TOO_LARGE` before anything is written.
 
     An agent keeps at most 20 published versions unarchived. After live moves, the oldest beyond 20
@@ -3247,6 +3408,64 @@ class AsyncListMessagesPage(AsyncCaitlynPage):
     seen and refuse to call operations or send members newer than it.
 
     From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class ToolCall(CaitlynResult):
+    """The result: Reads one tool call an answer made, with its whole result: a result Caitlyn stored outside the
+    conversation, which ListMessages leaves out (`resultOmitted` `too_large`), is read back. A stored
+    result that cannot be read is an `INTERNAL` error, never an empty result. The same rules apply as in
+    ListMessages: only the conversation's owner gets a result, a knowledge-base search's passages are
+    only those from documents the caller may read now, and a result that cannot be narrowed so is not
+    returned.
+    """
+
+    tool_call: MessageToolCall
+    """The call, with its whole result where the caller may have it."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class InputAnswerAction(OpenEnum):
+    """What a person did with a question. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    ACCEPT = "accept"
+    """Answered it, with `values`."""
+    DECLINE = "decline"
+    """Chose not to answer it."""
+    CANCEL = "cancel"
+    """Dismissed it without choosing."""
+
+
+class InputAnswer(CaitlynModel):
+    """An answer to one question the agent asked with a card."""
+
+    input_id: str
+    """The question answered: `widget.toolCallId` of its `input.requested` event, or its `id` in
+    the answer's `inputRequests`.
+    """
+    action: InputAnswerAction
+    """What the person did with the question."""
+    values: JsonValue | None = None
+    """The answer. For a form (`askViaForm`, or a connector's question with `mode` `form`), each
+    field's value by its name: text for `askViaForm`, and for a connector's form the type its
+    `requestedSchema` gives the field. For any other card, the card's result as its tool defines it,
+    for example `{"selection": "yes"}` for `askViaButtons`. Required when `action` is `accept` on a
+    form or card, absent for a connector's page (`mode` `url`), and never with `decline` or
+    `cancel`.
     """
 
 
@@ -6832,18 +7051,6 @@ class ProgressStatus(OpenEnum):
     """The step finished. Final."""
     FAILED = "failed"
     """The step failed. Final."""
-
-
-class ToolStatus(OpenEnum):
-    """How a tool call ended. Open: new values may be added. Every value is final.
-
-    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
-    """
-
-    SUCCEEDED = "succeeded"
-    """The call succeeded."""
-    FAILED = "failed"
-    """The call failed."""
 
 
 class ToolFinished(CaitlynModel):
