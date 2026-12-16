@@ -780,7 +780,10 @@ class UnattendedProgressSource(OpenEnum):
     PHASES = "phases"
     """One unit per phase of the workflow."""
     POLICY_SECTIONS = "policy_sections"
-    """One unit per policy section the review grades, for a workflow with a policy review phase."""
+    """Units of work in a policy review, for a workflow with a policy review phase. Despite the name, the
+    progress counts these units, not policy sections: ten units per policy section the review grades,
+    with finer units while the evidence is read.
+    """
 
 
 class RecipientAddressesWhen(OpenEnum):
@@ -2178,9 +2181,12 @@ class ProgressUnit(OpenEnum):
     PHASES = "phases"
     """Each unit is one phase of an agent's workflow; a phase the run passes over counts as done."""
     POLICY_SECTIONS = "policy_sections"
-    """Each unit is one policy section the run's review grades. Writing the findings and writing the
-    report count as one unit each. Reading the evidence counts as several units, about three tenths
-    of the total, which complete as the documents are opened and read for each rule.
+    """Units of work in a policy review. Despite the name, `completed` and `total` count these units, not
+    policy sections: they are fine-grained so a progress bar moves smoothly. Each policy section the
+    review grades counts as ten units, and so do grouping the findings and writing the report.
+    Reading the evidence takes about three tenths of the total, in single units that complete as
+    files still being uploaded arrive, as each document's text is extracted and as the documents are
+    read for each rule. Show the units as a percentage, not as a count of sections.
     """
 
 
@@ -2192,7 +2198,7 @@ class UnattendedRunProgress(CaitlynModel):
     total: int
     """Units in all."""
     unit: ProgressUnit
-    """What a unit is: a phase, or a policy section."""
+    """What a unit is: a phase, or a fine-grained unit of a policy review (ten to a policy section)."""
     label: str | None = None
     """What the run is doing now, for display, for example "Reviewing section 3: Data retention"."""
 
@@ -6291,7 +6297,7 @@ class OrganisationCostSettings(CaitlynModel):
     """Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.
     Sent only to a caller who may change the cost settings.
 
-    Added in Caitlyn 6.3.2.
+    Added in Caitlyn 6.4.0.
     """
 
 

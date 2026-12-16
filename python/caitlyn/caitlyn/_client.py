@@ -6565,7 +6565,7 @@ class CostSettingsScope:
         caller who may change them. People with `config.organisation.costs.update` change them; for now
         that is Caitlyn's developers.
 
-        Added in Caitlyn 6.3.2. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
+        Added in Caitlyn 6.4.0. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
 
         Raises:
             GoneError: HTTP 410.
@@ -6599,7 +6599,7 @@ class CostSettingsScope:
         `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
         can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
 
-        Added in Caitlyn 6.3.2. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
+        Added in Caitlyn 6.4.0. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
 
         Args:
             if_match: The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send
@@ -14004,7 +14004,7 @@ class AsyncCostSettingsScope:
         caller who may change them. People with `config.organisation.costs.update` change them; for now
         that is Caitlyn's developers.
 
-        Added in Caitlyn 6.3.2. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
+        Added in Caitlyn 6.4.0. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
 
         Raises:
             GoneError: HTTP 410.
@@ -14038,7 +14038,7 @@ class AsyncCostSettingsScope:
         `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
         can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
 
-        Added in Caitlyn 6.3.2. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
+        Added in Caitlyn 6.4.0. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
 
         Args:
             if_match: The cost settings' current ETag. A stale value is refused with 412. The SDKs will not send

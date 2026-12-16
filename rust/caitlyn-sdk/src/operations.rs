@@ -9075,7 +9075,7 @@ pub struct GetOrganisationCostSettingsInput {}
 static OP_GET_ORGANISATION_COST_SETTINGS: rt::Operation = rt::Operation {
     name: "GetOrganisationCostSettings",
     method: "GET",
-    since: Some("6.3.2"),
+    since: Some("6.4.0"),
     retry_safe: true,
     sse: false,
     idempotency_header: None,
@@ -20013,7 +20013,7 @@ pub struct UpdateOrganisationCostSettingsInput {
 static OP_UPDATE_ORGANISATION_COST_SETTINGS: rt::Operation = rt::Operation {
     name: "UpdateOrganisationCostSettings",
     method: "PATCH",
-    since: Some("6.3.2"),
+    since: Some("6.4.0"),
     retry_safe: true,
     sse: false,
     idempotency_header: None,

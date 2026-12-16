@@ -3604,7 +3604,7 @@ type UnattendedRunProgress struct {
 	Completed int64 `json:"completed"`
 	// Units in all.
 	Total int64 `json:"total"`
-	// What a unit is: a phase, or a policy section.
+	// What a unit is: a phase, or a fine-grained unit of a policy review (ten to a policy section).
 	Unit ProgressUnit `json:"unit"`
 	// What the run is doing now, for display, for example "Reviewing section 3: Data retention".
 	Label *string `json:"label,omitempty"`

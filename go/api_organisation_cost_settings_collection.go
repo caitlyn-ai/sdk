@@ -31,7 +31,7 @@ func newOrganisationCostSettingsCollection(c *Client) *OrganisationCostSettingsC
 // caller who may change them. People with `config.organisation.costs.update` change them; for now
 // that is Caitlyn's developers.
 //
-// Since Caitlyn 6.3.2; preview.
+// Since Caitlyn 6.4.0; preview.
 func (s *OrganisationCostSettingsCollection) Get(ctx context.Context, opts ...CallOption) (*OrganisationCostSettings, error) {
 	p := &getOrganisationCostSettingsParams{}
 	return s.c.callGetOrganisationCostSettings(ctx, p, opts)
@@ -54,7 +54,7 @@ func (s *OrganisationCostSettingsCollection) Get(ctx context.Context, opts ...Ca
 // with an input error before anything is sent. WithIfMatch("*") (any version) is sent only when you
 // pass it yourself: no helper fills it in.
 //
-// Since Caitlyn 6.3.2; preview.
+// Since Caitlyn 6.4.0; preview.
 func (s *OrganisationCostSettingsCollection) Update(ctx context.Context, in *UpdateOrganisationCostSettingsInput, opts ...CallOption) (*OrganisationCostSettings, error) {
 	p := &updateOrganisationCostSettingsParams{}
 	if in != nil {
@@ -72,7 +72,7 @@ type getOrganisationCostSettingsParams struct {
 var opGetOrganisationCostSettings = &core.Operation{
 	Name:      "GetOrganisationCostSettings",
 	Method:    "GET",
-	Since:     "6.3.2",
+	Since:     "6.4.0",
 	RetrySafe: true,
 	Retryable: []int{503, 429},
 	Errors:    errorForStatus,
@@ -129,7 +129,7 @@ type updateOrganisationCostSettingsParams struct {
 var opUpdateOrganisationCostSettings = &core.Operation{
 	Name:            "UpdateOrganisationCostSettings",
 	Method:          "PATCH",
-	Since:           "6.3.2",
+	Since:           "6.4.0",
 	RetrySafe:       true,
 	IfMatchRequired: true,
 	Retryable:       []int{503, 429},

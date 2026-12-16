@@ -4134,7 +4134,7 @@ export interface UnattendedRunProgress {
   total: number;
 
   /**
-   * What a unit is: a phase, or a policy section.
+   * What a unit is: a phase, or a fine-grained unit of a policy review (ten to a policy section).
    * @public
    */
   unit: ProgressUnit;

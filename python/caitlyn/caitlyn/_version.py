@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Final
 
-__version__: Final = "0.14.0-beta.6"
-SDK_MODEL: Final = "6.3.2"
+__version__: Final = "0.14.0-beta.7"
+SDK_MODEL: Final = "6.4.0"
 """The model version this SDK was generated from (the newest `@since`), sent as Caitlyn-Sdk-Model."""
 
 SINCE: Final[dict[str, str]] = {
@@ -71,7 +71,7 @@ SINCE: Final[dict[str, str]] = {
     "GetNextVersionName": "5.219.0",
     "GetOperation": "5.149.0",
     "GetOrganisation": "5.181.0",
-    "GetOrganisationCostSettings": "6.3.2",
+    "GetOrganisationCostSettings": "6.4.0",
     "GetToolCall": "5.218.0",
     "GetUnattendedRun": "5.163.0",
     "GetUnattendedRunArtefactDownload": "5.163.0",
@@ -136,7 +136,7 @@ SINCE: Final[dict[str, str]] = {
     "UpdateIngestionBatch": "5.149.0",
     "UpdateIngestionBatchItem": "5.149.0",
     "UpdateKnowledgeBase": "5.149.0",
-    "UpdateOrganisationCostSettings": "6.3.2",
+    "UpdateOrganisationCostSettings": "6.4.0",
     "UpdateUnattendedRun": "5.163.0",
     "UpdateUnattendedRunTrigger": "5.163.0",
     "UpdateUnattendedRunTrigger.sendEmail": "5.166.0",

@@ -289,7 +289,9 @@ export const UnattendedProgressSource = {
    */
   PHASES: "phases",
   /**
-   * One unit per policy section the review grades, for a workflow with a policy review phase.
+   * Units of work in a policy review, for a workflow with a policy review phase. Despite the name, the
+   * progress counts these units, not policy sections: ten units per policy section the review grades,
+   * with finer units while the evidence is read.
    */
   POLICY_SECTIONS: "policy_sections",
 } as const;
@@ -889,9 +891,12 @@ export const ProgressUnit = {
    */
   PHASES: "phases",
   /**
-   * Each unit is one policy section the run's review grades. Writing the findings and writing the
-   * report count as one unit each. Reading the evidence counts as several units, about three tenths
-   * of the total, which complete as the documents are opened and read for each rule.
+   * Units of work in a policy review. Despite the name, `completed` and `total` count these units, not
+   * policy sections: they are fine-grained so a progress bar moves smoothly. Each policy section the
+   * review grades counts as ten units, and so do grouping the findings and writing the report.
+   * Reading the evidence takes about three tenths of the total, in single units that complete as
+   * files still being uploaded arrive, as each document's text is extracted and as the documents are
+   * read for each rule. Show the units as a percentage, not as a count of sections.
    */
   POLICY_SECTIONS: "policy_sections",
   /**

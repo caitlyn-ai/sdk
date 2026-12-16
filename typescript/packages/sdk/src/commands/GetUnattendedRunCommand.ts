@@ -312,9 +312,9 @@ export interface GetUnattendedRunCommandOutput extends GetUnattendedRunOutput, _
  *     id: "6f1c2d3e-4b5a-4c6d-8e7f-90a1b2c3d4e5",
  *     notice: "You can close this page; we'll email you when it's ready.",
  *     progress: {
- *       completed: 3,
+ *       completed: 46,
  *       label: "Data retention",
- *       total: 9,
+ *       total: 86,
  *       unit: "policy_sections"
  *     },
  *     prompt: "Review what the person has given in this conversation against every rule of this review, then submit the compliance report.",

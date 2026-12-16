@@ -4884,7 +4884,7 @@ impl OrganisationCostSettingsScope {
     /// (401), [`Error::Validation`] (400); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
-    /// Since Caitlyn 6.3.2; preview.
+    /// Since Caitlyn 6.4.0; preview.
     pub fn get(&self) -> GetOrganisationCostSettingsRequest {
         let mut input = GetOrganisationCostSettingsInput::default();
         GetOrganisationCostSettingsRequest::new(self.core.clone(), input, vec![])
@@ -4908,7 +4908,7 @@ impl OrganisationCostSettingsScope {
     /// [`Error::PreconditionRequired`] (428); another status the API models has its own variant too
     /// ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
     ///
-    /// Since Caitlyn 6.3.2; preview.
+    /// Since Caitlyn 6.4.0; preview.
     pub fn update(&self) -> UpdateOrganisationCostSettingsRequest {
         let mut input = UpdateOrganisationCostSettingsInput::default();
         UpdateOrganisationCostSettingsRequest::new(self.core.clone(), input, vec![])

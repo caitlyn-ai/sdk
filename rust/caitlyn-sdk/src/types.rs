@@ -6042,7 +6042,7 @@ pub struct UnattendedRunProgress {
     /// Units in all.
     #[serde(rename = "total")]
     pub total: i64,
-    /// What a unit is: a phase, or a policy section.
+    /// What a unit is: a phase, or a fine-grained unit of a policy review (ten to a policy section).
     #[serde(rename = "unit")]
     pub unit: ProgressUnit,
     /// What the run is doing now, for display, for example "Reviewing section 3: Data retention".

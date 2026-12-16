@@ -1037,7 +1037,7 @@ GET_ORGANISATION_COST_SETTINGS: Final = OperationSpec(
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
-    since="6.3.2",
+    since="6.4.0",
     stability="preview",
     thing=True,
 )
@@ -2095,7 +2095,7 @@ UPDATE_ORGANISATION_COST_SETTINGS: Final = OperationSpec(
     response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"), ("etag", "ETag"),),
     errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
     retry_safe=True,
-    since="6.3.2",
+    since="6.4.0",
     ranges=(("body", "/monthlyPlanUsd", 0.01, 10000000),),
     stability="preview",
     thing=True,

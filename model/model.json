@@ -16418,7 +16418,7 @@
                         "api_client"
                     ]
                 },
-                "ai.caitlyn.traits#since": "next",
+                "ai.caitlyn.traits#since": "6.4.0",
                 "ai.caitlyn.traits#stability": "preview",
                 "smithy.api#documentation": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured\nagainst.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each.\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who\ncan read the workspace's settings can see how costs are shown; the plans' amounts go only to a\ncaller who may change them. People with `config.organisation.costs.update` change them; for now\nthat is Caitlyn's developers.",
                 "smithy.api#examples": [
@@ -16775,8 +16775,8 @@
                                     "messageId": "Xn3kP9qL2vT8"
                                 },
                                 "progress": {
-                                    "completed": 3,
-                                    "total": 9,
+                                    "completed": 46,
+                                    "total": 86,
                                     "unit": "policy_sections",
                                     "label": "Data retention"
                                 },
@@ -25982,7 +25982,7 @@
                 "standardMonthlyPlanUsd": {
                     "target": "ai.caitlyn.v3#MonthlyPlanUsd",
                     "traits": {
-                        "ai.caitlyn.traits#since": "next",
+                        "ai.caitlyn.traits#since": "6.4.0",
                         "smithy.api#documentation": "Caitlyn's standard monthly plan, which applies while monthlyPlanUsd is absent. Read-only.\nSent only to a caller who may change the cost settings."
                     }
                 }
@@ -27622,7 +27622,7 @@
                     "target": "smithy.api#Unit",
                     "traits": {
                         "ai.caitlyn.traits#since": "5.166.0",
-                        "smithy.api#documentation": "Each unit is one policy section the run's review grades. Writing the findings and writing the\nreport count as one unit each. Reading the evidence counts as several units, about three tenths\nof the total, which complete as the documents are opened and read for each rule.",
+                        "smithy.api#documentation": "Units of work in a policy review. Despite the name, `completed` and `total` count these units, not\npolicy sections: they are fine-grained so a progress bar moves smoothly. Each policy section the\nreview grades counts as ten units, and so do grouping the findings and writing the report.\nReading the evidence takes about three tenths of the total, in single units that complete as\nfiles still being uploaded arrive, as each document's text is extracted and as the documents are\nread for each rule. Show the units as a percentage, not as a count of sections.",
                         "smithy.api#enumValue": "policy_sections"
                     }
                 }
@@ -31640,7 +31640,7 @@
                 "POLICY_SECTIONS": {
                     "target": "smithy.api#Unit",
                     "traits": {
-                        "smithy.api#documentation": "One unit per policy section the review grades, for a workflow with a policy review phase.",
+                        "smithy.api#documentation": "Units of work in a policy review, for a workflow with a policy review phase. Despite the name, the\nprogress counts these units, not policy sections: ten units per policy section the review grades,\nwith finer units while the evidence is read.",
                         "smithy.api#enumValue": "policy_sections"
                     }
                 }
@@ -32360,7 +32360,7 @@
                 "unit": {
                     "target": "ai.caitlyn.v3#ProgressUnit",
                     "traits": {
-                        "smithy.api#documentation": "What a unit is: a phase, or a policy section.",
+                        "smithy.api#documentation": "What a unit is: a phase, or a fine-grained unit of a policy review (ten to a policy section).",
                         "smithy.api#required": {}
                     }
                 },
@@ -35030,7 +35030,7 @@
                     ],
                     "workspace": "primary"
                 },
-                "ai.caitlyn.traits#since": "next",
+                "ai.caitlyn.traits#since": "6.4.0",
                 "ai.caitlyn.traits#stability": "preview",
                 "smithy.api#documentation": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is\nrequired.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other\nworkspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read\n`primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's\n`detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with\n`config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who\ncan read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
                 "smithy.api#examples": [

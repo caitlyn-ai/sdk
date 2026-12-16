@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.6",
-  "modelVersion": "6.3.2",
+  "version": "0.14.0-beta.7",
+  "modelVersion": "6.4.0",
   "service": "Caitlyn",
   "permissions": {
     "agent.native.connectorprobe": "agents:write",
@@ -18012,7 +18012,7 @@
       "stability": "preview",
       "title": "Get the organisation's cost settings",
       "documentation": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured\nagainst.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each.\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who\ncan read the workspace's settings can see how costs are shown; the plans' amounts go only to a\ncaller who may change them. People with `config.organisation.costs.update` change them; for now\nthat is Caitlyn's developers.",
-      "since": "6.3.2",
+      "since": "6.4.0",
       "readonly": true,
       "retrySafe": true,
       "input": [],
@@ -18660,8 +18660,8 @@
                 "messageId": "Xn3kP9qL2vT8"
               },
               "progress": {
-                "completed": 3,
-                "total": 9,
+                "completed": 46,
+                "total": 86,
                 "unit": "policy_sections",
                 "label": "Data retention"
               },
@@ -34334,7 +34334,7 @@
       "stability": "preview",
       "title": "Update the organisation's cost settings",
       "documentation": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is\nrequired.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other\nworkspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read\n`primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's\n`detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with\n`config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who\ncan read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
-      "since": "6.3.2",
+      "since": "6.4.0",
       "idempotent": true,
       "ifMatch": {
         "member": "ifMatch",
@@ -45901,7 +45901,7 @@
             "min": 0.01,
             "max": 10000000
           },
-          "since": "6.3.2"
+          "since": "6.4.0"
         }
       ]
     },
@@ -48920,7 +48920,7 @@
           "location": "body",
           "wire": "unit",
           "required": true,
-          "documentation": "What a unit is: a phase, or a policy section.",
+          "documentation": "What a unit is: a phase, or a fine-grained unit of a policy review (ten to a policy section).",
           "type": {
             "type": "enum",
             "values": [
