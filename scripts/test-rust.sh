@@ -13,6 +13,7 @@ cargo test --locked --quiet
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --quiet -p caitlyn-sdk -p caitlyn-sdk-core
 # The developer docs' Rust: the hand-written examples and the API reference's programs (scripts/docs-snippets.mjs)
 cd "$root"
+node --test scripts/docs-snippets.test.mjs
 node scripts/prepare-model.mjs > /dev/null
 node scripts/docs-snippets.mjs rust
 cd "$root/examples/rust"

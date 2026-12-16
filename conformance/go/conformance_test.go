@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -1864,13 +1865,20 @@ var exampleOverrides = map[string]func(t *testing.T, c *caitlyn.Client, in json.
 	},
 }
 
-// sendExample calls Conversation(id).Send with an example's message, its context and its attachments' upload ids.
+// sendExample calls Conversation(id).Send with an example's message, its context and its attachments' upload ids, and
+// every other member of its input (inputAnswers, and any the model adds) through WithMessageInput, as a caller sets
+// a member Send has no option of its own for.
 func sendExample(t *testing.T, c *caitlyn.Client, raw json.RawMessage) (any, error) {
 	in := decode[caitlyn.SendMessageInput](t, raw)
 	opts := []caitlyn.SendOption{caitlyn.WithMessageContext(in.Context...)}
 	for _, a := range in.Attachments {
 		opts = append(opts, caitlyn.WithAttachments(caitlyn.UploadID(a.UploadID)))
 	}
+	opts = append(opts, caitlyn.WithMessageInput(func(req *caitlyn.SendMessageInput) {
+		rest := *in
+		rest.Message, rest.Context, rest.Attachments = req.Message, req.Context, req.Attachments
+		*req = rest
+	}))
 	text := ""
 	if in.Message != nil {
 		text = *in.Message // an example with only attachments has none
@@ -2046,6 +2054,41 @@ func TestGoStreamIsIncremental(t *testing.T) {
 	}
 	if answer, err := stream.FinalMessage(); err != nil || answer.Text != "Staff receive 20 days of annual leave." || firstAt > 500*time.Millisecond {
 		t.Fatalf("answer %v err %v, first event after %v", answer, err, firstAt)
+	}
+}
+
+// TestGoSendMessageInput: WithMessageInput sees the request once Send has filled in the message, the context and the
+// attachments, may set any member, and runs in the order given; the body is what it leaves.
+func TestGoSendMessageInput(t *testing.T) {
+	m := fresh(t)
+	var seen []string
+	s, err := client(t, m).Conversation("c-input").Send(context.Background(), "How much leave do part-time staff get?",
+		caitlyn.WithMessageContext(caitlyn.ContextItem{Type: "record", Label: "Payroll team"}),
+		caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) {
+			seen = append(seen, deref(in.Message))
+			if len(in.Context) != 1 || in.Context[0].Label != "Payroll team" {
+				t.Errorf("WithMessageInput saw context %v, want Send's own", in.Context)
+			}
+			in.Message = caitlyn.Ptr("How much leave do casual staff get?")
+		}),
+		caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) {
+			seen = append(seen, deref(in.Message))
+			in.Context = nil
+		}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if want := []string{"How much leave do part-time staff get?", "How much leave do casual staff get?"}; !slices.Equal(seen, want) {
+		t.Fatalf("WithMessageInput saw %q, want %q", seen, want)
+	}
+	sends := m.matching(t, func(r logged) bool { return r.Method == "POST" && r.Path == "/v3/conversations/c-input/messages" })
+	if len(sends) != 1 {
+		t.Fatalf("%d messages, want 1", len(sends))
+	}
+	body := jsonBody(t, sends[0])
+	if _, has := body["context"]; has || body["message"] != "How much leave do casual staff get?" {
+		t.Fatalf("SendMessage %v, want the message the second WithMessageInput left and no context", body)
 	}
 }
 

@@ -46,7 +46,6 @@ const required = (member) => !!member.traits?.[T('required')];
 
 // ------------------------------------------------------------------------------------------- values per language
 
-/** A literal for one value of a member's target, in one language. */
 /** The model types a Python program names (structures and enums inside them), imported from caitlyn. */
 const pyImports = new Set();
 // The Rust types a program's literals name (nested structures and enums), for its `use` line.
@@ -78,7 +77,13 @@ const pyJson = (v) =>
   v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : Array.isArray(v) ? `[${v.map(pyJson).join(', ')}]`
     : typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${pyStr(k)}: ${pyJson(x)}`).join(', ')}}` : typeof v === 'string' ? pyStr(v) : String(v);
 
-function literal(ast, lang, target, value, { optional = false, nested = false } = {}) {
+/** A JSON value as Go writes it for a document member (an `any`): objects are map[string]any, arrays []any. */
+const goJson = (v) =>
+  v === null ? 'nil' : Array.isArray(v) ? `[]any{${v.map(goJson).join(', ')}}`
+    : typeof v === 'object' ? `map[string]any{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${goJson(x)}`).join(', ')}}` : JSON.stringify(v);
+
+/** A literal for one value of a member's target, in one language. */
+export function literal(ast, lang, target, value, { optional = false, nested = false } = {}) {
   const S = ast.shapes;
   const shape = S[target] ?? { type: target.split('#')[1].toLowerCase() };
   const type = shape.type;
@@ -167,7 +172,10 @@ function literal(ast, lang, target, value, { optional = false, nested = false } 
   }
   if (type === 'document') {
     if (lang === 'python') return pyJson(value);
-    if (lang === 'rust') return `serde_json::json!(${JSON.stringify(value)})`;
+    // A document is an `any` in Go, optional or not
+    if (lang === 'go') return goJson(value);
+    // An optional document member is an Option<serde_json::Value> in Rust, as every other optional member is an Option
+    if (lang === 'rust') return optional ? `Some(serde_json::json!(${JSON.stringify(value)}))` : `serde_json::json!(${JSON.stringify(value)})`;
     return JSON.stringify(value);
   }
   throw new Error(`docs-snippets: no ${lang} literal for ${target} (${type})`);
@@ -453,6 +461,12 @@ function go(ast, op, example) {
     const args = ['ctx', str(input.message ?? '')];
     if (input.context) args.push(`caitlyn.WithMessageContext(${literal(ast, 'go', own.context.target, input.context).replace(/^\[\]caitlyn\.ContextItem\{(.*)\}$/, '$1')})`);
     if (input.attachments) args.push(`caitlyn.WithAttachments(${input.attachments.map((a) => `caitlyn.UploadID(${str(a.uploadId)})`).join(', ')})`);
+    // Every other member (inputAnswers, and any the model adds) is set on the request with WithMessageInput
+    for (const [n, m] of given) {
+      if (['message', 'context', 'attachments'].includes(n)) continue;
+      // Laid out as gofmt does: the function's body on a line of its own (the program indents the call's lines)
+      args.push(`caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) {\n\tin.${names.go(n)} = ${goValue(n, m)}\n})`);
+    }
     return `${head}(${args.join(', ')})`;
   };
   const call = op.name === 'SendMessage' ? sendArgs() : hasInput
