@@ -45,6 +45,11 @@
 #                          for a maintainer to approve.
 #   notify:model-main      When model:main, or the toolchain it needs, fails: a message in Slack, once
 #                          MODEL_MAIN_SLACK_WEBHOOK is set.
+#   app:sdk-ref            On main, once typescript and conformance pass: opens or updates the one app merge request
+#                          that moves the app's sdk.ref to this commit, when it changes what the app builds, and sets it
+#                          to merge itself while it changes nothing but sdk.ref and the SDK packages' dependencies are
+#                          unchanged. It runs only git and the GitLab API, never app code (scripts/app-sdk-ref.mjs;
+#                          CONTRIBUTING.md, "How an SDK change reaches the app"). Off until APP_SDK_REF_TOKEN is set.
 #
 # CI variables this file reads (set on the project, never in this file):
 #   DOCS_ENABLED, DOCS_PUBLISH_ROLE_ARN (protected), DOCS_PREVIEW_ROLE_ARN, DOCS_DISTRIBUTION_ID (protected),
@@ -58,7 +63,10 @@
 #   only: release builds send usage data to https://telemetry.caitlyn.ai/cli by default) and CLI_TELEMETRY_OFF (1 builds
 #   with no usage-data endpoint), HOMEBREW_TAP_TOKEN and SCOOP_BUCKET_TOKEN (masked), and GHCR_USERNAME and GHCR_TOKEN
 #   (masked) for ghcr.io/caitlyn-ai/caitlyn, MODEL_MAIN_SLACK_WEBHOOK (masked, protected: a Slack incoming webhook for
-#   #monitoring-caitlyn; notify:model-main).
+#   #monitoring-caitlyn; notify:model-main),
+#   APP_SDK_REF_TOKEN (masked and hidden, protected: a project access token on the app, Developer, with the api and
+#   write_repository scopes; app:sdk-ref), APP_SDK_REF_ASSIGNEE_IDS (who a new app merge request is assigned to) and
+#   APP_SDK_REF_APPROVE ("true" lets app:sdk-ref approve the merge requests it may merge; CONTRIBUTING.md).
 
 include:
   # fetch-semantic-version and release: semantic-release in the shared image, as the app repository runs it.
@@ -678,7 +686,7 @@ release:scripts:
     - job: toolchain
       optional: true
   script:
-    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/release-beta.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs scripts/gitlab-release.test.mjs scripts/git-history.test.mjs
+    - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/release-beta.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs scripts/gitlab-release.test.mjs scripts/git-history.test.mjs scripts/app-sdk-ref.test.mjs
   # No history: each test makes the repositories it needs
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -780,6 +788,36 @@ notify:model-main:
       when: on_failure
     - if: $CI_PIPELINE_SOURCE == "api" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
       when: on_failure
+
+# After a merge to main, the app's merge request that moves its sdk.ref here (CONTRIBUTING.md, "How an SDK change
+# reaches the app"). Once typescript and conformance pass, so it only ever proposes a commit whose suites passed. On
+# node, not the toolchain: it runs only git and the GitLab API, and builds nothing of this repository and no app
+# code. It runs with this project's protected variables, so it runs nothing from the app, least of all from
+# sdk-ref/main, which any app Developer can push: no npm, no pnpm, no pnpmfile. It never writes the app's lockfile;
+# when the SDK packages' dependencies change, the merge request asks a person to run pnpm install.
+# retry is safe (it never forces a push, and a push someone else beat it to fails it, to start again from theirs).
+# History: the shallow checkout is deepened as far as the app's pin, never unshallowed. Off until APP_SDK_REF_TOKEN
+# is set, so the pipeline doesn't fail before the token exists.
+app:sdk-ref:
+  image: node:26-alpine
+  extends: [.light]
+  stage: release
+  needs:
+    - typescript
+    - conformance
+  interruptible: false
+  resource_group: app-sdk-ref
+  retry:
+    max: 1
+    when: [script_failure]
+  variables:
+    GIT_DEPTH: '50'
+  before_script:
+    - apk add --no-cache git
+  script:
+    - node scripts/app-sdk-ref.mjs
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $APP_SDK_REF_TOKEN && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")
 
 # ---------------------------------------------------------------------------- docs kit
 
