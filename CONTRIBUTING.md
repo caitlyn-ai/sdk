@@ -382,6 +382,80 @@ glab api -X POST projects/857/pipeline -H 'Content-Type: application/json' \
   --input - <<< '{"ref": "main", "variables": [{"key": "APP_COMMIT", "value": "<app commit>"}]}'
 ```
 
+## How an SDK change reaches the app
+
+The app builds its TypeScript SDK from its own model, with this repository's generators and runtime at the commit its
+`sdk.ref` pins ("The app's local loop", above). The pin stays a pin: the app's `pnpm-lock.yaml` records the SDK
+packages' dependencies, and an SDK change can break the app's code, so the app moves to each new SDK `main` in a
+merge request of its own, whose pipeline proves it. The `app:sdk-ref` job (`scripts/app-sdk-ref.mjs`) opens it:
+
+```
+this repository: a merge to main, once typescript and conformance pass
+  ▼
+app:sdk-ref (scripts/app-sdk-ref.mjs)
+  → is this still main's newest commit?                        no: stop, the newer pipeline does it
+  → is an open merge request from sdk-ref/main a person's?      yes: stop, and leave it alone
+  → did anything change what the app builds since its pin?      no: stop (docs, examples, cli/, typescript/test/,
+                                                                 go/, python/, rust/, model/ but for the lock's
+                                                                 stampNext and version, conformance/ and the
+                                                                 release notes don't)
+  → the app's branch sdk-ref/main: the bot's open one with app main merged in (never rebased or forced), or a new one
+    from app main; sdk.ref written, one commit, pushed. The lockfile is never touched
+  → the one open merge request from it, opened or updated: the SDK merge requests it brings in, breaking first
+  → does it change nothing but sdk.ref, with the SDK packages' dependency fields unchanged?
+        yes: auto-merge, bound to the commit pushed: it joins the app's merge train when its pipeline passes and a
+             person approves it; a push in between stops that
+        no (changed dependencies, or an app fix someone pushed there): no auto-merge, and any it set is cancelled
+```
+
+- **The job runs no app code: only git and the GitLab API.** It runs on this repository's `main` with every
+  protected variable here (release, registry and Homebrew tokens, and `APP_SDK_REF_TOKEN`), and any app Developer can
+  push `sdk-ref/main`, so it runs no npm, no pnpm and no pnpmfile, from the branch or from app main. On the branch it
+  merges app main in and writes one file, `sdk.ref`. That must be a plain file there: when it is a symlink, the job
+  writes nothing and comments, since following it would write wherever the job can reach. The same goes for a
+  directory or a submodule there, and for `sdk.ref` deleted on the branch.
+- **It never writes the lockfile.** As a guide, it compares the fields that decide it (`dependencies`,
+  `optionalDependencies`, `peerDependencies`, `peerDependenciesMeta`, `engines`, `os`, `cpu` and `bin`) in the SDK's two
+  committed `package.json` files, at the commit app main pins and at the new one; only `sdk`'s own dependency on
+  `sdk-core` is skipped. This is a heuristic: the app installs packages it generates from its own model, not these
+  files. The app's pipeline (its frozen install and build) is the backstop. Unchanged: the bump may merge itself.
+  Changed: the job moves `sdk.ref` only and sets no auto-merge, and the description lists what changed and asks a
+  person to run `pnpm install` on the branch and push the lockfile if it changes, or else to merge it by hand. With a
+  person's lockfile already on the branch, it asks them to run `pnpm install` again after the bump.
+- **A breaking SDK change** turns the merge request's pipeline red, and its description names the SDK merge requests
+  it brings in. Fix the app on its branch, `sdk-ref/main` (merge only, never force). The app's `sdk-ref:guard` job
+  runs first in every pipeline on that branch. Unless a person set auto-merge, it keeps it only when the bot opened the
+  merge request, the pipeline is for its head commit, and it changes nothing but `sdk.ref`, pinning a full SHA on this
+  repository's `main`. Otherwise it cancels auto-merge, marks it Draft, assigns it and comments, so the fix is reviewed
+  like any app change. Later SDK merges keep updating the branch, by merge, so the fix is kept.
+- **A merge conflict** with app main in anything but `sdk.ref` (the lockfile included: on the branch it is a person's)
+  is left to a person: the job logs it, comments once per branch head, changes nothing and passes. Merge main into the
+  branch by hand.
+- **A merge request a person opened** from `sdk-ref/main` is never adopted: the job logs it, naming it, and stops
+  without failing, changing nothing. Bumps are paused until it is closed or merged. The app's guard never lets one merge itself either.
+- **A leftover `sdk-ref/main`** with no open merge request is deleted and started again from app main when its last
+  commit is the bot's. When it is a person's, the job fails, naming it, and leaves it.
+- **Once app main has the move** (someone pinned it by hand), the job closes its merge request and deletes the branch,
+  unless the branch carries something app main lacks, or has moved since the job read it.
+- **A manual pin still works**: an app branch that sets its own `sdk.ref` is never touched.
+- **Running it again is safe**: a branch already at the commit, with nothing to add, pushes nothing.
+
+What it needs, on this project (Settings → CI/CD → Variables):
+
+- `APP_SDK_REF_TOKEN`: a project access token on the app, with the Developer role and the `api` and
+  `write_repository` scopes. Masked and hidden, protected, with "Expand variable reference" off. The job doesn't
+  run without it. In the app, its bot user is in `main`'s "Allowed to merge" list. Then set its user id as the
+  app's project CI/CD variable `SDK_REF_BOT_USER_ID` (not protected, since `sdk-ref/main` isn't; masking isn't
+  needed). A project variable overrides the `''` the app's `.gitlab-ci.yml` sets, so a push to the branch can't
+  change it. Until it is set, the app's `sdk-ref:guard` takes auto-merge off every bump.
+- `APP_SDK_REF_ASSIGNEE_IDS` (optional): the app user ids a new merge request is assigned to, comma-separated.
+
+**To let green moves merge with no person at all**, two changes do it: add the token's bot user to the app's
+"Approval needed for merging to main" approval rule, and set `APP_SDK_REF_APPROVE` to `true` here. The job then
+approves a merge request that changes nothing but `sdk.ref`, on the commit it pushed, when it sets auto-merge. The
+app resets approvals on every push, so a fix pushed to the branch still loses that approval, and the guard still turns
+auto-merge off.
+
 ## Channels: beta and stable
 
 An operation's `@stability` is `ga`, `preview` (`beta`, its older name, until the app's rename lands), `experimental`
