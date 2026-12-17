@@ -5,9 +5,11 @@ import (
 	"testing"
 )
 
-// TestOverlayNamesOnlyWhatTheModelHas fails the build when naming.yaml names a command noun, identifier, shape,
-// member, operation or error code the manifest doesn't have (11.2).
-func TestOverlayNamesOnlyWhatTheModelHas(t *testing.T) {
+// TestOverlayEntriesAreRightOrStale fails the build when naming.yaml has an entry that is wrong whatever the model
+// (an impact class that isn't one), and reports every entry that names a command noun, identifier, shape, member,
+// operation, error code or scope family the manifest doesn't have (11.2): a failure only under
+// `scripts/test-cli.sh --stale` (spec.ReportStale).
+func TestOverlayEntriesAreRightOrStale(t *testing.T) {
 	m, err := Load()
 	if err != nil {
 		t.Fatal(err)
@@ -19,16 +21,43 @@ func TestOverlayNamesOnlyWhatTheModelHas(t *testing.T) {
 	if problems := o.Check(m); len(problems) > 0 {
 		t.Fatalf("naming.yaml:\n  %s", strings.Join(problems, "\n  "))
 	}
+	for _, p := range o.Stale(m) {
+		ReportStale(t, "%s", p)
+	}
 }
 
 func TestOverlayCheckCatchesStaleNames(t *testing.T) {
 	m, _ := Load()
-	o, err := ParseOverlay([]byte("aliases: {widgets: [w]}\nidentifiers: {widgetId: {flag: widget}}\ncolumns: {Agent: [nope]}\nnext: {NO_SUCH_CODE: []}\nimpact: {NoSuchOp: write}\n"))
+	o, err := ParseOverlay([]byte("aliases: {widgets: [w]}\nidentifiers: {widgetId: {flag: widget}}\ncolumns: {Agent: [nope]}\nnext: {NO_SUCH_CODE: []}\nimpact: {NoSuchOp: write, GetAgent: sideways}\nscopes: {widgets: \"widgets: none\"}\nconfirm: {NoSuchOp: agentId, DeleteAgent: widgetId}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := o.Check(m); len(got) != 5 {
-		t.Fatalf("want 5 problems, got %v", got)
+	// Names the model doesn't have are stale, not problems: a model can gain or lose them without failing the build
+	if got := o.Stale(m); len(got) != 8 {
+		t.Fatalf("want 8 stale entries, got %v", got)
+	}
+	// An impact class that isn't one is wrong whatever the model
+	if got := o.Check(m); len(got) != 1 || !strings.Contains(got[0], `"sideways"`) {
+		t.Fatalf("want the one unknown impact class, got %v", got)
+	}
+}
+
+// fakeT records what ReportStale does with a stale entry.
+type fakeT struct{ logs, errors int }
+
+func (f *fakeT) Helper()               {}
+func (f *fakeT) Logf(string, ...any)   { f.logs++ }
+func (f *fakeT) Errorf(string, ...any) { f.errors++ }
+
+func TestStaleEntriesFailOnlyWhenAskedTo(t *testing.T) {
+	t.Setenv(StaleEntriesEnv, "")
+	quiet := &fakeT{}
+	ReportStale(quiet, "groups: %q names no group", "widgets")
+	t.Setenv(StaleEntriesEnv, "fail")
+	strict := &fakeT{}
+	ReportStale(strict, "groups: %q names no group", "widgets")
+	if quiet.logs != 1 || quiet.errors != 0 || strict.errors != 1 {
+		t.Fatalf("reported %+v by default and %+v under %s=fail", quiet, strict, StaleEntriesEnv)
 	}
 }
 

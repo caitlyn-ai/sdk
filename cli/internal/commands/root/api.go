@@ -230,11 +230,8 @@ func runAPI(ctx context.Context, f *cmdutil.Factory, a *apiArgs) error {
 	}
 	// The same checks a generated command makes: read-only, agent scopes, --yes and --confirm (18.5)
 	action := gen.Action{Name: "caitlyn api " + op.Name, Title: op.Title, Impact: gen.ImpactOf(f, op), Scopes: gen.ScopesOf(m, op.Name)}
-	if id, ok := f.Overlay().Confirm[op.Name]; ok {
-		if v, ok := in.Values[id].(string); ok {
-			action.Targets = []string{v}
-		}
-	}
+	// The same target a generated command confirms, failing closed on a stale confirm entry (gen.ConfirmTargets)
+	action.Targets = gen.ConfirmTargets(m, f.Overlay(), op.Name, in.Values)
 	if err := gen.Allowed(f, action); err != nil {
 		return err
 	}

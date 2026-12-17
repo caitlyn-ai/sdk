@@ -420,12 +420,15 @@ func SetupUI(f *cmdutil.Factory) {
 }
 
 // applyGroupHelp gives each command group and hand-written command the overlay's help (naming.yaml groups and
-// commands): its one line, its paragraph and examples, for `caitlyn help` and the docs pages alike.
+// commands): its one line, its paragraph and examples, for `caitlyn help` and the docs pages alike. An entry that
+// names no command is skipped: a group the model is about to gain, whose help lands before it (CONTRIBUTING.md, "When
+// model:main fails on the CLI's tests"), or one it has lost. Find returns the nearest command above a path it can't
+// match, so without the path check that entry's help would land on the group above.
 func applyGroupHelp(root *cobra.Command, o *spec.Overlay) {
 	for _, set := range []map[string]*spec.GroupHelp{o.Groups, o.Commands} {
 		for path, g := range set {
 			c, _, err := root.Find(strings.Fields(path))
-			if err != nil || c == root || g == nil {
+			if err != nil || c == root || g == nil || c.CommandPath() != root.CommandPath()+" "+path {
 				continue
 			}
 			if g.Short != "" {

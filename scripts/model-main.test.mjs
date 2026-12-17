@@ -1,7 +1,7 @@
 // Tests for scripts/model-main.sh, the model:main job, end to end against local repositories: a bare one standing in
 // for this project on GitLab (PUSH_URL), and one standing in for the app (APP_REPO). The slow steps are stand-ins
 // that do what the scenario needs: the app's model build, scripts/model-pull.sh, scripts/generate.sh,
-// scripts/cli-tree.sh, the four suites, the conformance check, prepare-model and the Go tag. What is tested is the
+// scripts/cli-tree.sh, the five suites, the conformance check, prepare-model and the Go tag. What is tested is the
 // job's own logic: what it decides from what changed, and what it commits, tags and pushes. The CI job release:scripts
 // runs it:
 //   node --test scripts/model-main.test.mjs
@@ -70,7 +70,7 @@ echo generated
     "if (doc === 'Gets it.') { console.error(`model-descriptions: 2 docs pages would get a meta description the docs build refuses:\\n  GetCaller (/sdk/get-caller/): its summary is 8 characters, \"${doc}\".`); process.exit(1); }\nconsole.log('model-descriptions');\n",
   'scripts/check-conformance.mjs': "console.log('conformance');\n",
   'scripts/go-tag.mjs': "import fs from 'node:fs';\nfs.appendFileSync(process.env.GO_TAGS, process.argv[2] + '\\n');\n",
-  ...Object.fromEntries(['typescript', 'python', 'go', 'rust'].map((s) => [`scripts/test-${s}.sh`, `#!/usr/bin/env bash\necho "${s} suite ran"\n[ "$FAIL" != ${s} ] || { echo "${s}: a case failed" >&2; exit 1; }\n`])),
+  ...Object.fromEntries(['typescript', 'python', 'go', 'rust', 'cli'].map((s) => [`scripts/test-${s}.sh`, `#!/usr/bin/env bash\necho "${s} suite ran"\n[ "$FAIL" != ${s} ] || { echo "${s}: a case failed" >&2; exit 1; }\n`])),
 };
 
 /** A fresh project (bare, with main and a v0.11.0 tag) and app; returns a run function and the paths. */
@@ -164,7 +164,7 @@ test('a model change that changes no package is committed as docs(model), with n
   assert.ok(!files(r.bare, 'main').includes('VERSION'), 'the version moved');
   assert.deepEqual(tags(r.bare), ['v0.11.0']);
   assert.equal(fs.readFileSync(r.goTags, 'utf8'), '');
-  for (const s of ['typescript', 'python', 'go', 'rust']) assert.match(run.stdout, new RegExp(`${s} suite ran`));
+  for (const s of ['typescript', 'python', 'go', 'rust', 'cli']) assert.match(run.stdout, new RegExp(`${s} suite ran`));
 });
 
 test('a change to a package is a beta: the commit and its tag, with every stamped file at the beta version', () => {
@@ -196,7 +196,7 @@ test('a model whose documentation alone changed is committed as docs(model) with
   assert.ok(!files(r.bare, 'main').includes('VERSION'), 'the version moved');
   assert.deepEqual(tags(r.bare), ['v0.11.0']);
   assert.equal(fs.readFileSync(r.goTags, 'utf8'), '');
-  for (const s of ['typescript', 'python', 'go', 'rust']) assert.match(run.stdout, new RegExp(`${s} suite ran`));
+  for (const s of ['typescript', 'python', 'go', 'rust', 'cli']) assert.match(run.stdout, new RegExp(`${s} suite ran`));
 });
 
 test('a description change with @since("next") is a beta when the stamp moves: the SDKs send the new release', () => {
@@ -270,8 +270,18 @@ test('a suite that fails fails the job, after every suite has run, and nothing i
   const run = r.run('package', { FAIL: 'go' });
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /Failed: go \(their logs are above/);
-  for (const s of ['typescript', 'python', 'rust']) assert.match(run.stdout, new RegExp(`${s} suite ran`), `${s} did not run to its end`);
+  for (const s of ['typescript', 'python', 'rust', 'cli']) assert.match(run.stdout, new RegExp(`${s} suite ran`), `${s} did not run to its end`);
   assert.match(run.stdout, /go: a case failed[\s\S]*go: exit 1/);
+  assert.equal(git(r.bare, 'rev-parse', 'refs/heads/main'), r.base);
+  assert.deepEqual(tags(r.bare), ['v0.11.0']);
+});
+
+test("a model the CLI's tests fail on fails the job, and nothing is pushed (SDK #57)", () => {
+  const r = setup('cli-fails');
+  const run = r.run('package', { FAIL: 'cli' });
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /Failed: cli \(their logs are above/);
+  assert.match(run.stdout, /cli: a case failed[\s\S]*cli: exit 1/);
   assert.equal(git(r.bare, 'rev-parse', 'refs/heads/main'), r.base);
   assert.deepEqual(tags(r.bare), ['v0.11.0']);
 });

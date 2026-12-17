@@ -132,10 +132,26 @@ func Kebab(s string) string {
 	return b.String()
 }
 
-// Check reports every overlay entry that names something the manifest does not have, so a model change that
-// removes or renames something fails the build instead of leaving a stale name (the CLI design, 11.2).
+// Check reports what is wrong with the overlay whatever the model: an impact class that isn't one. An entry that names
+// something the model doesn't have is Stale's, not Check's.
 func (o *Overlay) Check(m *Manifest) []string {
-	var problems []string
+	problems, _ := o.check(m)
+	return problems
+}
+
+// Stale reports every overlay entry that names something the manifest does not have: a noun, identifier, shape,
+// member, error code, operation or scope family the model hasn't got (yet, or any more). The CLI ignores such an
+// entry, so it fails nothing: an SDK merge request can add an entry before model:main brings in what it names, and a
+// model can drop what an entry names, without either blocking the other (CONTRIBUTING.md, "When model:main fails on
+// the CLI's tests"). The tests report them, and fail on them only under `scripts/test-cli.sh --stale`, which the
+// cli:stale-entries job runs, allowed to fail, so a stale name shows on every pipeline until it is taken out (the CLI
+// design, 11.2).
+func (o *Overlay) Stale(m *Manifest) []string {
+	_, stale := o.check(m)
+	return stale
+}
+
+func (o *Overlay) check(m *Manifest) (problems, stale []string) {
 	nouns := map[string]bool{}
 	identifiers := map[string]bool{}
 	codes := map[string]bool{}
@@ -156,36 +172,35 @@ func (o *Overlay) Check(m *Manifest) []string {
 		}
 	}
 	for noun := range o.Aliases {
-		// A noun the model doesn't have yet (unattended-runs before it is modelled) is allowed only if listed as future
-		if !nouns[noun] && !futureNouns[noun] {
-			problems = append(problems, fmt.Sprintf("aliases: %q is not a command noun", noun))
+		if !nouns[noun] {
+			stale = append(stale, fmt.Sprintf("aliases: %q is not a command noun", noun))
 		}
 	}
 	for id := range o.Identifiers {
 		if !identifiers[id] {
-			problems = append(problems, fmt.Sprintf("identifiers: %q is not a scope identifier", id))
+			stale = append(stale, fmt.Sprintf("identifiers: %q is not a scope identifier", id))
 		}
 	}
 	for shape, cols := range o.Columns {
 		s, ok := m.Shapes[shape]
 		if !ok {
-			problems = append(problems, fmt.Sprintf("columns: %q is not a shape", shape))
+			stale = append(stale, fmt.Sprintf("columns: %q is not a shape", shape))
 			continue
 		}
 		for _, col := range cols {
 			if !m.hasPath(s, col) {
-				problems = append(problems, fmt.Sprintf("columns: %s has no member %q", shape, col))
+				stale = append(stale, fmt.Sprintf("columns: %s has no member %q", shape, col))
 			}
 		}
 	}
 	for code := range o.Next {
 		if !codes[code] && !clientCodes[code] {
-			problems = append(problems, fmt.Sprintf("next: %q is not an error code any operation returns", code))
+			stale = append(stale, fmt.Sprintf("next: %q is not an error code any operation returns", code))
 		}
 	}
 	for op, class := range o.Impact {
 		if m.Operations[op] == nil {
-			problems = append(problems, fmt.Sprintf("impact: %q is not an operation", op))
+			stale = append(stale, fmt.Sprintf("impact: %q is not an operation", op))
 		}
 		switch class {
 		case "read", "write", "user-facing", "destructive":
@@ -195,9 +210,9 @@ func (o *Overlay) Check(m *Manifest) []string {
 	}
 	for op, id := range o.Confirm {
 		if m.Operations[op] == nil {
-			problems = append(problems, fmt.Sprintf("confirm: %q is not an operation", op))
+			stale = append(stale, fmt.Sprintf("confirm: %q is not an operation", op))
 		} else if !identifiers[id] {
-			problems = append(problems, fmt.Sprintf("confirm: %s names %q, which is not a scope identifier", op, id))
+			stale = append(stale, fmt.Sprintf("confirm: %s names %q, which is not a scope identifier", op, id))
 		}
 	}
 	families := map[string]bool{}
@@ -206,16 +221,13 @@ func (o *Overlay) Check(m *Manifest) []string {
 	}
 	for f := range o.Scopes {
 		if !families[f] {
-			problems = append(problems, fmt.Sprintf("scopes: %q is not a scope family in the permission catalogue", f))
+			stale = append(stale, fmt.Sprintf("scopes: %q is not a scope family in the permission catalogue", f))
 		}
 	}
 	sort.Strings(problems)
-	return problems
+	sort.Strings(stale)
+	return problems, stale
 }
-
-// futureNouns are aliases kept for nouns the model is about to gain (unattended runs), so the overlay need not
-// change on the day they arrive. Each must be removed from here once the model has it.
-var futureNouns = map[string]bool{"unattended-runs": true}
 
 // clientCodes are error codes the CLI or SDK raises itself rather than the server.
 var clientCodes = map[string]bool{"PRECONDITION_REQUIRED": true, "AUTH_API_SCOPE_DENIED": true, "NOT_AVAILABLE_TO_CREDENTIALS": true}

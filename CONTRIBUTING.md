@@ -299,7 +299,7 @@ this repository: model:main (scripts/model-main.sh)
   build the app's model at APP_COMMIT → model-pull.sh --prerelease → make generate → docs/cli/tree.json
   → did a package change? (scripts/package-inputs.mjs, against main)
       no, and nothing in model/ but the lock: stop, nothing to commit
-  → the TypeScript, Python, Go and Rust suites at once, and the conformance check
+  → the TypeScript, Python, Go and Rust suites and the CLI's tests at once, and the conformance check
   → only if every one passes: commit to main, and tag v<next>-beta.<n> if a package changed
       (no package changed, or only the model's documentation did: the commit is docs(model), with no tag)
   ▼
@@ -336,9 +336,30 @@ the beta tag: PyPI and crates.io from the GitHub mirror, and go/v<next>-beta.<n>
     passes; the lock already describes that model. The first `model:main` run tagged `v0.12.0-beta.1` for a model
     byte for byte main's (SHA-256 86a466e5), because the lock had changed.
 - **The suites run at once** (`scripts/model-main-suites.sh`), each to its end with its own log, printed in turn
-  and kept as the job's artifacts (`build/model-main/`); the job fails, naming them, if any fails. Each conformance
-  harness's mock server has its own range of ports, and `scripts/prepare-model.mjs` writes `build/model/model.json`
-  atomically, so no suite reads another's half-written model (`scripts/model-main-suites.test.mjs`).
+  and kept as the job's artifacts (`build/model-main/`); the job fails, naming them, if any fails. They are the four
+  language suites and the CLI's tests (`scripts/test-cli.sh`), since a model can break the CLI as well as an SDK.
+  Each conformance harness's mock server has its own range of ports, the CLI's take ports the kernel picks, and
+  `scripts/prepare-model.mjs` writes `build/model/model.json` atomically, so no suite reads another's half-written
+  model (`scripts/model-main-suites.test.mjs`).
+- **When model:main fails on the CLI's tests.** Usually a model adds a command group, or a wait or a shared watch,
+  with no help of its own (`TestGroupsSayWhatTheyCover`: "says nothing of what the group covers; give it a short in
+  naming.yaml"). Fix it in the SDK, not the model: a merge request adds the entry (`groups:` or `commands:` in
+  `cli/naming.yaml`), then, once it has merged, retry the failed model:main job. Never pull the model into `main` by
+  hand to get past it, and there is no switch that skips the CLI's tests.
+  That works because of one rule: a `naming.yaml` entry keyed on something from the model (a group or generated
+  command, an example's flag on one, an identifier, a column, an error code, an operation, a scope family) that names
+  something the model doesn't have, yet or any more, is **stale**, not wrong. The CLI ignores it, and the tests only
+  log it, so the merge request passes on today's model, and a model that drops what an entry names passes too. What
+  the model has and `naming.yaml` lacks still fails. A stale entry fails `scripts/test-cli.sh --stale`, which the
+  `cli:stale-entries` job runs on every pipeline, allowed to fail: an orange job means an entry to take out (or one
+  still waiting for its model). A key that uses an alias (`kb documents`), or of several words whose first is no
+  command (`organization cost-settings`), is wrong whatever the model, and fails.
+  A stale `impact` entry is one to act on at once, not when convenient: while it is stale, the operation it was for
+  (renamed, say) has only its default impact class, from its method and name, so agents and CI may need less to run
+  it. The app's [#3536](https://git.customd.com/custom-d/caitlyn/platform/caitlyn/-/work_items/3536) makes impact,
+  and the identifier `--confirm` names, traits on the operations, so they travel with a rename. A `confirm` entry
+  that names an identifier the command no longer has fails closed, on the command's first identifier. And a stale
+  `scopes` family is still offered at sign-in, since the CLI doesn't carry the model's permission catalogue.
 - **Main or nothing.** It pushes the commit and its beta tag together (`git push --atomic`), and only while `main` is
   still the commit it started from (`scripts/model-main-publish.sh`). If a merge request merges while the suites run,
   the job fails saying so and pushes nothing, neither the commit nor the tag: retry it, and it starts again from the

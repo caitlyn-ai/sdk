@@ -7,6 +7,7 @@ import (
 	"flag"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -1076,7 +1077,8 @@ func TestWaitAndWatchLinesSayWhatTheyWorkOn(t *testing.T) {
 		case verb == "watch" && gc.Op != nil:
 			single++
 			if own != nil && own.Short != "" {
-				t.Errorf("%s is %s's only command, so it keeps the operation's title as its line; drop its short %q from naming.yaml", path, gc.Op.Name, own.Short)
+				// stale, not wrong: the model may only just have stopped sharing the operation
+				spec.ReportStale(t, "%s is %s's only command, so it keeps the operation's title as its line; drop its short %q from naming.yaml", path, gc.Op.Name, own.Short)
 			} else if !strings.HasPrefix(gc.Cobra.Short, gc.Op.Title) {
 				t.Errorf("%s is %s's only command, so its line is the operation's title %q, not %q", path, gc.Op.Name, gc.Op.Title, gc.Cobra.Short)
 			}
@@ -1088,15 +1090,53 @@ func TestWaitAndWatchLinesSayWhatTheyWorkOn(t *testing.T) {
 	}
 }
 
+// entryState says whether a naming.yaml groups or commands key names a command in r's tree: "" when it does, "stale"
+// when it doesn't but a command above it does (a group or command the model is about to gain, or has lost, perhaps
+// under a resource that is new too), or when it is one word naming no command (a top-level group still to come), and
+// "wrong" when no model explains it: a word that is a command's alias rather than its name (`kb documents`,
+// `knowledge-bases kb`), or a path of several words whose first is no command (`organization cost-settings`).
+func entryState(r *cobra.Command, path string) string {
+	words := strings.Fields(path)
+	// A word that cobra resolves to a command of another name is an alias: never a name a model could add
+	for n := 1; n <= len(words); n++ {
+		if c, _, err := r.Find(words[:n]); err == nil && c != r && c.Name() != words[n-1] && slices.Contains(c.Aliases, words[n-1]) {
+			return "wrong"
+		}
+	}
+	is := func(words []string) bool {
+		c, _, err := r.Find(words)
+		return err == nil && c != r && c.CommandPath() == r.Name()+" "+strings.Join(words, " ")
+	}
+	if is(words) {
+		return ""
+	}
+	if len(words) == 1 {
+		return "stale"
+	}
+	for n := len(words) - 1; n >= 1; n-- {
+		if is(words[:n]) {
+			return "stale"
+		}
+	}
+	return "wrong"
+}
+
 // Every example a group or hand-written command shows (its Example text, from naming.yaml or the command) names a
-// command that exists and flags it takes, and every naming.yaml groups and commands key names a command.
+// command that exists and flags it takes, and every naming.yaml groups and commands key names a command. A key that
+// names no command under a command that exists is stale, not wrong: the help for something the model is about to
+// gain, which an SDK merge request adds before model:main brings it in (CONTRIBUTING.md, "When model:main fails on the
+// CLI's tests"), or for something it has lost, to be taken out of naming.yaml. So is an example's flag that a
+// generated command doesn't take. Stale entries fail only under `scripts/test-cli.sh --stale` (spec.ReportStale).
 func TestHelpExamplesAreRealCommands(t *testing.T) {
 	_, r, _ := tree(t)
 	o := spec.MustOverlay()
 	for _, set := range []map[string]*spec.GroupHelp{o.Groups, o.Commands} {
 		for path := range set {
-			if c, _, err := r.Find(strings.Fields(path)); err != nil || c == r || c.CommandPath() != "caitlyn "+path {
-				t.Errorf("naming.yaml names %q, which is no command", path)
+			switch entryState(r, path) {
+			case "stale":
+				spec.ReportStale(t, "%q is no command in this model: one still to come, or one to take out", path)
+			case "wrong":
+				t.Errorf("naming.yaml names %q, which is no command, and neither is its first word: a misspelt or aliased noun", path)
 			}
 		}
 	}
@@ -1115,6 +1155,23 @@ func TestHelpExamplesAreRealCommands(t *testing.T) {
 			}
 			args := shellwords.Split(strings.TrimPrefix(line, "caitlyn "))
 			cmd, rest, err := r.Find(args)
+			// A word where a subcommand goes that names none: a command still to come (stale, when the command above
+			// it is real) or a misspelt or aliased one (wrong), as for a naming.yaml key (entryState)
+			var missing string
+			switch {
+			case (err != nil || cmd == r) && len(args) > 0 && !strings.HasPrefix(args[0], "-"):
+				missing = args[0]
+			case err == nil && cmd != r && cmd.HasSubCommands() && len(rest) > 0 && !strings.HasPrefix(rest[0], "-"):
+				missing = strings.TrimPrefix(cmd.CommandPath()+" "+rest[0], "caitlyn ")
+			}
+			if missing != "" {
+				if entryState(r, missing) == "stale" {
+					spec.ReportStale(t, "%s: example %q names %q, no command in this model", c.CommandPath(), line, missing)
+				} else {
+					t.Errorf("%s: example %q names %q, which is no command, and neither is its first word: a misspelt or aliased noun", c.CommandPath(), line, missing)
+				}
+				continue
+			}
 			if err != nil || cmd == r {
 				t.Errorf("%s: example %q names no command", c.CommandPath(), line)
 				continue
@@ -1124,7 +1181,12 @@ func TestHelpExamplesAreRealCommands(t *testing.T) {
 			}
 			cmd.InitDefaultHelpFlag()
 			if err := cmd.ParseFlags(rest); err != nil {
-				t.Errorf("%s: example %q: %v", c.CommandPath(), line, err)
+				if gen.Of(cmd) != nil {
+					// a generated command's flags come from the model, which may not have this one (yet, or any more)
+					spec.ReportStale(t, "%s: example %q: %v", c.CommandPath(), line, err)
+				} else {
+					t.Errorf("%s: example %q: %v", c.CommandPath(), line, err)
+				}
 			}
 			cmd.Flags().VisitAll(func(fl *pflag.Flag) { _ = fl.Value.Set(fl.DefValue); fl.Changed = false })
 		}
@@ -1133,6 +1195,30 @@ func TestHelpExamplesAreRealCommands(t *testing.T) {
 		}
 	}
 	walk(r)
+}
+
+// A naming.yaml key for a command the model doesn't have is stale under a command that exists, even two levels up, and
+// wrong when its first word is no command: a group or watch still to come passes, a misspelt or aliased noun fails.
+func TestEntryStateTellsStaleFromWrong(t *testing.T) {
+	r := &cobra.Command{Use: "caitlyn"}
+	org := &cobra.Command{Use: "organisation", Aliases: []string{"org"}}
+	org.AddCommand(&cobra.Command{Use: "get", Aliases: []string{"show"}, Run: func(*cobra.Command, []string) {}})
+	r.AddCommand(org)
+	for path, want := range map[string]string{
+		"organisation":                     "",
+		"organisation get":                 "",
+		"organisation spending-limits":     "stale",
+		"organisation spending-limits get": "stale",
+		"widgets":                          "stale",
+		"organization cost-settings":       "wrong",
+		"org get":                          "wrong",
+		"org":                              "wrong",
+		"organisation show":                "wrong",
+	} {
+		if got := entryState(r, path); got != want {
+			t.Errorf("entryState(%q) = %q, want %q", path, got, want)
+		}
+	}
 }
 
 func TestHandWrittenArgsKeepInnerBrackets(t *testing.T) {

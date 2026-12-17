@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/caitlyn-ai/sdk/cli/internal/spec"
 	"github.com/charmbracelet/x/ansi"
 )
 
@@ -1039,4 +1040,28 @@ func TestUserAgentDeclaresCIAndAgent(t *testing.T) {
 		}
 	}
 	t.Fatalf("no agents request in %v", reqs)
+}
+
+// A stale confirm entry (naming an identifier the command no longer has) keeps --confirm on, for a generated command
+// and for caitlyn api alike: it falls back to the command's first identifier, the agent (SDK !195, round 4).
+func TestStaleConfirmEntryFailsClosed(t *testing.T) {
+	reset(t)
+	o := spec.MustOverlay()
+	was := o.Confirm["DeleteAgent"]
+	o.Confirm["DeleteAgent"] = "widgetId"
+	t.Cleanup(func() { o.Confirm["DeleteAgent"] = was })
+	full := profileHome(t, "[profiles.default]\nagent_scopes = \"full\"\n", map[string]string{"CLAUDE_CODE_CHILD_SESSION": "1"})
+	for _, args := range [][]string{{"agents", "delete", agentID, "--yes"}, {"api", "DeleteAgent", "--agent", agentID, "--yes"}} {
+		r := run(t, full, "", args...)
+		if r.code != 3 || !strings.Contains(r.errOut, "--confirm "+agentID) {
+			t.Fatalf("%v with a stale confirm entry needs --confirm %s under an agent: %d %s", args, agentID, r.code, r.errOut)
+		}
+		r = run(t, full, "", append(args, "--confirm", "WRONGAGENT")...)
+		if r.code != 3 {
+			t.Fatalf("%v --confirm naming another target is refused: %d %s", args, r.code, r.errOut)
+		}
+	}
+	if got := sent(t, "DELETE"); len(got) != 0 {
+		t.Fatalf("nothing deleted: %v", got)
+	}
 }

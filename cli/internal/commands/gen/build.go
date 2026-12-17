@@ -228,6 +228,50 @@ func Impact(o *spec.Overlay, op *spec.Operation, verb string) string {
 	return "write"
 }
 
+// confirmIdentifier is the identifier whose value --confirm must name for a command the overlay says needs one
+// (naming.yaml confirm: wanted). A stale entry, naming an identifier the command no longer has, mustn't turn the guard
+// off: it fails closed, on the command's first positional identifier, else its first identifier.
+func confirmIdentifier(wanted string, sc *spec.Command) string {
+	if wanted == "" {
+		return ""
+	}
+	var ids []string
+	for _, id := range append(append([]*spec.Identifier{}, sc.Args...), sc.Identifiers...) {
+		ids = append(ids, id.Identifier)
+		if id.Compact != nil {
+			ids = append(ids, id.Compact.Identifier)
+		}
+	}
+	for _, id := range ids {
+		if id == wanted {
+			return wanted
+		}
+	}
+	if len(ids) > 0 {
+		return ids[0]
+	}
+	return wanted
+}
+
+// ConfirmTargets are the targets --confirm must name for a call to op with these input values (caitlyn api): none when
+// the overlay asks for no --confirm, else the value of the identifier confirmIdentifier picks from op's command, ""
+// when the call has none, which Confirmed refuses under an agent or in CI rather than let the call through.
+func ConfirmTargets(m *spec.Manifest, o *spec.Overlay, op string, values map[string]any) []string {
+	wanted := o.Confirm[op]
+	if wanted == "" {
+		return nil
+	}
+	id := wanted
+	for _, c := range m.Commands {
+		if c.Operation == op {
+			id = confirmIdentifier(wanted, c)
+			break
+		}
+	}
+	v, _ := values[id].(string)
+	return []string{v}
+}
+
 func newCommand(f *cmdutil.Factory, m *spec.Manifest, o *spec.Overlay, sc *spec.Command) *Command {
 	var op *spec.Operation
 	if sc.Operation != "" {
@@ -239,7 +283,7 @@ func newCommand(f *cmdutil.Factory, m *spec.Manifest, o *spec.Overlay, sc *spec.
 	c := &Command{F: f, Spec: sc, Op: op}
 	c.Impact = Impact(o, op, sc.Verb())
 	if op != nil {
-		c.Confirms = o.Confirm[op.Name]
+		c.Confirms = confirmIdentifier(o.Confirm[op.Name], sc)
 	}
 	taken := map[string]bool{}
 	skip := map[string]bool{}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -233,17 +234,20 @@ func (p *Printer) text(raw []byte) error {
 }
 
 // Columns are a list's table columns: the overlay's for the shape, else the identifier, name, status and update time
-// where the items have them (4.1).
+// where the items have them (4.1). The overlay's are skipped when the items have none of them: a stale naming.yaml
+// entry, for members the model no longer has, would otherwise make a table of nothing but "none".
 func (p *Printer) Columns(shape string, sample []json.RawMessage) []string {
-	if cols, ok := p.o.Columns[shape]; ok {
-		return cols
-	}
 	present := map[string]bool{}
 	for _, it := range sample {
 		if o, ok := readOrdered(it); ok {
 			for _, k := range o.keys {
 				present[k] = true
 			}
+		}
+	}
+	if cols, ok := p.o.Columns[shape]; ok {
+		if len(sample) == 0 || slices.ContainsFunc(cols, func(c string) bool { return present[strings.SplitN(c, ".", 2)[0]] }) {
+			return cols
 		}
 	}
 	var cols []string
