@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.9",
+  "version": "0.14.0-beta.10",
   "modelVersion": "6.7.2",
   "service": "Caitlyn",
   "permissions": {
@@ -87,7 +87,6 @@
     "chat-sessions.group.manage": "chat:write",
     "chat-sessions.list": "chat:read",
     "chat-sessions.read": "chat:read",
-    "chat-sessions.share": "chat:write",
     "chat-sessions.update": "chat:write",
     "chat-sessions.workflows.execute": "chat:write",
     "chat-suggestions.create": "chat:write",

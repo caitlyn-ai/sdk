@@ -849,9 +849,6 @@
                 "chat-sessions.read": {
                     "scope": "chat:read"
                 },
-                "chat-sessions.share": {
-                    "scope": "chat:write"
-                },
                 "chat-sessions.update": {
                     "scope": "chat:write"
                 },
