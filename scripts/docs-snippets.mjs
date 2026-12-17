@@ -461,9 +461,11 @@ function go(ast, op, example) {
     const args = ['ctx', str(input.message ?? '')];
     if (input.context) args.push(`caitlyn.WithMessageContext(${literal(ast, 'go', own.context.target, input.context).replace(/^\[\]caitlyn\.ContextItem\{(.*)\}$/, '$1')})`);
     if (input.attachments) args.push(`caitlyn.WithAttachments(${input.attachments.map((a) => `caitlyn.UploadID(${str(a.uploadId)})`).join(', ')})`);
-    // Every other member (inputAnswers, and any the model adds) is set on the request with WithMessageInput
+    // Each answer a caitlyn.InputAnswer, as WithInputAnswers takes them
+    if (input.inputAnswers) args.push(`caitlyn.WithInputAnswers(${input.inputAnswers.map((a) => literal(ast, 'go', S[own.inputAnswers.target].member.target, a)).join(', ')})`);
+    // Every other member (any the model adds) is set on the request with WithMessageInput
     for (const [n, m] of given) {
-      if (['message', 'context', 'attachments'].includes(n)) continue;
+      if (['message', 'context', 'attachments', 'inputAnswers'].includes(n)) continue;
       // Laid out as gofmt does: the function's body on a line of its own (the program indents the call's lines)
       args.push(`caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) {\n\tin.${names.go(n)} = ${goValue(n, m)}\n})`);
     }

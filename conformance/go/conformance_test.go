@@ -1865,18 +1865,21 @@ var exampleOverrides = map[string]func(t *testing.T, c *caitlyn.Client, in json.
 	},
 }
 
-// sendExample calls Conversation(id).Send with an example's message, its context and its attachments' upload ids, and
-// every other member of its input (inputAnswers, and any the model adds) through WithMessageInput, as a caller sets
-// a member Send has no option of its own for.
+// sendExample calls Conversation(id).Send with an example's message, its context, its attachments' upload ids and its
+// answers, and every other member of its input (any the model adds) through WithMessageInput, as a caller sets a
+// member Send has no option of its own for.
 func sendExample(t *testing.T, c *caitlyn.Client, raw json.RawMessage) (any, error) {
 	in := decode[caitlyn.SendMessageInput](t, raw)
 	opts := []caitlyn.SendOption{caitlyn.WithMessageContext(in.Context...)}
 	for _, a := range in.Attachments {
 		opts = append(opts, caitlyn.WithAttachments(caitlyn.UploadID(a.UploadID)))
 	}
+	if len(in.InputAnswers) > 0 {
+		opts = append(opts, caitlyn.WithInputAnswers(in.InputAnswers...))
+	}
 	opts = append(opts, caitlyn.WithMessageInput(func(req *caitlyn.SendMessageInput) {
 		rest := *in
-		rest.Message, rest.Context, rest.Attachments = req.Message, req.Context, req.Attachments
+		rest.Message, rest.Context, rest.Attachments, rest.InputAnswers = req.Message, req.Context, req.Attachments, req.InputAnswers
 		*req = rest
 	}))
 	text := ""
@@ -2054,6 +2057,43 @@ func TestGoStreamIsIncremental(t *testing.T) {
 	}
 	if answer, err := stream.FinalMessage(); err != nil || answer.Text != "Staff receive 20 days of annual leave." || firstAt > 500*time.Millisecond {
 		t.Fatalf("answer %v err %v, first event after %v", answer, err, firstAt)
+	}
+}
+
+// TestGoSendInputAnswers: WithInputAnswers sends its answers as inputAnswers, with no message, in the order given across
+// every WithInputAnswers, and WithMessageInput sees them on the request.
+func TestGoSendInputAnswers(t *testing.T) {
+	m := fresh(t)
+	var seen int
+	s, err := client(t, m).Conversation("c-answers").Send(context.Background(), "",
+		caitlyn.WithInputAnswers(caitlyn.InputAnswer{InputID: "tooluse_2f8a1c", Action: caitlyn.InputAnswerActionAccept, Values: map[string]any{"region": "Canterbury"}}),
+		caitlyn.WithInputAnswers(caitlyn.InputAnswer{InputID: "tooluse_7b3d9e", Action: caitlyn.InputAnswerActionDecline}),
+		caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) { seen = len(in.InputAnswers) }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+	if seen != 2 {
+		t.Fatalf("WithMessageInput saw %d answers, want 2", seen)
+	}
+	sends := m.matching(t, func(r logged) bool { return r.Method == "POST" && r.Path == "/v3/conversations/c-answers/messages" })
+	if len(sends) != 1 {
+		t.Fatalf("%d messages, want 1", len(sends))
+	}
+	body := jsonBody(t, sends[0])
+	want := []any{
+		map[string]any{"inputId": "tooluse_2f8a1c", "action": "accept", "values": map[string]any{"region": "Canterbury"}},
+		map[string]any{"inputId": "tooluse_7b3d9e", "action": "decline"},
+	}
+	if _, has := body["message"]; has || !reflect.DeepEqual(body["inputAnswers"], want) {
+		t.Fatalf("SendMessage %v, want inputAnswers %v and no message", body, want)
+	}
+	// Answers with a message: the server refuses the call at /inputAnswers.
+	_, err = client(t, m).Conversation("c-answers").Send(context.Background(), "hi",
+		caitlyn.WithInputAnswers(caitlyn.InputAnswer{InputID: "tooluse_2f8a1c", Action: caitlyn.InputAnswerActionCancel}))
+	var v *caitlyn.ValidationError
+	if !errors.As(err, &v) || v.Status != 400 || v.Code != "VALIDATION_FAILED" || len(v.Errors) != 1 || v.Errors[0].Pointer != "/inputAnswers" {
+		t.Fatalf("got %v, want 400 VALIDATION_FAILED at /inputAnswers", err)
 	}
 }
 

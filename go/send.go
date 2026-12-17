@@ -7,12 +7,14 @@ package caitlyn
 
 import "context"
 
-// SendOption configures one Send: WithAttachments, WithMessageContext, WithMessageInput, WithSendOptions.
+// SendOption configures one Send: WithAttachments, WithMessageContext, WithInputAnswers, WithMessageInput,
+// WithSendOptions.
 type SendOption func(*sendSettings)
 
 type sendSettings struct {
 	attachments []File
 	context     []ContextItem
+	answers     []InputAnswer
 	call        []CallOption
 	input       []func(*SendMessageInput)
 }
@@ -30,22 +32,26 @@ func WithMessageContext(items ...ContextItem) SendOption {
 	return func(s *sendSettings) { s.context = append(s.context, items...) }
 }
 
-// WithMessageInput sets members of the SendMessage request that Send has no option of its own for. set is given the
-// request once Send has filled in the message, the context and the attachments' upload ids, and may set any member
-// of SendMessageInput (the generated type, so it has every member the model has); Send then sends it as it is. Give it
-// more than once and each runs, in order.
+// WithInputAnswers answers the questions an agent or a connector asked (`input.requested`), each by its InputID. An
+// answer is a message of its own: give no text, attachments or context with it, or the server refuses it with 400
+// VALIDATION_FAILED at /inputAnswers (with WithAttachments, the files are uploaded before the server refuses the
+// call). Given more than once, each call's answers are added after the last's, in order. The stream carries on from
+// the answers, as it does from a message.
 //
-// It is how a Go caller answers the questions an agent or a connector asks (`input.requested`): an answer is a
-// message of its own, with no text, attachments or context, so the text is empty and the answers are the request's
-// InputAnswers. The stream carries on from the answers, as it does from a message.
-//
-//	stream, err := conversation.Send(ctx, "", caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) {
-//		in.InputAnswers = []caitlyn.InputAnswer{{
-//			InputID: inputID,
-//			Action:  caitlyn.InputAnswerActionAccept,
-//			Values:  map[string]any{"companyName": "Hartley Builders", "region": "Canterbury"},
-//		}}
+//	stream, err := conversation.Send(ctx, "", caitlyn.WithInputAnswers(caitlyn.InputAnswer{
+//		InputID: inputID,
+//		Action:  caitlyn.InputAnswerActionAccept,
+//		Values:  map[string]any{"companyName": "Hartley Builders", "region": "Canterbury"},
 //	}))
+func WithInputAnswers(answers ...InputAnswer) SendOption {
+	return func(s *sendSettings) { s.answers = append(s.answers, answers...) }
+}
+
+// WithMessageInput sets members of the SendMessage request that Send has no option of its own for. set is given the
+// request once Send has filled in the message, the context, the attachments' upload ids and the answers, and may set
+// any member of SendMessageInput (the generated type, so it has every member the model has); Send then sends it as it
+// is. Give it more than once and each runs, in order. A member the API adds can be sent this way before Send has an
+// option of its own for it.
 func WithMessageInput(set func(in *SendMessageInput)) SendOption {
 	return func(s *sendSettings) { s.input = append(s.input, set) }
 }
@@ -59,8 +65,8 @@ func WithSendOptions(opts ...CallOption) SendOption {
 // whether or not the stream is read. With WithAttachments, each file is first reserved with
 // purpose {conversationId} and uploaded, then one message names every upload in order; if any file fails to upload,
 // no message is sent and Send returns that file's error. An empty text with attachments sends the attachments alone
-// (the message is left out, and the agent is asked to use them); an empty text with WithMessageInput sends what that
-// sets, such as the answers to an agent's questions.
+// (the message is left out, and the agent is asked to use them); an empty text with WithInputAnswers answers the
+// questions an agent or a connector asked.
 //
 // Close the stream when you are done with it (defer stream.Close()), or cancel ctx: a loop over its Events that
 // breaks early leaves the connection open, so FinalMessage can still drain it. FinalMessage closes it too.
@@ -75,7 +81,7 @@ func (s *ConversationScope) Send(ctx context.Context, text string, opts ...SendO
 	for _, o := range opts {
 		o(&st)
 	}
-	in := &SendMessageInput{Context: st.context}
+	in := &SendMessageInput{Context: st.context, InputAnswers: st.answers}
 	if text != "" {
 		in.Message = &text
 	}

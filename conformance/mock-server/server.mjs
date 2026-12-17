@@ -1053,8 +1053,12 @@ async function listDocuments(req, res, rid, [kb], url) {
 async function sendMessage(req, res, rid, [conversationId], url, body) {
   if (statusFault('SendMessage', res, rid)) return;
   const input = parseJson(body);
-  // A message may carry attachments alone; one with neither is refused at /message, as the server does.
-  if (!input.message && input.attachments === undefined) return problem(res, rid, 400, 'VALIDATION_FAILED', 'Send a message, attachments or both', { fieldErrors: [{ pointer: '/message', code: 'VALIDATION_FAILED', detail: 'Required without attachments' }] });
+  // Answers to the agent's questions are a message of their own: sent with text, attachments or context, the server
+  // refuses them at /inputAnswers.
+  const hasMessageParts = input.message !== undefined || (input.attachments?.length ?? 0) > 0 || (input.context?.length ?? 0) > 0;
+  if (input.inputAnswers !== undefined && hasMessageParts) return problem(res, rid, 400, 'VALIDATION_FAILED', 'Send either answers to the questions the agent asked, or a message, not both.', { fieldErrors: [{ pointer: '/inputAnswers', code: 'VALIDATION_FAILED' }] });
+  // A message may carry attachments alone; one with neither, and no answers, is refused at /message, as the server does.
+  if (!input.message && input.attachments === undefined && input.inputAnswers === undefined) return problem(res, rid, 400, 'VALIDATION_FAILED', 'Send a message, attachments or both', { fieldErrors: [{ pointer: '/message', code: 'VALIDATION_FAILED', detail: 'Required without attachments' }] });
   const id = decodeURIComponent(conversationId);
   // attachments: 1 to 10 {uploadId}, each an upload reserved with purpose {conversationId} for this conversation, its
   // bytes sent and not yet used. All are checked before any is used; each is used up when the message is saved.
