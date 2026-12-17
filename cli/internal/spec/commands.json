@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
-  "version": "0.14.0-beta.8",
-  "modelVersion": "6.7.1",
+  "version": "0.14.0-beta.9",
+  "modelVersion": "6.7.2",
   "service": "Caitlyn",
   "permissions": {
+    "agent.native.answerevaluator": "agents:write",
     "agent.native.connectorprobe": "agents:write",
     "agent.native.conversationsummary": "agents:write",
     "agent.native.echo": "agents:write",
@@ -48437,7 +48438,7 @@
             "type": "ref",
             "ref": "Cost"
           },
-          "since": "6.7.1"
+          "since": "6.7.2"
         },
         {
           "name": "work",

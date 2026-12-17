@@ -560,6 +560,9 @@
         "caitlynPermissions": {
             "generatedBy": "scripts/smithyPermissionCatalogue.ts from AUTH_SETTINGS and the API scope catalogue. Do not edit by hand.",
             "permissions": {
+                "agent.native.answerevaluator": {
+                    "scope": "agents:write"
+                },
                 "agent.native.connectorprobe": {
                     "scope": "agents:write"
                 },
@@ -31875,7 +31878,7 @@
                 "cost": {
                     "target": "ai.caitlyn.v3#Cost",
                     "traits": {
-                        "ai.caitlyn.traits#since": "next",
+                        "ai.caitlyn.traits#since": "6.7.2",
                         "smithy.api#documentation": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its\nmonthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run\ncosts (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent\nfor everyone when the organisation does not show costs."
                     }
                 },

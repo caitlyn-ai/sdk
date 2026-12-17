@@ -2,8 +2,8 @@
   "package": "caitlyn-v3-model",
   "registryProject": "custom-d/caitlyn/platform/caitlyn",
   "version": null,
-  "source": "prerelease: local build of branch HEAD at commit 8411e03f (not published), app 6.7.1",
-  "sha256": "333d3abbe3099366408ea7c95a6171a274747a2c9e9dcd48919453c4c627cde2",
-  "stampNext": "6.7.1",
-  "prerelease": {"appVersion": "6.7.1", "appCommit": "8411e03f"}
+  "source": "prerelease: local build of branch HEAD at commit 6fa5191c (not published), app 6.7.2",
+  "sha256": "6cfe13b5e2ee513e1ba80dceeedeebf8c00ad68892d48f889224c3c9579d0b5f",
+  "stampNext": "6.7.2",
+  "prerelease": {"appVersion": "6.7.2", "appCommit": "6fa5191c"}
 }

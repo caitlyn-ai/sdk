@@ -2594,7 +2594,7 @@ class UnattendedRun(CaitlynModel):
     costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent
     for everyone when the organisation does not show costs.
 
-    Added in Caitlyn 6.7.1.
+    Added in Caitlyn 6.7.2.
     """
     work: AgentWork | None = None
     """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
