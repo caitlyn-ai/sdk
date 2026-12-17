@@ -31,6 +31,8 @@
 #   release:go             By hand, from a pipeline run on main with GO_TAG=vX.Y.Z: tags a release for Go when the
 #                          release job's Go tag failed.
 #   cli:vet, cli:test      The CLI (cli/): gofmt, go vet and staticcheck; the tests under the race detector.
+#   cli:stale-entries      Allowed to fail: a cli/naming.yaml entry that names something the model doesn't have
+#                          (scripts/test-cli.sh --stale).
 #   cli:snapshot           Every pipeline: a GoReleaser snapshot build of every archive and package (no signing, no
 #                          image, nothing published), so a release can't be the first time the configuration runs.
 #   cli:release, cli:publish, cli:packages  On their own, on every protected release or beta tag, once
@@ -40,7 +42,8 @@
 #                          manifest that point at it (cli/scripts/release-packages.sh). cli:image, the container
 #                          image, is still by hand until a docker-privileged runner exists.
 #   model:main             Triggered by a merge to the app's main that changes its model: builds that model, regenerates
-#                          every SDK, and only once all four conformance suites pass commits it to main with a beta tag
+#                          every SDK, and only once all four conformance suites and the CLI's tests pass commits it to
+#                          main with a beta tag
 #                          (scripts/model-main.sh); the tag publishes the Python, Rust and Go betas, and stages npm's
 #                          for a maintainer to approve.
 #   notify:model-main      When model:main, or the toolchain it needs, fails: a message in Slack, once
@@ -486,6 +489,21 @@ cli:test:
     - CGO_ENABLED=1 go test -race -count=1 ./...
   rules: !reference [.mr-and-main, rules]
 
+# A naming.yaml entry that names something the model doesn't have (yet, or any more) is stale: the CLI ignores it, and
+# cli:test and model:main only log it, so an entry can land before the model and a model can drop what an entry names
+# (CONTRIBUTING.md, "When model:main fails on the CLI's tests"). This fails on any, and is allowed to, so a stale entry
+# shows as a warning on every pipeline until someone takes it out of cli/naming.yaml (scripts/test-cli.sh --stale).
+cli:stale-entries:
+  extends: [.toolchain, .resources-medium]
+  cache:
+    - !reference [.caches, go-mod]
+    - !reference [.caches, go-build]
+  stage: test
+  script:
+    - scripts/test-cli.sh --stale
+  allow_failure: true
+  rules: !reference [.mr-and-main, rules]
+
 # GoReleaser's whole configuration, in every pipeline, short of what needs a release: no cosign signature (the release
 # key signs only on a release tag), no SBOMs, no container image (no Docker daemon here) and nothing published.
 # install.ps1's own minisign verifier (C#, for Windows machines without minisign), in PowerShell 7 against real
@@ -721,16 +739,19 @@ model:version-check:
 # checks main before an atomic push, and the job is retried. A beta only when a package changed: an app model that
 # changes none, or changes only the model's documentation (and so only the packages' doc comments and help text), is
 # committed untagged as docs(model), or not at all when only its lock would change (scripts/model-main.sh). The four
-# suites run at once (scripts/model-main-suites.sh): about 220 s on this runner, against about 620 s one after another
-# (pipeline 160320).
+# suites and the CLI's tests run at once (scripts/model-main-suites.sh): about 220 s on this runner, against about
+# 620 s one after another (pipeline 160320); the CLI's take about 20 s of it.
 model:main:
   # On the Graviton runner, as generate and the suites' own jobs: what it commits is the generated code and the
   # snapshot, which don't depend on the architecture (generate checks the committed tree on arm64 every pipeline).
   extends: [.toolchain, .resources-heavy-arm64]
   cache:
     # Four at most (GitLab's limit for a job's caches). Go's modules and uv's downloads are left out: the Go SDK, its
-    # examples and the harness need four small modules (under a second to download), and uv downloads. Go's build
-    # cache is kept: the Go suite's builds, vet, staticcheck and race-detector tests otherwise compile everything afresh.
+    # examples and the harness need four small modules (under a second to download), and uv downloads. The CLI's
+    # tests need about 95 modules, about 214 MB and 7 s to download on every run, through the NAT gateway; that is an
+    # accepted cost, since each of the four caches here saves more (a model:main run is one per app model merge). Go's
+    # build cache is kept: the Go suite's builds, vet, staticcheck and race-detector tests otherwise compile everything
+    # afresh.
     - !reference [.caches, gradle]
     - !reference [.caches, go-build]
     - !reference [.caches, cargo]
@@ -1221,10 +1242,11 @@ fetch-semantic-version:
 
 # The artifact paths are every stamped file; scripts/version.mjs assets (in make generate) keeps this list complete.
 # A stable release is the stable channel: without the model's experimental operations, which only the betas have
-# (scripts/model-channel.mjs). With any in the model it regenerates that channel and runs the suites on it
-# (scripts/stamp-stable.sh), so it runs on the heavy runner with the suites' caches; with none it only stamps. The
-# regenerated code and the list of generated files it removed go to the release job as artifacts too
-# (scripts/release-stage.mjs stages them for the release commit).
+# (scripts/model-channel.mjs). With any in the model it regenerates that channel and runs the four language suites on
+# it (scripts/stamp-stable.sh), so it runs on the heavy runner with the suites' caches; with none it only stamps. Not
+# the CLI's tests: they name operations a stable channel without the experimental ones may lack, and a release mustn't
+# block on that; cli:test on main covers the CLI. The regenerated code and the list of generated files it removed go
+# to the release job as artifacts too (scripts/release-stage.mjs stages them for the release commit).
 stamp-version:
   extends: [.toolchain, .resources-heavy-arm64]
   cache:

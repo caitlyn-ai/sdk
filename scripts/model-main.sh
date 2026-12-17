@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The model:main job: the app's main pipeline triggers it after a merge that changes the app's Smithy model, with
 # APP_COMMIT set to that app commit. It builds the model from that commit, regenerates every SDK from it, runs the
-# TypeScript, Python, Go and Rust suites (at once) and the conformance check, and only when all of them pass commits
-# the new snapshot and generated code straight to main and tags that commit with a beta version, v<next>-beta.<n>.
+# TypeScript, Python, Go and Rust suites and the CLI's tests (at once) and the conformance check, and only when all of
+# them pass commits the new snapshot and generated code straight to main and tags that commit with a beta version,
+# v<next>-beta.<n>.
 #
 # A beta only when a package changed (scripts/package-inputs.mjs): after generating, it compares what each package
 # is built from with main.

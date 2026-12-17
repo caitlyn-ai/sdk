@@ -3,8 +3,9 @@
 # The command tree, flags, help and HTTP bindings come from the model through commands.json. This file holds the
 # choices that are the CLI's alone and do not belong in the model: short aliases, the flag each scope identifier
 # becomes, table columns, next steps for error codes, impact-class overrides and the scope catalogue's plain
-# descriptions. internal/spec's overlay test fails the build when an entry names a command, operation, member, shape
-# or error code the model does not have.
+# descriptions. An entry that names a command, operation, member, shape, error code or scope family the model does not
+# have (yet, or any more) is stale: the CLI ignores it, the tests only log it, and the cli:stale-entries job, allowed
+# to fail, shows it until it is taken out (CONTRIBUTING.md, "When model:main fails on the CLI's tests").
 
 # Short forms for nouns. An alias never changes meaning and never shadows a generated noun.
 aliases:
@@ -87,7 +88,10 @@ confirm:
   DeleteKnowledgeBase: knowledgeBaseId
   PublishAgentVersion: agentId
 
-# Plain descriptions of the scope families, for the agent-scope pick list at sign-in (18.5).
+# Plain descriptions of the scope families, for the agent-scope pick list at sign-in (18.5). The one exception to
+# "the CLI ignores a stale entry": the CLI doesn't carry the model's permission catalogue, so a family listed here that
+# the model no longer grants is still offered at sign-in and accepted in agent_scopes, where the workspace grants
+# nothing for it. cli:stale-entries shows it; take it out.
 scopes:
   agents: "agents: see agents and their versions; with write, edit drafts and save and publish versions"
   chat: "chat: talk to agents and read conversations"
@@ -103,8 +107,8 @@ scopes:
 
 # Each command group's help: what the group is for, when you'd reach for it, and how its commands fit together.
 # `short` replaces the generic "Work with <noun>"; `long` is the paragraph `caitlyn help <group>` and the group's
-# docs page open with; `examples` are command lines. A key is the group's command path; the describe tests fail on a
-# key that names no group.
+# docs page open with; `examples` are command lines. A key is the group's command path; a key that names no group is
+# stale (above), and one that uses an alias, or whose first word is no command, fails the describe tests.
 groups:
   agents:
     short: Create agents and change what they answer with, from their draft to the version people talk to
@@ -300,6 +304,8 @@ groups:
     short: Read, change, rotate and delete the triggers that start unattended runs
   organisation:
     short: The organisation your workspace belongs to
+  organisation cost-settings:
+    short: How the organisation sees what its AI use costs, and the monthly plan that use is measured against
   workspace:
     short: The workspace you're signed in to, and its settings
   core:

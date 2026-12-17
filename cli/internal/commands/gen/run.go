@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -524,12 +525,20 @@ func Confirmed(f *cmdutil.Factory, a Action) error {
 		line = a.Name
 	}
 	strict := f.Agent.On || f.CI.In()
+	// A target the run has no value for (a confirm entry naming an identifier the command was given no value for) can't
+	// be named, so --confirm can't confirm it: refuse, rather than ask for --confirm ''
+	if strict && slices.Contains(a.Targets, "") {
+		return cmdutil.ActionNeeded(fmt.Sprintf("%s needs --confirm naming the exact target, and this run has no target to name: give the target on the command line, then --confirm it.", a.Name), "--confirm")
+	}
 	// Every confirmation that's missing, in one error: --confirm naming the target, and --yes
 	var want string
 	if len(a.Targets) > 0 && strict {
 		given := map[string]bool{}
 		for _, t := range strings.Split(f.Globals.Confirm, ",") {
-			given[strings.TrimSpace(t)] = true
+			// an empty --confirm names nothing, so it never confirms an empty target (one the run has no value for)
+			if t = strings.TrimSpace(t); t != "" {
+				given[t] = true
+			}
 		}
 		for _, t := range a.Targets {
 			if !given[t] {

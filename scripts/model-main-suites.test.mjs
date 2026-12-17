@@ -1,6 +1,7 @@
-// Tests for running the four language suites at once (scripts/model-main-suites.sh, model:main): each conformance
-// harness's mock server keeps to its own range of ports, and build/model/model.json, which every suite prepares again,
-// is never half-written (scripts/prepare-model.mjs writes it atomically, so a reader has the old file or the new one). The CI job release:scripts runs it:
+// Tests for running the four language suites and the CLI's tests at once (scripts/model-main-suites.sh, model:main):
+// each conformance harness's mock server keeps to its own range of ports, and build/model/model.json, which every
+// suite prepares again, is never half-written (scripts/prepare-model.mjs writes it atomically, so a reader has the old
+// file or the new one). The CI job release:scripts runs it:
 //   node --test scripts/model-main-suites.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
