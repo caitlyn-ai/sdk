@@ -2117,6 +2117,35 @@ class UnattendedRunAgent(CaitlynModel):
     """
 
 
+class CostUnit(OpenEnum):
+    """The form a cost is given in, which follows how the organisation sees its costs. Open: new values
+    may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    USD = "usd"
+    """US dollars, at list price."""
+    PERCENT_OF_PLAN = "percent_of_plan"
+    """A percentage of the organisation's monthly plan, set in its cost settings
+    (GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers
+    who may change the cost settings.
+    """
+
+
+class Cost(CaitlynModel):
+    """What work is expected to cost, as a range, in the form the organisation sees its costs."""
+
+    low: float
+    """The lowest the cost is likely to be."""
+    high: float
+    """The highest the cost is likely to be."""
+    unit: CostUnit
+    """Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
+    dollars or `percent_of_plan` for usage.
+    """
+
+
 class UnattendedRunFailureCode(OpenEnum):
     """What kind of failure ended a run. Open: new values may be added.
 
@@ -2555,12 +2584,17 @@ class UnattendedRun(CaitlynModel):
     it is part of the run's transcript, as ListUnattendedRunMessages gives it.
     """
     usage: UnattendedRunUsage | None = None
-    """The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
-    counts and the model name are enough to work the cost out.
+    """The tokens the run used. Present only for callers who may see run costs, and only while the
+    organisation sees its costs in dollars: the token counts and the model name are enough to work
+    the cost out.
     """
-    cost_usd: float | None = None
-    """What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
-    has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
+    cost: Cost | None = None
+    """What the run cost, in the form the organisation sees its costs: US dollars, or a share of its
+    monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run
+    costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent
+    for everyone when the organisation does not show costs.
+
+    Added in Caitlyn 6.7.1.
     """
     work: AgentWork | None = None
     """What the agent did in the run: how long it took, its steps, tool calls and phases, and the
@@ -3684,35 +3718,6 @@ class KnowledgeBase(CaitlynModel):
     """When the knowledge base's settings last changed."""
     etag: str
     """The knowledge base's ETag; send it as `If-Match` to change it."""
-
-
-class CostUnit(OpenEnum):
-    """The form a cost is given in, which follows how the organisation sees its costs. Open: new values
-    may be added.
-
-    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
-    """
-
-    USD = "usd"
-    """US dollars, at list price."""
-    PERCENT_OF_PLAN = "percent_of_plan"
-    """A percentage of the organisation's monthly plan, set in its cost settings
-    (GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers
-    who may change the cost settings.
-    """
-
-
-class Cost(CaitlynModel):
-    """What work is expected to cost, as a range, in the form the organisation sees its costs."""
-
-    low: float
-    """The lowest the cost is likely to be."""
-    high: float
-    """The highest the cost is likely to be."""
-    unit: CostUnit
-    """Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
-    dollars or `percent_of_plan` for usage.
-    """
 
 
 class OperationError(CaitlynModel):

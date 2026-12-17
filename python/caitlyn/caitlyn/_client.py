@@ -6562,8 +6562,7 @@ class CostSettingsScope:
         It can be called from any workspace in the organisation, and the answer is the same in each.
         Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
         can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
-        caller who may change them. People with `config.organisation.costs.update` change them; for now
-        that is Caitlyn's developers.
+        caller who may change them, and only Caitlyn's staff change them.
 
         Added in Caitlyn 6.4.0. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
 
@@ -6595,9 +6594,9 @@ class CostSettingsScope:
         `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
         `detail`. Returns the settings and their new ETag.
 
-        Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
-        `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
-        can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+        Caitlyn sets how each organisation sees its costs, based on its plan or payment model, so only
+        Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are
+        shown. Ask Caitlyn to change yours.
 
         Added in Caitlyn 6.4.0. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
 
@@ -14001,8 +14000,7 @@ class AsyncCostSettingsScope:
         It can be called from any workspace in the organisation, and the answer is the same in each.
         Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
         can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
-        caller who may change them. People with `config.organisation.costs.update` change them; for now
-        that is Caitlyn's developers.
+        caller who may change them, and only Caitlyn's staff change them.
 
         Added in Caitlyn 6.4.0. Stability: preview. `GET /v3/organisation/cost-settings` (GetOrganisationCostSettings).
 
@@ -14034,9 +14032,9 @@ class AsyncCostSettingsScope:
         `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
         `detail`. Returns the settings and their new ETag.
 
-        Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
-        `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
-        can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+        Caitlyn sets how each organisation sees its costs, based on its plan or payment model, so only
+        Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are
+        shown. Ask Caitlyn to change yours.
 
         Added in Caitlyn 6.4.0. Stability: preview. `PATCH /v3/organisation/cost-settings` (UpdateOrganisationCostSettings).
 

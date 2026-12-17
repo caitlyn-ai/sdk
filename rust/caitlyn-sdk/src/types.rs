@@ -5796,6 +5796,113 @@ impl<'de> Deserialize<'de> for UnattendedRunAgent {
     }
 }
 
+/// The form a cost is given in, which follows how the organisation sees its costs. Open: new values
+/// may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`CostUnit::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`CostUnit::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum CostUnit {
+    /// `usd`
+    Usd,
+    /// `percent_of_plan`
+    PercentOfPlan,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl CostUnit {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            CostUnit::Usd => "usd",
+            CostUnit::PercentOfPlan => "percent_of_plan",
+            CostUnit::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, CostUnit::Unknown(_))
+    }
+}
+
+impl From<&str> for CostUnit {
+    fn from(s: &str) -> Self {
+        match s {
+            "usd" => CostUnit::Usd,
+            "percent_of_plan" => CostUnit::PercentOfPlan,
+            other => CostUnit::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for CostUnit {
+    fn from(s: String) -> Self {
+        CostUnit::from(s.as_str())
+    }
+}
+
+impl Default for CostUnit {
+    fn default() -> Self {
+        CostUnit::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for CostUnit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for CostUnit {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for CostUnit {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(CostUnit::from(String::deserialize(d)?))
+    }
+}
+
+/// What work is expected to cost, as a range, in the form the organisation sees its costs.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct Cost {
+    /// The lowest the cost is likely to be.
+    #[serde(rename = "low")]
+    pub low: f64,
+    /// The highest the cost is likely to be.
+    #[serde(rename = "high")]
+    pub high: f64,
+    /// Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
+    /// dollars or `percent_of_plan` for usage.
+    #[serde(rename = "unit")]
+    pub unit: CostUnit,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for Cost {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Cost::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Cost {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| Cost::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
 /// What kind of failure ended a run. Open: new values may be added.
 ///
 /// Open: a value this SDK does not know yet is kept as [`UnattendedRunFailureCode::Unknown`], never an error.
@@ -7017,14 +7124,17 @@ pub struct UnattendedRun {
     /// it is part of the run's transcript, as ListUnattendedRunMessages gives it.
     #[serde(rename = "result", skip_serializing_if = "Option::is_none")]
     pub result: Option<Message>,
-    /// The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
-    /// counts and the model name are enough to work the cost out.
+    /// The tokens the run used. Present only for callers who may see run costs, and only while the
+    /// organisation sees its costs in dollars: the token counts and the model name are enough to work
+    /// the cost out.
     #[serde(rename = "usage", skip_serializing_if = "Option::is_none")]
     pub usage: Option<UnattendedRunUsage>,
-    /// What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
-    /// has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
-    #[serde(rename = "costUsd", skip_serializing_if = "Option::is_none")]
-    pub cost_usd: Option<f64>,
+    /// What the run cost, in the form the organisation sees its costs: US dollars, or a share of its
+    /// monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run
+    /// costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent
+    /// for everyone when the organisation does not show costs.
+    #[serde(rename = "cost", skip_serializing_if = "Option::is_none")]
+    pub cost: Option<Cost>,
     /// What the agent did in the run: how long it took, its steps, tool calls and phases, and the
     /// checks that held it back or let it through. Present once the run has ended.
     #[serde(rename = "work", skip_serializing_if = "Option::is_none")]
@@ -9865,113 +9975,6 @@ impl KnowledgeBase {
     /// The JSON object this KnowledgeBase was read from, unknown fields included (PROTOCOL.md 4.1).
     pub fn raw(&self) -> &rt::Raw {
         &self.raw
-    }
-}
-
-/// The form a cost is given in, which follows how the organisation sees its costs. Open: new values
-/// may be added.
-///
-/// Open: a value this SDK does not know yet is kept as [`CostUnit::Unknown`], never an error.
-/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
-/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`CostUnit::as_str`]
-/// for a value this version does not name.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
-#[non_exhaustive]
-pub enum CostUnit {
-    /// `usd`
-    Usd,
-    /// `percent_of_plan`
-    PercentOfPlan,
-    /// A value this SDK does not know yet, as received.
-    Unknown(String),
-}
-
-impl CostUnit {
-    /// The value as sent on the wire.
-    pub fn as_str(&self) -> &str {
-        match self {
-            CostUnit::Usd => "usd",
-            CostUnit::PercentOfPlan => "percent_of_plan",
-            CostUnit::Unknown(s) => s,
-        }
-    }
-
-    /// Whether this SDK knows the value.
-    pub fn is_known(&self) -> bool {
-        !matches!(self, CostUnit::Unknown(_))
-    }
-}
-
-impl From<&str> for CostUnit {
-    fn from(s: &str) -> Self {
-        match s {
-            "usd" => CostUnit::Usd,
-            "percent_of_plan" => CostUnit::PercentOfPlan,
-            other => CostUnit::Unknown(other.to_owned()),
-        }
-    }
-}
-
-impl From<String> for CostUnit {
-    fn from(s: String) -> Self {
-        CostUnit::from(s.as_str())
-    }
-}
-
-impl Default for CostUnit {
-    fn default() -> Self {
-        CostUnit::Unknown(String::new())
-    }
-}
-
-impl std::fmt::Display for CostUnit {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl Serialize for CostUnit {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for CostUnit {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Ok(CostUnit::from(String::deserialize(d)?))
-    }
-}
-
-/// What work is expected to cost, as a range, in the form the organisation sees its costs.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(remote = "Self", default)]
-pub struct Cost {
-    /// The lowest the cost is likely to be.
-    #[serde(rename = "low")]
-    pub low: f64,
-    /// The highest the cost is likely to be.
-    #[serde(rename = "high")]
-    pub high: f64,
-    /// Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
-    /// dollars or `percent_of_plan` for usage.
-    #[serde(rename = "unit")]
-    pub unit: CostUnit,
-    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
-    /// you build yourself.
-    #[serde(skip)]
-    pub raw: rt::Raw,
-}
-
-impl Serialize for Cost {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        Cost::serialize(self, s)
-    }
-}
-
-impl<'de> Deserialize<'de> for Cost {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let v = serde_json::Value::deserialize(d)?;
-        rt::raw::with_raw(v, |v| Cost::deserialize(v), |o, r| o.raw = r)
     }
 }
 

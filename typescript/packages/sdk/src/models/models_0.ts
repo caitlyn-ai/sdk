@@ -4074,6 +4074,31 @@ export interface UnattendedRunAgent {
 }
 
 /**
+ * What work is expected to cost, as a range, in the form the organisation sees its costs.
+ * @public
+ */
+export interface Cost {
+  /**
+   * The lowest the cost is likely to be.
+   * @public
+   */
+  low: number;
+
+  /**
+   * The highest the cost is likely to be.
+   * @public
+   */
+  high: number;
+
+  /**
+   * Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
+   * dollars or `percent_of_plan` for usage.
+   * @public
+   */
+  unit: CostUnit;
+}
+
+/**
  * Why a run failed.
  * @public
  */
@@ -4576,18 +4601,21 @@ export interface UnattendedRun {
   result?: Message | undefined;
 
   /**
-   * The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
-   * counts and the model name are enough to work the cost out.
+   * The tokens the run used. Present only for callers who may see run costs, and only while the
+   * organisation sees its costs in dollars: the token counts and the model name are enough to work
+   * the cost out.
    * @public
    */
   usage?: UnattendedRunUsage | undefined;
 
   /**
-   * What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
-   * has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
+   * What the run cost, in the form the organisation sees its costs: US dollars, or a share of its
+   * monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run
+   * costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent
+   * for everyone when the organisation does not show costs.
    * @public
    */
-  costUsd?: number | undefined;
+  cost?: Cost | undefined;
 
   /**
    * What the agent did in the run: how long it took, its steps, tool calls and phases, and the
@@ -6861,31 +6889,6 @@ export interface DeleteKnowledgeBaseInput {
    * @public
    */
   knowledgeBaseId: string;
-}
-
-/**
- * What work is expected to cost, as a range, in the form the organisation sees its costs.
- * @public
- */
-export interface Cost {
-  /**
-   * The lowest the cost is likely to be.
-   * @public
-   */
-  low: number;
-
-  /**
-   * The highest the cost is likely to be.
-   * @public
-   */
-  high: number;
-
-  /**
-   * Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
-   * dollars or `percent_of_plan` for usage.
-   * @public
-   */
-  unit: CostUnit;
 }
 
 /**

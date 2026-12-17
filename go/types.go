@@ -3494,6 +3494,57 @@ func (v *UnattendedRunAgent) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *UnattendedRunAgent) RawJSON() json.RawMessage { return v.raw.JSON() }
 
+// CostUnit: The form a cost is given in, which follows how the organisation sees its costs. Open: new
+// values
+// may be added.
+//
+// CostUnit is open: a value this SDK does not know yet is kept as it is.
+type CostUnit string
+
+// CostUnit values known to this SDK.
+const (
+	CostUnitUsd           CostUnit = "usd"
+	CostUnitPercentOfPlan CostUnit = "percent_of_plan"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v CostUnit) Known() bool {
+	switch v {
+	case CostUnitUsd, CostUnitPercentOfPlan:
+		return true
+	}
+	return false
+}
+
+// Cost: What work is expected to cost, as a range, in the form the organisation sees its costs.
+type Cost struct {
+	// The lowest the cost is likely to be.
+	Low float64 `json:"low"`
+	// The highest the cost is likely to be.
+	High float64 `json:"high"`
+	// Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
+	// dollars or `percent_of_plan` for usage.
+	Unit CostUnit `json:"unit"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *Cost) UnmarshalJSON(b []byte) error {
+	type plain Cost
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *Cost) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *Cost) RawJSON() json.RawMessage { return v.raw.JSON() }
+
 // UnattendedRunFailureCode: What kind of failure ended a run. Open: new values may be added.
 //
 // UnattendedRunFailureCode is open: a value this SDK does not know yet is kept as it is.
@@ -4117,12 +4168,15 @@ type UnattendedRun struct {
 	// ended with an answer, to a caller who may read the run's messages (`chat-session-messages.read`):
 	// it is part of the run's transcript, as ListUnattendedRunMessages gives it.
 	Result *Message `json:"result,omitempty"`
-	// The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token
-	// counts and the model name are enough to work the cost out.
+	// The tokens the run used. Present only for callers who may see run costs, and only while the
+	// organisation sees its costs in dollars: the token counts and the model name are enough to work
+	// the cost out.
 	Usage *UnattendedRunUsage `json:"usage,omitempty"`
-	// What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn
-	// has set for the organisation's cost display; that permission is for Caitlyn's platform staff.
-	CostUsd *float64 `json:"costUsd,omitempty"`
+	// What the run cost, in the form the organisation sees its costs: US dollars, or a share of its
+	// monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run
+	// costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent
+	// for everyone when the organisation does not show costs.
+	Cost *Cost `json:"cost,omitempty"`
 	// What the agent did in the run: how long it took, its steps, tool calls and phases, and the
 	// checks that held it back or let it through. Present once the run has ended.
 	Work *AgentWork `json:"work,omitempty"`
@@ -5826,57 +5880,6 @@ func (v *KnowledgeBase) RawJSON() json.RawMessage { return v.raw.JSON() }
 // ResponseMetadata returns the HTTP status, request id and API version of the response this KnowledgeBase was read from:
 // the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
 func (v *KnowledgeBase) ResponseMetadata() core.ResponseMetadata { return v.metadata }
-
-// CostUnit: The form a cost is given in, which follows how the organisation sees its costs. Open: new
-// values
-// may be added.
-//
-// CostUnit is open: a value this SDK does not know yet is kept as it is.
-type CostUnit string
-
-// CostUnit values known to this SDK.
-const (
-	CostUnitUsd           CostUnit = "usd"
-	CostUnitPercentOfPlan CostUnit = "percent_of_plan"
-)
-
-// Known reports whether v is one of the values known to this SDK.
-func (v CostUnit) Known() bool {
-	switch v {
-	case CostUnitUsd, CostUnitPercentOfPlan:
-		return true
-	}
-	return false
-}
-
-// Cost: What work is expected to cost, as a range, in the form the organisation sees its costs.
-type Cost struct {
-	// The lowest the cost is likely to be.
-	Low float64 `json:"low"`
-	// The highest the cost is likely to be.
-	High float64 `json:"high"`
-	// Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for
-	// dollars or `percent_of_plan` for usage.
-	Unit CostUnit `json:"unit"`
-
-	raw core.Raw
-}
-
-// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
-func (v *Cost) UnmarshalJSON(b []byte) error {
-	type plain Cost
-	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
-		return err
-	}
-	v.raw = core.NewRaw(b)
-	return nil
-}
-
-// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
-func (v *Cost) Raw() map[string]any { return v.raw.Map() }
-
-// RawJSON returns that object's bytes as received.
-func (v *Cost) RawJSON() json.RawMessage { return v.raw.JSON() }
 
 // OperationError: Why an Operation failed: a problem with a stable code.
 type OperationError struct {

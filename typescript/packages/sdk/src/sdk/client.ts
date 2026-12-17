@@ -1529,8 +1529,7 @@ export interface OrganisationCostSettingsScope {
    * It can be called from any workspace in the organisation, and the answer is the same in each.
    * Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
    * can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
-   * caller who may change them. People with `config.organisation.costs.update` change them; for now
-   * that is Caitlyn's developers. */
+   * caller who may change them, and only Caitlyn's staff change them. */
   get(options?: CallOptions): ReturnType<typeof ops.getOrganisationCostSettings>;
   /** Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is
    * required.
@@ -1540,9 +1539,9 @@ export interface OrganisationCostSettingsScope {
    * `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
    * `detail`. Returns the settings and their new ETag.
    * 
-   * Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
-   * `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
-   * can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours. */
+   * Caitlyn sets how each organisation sees its costs, based on its plan or payment model, so only
+   * Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are
+   * shown. Ask Caitlyn to change yours. */
   update(input: Omit<UpdateOrganisationCostSettingsInput, "ifMatch">, options: CallOptions & { /** The ETag you last read, sent as `If-Match`. `*` (any version) is sent only when you pass it yourself: no helper fills it in. */ ifMatch: string }): ReturnType<typeof ops.updateOrganisationCostSettings>;
 }
 

@@ -3,8 +3,8 @@
   "tree": {
     "schemaVersion": 1,
     "cli": {
-      "version": "0.14.0-beta.7",
-      "modelVersion": "6.4.0"
+      "version": "0.14.0-beta.8",
+      "modelVersion": "6.7.1"
     },
     "agentMode": {
       "on": false
@@ -32200,7 +32200,7 @@
         "name": "organisation cost-settings get",
         "kind": "command",
         "summary": "Get the organisation's cost settings",
-        "description": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured against.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each. Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who can read the workspace's settings can see how costs are shown; the plans' amounts go only to a caller who may change them. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers.",
+        "description": "Gets how the organisation sees what its AI use costs, and the monthly plan its usage is measured against.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each. Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who can read the workspace's settings can see how costs are shown; the plans' amounts go only to a caller who may change them, and only Caitlyn's staff change them.",
         "usage": "caitlyn organisation cost-settings get [flags]",
         "generated": true,
         "impact": "read",
@@ -32373,7 +32373,7 @@
         "name": "organisation cost-settings update",
         "kind": "command",
         "summary": "Update the organisation's cost settings",
-        "description": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is required.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's `detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
+        "description": "Changes how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is required.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's `detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model, so only Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.",
         "usage": "caitlyn organisation cost-settings update [flags]",
         "generated": true,
         "flags": [
@@ -45064,7 +45064,7 @@
       ],
       "title": "caitlyn organisation cost-settings",
       "summary": "Work with cost settings",
-      "markdown": "Work with cost settings\n\n```sh\ncaitlyn organisation cost-settings <command> [flags]\n```\n\n| Command | Description |\n| --- | --- |\n| [`caitlyn organisation cost-settings get`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#get) | Get the organisation's cost settings |\n| [`caitlyn organisation cost-settings update`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#update) | Update the organisation's cost settings |\n\n## get\n\nGet the organisation's cost settings (preview)\n\n```sh\ncaitlyn organisation cost-settings get [flags]\n```\n\nGets how the organisation sees what its AI use costs, and the monthly plan its usage is measured against.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each. Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who can read the workspace's settings can see how costs are shown; the plans' amounts go only to a caller who may change them. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers.\n\n| | |\n| --- | --- |\n| Impact | `read`: reads only |\n| Needs | `config.domain.read` (scope `config:read`) |\n| Who can run it | People and API clients |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 6.4.0 |\n| In the SDKs | [`caitlyn.organisation.costSettings.get`](https://build.caitlyn.ai/sdk/get-organisation-cost-settings/) |\n| In the HTTP API | [`GET /api/v3/organisation/cost-settings`](https://build.caitlyn.ai/api/get-organisation-cost-settings/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-get.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-get.output.json); `caitlyn help organisation cost-settings get --format json` prints them too |\n\n### Flags\n\nOnly the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Costs shown in dollars, on Caitlyn's standard plan\ncaitlyn organisation cost-settings get\n\n# Usage shown against the organisation's own plan, beside Caitlyn's standard plan\ncaitlyn organisation cost-settings get\n\n# Read by someone who may not change them: how costs are shown, and no amounts\ncaitlyn organisation cost-settings get\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n\n## update\n\nUpdate the organisation's cost settings (preview)\n\n```sh\ncaitlyn organisation cost-settings update [flags]\n```\n\nChanges how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is required.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's `detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model. People with `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.\n\n| | |\n| --- | --- |\n| Impact | `write`: changes drafts or your own work |\n| Needs | `config.organisation.costs.update` (scope `config:write`) |\n| Who can run it | People |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 6.4.0 |\n| In the SDKs | [`caitlyn.organisation.costSettings.update`](https://build.caitlyn.ai/sdk/update-organisation-cost-settings/) |\n| In the HTTP API | [`PATCH /api/v3/organisation/cost-settings`](https://build.caitlyn.ai/api/update-organisation-cost-settings/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-update.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-update.output.json); `caitlyn help organisation cost-settings update --format json` prints them too |\n\n### Flags\n\n| Flag | Type | Description |\n| --- | --- | --- |\n| `--clear` | string, repeatable | Clear a member: monthlyPlanUsd. Repeatable. |\n| `--display` | enum | How people in the organisation see what AI use costs from now on, in every workspace. One of: usd, percent_of_plan, hidden. |\n| `-f`, `--from-file` | string | The whole input from a JSON or YAML file, or - for stdin. Flags override it. |\n| `--generate-input` | bool | Print an input skeleton (YAML) with every member and its documentation. |\n| `--if-match` | string | Only if the thing still has this ETag (412 otherwise). Required: read it with --query etag. |\n| `--monthly-plan-usd` | number | What the organisation expects to spend on AI in a month. From 0.01 to 10000000. |\n| `--set` | string, repeatable | Set a nested member: path=value, @file reads a file, json:… parses JSON. Repeatable. |\n\nAnd the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Show usage against a plan of USD 1,200 a month\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display percent_of_plan \\\n    --monthly-plan-usd 1200\n\n# Stop showing costs\ncaitlyn organisation cost-settings update --if-match '\"a7c24f08\"' --display hidden\n\n# Go back to Caitlyn's standard plan\ncaitlyn organisation cost-settings update --if-match '\"e3906b1d\"' --clear monthlyPlanUsd\n\n# The cost settings changed since they were read: fails with PRECONDITION_FAILED, exit code 7\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display usd\n\n# A cost manager calls on a child workspace: fails with PRIMARY_WORKSPACE_REQUIRED, exit code 5\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display hidden\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 7 | Conflict or stale | `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n",
+      "markdown": "Work with cost settings\n\n```sh\ncaitlyn organisation cost-settings <command> [flags]\n```\n\n| Command | Description |\n| --- | --- |\n| [`caitlyn organisation cost-settings get`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#get) | Get the organisation's cost settings |\n| [`caitlyn organisation cost-settings update`](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/#update) | Update the organisation's cost settings |\n\n## get\n\nGet the organisation's cost settings (preview)\n\n```sh\ncaitlyn organisation cost-settings get [flags]\n```\n\nGets how the organisation sees what its AI use costs, and the monthly plan its usage is measured against.\n\nIt can be called from any workspace in the organisation, and the answer is the same in each. Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who can read the workspace's settings can see how costs are shown; the plans' amounts go only to a caller who may change them, and only Caitlyn's staff change them.\n\n| | |\n| --- | --- |\n| Impact | `read`: reads only |\n| Needs | `config.domain.read` (scope `config:read`) |\n| Who can run it | People and API clients |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 6.4.0 |\n| In the SDKs | [`caitlyn.organisation.costSettings.get`](https://build.caitlyn.ai/sdk/get-organisation-cost-settings/) |\n| In the HTTP API | [`GET /api/v3/organisation/cost-settings`](https://build.caitlyn.ai/api/get-organisation-cost-settings/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-get.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-get.output.json); `caitlyn help organisation cost-settings get --format json` prints them too |\n\n### Flags\n\nOnly the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Costs shown in dollars, on Caitlyn's standard plan\ncaitlyn organisation cost-settings get\n\n# Usage shown against the organisation's own plan, beside Caitlyn's standard plan\ncaitlyn organisation cost-settings get\n\n# Read by someone who may not change them: how costs are shown, and no amounts\ncaitlyn organisation cost-settings get\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n\n## update\n\nUpdate the organisation's cost settings (preview)\n\n```sh\ncaitlyn organisation cost-settings update [flags]\n```\n\nChanges how the organisation sees what its AI use costs, in every workspace at once; `If-Match` is required.\n\nMembers that are absent stay unchanged. Call it on the organisation's primary workspace: any other workspace is refused with `PRIMARY_WORKSPACE_REQUIRED`. To find the primary workspace, read `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's `detail`. Returns the settings and their new ETag.\n\nCaitlyn sets how each organisation sees its costs, based on its plan or payment model, so only Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.\n\n| | |\n| --- | --- |\n| Impact | `write`: changes drafts or your own work |\n| Needs | `config.organisation.costs.update` (scope `config:write`) |\n| Who can run it | People |\n| Stability | Preview: it may change before it is generally available |\n| Since | Caitlyn 6.4.0 |\n| In the SDKs | [`caitlyn.organisation.costSettings.update`](https://build.caitlyn.ai/sdk/update-organisation-cost-settings/) |\n| In the HTTP API | [`PATCH /api/v3/organisation/cost-settings`](https://build.caitlyn.ai/api/update-organisation-cost-settings/) |\n| JSON Schema | [input](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-update.input.json) and [output](https://build.caitlyn.ai/cli/schemas/organisation-cost-settings-update.output.json); `caitlyn help organisation cost-settings update --format json` prints them too |\n\n### Flags\n\n| Flag | Type | Description |\n| --- | --- | --- |\n| `--clear` | string, repeatable | Clear a member: monthlyPlanUsd. Repeatable. |\n| `--display` | enum | How people in the organisation see what AI use costs from now on, in every workspace. One of: usd, percent_of_plan, hidden. |\n| `-f`, `--from-file` | string | The whole input from a JSON or YAML file, or - for stdin. Flags override it. |\n| `--generate-input` | bool | Print an input skeleton (YAML) with every member and its documentation. |\n| `--if-match` | string | Only if the thing still has this ETag (412 otherwise). Required: read it with --query etag. |\n| `--monthly-plan-usd` | number | What the organisation expects to spend on AI in a month. From 0.01 to 10000000. |\n| `--set` | string, repeatable | Set a nested member: path=value, @file reads a file, json:… parses JSON. Repeatable. |\n\nAnd the [global flags](https://build.caitlyn.ai/cli/reference/#global-flags).\n\n### Examples\n\n```sh\n# Show usage against a plan of USD 1,200 a month\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display percent_of_plan \\\n    --monthly-plan-usd 1200\n\n# Stop showing costs\ncaitlyn organisation cost-settings update --if-match '\"a7c24f08\"' --display hidden\n\n# Go back to Caitlyn's standard plan\ncaitlyn organisation cost-settings update --if-match '\"e3906b1d\"' --clear monthlyPlanUsd\n\n# The cost settings changed since they were read: fails with PRECONDITION_FAILED, exit code 7\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display usd\n\n# A cost manager calls on a child workspace: fails with PRIMARY_WORKSPACE_REQUIRED, exit code 5\ncaitlyn organisation cost-settings update --if-match '\"5b1e90d7\"' --display hidden\n```\n\n### Exit codes\n\n| Exit code | Meaning | Error codes |\n| --- | --- | --- |\n| 0 | Succeeded |  |\n| 1 | Failed: any error not listed below, and a batch or sync in which some items failed | `AGENT_NOT_FOUND` (400), `AGENT_VERSION_NOT_FOUND` (400), `ATTACHMENTS_NOT_ACCEPTED` (400), `CONFIGURATION_TOO_LARGE` (400), `FIELD_READ_ONLY` (400), `INVALID_CURSOR` (400), `ORIGIN_NOT_VALID` (400), `UNKNOWN_FIELD` (400), `UNKNOWN_FILTER` (400), `UNKNOWN_SORT` (400), `VALIDATION_FAILED` (400), `VERSION_NOT_ARCHIVABLE` (400), `VERSION_NOT_DELETABLE` (400), `INTERNAL` (500), `SERVICE_UNAVAILABLE` (503) |\n| 2 | Usage error: bad flags or arguments, nothing sent |  |\n| 4 | Not signed in, or the credential was refused | `UNAUTHENTICATED` (401) |\n| 5 | Not allowed | `NOT_AVAILABLE_TO_CREDENTIALS` (403), `PERMISSION_DENIED` (403), `PRIMARY_WORKSPACE_REQUIRED` (403), `RUN_AS_REQUIRED` (403) |\n| 6 | Not found | `RETIRED` (410) |\n| 7 | Conflict or stale | `PRECONDITION_FAILED` (412), `PRECONDITION_REQUIRED` (428) |\n| 8 | Not supported by this workspace's release |  |\n| 10 | Could not reach Caitlyn, or the stream was lost |  |\n| 11 | Rate limited after retries | `RATE_LIMITED` (429) |\n| 130 | Interrupted (Ctrl-C) |  |\n\nEvery error is printed on stderr with a hint of what to run next ([Exit codes](https://build.caitlyn.ai/cli/exit-codes/)). Each error code's page, `https://build.caitlyn.ai/errors/<CODE>/`, says what it means and what to do; [Errors](https://build.caitlyn.ai/cli/errors/) lists them all.\n",
       "commands": [
         "organisation cost-settings get",
         "organisation cost-settings update"
@@ -61040,6 +61040,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -61266,9 +61295,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -61369,7 +61398,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -72907,6 +72936,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -73133,9 +73191,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -73236,7 +73294,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -85590,6 +85648,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -85816,9 +85903,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -85919,7 +86006,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -111092,6 +111179,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -111318,9 +111434,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -111421,7 +111537,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -111910,6 +112026,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -112136,9 +112281,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -112239,7 +112384,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -112773,6 +112918,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -112999,9 +113173,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -113102,7 +113276,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -114052,6 +114226,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -114278,9 +114481,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -114381,7 +114584,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",
@@ -114858,6 +115061,35 @@
             ],
             "type": "object"
           },
+          "Cost": {
+            "description": "What work is expected to cost, as a range, in the form the organisation sees its costs.",
+            "properties": {
+              "high": {
+                "description": "The highest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "low": {
+                "description": "The lowest the cost is likely to be.",
+                "minimum": 0,
+                "type": "number"
+              },
+              "unit": {
+                "description": "Which form `low` and `high` are in: the one the organisation sees its costs in, `usd` for dollars or `percent_of_plan` for usage.",
+                "enum": [
+                  "usd",
+                  "percent_of_plan"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "high",
+              "low",
+              "unit"
+            ],
+            "type": "object"
+          },
           "InputRequest": {
             "description": "A question an answer asked the person with a card, and whether it has been answered: the agent's (an askVia card), a connector's while its background task runs (`connectorQuestion`), or a card asking them to connect a connector (`connectMcp`). A connect card is settled by connecting in Caitlyn, so SendMessage's `inputAnswers` refuses an answer to it.",
             "properties": {
@@ -115084,9 +115316,9 @@
                 "$ref": "#/$defs/Actor",
                 "description": "Whose authority the run was started with: the person behind a personal access token or a browser sign-in, the person who created the API client a service token belongs to (with the client), or, for a trigger's run, whoever last set the trigger up. Absent on runs started before v3 recorded it."
               },
-              "costUsd": {
-                "description": "What the run cost, in US dollars. Present to callers who may see run costs, whatever Caitlyn has set for the organisation's cost display; that permission is for Caitlyn's platform staff.",
-                "type": "number"
+              "cost": {
+                "$ref": "#/$defs/Cost",
+                "description": "What the run cost, in the form the organisation sees its costs: US dollars, or a share of its monthly plan. `low` and `high` are both the run's cost. Present only for callers who may see run costs (`chat-sessions.cost.view`, which a token needs the `costs:read` scope to carry), and absent for everyone when the organisation does not show costs."
               },
               "endedAt": {
                 "description": "When the run ended.",
@@ -115187,7 +115419,7 @@
               },
               "usage": {
                 "$ref": "#/$defs/UnattendedRunUsage",
-                "description": "The tokens the run used. Present only for callers who may see cost, with `costUsd`: the token counts and the model name are enough to work the cost out."
+                "description": "The tokens the run used. Present only for callers who may see run costs, and only while the organisation sees its costs in dollars: the token counts and the model name are enough to work the cost out."
               },
               "work": {
                 "$ref": "#/$defs/AgentWork",

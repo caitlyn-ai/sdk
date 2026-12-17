@@ -149,7 +149,11 @@ export interface ListUnattendedRunsCommandOutput extends ListUnattendedRunsOutpu
  * //         cacheWriteTokens: Number("long"),
  * //         model: "STRING_VALUE",
  * //       },
- * //       costUsd: Number("double"),
+ * //       cost: { // Cost
+ * //         low: Number("double"), // required
+ * //         high: Number("double"), // required
+ * //         unit: "usd" || "percent_of_plan", // required
+ * //       },
  * //       work: { // AgentWork
  * //         latency: { // AgentWorkLatency
  * //           firstAnswerMs: Number("long"),

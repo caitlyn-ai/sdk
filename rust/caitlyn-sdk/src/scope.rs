@@ -4876,8 +4876,7 @@ impl OrganisationCostSettingsScope {
     /// It can be called from any workspace in the organisation, and the answer is the same in each.
     /// Caitlyn sets how each organisation sees its costs, based on its plan or payment model. Anyone who
     /// can read the workspace's settings can see how costs are shown; the plans' amounts go only to a
-    /// caller who may change them. People with `config.organisation.costs.update` change them; for now
-    /// that is Caitlyn's developers.
+    /// caller who may change them, and only Caitlyn's staff change them.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
@@ -4898,9 +4897,9 @@ impl OrganisationCostSettingsScope {
     /// `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
     /// `detail`. Returns the settings and their new ETag.
     ///
-    /// Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
-    /// `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
-    /// can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+    /// Caitlyn sets how each organisation sees its costs, based on its plan or payment model, so only
+    /// Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are
+    /// shown. Ask Caitlyn to change yours.
     ///
     /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
     /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]

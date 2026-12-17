@@ -838,6 +838,27 @@ export type ClearableAgentField = (typeof ClearableAgentField)[keyof typeof Clea
  * @public
  * @enum
  */
+export const CostUnit = {
+  /**
+   * A percentage of the organisation's monthly plan, set in its cost settings
+   * (GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers
+   * who may change the cost settings.
+   */
+  PERCENT_OF_PLAN: "percent_of_plan",
+  /**
+   * US dollars, at list price.
+   */
+  USD: "usd",
+} as const;
+/**
+ * @public
+ */
+export type CostUnit = (typeof CostUnit)[keyof typeof CostUnit] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
 export const UnattendedRunFailureCode = {
   /**
    * The agent gave up, for a reason its `detail` gives, for example that no documents were
@@ -1552,27 +1573,6 @@ export const KnowledgeBaseStatus = {
  * @public
  */
 export type KnowledgeBaseStatus = (typeof KnowledgeBaseStatus)[keyof typeof KnowledgeBaseStatus] | (string & {});
-
-/**
- * @public
- * @enum
- */
-export const CostUnit = {
-  /**
-   * A percentage of the organisation's monthly plan, set in its cost settings
-   * (GetOrganisationCostSettings). 100 is the whole month. The plan's amount goes only to callers
-   * who may change the cost settings.
-   */
-  PERCENT_OF_PLAN: "percent_of_plan",
-  /**
-   * US dollars, at list price.
-   */
-  USD: "usd",
-} as const;
-/**
- * @public
- */
-export type CostUnit = (typeof CostUnit)[keyof typeof CostUnit] | (string & {});
 
 /**
  * @public

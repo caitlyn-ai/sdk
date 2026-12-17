@@ -677,7 +677,6 @@ const _cSont = "contentSecurity";
 const _cSos = "costSettings";
 const _cT = "contentType";
 const _cTP = "contentTypePrefix";
-const _cU = "costUsd";
 const _cUM = "citesUserMessages";
 const _cWT = "cacheWriteTokens";
 const _ca = "capabilities";
@@ -2970,8 +2969,8 @@ export var TriggerWebhookDetails$: StaticStructureSchema = [3, n0, _TWD,
 ];
 export var UnattendedRun$: StaticStructureSchema = [3, n0, _UR,
   0,
-  [_i, _ag, _sE, _prom, _st, _sA, _et, _aVg, _rA, _sB, _aBu, _ho, _pro, _not, _ti, _fa, _resu, _usa, _cU, _wor, _rF, _fiel, _hA, _eAn],
-  [0, () => UnattendedRunAgent$, 2, 0, 0, 5, 0, 0, () => RunAs$, () => UnattendedRunStarter$, () => Actor$, () => UnattendedRunHost$, () => UnattendedRunProgress$, 0, 0, () => UnattendedRunFailure$, () => Message$, () => UnattendedRunUsage$, 1, () => AgentWork$, 0, 128 | 0, 5, 5], 7
+  [_i, _ag, _sE, _prom, _st, _sA, _et, _aVg, _rA, _sB, _aBu, _ho, _pro, _not, _ti, _fa, _resu, _usa, _cos, _wor, _rF, _fiel, _hA, _eAn],
+  [0, () => UnattendedRunAgent$, 2, 0, 0, 5, 0, 0, () => RunAs$, () => UnattendedRunStarter$, () => Actor$, () => UnattendedRunHost$, () => UnattendedRunProgress$, 0, 0, () => UnattendedRunFailure$, () => Message$, () => UnattendedRunUsage$, () => Cost$, () => AgentWork$, 0, 128 | 0, 5, 5], 7
 ];
 export var UnattendedRunAgent$: StaticStructureSchema = [3, n0, _URA,
   0,

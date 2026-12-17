@@ -31,9 +31,9 @@ export interface UpdateOrganisationCostSettingsCommandOutput extends UpdateOrgan
  * `primaryWorkspace.hostname` from GetOrganisation, which any workspace answers, not the refusal's
  * `detail`. Returns the settings and their new ETag.
  *
- * Caitlyn sets how each organisation sees its costs, based on its plan or payment model. People with
- * `config.organisation.costs.update` change them; for now that is Caitlyn's developers. Anyone who
- * can read the workspace's settings can see how costs are shown. Ask Caitlyn to change yours.
+ * Caitlyn sets how each organisation sees its costs, based on its plan or payment model, so only
+ * Caitlyn's staff change them; anyone who can read the workspace's settings can see how costs are
+ * shown. Ask Caitlyn to change yours.
  * @example
  * Use a bare-bones client and the command you need to make an API call.
  * ```javascript
