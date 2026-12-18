@@ -539,7 +539,9 @@ places:
   beta only when the release notes since the last beta or stable release have an entry and a package input changed
   ("Betas", below).
 - **Merge request titles** (`changes:check`): a releasing title (feat, fix, perf, revert, or `!`) must change a
-  package input, and a change to one needs a releasing title, with its change file (`changes/README.md`).
+  package input, and a change to one needs a releasing title, with its change file (`changes/README.md`). Titles,
+  commit subjects and change file summaries are plain sentences in ordinary word order, as
+  [changes/README.md](changes/README.md) says under **summary**.
 
 The versions are one line: every package has the version in `VERSION`, so a change to any one package releases them
 all. The packages ship no tests: the crates, the sdists and wheels and the npm tarballs carry none (the
@@ -862,8 +864,9 @@ the next stable release, the version the betas since the last one are of, has fi
 and a released version's files, its notes' history, are never added to, edited or deleted. Write them before the
 stable release, and print the section with `node scripts/release-notes.mjs notes <version>`.
 
-**Merge requests.** A releasing title (`feat`, `fix`, `perf`, `revert`, or `!`; not a `docs` or `ci` scope) needs a
-change file. The `changes:check` job fails when it is missing, reads badly (no bold lead, no docs link, internal
+**Merge requests.** A title is a plain sentence in ordinary word order, as [changes/README.md](changes/README.md)
+says under **summary**. A releasing title (`feat`, `fix`, `perf`, `revert`, or `!`; not a `docs` or `ci` scope)
+needs a change file. The `changes:check` job fails when it is missing, reads badly (no bold lead, no docs link, internal
 wording), has another type than the title, or disagrees with it about `!`, and when the model's changes break callers
 (a removed operation, member or enum value, a member made required, a changed type) without the title's `!` and a
 breaking change file. A changed type breaks no one when both are plain strings or numbers (the SDKs spell them as the

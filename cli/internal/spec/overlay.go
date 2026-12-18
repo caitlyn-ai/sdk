@@ -133,25 +133,27 @@ func Kebab(s string) string {
 }
 
 // Check reports what is wrong with the overlay whatever the model: an impact class that isn't one. An entry that names
-// something the model doesn't have is Stale's, not Check's.
-func (o *Overlay) Check(m *Manifest) []string {
-	problems, _ := o.check(m)
+// something the model doesn't have is Stale's, not Check's. scopeFamilies are the families of the scopes the model's
+// permission catalogue grants: testdata/scope-families.json, which scripts/generate.sh writes for the tests alone,
+// since the CLI itself never reads the catalogue.
+func (o *Overlay) Check(m *Manifest, scopeFamilies []string) []string {
+	problems, _ := o.check(m, scopeFamilies)
 	return problems
 }
 
 // Stale reports every overlay entry that names something the manifest does not have: a noun, identifier, shape,
-// member, error code, operation or scope family the model hasn't got (yet, or any more). The CLI ignores such an
-// entry, so it fails nothing: an SDK merge request can add an entry before model:main brings in what it names, and a
-// model can drop what an entry names, without either blocking the other (CONTRIBUTING.md, "When model:main fails on
-// the CLI's tests"). The tests report them, and fail on them only under `scripts/test-cli.sh --stale`, which the
-// cli:stale-entries job runs, allowed to fail, so a stale name shows on every pipeline until it is taken out (the CLI
-// design, 11.2).
-func (o *Overlay) Stale(m *Manifest) []string {
-	_, stale := o.check(m)
+// member, error code, operation, or a scope family not among scopeFamilies (as for Check): something the model hasn't
+// got (yet, or any more). The CLI ignores such an entry, so it fails nothing: an SDK merge request can add an entry
+// before model:main brings in what it names, and a model can drop what an entry names, without either blocking the
+// other (CONTRIBUTING.md, "When model:main fails on the CLI's tests"). The tests report them, and fail on them only
+// under `scripts/test-cli.sh --stale`, which the cli:stale-entries job runs, allowed to fail, so a stale name shows on
+// every pipeline until it is taken out (the CLI design, 11.2).
+func (o *Overlay) Stale(m *Manifest, scopeFamilies []string) []string {
+	_, stale := o.check(m, scopeFamilies)
 	return stale
 }
 
-func (o *Overlay) check(m *Manifest) (problems, stale []string) {
+func (o *Overlay) check(m *Manifest, scopeFamilies []string) (problems, stale []string) {
 	nouns := map[string]bool{}
 	identifiers := map[string]bool{}
 	codes := map[string]bool{}
@@ -216,8 +218,8 @@ func (o *Overlay) check(m *Manifest) (problems, stale []string) {
 		}
 	}
 	families := map[string]bool{}
-	for _, s := range m.Permissions {
-		families[strings.SplitN(s, ":", 2)[0]] = true
+	for _, f := range scopeFamilies {
+		families[f] = true
 	}
 	for f := range o.Scopes {
 		if !families[f] {

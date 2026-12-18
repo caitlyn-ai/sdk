@@ -15,8 +15,10 @@
 #     code are committed with no tag, as docs(model), once the suites pass, so the docs read it. Its `Release: none`
 #     trailer keeps the next stable release from counting it (scripts/release-analyzer.mjs), which ships the comments
 #     with whatever else it has. No release.
-#   - No package differs, but the model does (model/ apart from its lock, such as a trait only the docs read): the
-#     snapshot is committed with no tag, as docs(model), once the suites pass, so the docs read it. No release.
+#   - No package differs, but the model does (model/ apart from its lock, such as a trait only the docs read, or a
+#     change to a permission that is not used in any command, which the CLI's manifest leaves out: codegen/cli's
+#     CommandManifest): the snapshot is committed with no tag, as docs(model), once the suites pass, so the docs read
+#     it. No release, so no beta is published.
 #   - Neither differs (the app's model is main's, and only the lock's record of where it came from would change):
 #     nothing is committed, and the job passes. The lock already describes that model, and a commit would be noise.
 #

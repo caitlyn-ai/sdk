@@ -7,8 +7,9 @@
 #      SDK_CHANNEL's (scripts/model-channel.mjs);
 #   2. compile the generators and publish them to codegen/build/repo;
 #   3. `smithy build` in codegen/, which runs the four generators (codegen/smithy-build.json);
-#   4. copy the output into typescript/packages/sdk, python/caitlyn, go/ and rust/caitlyn-sdk, and tidy it, and the
-#      CLI's command manifest into cli/internal/spec/commands.json (scripts/cli-manifest.mjs);
+#   4. copy the output into typescript/packages/sdk, python/caitlyn, go/ and rust/caitlyn-sdk, and tidy it, the
+#      CLI's command manifest into cli/internal/spec/commands.json (scripts/cli-manifest.mjs), and the permission
+#      catalogue's scope families, which only the CLI's tests read, into cli/internal/spec/testdata/scope-families.json;
 #   5. conformance/cases/examples.json from the model's @examples (scripts/gen-example-cases.mjs);
 #   6. a check that every file naming the SDK version names the one in VERSION (scripts/version.mjs).
 # Generated code is committed: a model change shows up as a reviewable diff.
@@ -60,6 +61,10 @@ rustfmt --edition 2021 --config-path rust/rustfmt.toml rust/caitlyn-sdk/src/lib.
 
 echo "CLI: cli/internal/spec/commands.json"
 node scripts/cli-manifest.mjs "$out/cli/caitlyn-cli-codegen/commands.json" cli/internal/spec/commands.json
+# The permission catalogue's scope families, which only the CLI's tests read (naming.yaml's scopes): in testdata/, no
+# package input, so a family coming or going makes no release on its own
+mkdir -p cli/internal/spec/testdata
+cp "$out/cli/caitlyn-cli-codegen/scope-families.json" cli/internal/spec/testdata/scope-families.json
 
 node scripts/check-error-codes.mjs
 node scripts/version.mjs check

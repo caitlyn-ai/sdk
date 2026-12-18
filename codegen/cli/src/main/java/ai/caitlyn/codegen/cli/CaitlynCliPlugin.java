@@ -31,7 +31,9 @@ public final class CaitlynCliPlugin implements SmithyBuildPlugin {
         if (!service.hasTrait(CaitlynTraits.PROTOCOL)) {
             throw new CodegenException(serviceId + " must have the " + CaitlynTraits.PROTOCOL + " protocol trait");
         }
-        ObjectNode manifest = new CommandManifest(context.getModel(), service, version).toNode();
-        context.getFileManifest().writeFile("commands.json", Node.prettyPrintJson(manifest) + "\n");
+        CommandManifest manifest = new CommandManifest(context.getModel(), service, version);
+        context.getFileManifest().writeFile("commands.json", Node.prettyPrintJson(manifest.toNode()) + "\n");
+        // For the CLI's tests only (cli/internal/spec/testdata/, scripts/generate.sh)
+        context.getFileManifest().writeFile("scope-families.json", Node.prettyPrintJson(manifest.scopeFamilies()) + "\n");
     }
 }

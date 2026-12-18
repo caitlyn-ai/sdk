@@ -1,9 +1,29 @@
 package spec
 
 import (
+	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 )
+
+// scopeFamilies are the families of the scopes the model's permission catalogue grants, which scripts/generate.sh
+// writes to testdata/ for these tests alone: the CLI itself never reads the catalogue.
+func scopeFamilies(t *testing.T) []string {
+	t.Helper()
+	data, err := os.ReadFile("testdata/scope-families.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var families []string
+	if err := json.Unmarshal(data, &families); err != nil {
+		t.Fatal(err)
+	}
+	if len(families) == 0 {
+		t.Fatal("testdata/scope-families.json has no scope families: run make generate")
+	}
+	return families
+}
 
 // TestOverlayEntriesAreRightOrStale fails the build when naming.yaml has an entry that is wrong whatever the model
 // (an impact class that isn't one), and reports every entry that names a command noun, identifier, shape, member,
@@ -18,10 +38,10 @@ func TestOverlayEntriesAreRightOrStale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if problems := o.Check(m); len(problems) > 0 {
+	if problems := o.Check(m, scopeFamilies(t)); len(problems) > 0 {
 		t.Fatalf("naming.yaml:\n  %s", strings.Join(problems, "\n  "))
 	}
-	for _, p := range o.Stale(m) {
+	for _, p := range o.Stale(m, scopeFamilies(t)) {
 		ReportStale(t, "%s", p)
 	}
 }
@@ -33,11 +53,15 @@ func TestOverlayCheckCatchesStaleNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Names the model doesn't have are stale, not problems: a model can gain or lose them without failing the build
-	if got := o.Stale(m); len(got) != 8 {
-		t.Fatalf("want 8 stale entries, got %v", got)
+	stale := o.Stale(m, scopeFamilies(t))
+	if len(stale) != 8 {
+		t.Fatalf("want 8 stale entries, got %v", stale)
+	}
+	if !strings.Contains(strings.Join(stale, "\n"), `scopes: "widgets" is not a scope family`) {
+		t.Fatalf("the scope family the model doesn't grant isn't among them: %v", stale)
 	}
 	// An impact class that isn't one is wrong whatever the model
-	if got := o.Check(m); len(got) != 1 || !strings.Contains(got[0], `"sideways"`) {
+	if got := o.Check(m, scopeFamilies(t)); len(got) != 1 || !strings.Contains(got[0], `"sideways"`) {
 		t.Fatalf("want the one unknown impact class, got %v", got)
 	}
 }

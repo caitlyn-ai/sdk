@@ -77,9 +77,10 @@ const git = (args, { allowFail = false } = {}) => {
  * and a body that is a list of highlights, each `- **Lead:** what and why. See [Page](/page/).` Returns the parts, and
  * its problems as messages (none when it is fine).
  *
- * `entry: none` is a change with nothing for a developer to act on (groundwork for operations to come): it covers its
- * commit, so the commit makes no line of its own, and adds no entry. `covers: A, B` names the operations and types
- * whose generated lines under the API's changes this entry says already, so the notes leave those lines out.
+ * `entry: none` is a change with nothing for a developer to act on (groundwork for operations to come, or a fix that
+ * only changes what makes a release): it covers its commit, so the commit makes no line of its own, and adds no entry.
+ * `covers: A, B` names the operations and types whose generated lines under the API's changes this entry says already,
+ * so the notes leave those lines out.
  *
  * `release: true` reads a stable release's own entry (changes/releases/<version>/<name>.md): it must name, in
  * `replaces: a, b`, the change files (without .md) it stands in for in that release's notes. A change file can't.
