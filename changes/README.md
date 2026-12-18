@@ -33,7 +33,11 @@ summary: one page of any list, and its pages, in every SDK
 - **Every page:** `list(…).pages()` yields every page from the cursor. See [Iterate the pages](/pagination/#iterate-the-pages).
 ```
 
-- **summary** is the entry's first line: what changed, for someone using the SDKs, with no full stop.
+- **summary** is the entry's first line: what changed, for someone using the SDKs, with no full stop. Write it as a
+  plain sentence in ordinary word order: say what changed, then what happens now. Avoid the compressed shape "a {thing}
+  no {actor} {verb}s makes no {effect}", with one negative hidden in the subject and another in the result: not "a
+  permission no command checks makes no beta", but "a change to a permission that is not used in any command no longer
+  publishes a beta". Don't drop articles or verbs to save words. The same goes for merge request and commit titles.
 - **Each highlight** starts with a bold lead (`**Lead:** `), says what you can now do and why it matters in a sentence
   or two, and ends by linking the page it is about: `See [Page](/page/).` Links are the site's own paths (they end in
   `/`, optionally with a `#heading`). They are made absolute in `CHANGELOG.md`, and the docs build fails on one that
@@ -53,7 +57,8 @@ only those, so the notes say it once.
 
 Every entry is something a developer acts on. A change with nothing to act on yet (groundwork for operations to
 come) still needs its file, so its commit makes no line of its own: give it `entry: none` and no highlights, and it
-adds no entry. A file with no highlights and no `entry: none` fails the notes: it would be a heading with nothing under
+adds no entry. The same goes for a fix with nothing for a developer to act on (one that only changes what makes a
+release). A file with no highlights and no `entry: none` fails the notes: it would be a heading with nothing under
 it.
 
 ## Correcting an entry

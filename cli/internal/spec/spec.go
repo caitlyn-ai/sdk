@@ -17,15 +17,13 @@ var manifestJSON []byte
 
 // Manifest is commands.json.
 type Manifest struct {
-	SchemaVersion int    `json:"schemaVersion"`
-	Version       string `json:"version"`
-	ModelVersion  string `json:"modelVersion"`
-	Service       string `json:"service"`
-	// Permissions maps a permission ("agents.update") to the OAuth scope that grants it ("agents:write").
-	Permissions map[string]string     `json:"permissions"`
-	Commands    []*Command            `json:"commands"`
-	Operations  map[string]*Operation `json:"operations"`
-	Shapes      map[string]*Shape     `json:"shapes"`
+	SchemaVersion int                   `json:"schemaVersion"`
+	Version       string                `json:"version"`
+	ModelVersion  string                `json:"modelVersion"`
+	Service       string                `json:"service"`
+	Commands      []*Command            `json:"commands"`
+	Operations    map[string]*Operation `json:"operations"`
+	Shapes        map[string]*Shape     `json:"shapes"`
 }
 
 // Command is one generated command: a method of the scope tree.
@@ -149,7 +147,7 @@ type IfMatch struct {
 	Reason   string `json:"reason,omitempty"`
 }
 
-// Permission is the operation's @permission, with the scope permissions.json maps it to.
+// Permission is the operation's @permission, with the scope the model's permission catalogue maps it to.
 type Permission struct {
 	Action     string          `json:"action"`
 	Scope      string          `json:"scope,omitempty"`

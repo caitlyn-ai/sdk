@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import software.amazon.smithy.codegen.core.CodegenException;
 import software.amazon.smithy.model.Model;
 import software.amazon.smithy.model.knowledge.HttpBinding;
@@ -89,6 +90,7 @@ public final class CommandManifest {
     private final HttpBindingIndex http;
     private final OperationIndex ops;
     private final PaginatedIndex pages;
+    /** The model's permission catalogue: each permission ("agents.update") and the OAuth scope that grants it. */
     private final Map<String, String> permissions = new TreeMap<>();
     private final Map<String, ObjectNode> shapes = new TreeMap<>();
     private final Map<String, ShapeId> shapeNames = new LinkedHashMap<>();
@@ -126,15 +128,28 @@ public final class CommandManifest {
         Files.writeString(Path.of(args[1]), Node.prettyPrintJson(new CommandManifest(model, service, v).toNode()) + "\n");
     }
 
+    /**
+     * The scope families the model's permission catalogue grants ("agents" for agents:read and agents:write), sorted,
+     * each once: what the CLI's tests check naming.yaml's scope families against. scripts/generate.sh writes them to
+     * cli/internal/spec/testdata/, which is no package input (scripts/package-inputs.mjs), so a family coming or going
+     * makes no release on its own.
+     */
+    public ArrayNode scopeFamilies() {
+        return ArrayNode.fromNodes(new TreeSet<>(permissions.values().stream().map(s -> s.split(":", 2)[0]).toList())
+                .stream().map(Node::from).toList());
+    }
+
     public ObjectNode toNode() {
         ObjectNode.Builder b = ObjectNode.builder()
                 .withMember("schemaVersion", SCHEMA_VERSION)
                 .withMember("version", version)
                 .withMember("modelVersion", Versions.modelVersion(model, service))
                 .withMember("service", service.getId().getName());
-        ObjectNode.Builder perms = ObjectNode.builder();
-        permissions.forEach((k, v) -> perms.withMember(k, v));
-        b.withMember("permissions", perms.build());
+        // No permission catalogue: each operation carries the scope its own permission needs, and nothing else in the
+        // CLI reads the catalogue. Its scope families, which only the CLI's tests read, are scopeFamilies(), written
+        // outside the package. So a change to a permission that is not used in any command (one added or taken out)
+        // leaves every operation's scope, and so the CLI's package, as it was, and no longer publishes a beta
+        // (scripts/model-main.sh).
         b.withMember("commands", ArrayNode.fromNodes(commands.stream().map(n -> (Node) n).toList()));
         ObjectNode.Builder o = ObjectNode.builder();
         operations.forEach((k, v) -> o.withMember(k, (Node) v));
