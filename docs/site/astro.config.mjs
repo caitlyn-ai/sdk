@@ -15,6 +15,7 @@ import rehypeLanding from './src/plugins/rehype-landing.mjs';
 import rehypeChannels from './src/plugins/rehype-channels.mjs';
 import { CHANNEL_HEAD } from './src/channel-head.mjs';
 import { caitlynExpressiveCode } from '@custom-d/caitlyn-docs-kit/expressive-code';
+import { caitlynFooter } from '@custom-d/caitlyn-docs-kit/footer/integration';
 import { LIVE_URL, SITE_TITLE, isLive, robotsMeta } from '../../scripts/docs-sitemap.mjs';
 
 // The site's sections, each with its own sidebar (starlight-sidebar-topics), as scripts/docs-build.mjs writes them
@@ -72,6 +73,8 @@ export default defineConfig({
         Pagination: '@custom-d/caitlyn-docs-kit/components/Pagination.astro',
         PageTitle: './src/components/PageTitle.astro',
         PageSidebar: './src/components/PageSidebar.astro',
+        // caitlyn.ai's footer across the window under every page, as on caitlyn.ai (the docs kit's caitlynFooter, below)
+        PageFrame: '@custom-d/caitlyn-docs-kit/components/CaitlynPageFrame.astro',
       },
       // starlight-image-zoom: a content screenshot opens full size, captioned with its alt text. Only images in a
       // page's Markdown zoom; the logo, the hero and the icons are not Markdown images. An image can opt out with
@@ -111,5 +114,9 @@ export default defineConfig({
         })),
       ],
     }),
+    // caitlyn.ai's footer, read from caitlyn.ai's CMS when the build starts (STORYBLOK_TOKEN; without it, the copy the docs
+    // kit saves) and published at /caitlyn-footer.json, which a footer refresh (a pipeline from a schedule or trigger)
+    // compares with (scripts/docs-footer-changed.mjs)
+    caitlynFooter(),
   ],
 });

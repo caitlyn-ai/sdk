@@ -22,5 +22,6 @@ scripts/docs-build-inputs.sh
 # The docs kit's tests (docs/kit), then the site's: heading ids, language tabs, and the API reference (which reads the
 # prepared model)
 (cd docs/kit && npm test --silent)
+node --test scripts/docs-footer-changed.test.mjs scripts/docs-footer-current.test.mjs
 (cd docs/site && npm test --silent)
 node scripts/docs-build.mjs

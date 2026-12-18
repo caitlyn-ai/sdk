@@ -1,7 +1,7 @@
 {
   "name": "@custom-d/caitlyn-docs-kit",
-  "version": "0.3.0",
-  "description": "The parts the Caitlyn docs sites share: the Caitlyn theme for Starlight, its components and Markdown plugins, the search-engine helpers and the knowledge-base publisher (README.md).",
+  "version": "0.4.0",
+  "description": "The parts the Caitlyn docs sites share: the Caitlyn theme for Starlight, its components and Markdown plugins, the search-engine helpers, caitlyn.ai's footer and the knowledge-base publisher (README.md).",
   "type": "module",
   "license": "UNLICENSED",
   "files": [
@@ -18,6 +18,11 @@
     "./seo/llms": "./src/seo/llms.mjs",
     "./seo/route-middleware": "./src/seo/route-middleware.ts",
     "./kb/publish": "./src/kb/publish.mjs",
+    "./footer": "./src/footer/storyblok.mjs",
+    "./footer/integration": "./src/footer/integration.mjs",
+    "./footer/virtual": {
+      "types": "./src/footer/virtual.d.ts"
+    },
     "./plugins/remark-heading-ids": "./src/plugins/remark-heading-ids.mjs",
     "./plugins/rehype-tables": "./src/plugins/rehype-tables.mjs",
     "./plugins/rehype-lead": "./src/plugins/rehype-lead.mjs",
@@ -34,6 +39,7 @@
     "astro": "^7.4.4"
   },
   "dependencies": {
+    "@lottiefiles/dotlottie-web": "0.50.2",
     "unist-util-visit": "5.2.0"
   },
   "publishConfig": {

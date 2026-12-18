@@ -805,6 +805,8 @@ main:has(.caitlyn-page-header[data-reference]):not(:has(p.caitlyn-lead)) .caitly
     top: var(--sl-nav-height);
     width: 100%;
     height: calc(100vh - var(--sl-nav-height));
+    /* It scrolls with the page, so it never meets caitlyn.ai's footer (the docs kit's CaitlynPageFrame) */
+    max-height: none;
     padding-top: 0;
   }
   .right-sidebar .caitlyn-op-panel {
