@@ -195,10 +195,17 @@ is the latest, `main`'s own `docs:publish` fails as outdated and skips it there.
 change; the child's configuration adds these steps to its own copies. When the footer didn't change, the child is one
 job that does nothing: nothing heavy starts, and no deployment is recorded. When Storyblok or the live
 `/caitlyn-footer.json` can't be read (anything but the footer or a 404, or no answer within 15 seconds), the child
-does nothing and `docs:footer-check` shows amber. One child runs at a time (`docs:footer-refresh`'s resource group):
-a refresh that starts while another's child is building waits for it. A schedule's interval should be longer than a
-docs build takes, so refreshes don't queue behind each other (hourly is fine). A pipeline trigger token is not
-limited to a ref or to these variables: whoever holds one can start any pipeline this project's trigger rules allow.
+does nothing and `docs:footer-check` shows amber. One child runs at a time (`docs:footer-refresh`'s resource group): a
+refresh that starts while another's child is building waits for it. Today Storyblok's webhook calls this project's
+trigger directly on every publish, so each publish is a refresh, and one that doesn't change the footer ends in a
+child that does nothing. Refreshes will instead be triggered by docs-footer-relay
+([custom-d/caitlyn/infrastructure/docs-footer-relay!1](https://git.customd.com/custom-d/caitlyn/infrastructure/docs-footer-relay/-/merge_requests/1),
+not yet deployed), a small service that receives Storyblok's publish webhook, checks its signature and, when the entry
+published is the settings entry (which holds the footer), triggers this project on `main` with `FOOTER_REFRESH=true`,
+normally at most once a minute. Once it is live, the trigger token Storyblok's webhook uses now will be revoked, and
+the relay will hold this project's only footer trigger token: a pipeline trigger token is not limited to a ref or to
+these variables, so whoever holds one can start any pipeline this project's trigger rules allow. (A schedule would
+also start refreshes, but would check on a timer rather than when the footer is published.)
 
 The footer is left out of print. While it shows, the widget's launcher rides above it. Links go only
 to https:, http:, mailto: and tel: addresses; any other is left out, with a warning in the build's log.
