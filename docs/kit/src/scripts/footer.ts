@@ -39,10 +39,20 @@ function start(footer: HTMLElement, spacer: HTMLElement, content: HTMLElement, s
   let animation: { setVisible(visible: boolean): void } | null = null;
 
   // The fixed bars at the top of the window (Starlight's top bar, and its "On this page" bar below 72rem), which stay
-  // over the page, and so over a footer revealed behind it
-  const topBars = [...document.querySelectorAll<HTMLElement>('.header, mobile-starlight-toc nav')];
+  // over the page, and so over a footer revealed behind it. The "On this page" bar is measured by its summary, the bar
+  // itself, so its list, open below it, doesn't count
+  const topBars = [
+    ...[...document.querySelectorAll<HTMLElement>('.header')].map((bar) => ({ bar, edge: bar })),
+    ...[...document.querySelectorAll<HTMLElement>('mobile-starlight-toc nav')].map((bar) => ({
+      bar,
+      edge: bar.querySelector<HTMLElement>(':scope > details > summary') ?? bar,
+    })),
+  ];
   const measureTopBars = () =>
-    topBars.reduce((bottom, bar) => (getComputedStyle(bar).position === 'fixed' ? Math.max(bottom, bar.getBoundingClientRect().bottom) : bottom), 0);
+    topBars.reduce(
+      (bottom, { bar, edge }) => (getComputedStyle(bar).position === 'fixed' ? Math.max(bottom, edge.getBoundingClientRect().bottom) : bottom),
+      0,
+    );
   // Measured with the footer (measure, below), not every frame
   let covered = measureTopBars();
 
@@ -66,10 +76,7 @@ function start(footer: HTMLElement, spacer: HTMLElement, content: HTMLElement, s
   // doesn't use. Found again whenever the widget replaces it (it isn't there while the chat is open), and moved again
   // whenever the widget rewrites its style.
   let watched: ShadowRoot | null = null;
-  const restyled = new MutationObserver(() => {
-    lastLift = -1;
-    schedule();
-  });
+  const restyled = new MutationObserver(() => schedule());
   const findLauncher = () => {
     if (launcher?.isConnected) return launcher;
     launcher = null;
@@ -77,8 +84,11 @@ function start(footer: HTMLElement, spacer: HTMLElement, content: HTMLElement, s
     // The launcher comes back when the chat closes, inside the widget: watched there for it
     if (shadow && shadow !== watched) {
       watched = shadow;
-      new MutationObserver(() => {
-        if (!launcher?.isConnected) schedule();
+      new MutationObserver((records) => {
+        if (launcher?.isConnected) return;
+        const button = (node: Node) =>
+          node instanceof Element && (node.matches('button[aria-expanded]') || !!node.querySelector('button[aria-expanded]'));
+        if (records.some((record) => [...record.addedNodes].some(button))) schedule();
       }).observe(shadow, { childList: true, subtree: true });
     }
     let node: HTMLElement | null = shadow?.querySelector<HTMLElement>('button[aria-expanded]') ?? null;
@@ -145,10 +155,21 @@ function start(footer: HTMLElement, spacer: HTMLElement, content: HTMLElement, s
   // The footer's height changes with the window's width and fonts; the page's with images loading, details opening
   new ResizeObserver(measure).observe(footer);
   new ResizeObserver(schedule).observe(document.body);
-  // The widget adds itself to the page whenever it loads
-  new MutationObserver(() => {
-    if (!launcher?.isConnected) schedule();
-  }).observe(document.body, { childList: true });
+  // On a page with the widget (its script, CaitlynWidget.astro), which adds itself whenever it loads, wherever in the
+  // page, and opens its shadow root after: looked for whenever an element is added, and again a few times once the page
+  // has loaded, while it isn't found
+  if (document.querySelector('script[src$="/widget.js"][data-agent-id]')) {
+    new MutationObserver(() => {
+      if (!launcher?.isConnected) schedule();
+    }).observe(document.body, { childList: true, subtree: true });
+    const retry = (left: number) => {
+      if (launcher?.isConnected || !left) return;
+      schedule();
+      setTimeout(() => retry(left - 1), 1000);
+    };
+    if (document.readyState === 'complete') retry(5);
+    else addEventListener('load', () => retry(5), { once: true });
+  }
   setMode();
   update();
 

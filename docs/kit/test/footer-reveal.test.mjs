@@ -1,9 +1,8 @@
 // caitlyn.ai's footer reveal (src/footer/reveal.mjs): the numbers ../src/scripts/footer.ts applies as the page scrolls,
 // and the source rules that keep it smooth and the animation player off ordinary page loads.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { existsSync } from 'node:fs';
 import { footerReveal, launcherLift } from '../src/footer/reveal.mjs';
 import { noCdnPlugin, withoutCdn } from '../src/footer/no-cdn.mjs';
 
@@ -92,8 +91,8 @@ test("the player is set as caitlyn.ai sets it, and serves its renderer from the 
   assert.match(animation, /autoplay: true,\s*loop: true,\s*speed: 1,/);
   assert.match(animation, /DotLottie\.setWasmUrl\(wasm\)/);
   assert.match(animation, /dotlottie-player\.wasm\?url/);
-  // The renderer is fetched first, and nothing starts unless it came
-  assert.match(animation, /const response = await fetch\(wasm\);\s*if \(!response\.ok\) throw/);
+  // The renderer is checked first (HEAD, a GET if refused), and nothing starts unless it is there
+  assert.match(animation, /let response = await fetch\(wasm, \{ method: 'HEAD' \}\);\s*if \(response\.status === 405 \|\| response\.status === 501\) response = await fetch\(wasm\);[\s\S]*?void response\.body\?\.cancel\(\)\.catch\(\(\) => \{\}\);[\s\S]*?if \(!response\.ok\) throw/);
   const kit = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   assert.match(kit.dependencies['@lottiefiles/dotlottie-web'], /^\d+\.\d+\.\d+$/, 'pinned to an exact version');
 });
@@ -143,7 +142,19 @@ test('a player whose code has changed fails the build rather than keep a CDN', (
 test('the animations draw only while the footer shows, and a click in the footer is not taken for a tab', () => {
   assert.match(script, /if \(\(shown > 0\) !== \(lastShown > 0\)\) animation\?\.setVisible\(shown > 0\)/);
   assert.match(animation, /freezeOnOffscreen: false/);
-  assert.match(animation, /if \(next\) player\.unfreeze\(\);\s*else player\.freeze\(\);/);
+  assert.match(animation, /if \(next && media\.matches\) player\.unfreeze\(\);\s*else player\.freeze\(\);/);
+  // One the window stops showing is held still
+  assert.match(animation, /if \(!entry\.media\.matches\) \{\s*if \(entry\.player\?\.isLoaded\) entry\.player\.freeze\(\);/);
+  // The "On this page" bar counts as a top bar by its summary, not its open list
+  assert.match(script, /'mobile-starlight-toc nav'\)\]\.map\(\(bar\) => \(\{\s*bar,\s*edge: bar\.querySelector<HTMLElement>\(':scope > details > summary'\) \?\? bar,/);
+  // Only a page with the widget watches for it
+  assert.match(script, /if \(document\.querySelector\('script\[src\$="\/widget\.js"\]\[data-agent-id\]'\)\) \{\s*new MutationObserver/);
   assert.match(script, /event\.target\.matches\(':focus-visible'\)/);
   assert.match(script, /launcherLift\(\{ shown, innerHeight, top: covered \}\)/);
+});
+
+test("the lockup and motif play at complementary widths, with no gap between them", () => {
+  const component = readFileSync(new URL('../src/components/CaitlynFooter.astro', import.meta.url), 'utf8');
+  const media = [...component.matchAll(/data-media="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(media, ['not all and (min-width: 80rem)', '(min-width: 80rem)']);
 });

@@ -16,7 +16,11 @@ export interface FooterAnimation {
 }
 
 export async function animateFooter(footer: HTMLElement, reduced: MediaQueryList): Promise<FooterAnimation> {
-  const response = await fetch(wasm);
+  // Only asked whether it is there (the player then loads it, once); fetched if the server won't answer that
+  let response = await fetch(wasm, { method: 'HEAD' });
+  if (response.status === 405 || response.status === 501) response = await fetch(wasm);
+  // A fallback GET's body is cancelled, not read: on a server that refuses HEAD the player downloads it again
+  void response.body?.cancel().catch(() => {});
   if (!response.ok) throw new Error(`The animation player's renderer could not be loaded (${response.status})`);
   DotLottie.setWasmUrl(wasm);
 
@@ -35,7 +39,15 @@ export async function animateFooter(footer: HTMLElement, reduced: MediaQueryList
         entry.canvas.parentElement?.classList.remove('caitlyn-footer--playing');
         continue;
       }
-      if (!entry.media.matches || entry.player) continue;
+      // One the window no longer shows (the lockup from 80rem, the motif under it) is held still; it plays again if shown
+      if (!entry.media.matches) {
+        if (entry.player?.isLoaded) entry.player.freeze();
+        continue;
+      }
+      if (entry.player) {
+        if (visible && entry.player.isLoaded) entry.player.unfreeze();
+        continue;
+      }
       const { canvas } = entry;
       // The player sizes its canvas from the canvas's on-screen outline (autoResize). The motif's box is turned, so its
       // outline is larger than the box, but it is square (CaitlynFooter.astro), as the animation is: drawn at the right
@@ -52,7 +64,7 @@ export async function animateFooter(footer: HTMLElement, reduced: MediaQueryList
       entry.player = player;
       // Held still if the footer was hidden by the time it loaded
       player.addEventListener('load', () => {
-        if (!visible) player.freeze();
+        if (!visible || !entry.media.matches) player.freeze();
       });
       // Shown in place of the still image once its first frame is drawn
       player.addEventListener('frame', function shown() {
@@ -73,9 +85,9 @@ export async function animateFooter(footer: HTMLElement, reduced: MediaQueryList
     setVisible(next) {
       if (next === visible) return;
       visible = next;
-      for (const { player } of players) {
+      for (const { player, media } of players) {
         if (!player?.isLoaded) continue;
-        if (next) player.unfreeze();
+        if (next && media.matches) player.unfreeze();
         else player.freeze();
       }
     },
