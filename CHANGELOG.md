@@ -1,3 +1,50 @@
+# [0.14.0](https://github.com/caitlyn-ai/sdk/compare/v0.13.0...v0.14.0) (2026-12-18)
+
+
+### Features
+
+* **go:** Go's Send sets any SendMessage member it has no option for, such as the answers to an agent's questions ([b25b77d](https://github.com/caitlyn-ai/sdk/commit/b25b77d8a28182fdaffeedf1688a7d856063bf28))
+  * **Any member of the message:** `caitlyn.WithMessageInput(func(in *caitlyn.SendMessageInput) { … })` is given the request once `Send` has filled in the message, context and attachments, and can set any other member before it is sent. When the API adds a member to SendMessage, Go callers can send it straight away. See [SendMessage](https://build.caitlyn.ai/api/send-message/).
+* **go:** Go's Send answers an agent's questions directly with WithInputAnswers ([ecf1005](https://github.com/caitlyn-ai/sdk/commit/ecf10059baa1d1edc77b127125ef1042e2e61d0a))
+  * **Answer in one option:** `conversation.Send(ctx, "", caitlyn.WithInputAnswers(caitlyn.InputAnswer{…}))` answers the questions an agent or a connector asked, each by its `InputID`, and the stream carries on from the answers. It replaces setting `InputAnswers` through `WithMessageInput`, which still sets any other member. See [SendMessage](https://build.caitlyn.ai/api/send-message/).
+
+
+### Bug Fixes
+
+* **cli:** caitlyn organisation cost-settings says what the group covers ([b2989bc](https://github.com/caitlyn-ai/sdk/commit/b2989bcd25247249253053846d941257ce15738b))
+  * **A group that says what it holds:** `caitlyn organisation cost-settings --help`, and its reference page, open with "How the organisation sees what its AI use costs, and the monthly plan that use is measured against". See [caitlyn organisation cost-settings](https://build.caitlyn.ai/cli/reference/organisation/cost-settings/).
+* **cli:** caitlyn conversations messages tool-calls says what the group covers ([7253eb5](https://github.com/caitlyn-ai/sdk/commit/7253eb568b5853c331366a6f141e452a03e11fff))
+  * **A group that says what it holds:** `caitlyn conversations messages tool-calls --help`, and its reference page, open with "The tool calls an answer made, each with its whole result". See [caitlyn conversations messages tool-calls](https://build.caitlyn.ai/cli/reference/conversations/messages/tool-calls/).
+* **cli:** wait and watch commands say what they work on, and command groups say what they cover ([ab60628](https://github.com/caitlyn-ai/sdk/commit/ab606282c6a73425ded44d55460561f33546615b))
+  * **What a wait waits on:** the `wait` commands of knowledge bases, documents, folders, ingestion batches and unattended runs now say what they wait on, such as "Wait until nothing is running on the document", in their help, the docs and the CLI's machine-readable description. See [knowledge-bases documents wait](https://build.caitlyn.ai/cli/reference/knowledge-bases/documents/wait/).
+  * **What a watch watches:** `kb documents watch`, `kb folders watch` and `kb ingestion batches watch` say they watch a document, a folder or an ingestion batch, where each said "Watch a knowledge base", and their help opens "Watches one document in a knowledge base" (or folder, or ingestion batch). `kb watch`'s help opens "Watches a whole knowledge base". See [knowledge-bases documents watch](https://build.caitlyn.ai/cli/reference/knowledge-bases/documents/watch/).
+  * **What a group covers:** the command groups that said only "Work with workspace", "Work with unattended runs" and the like now say what they are for, such as "The workspace you're signed in to, and its settings". See [unattended-runs](https://build.caitlyn.ai/cli/reference/unattended-runs/).
+
+
+### New operations
+
+* [Get the next version name](https://build.caitlyn.ai/sdk/get-next-version-name/) (`GetNextVersionName`)
+* [Get the organisation's cost settings](https://build.caitlyn.ai/sdk/get-organisation-cost-settings/) (`GetOrganisationCostSettings`)
+* [Get a tool call](https://build.caitlyn.ai/sdk/get-tool-call/) (`GetToolCall`)
+* [Update the organisation's cost settings](https://build.caitlyn.ai/sdk/update-organisation-cost-settings/) (`UpdateOrganisationCostSettings`)
+
+
+### Changed operations and types
+
+* [`ConversationEvent`](https://build.caitlyn.ai/sdk/types/conversation-event/): adds `inputAnswered` ([`InputAnswered`](https://build.caitlyn.ai/sdk/types/input-answered/)).
+* [`Message`](https://build.caitlyn.ai/sdk/types/message/): adds `inputRequests` (`InputRequestList`) and `toolCalls` (`MessageToolCallList`).
+* [`PhaseField`](https://build.caitlyn.ai/sdk/types/phase-field/): adds `remembersAnswer` (`Boolean`).
+* [`ReplaceDraftVersion`](https://build.caitlyn.ai/sdk/replace-draft-version/) and [`UpdateDraftVersion`](https://build.caitlyn.ai/sdk/update-draft-version/): each can now return [`ConflictError`](https://build.caitlyn.ai/errors/#error-codes) (409).
+* [`SaveDraftVersion`](https://build.caitlyn.ai/sdk/save-draft-version/): its request adds `from` (`AgentVersionReference`).
+* [`SendMessage`](https://build.caitlyn.ai/sdk/send-message/): its request adds `inputAnswers` (`InputAnswerList`).
+* [`ToolStatus`](https://build.caitlyn.ai/sdk/types/tool-status/): adds the value `interrupted`.
+* [`UnattendedRun`](https://build.caitlyn.ai/sdk/types/unattended-run/): adds `cost` ([`Cost`](https://build.caitlyn.ai/sdk/types/cost/)).
+
+
+### Breaking API changes
+
+* [`UnattendedRun`](https://build.caitlyn.ai/sdk/types/unattended-run/): drops `costUsd`.
+
 # [0.13.0](https://github.com/caitlyn-ai/sdk/compare/v0.12.0...v0.13.0) (2026-12-09)
 
 
