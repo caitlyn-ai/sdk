@@ -169,6 +169,40 @@ metric-matched to Euclid keeps text still when they arrive.
 bottom right corner: the developer-docs agent on ask.caitlyn.ai, answering from these docs as a guest. It loads only
 when the build sets `PUBLIC_DOCS_WIDGET=on` (the live build and merge request builds do).
 
+**caitlyn.ai's footer** (the kit's `CaitlynPageFrame.astro`, this site's `PageFrame`, and its `caitlynFooter()`
+integration in `astro.config.mjs`) ends every page as caitlyn.ai ends its own: the same footer, across the window under
+the page, with the links caitlyn.ai's CMS (Storyblok) holds. It behaves as caitlyn.ai's does: with a mouse or trackpad
+the page slides up off it at the end, and its lockup or motif plays caitlyn.ai's animation, loaded only as the footer
+comes near; on a touch screen, with reduced motion or without scripts it simply follows the page, still. The build reads them with the CI variable
+`STORYBLOK_TOKEN`, caitlyn.ai's public token (it reads published entries only); without it, as in a local build, it
+shows the copy the kit saves. It reads Storyblok with the space's latest cache version (`cv`), so it never gets a copy
+Storyblok's CDN cached before the last publish. It publishes the footer it showed at `/caitlyn-footer.json`.
+
+A footer refresh is a pipeline on `main` with `FOOTER_REFRESH=true` from a pipeline schedule or trigger, while
+`DOCS_ENABLED` is `true`. Any other pipeline with `FOOTER_REFRESH` set (from the web, a push's `ci.variable`, a
+merge request, the API, on another ref, or with the docs off) is not created at all; run it without the variable.
+`docs:footer-check` compares Storyblok's footer with the live `/caitlyn-footer.json`
+(`scripts/docs-footer-changed.mjs`, in a small Node image) and writes the child pipeline `docs:footer-refresh`
+starts. When the footer changed, the child runs `toolchain`, `model:version-check`, `docs:build`, `docs:publish` and
+`docs:knowledge-base`, as an ordinary pipeline on `main` defines them. There `docs:build` first checks that its commit
+is still `main`'s head (`scripts/docs-footer-current.mjs`) and that the footer still differs from the live one
+(another refresh may have published it meanwhile), then, once built, that the site shows the footer that check read
+(not the saved copy the build falls back to when Storyblok fails it) and that the commit is still the head. When any
+of these stops it, the refresh publishes nothing and `docs:build` and the two jobs after it show amber: once `main` has moved
+on, `main`'s own pipeline publishes the newer commit, with the new footer too. `docs:publish` doesn't check the head
+again, as its AWS CLI image has neither git nor node. The child runs `docs:knowledge-base` because, once its publish
+is the latest, `main`'s own `docs:publish` fails as outdated and skips it there. Ordinary pipelines' jobs don't
+change; the child's configuration adds these steps to its own copies. When the footer didn't change, the child is one
+job that does nothing: nothing heavy starts, and no deployment is recorded. When Storyblok or the live
+`/caitlyn-footer.json` can't be read (anything but the footer or a 404, or no answer within 15 seconds), the child
+does nothing and `docs:footer-check` shows amber. One child runs at a time (`docs:footer-refresh`'s resource group):
+a refresh that starts while another's child is building waits for it. A schedule's interval should be longer than a
+docs build takes, so refreshes don't queue behind each other (hourly is fine). A pipeline trigger token is not
+limited to a ref or to these variables: whoever holds one can start any pipeline this project's trigger rules allow.
+
+The footer is left out of print. While it shows, the widget's launcher rides above it. Links go only
+to https:, http:, mailto: and tel: addresses; any other is left out, with a warning in the build's log.
+
 ## Links to the User Guides
 
 The User Guides at [docs.caitlyn.ai](https://docs.caitlyn.ai/) are for the people who use and run Caitlyn. Its pages
@@ -236,8 +270,17 @@ in to AWS with GitLab `id_tokens` (OIDC, audience `https://git.customd.com`); th
 | `docs:preview` | Merge requests | `DOCS_PREVIEW_ROLE_ARN` | Uploads to `mr-<iid>/` in the preview bucket: `https://mr-<iid>.preview.build.caitlyn.ai/` |
 | `docs:preview:stop` | Manual, or when the merge request closes | `DOCS_PREVIEW_ROLE_ARN` | Deletes the preview |
 | `docs:publish` | `main`, and a release's `v*` tag (its Changelog and install instructions name the new release) | `DOCS_PUBLISH_ROLE_ARN` | Uploads the live site, invalidates `DOCS_DISTRIBUTION_ID`, and tells IndexNow which pages are new or changed (never fails the job) |
-| `docs:knowledge-base` | `main`, and every `v*` tag (the rule is `^v\d`, so a beta's tag too), after `docs:publish` | `DOCS_KB_WORKSPACE`, `DOCS_KB_ID`, `ASK_CAITLYN_CLIENT_ID`, `ASK_CAITLYN_CLIENT_SECRET` | Publishes the pages into Ask Caitlyn (see below) |
+| `docs:knowledge-base` | `main`, and every `v*` tag (the rule is `^v\d`, so a beta's tag too), after `docs:publish`; also in a footer refresh's child | `DOCS_KB_WORKSPACE`, `DOCS_KB_ID`, `ASK_CAITLYN_CLIENT_ID`, `ASK_CAITLYN_CLIENT_SECRET` | Publishes the pages into Ask Caitlyn (see below) |
 | `docs:knowledge-base:check` | Merge requests | none | The publisher's tests, and a dry run over every page; signs in to nothing |
+
+A footer refresh (`FOOTER_REFRESH=true` on `main`, "caitlyn.ai's footer" above) runs only `docs:footer-check` and
+`docs:footer-refresh`, and builds and publishes, in its child pipeline, only when caitlyn.ai's footer has changed.
+A refresh publishes only `main`'s head (its checks, "caitlyn.ai's footer" above), so it never puts an older commit
+live. The project has "Prevent outdated deployment jobs" on (`docs:knowledge-base` relies on it), so when a refresh
+publishes `main`'s head before `main`'s own pipeline does, that pipeline's `docs:publish` fails as outdated: expected,
+as the site already shows that commit, and the refresh's child runs `docs:knowledge-base` in its place. The same goes
+for a release: its release commit runs no branch pipeline, so if a refresh publishes it first, the `v*` tag pipeline's
+`docs:publish` fails as outdated and shows red, though the site and Ask Caitlyn already have it.
 
 None of them runs until the CI variable `DOCS_ENABLED` is `true`. The roles' ARNs and the distribution ID are
 the CI variables `DOCS_PREVIEW_ROLE_ARN`, `DOCS_PUBLISH_ROLE_ARN` and `DOCS_DISTRIBUTION_ID`.

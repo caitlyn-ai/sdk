@@ -1,0 +1,86 @@
+{
+  "columns": [
+    {
+      "label": "Solutions",
+      "items": [
+        {
+          "label": "Agriculture",
+          "href": "https://www.caitlyn.ai/agriculture",
+          "kind": "link",
+          "external": false
+        },
+        {
+          "label": "Construction & Engineering",
+          "href": "https://www.caitlyn.ai/construction-engineering",
+          "kind": "link",
+          "external": false
+        },
+        {
+          "label": "Financial Services",
+          "href": "https://www.caitlyn.ai/financial-services",
+          "kind": "link",
+          "external": false
+        },
+        {
+          "label": "Media & Culture",
+          "href": "https://www.caitlyn.ai/media-and-culture",
+          "kind": "link",
+          "external": false
+        }
+      ]
+    },
+    {
+      "label": "About",
+      "items": [
+        {
+          "label": "Product",
+          "href": "https://www.caitlyn.ai/product",
+          "kind": "link",
+          "external": false
+        },
+        {
+          "label": "Resources",
+          "href": "https://www.caitlyn.ai/resources",
+          "kind": "link",
+          "external": false
+        },
+        {
+          "label": "Company",
+          "href": "https://www.caitlyn.ai/company",
+          "kind": "link",
+          "external": false
+        },
+        {
+          "label": "Contact",
+          "href": "https://www.caitlyn.ai/contact",
+          "kind": "button",
+          "external": false
+        }
+      ]
+    },
+    {
+      "label": "Follow",
+      "items": [
+        {
+          "label": "Linkedin",
+          "href": "https://www.linkedin.com/company/caitlyn/",
+          "kind": "link",
+          "external": true
+        },
+        {
+          "label": "Youtube",
+          "href": "https://www.youtube.com/@Caitlyn-ai/videos",
+          "kind": "link",
+          "external": true
+        }
+      ]
+    }
+  ],
+  "secondary": [
+    {
+      "label": "Privacy Policy",
+      "href": "https://www.caitlyn.ai/privacy-policy",
+      "external": false
+    }
+  ]
+}

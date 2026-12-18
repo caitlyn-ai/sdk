@@ -60,6 +60,11 @@
 [data-has-hero] .content-panel:first-of-type {
   padding-top: 0;
 }
+/* The hero spans the window (100vw, below), which includes a classic scrollbar's width: clipped to the page, so a
+   window with one gets no sideways scroll (clip, unlike hidden, leaves the page's sticky and fixed parts as they are) */
+[data-has-hero] .page {
+  overflow-x: clip;
+}
 .caitlyn-hero {
   position: relative;
   overflow: hidden;

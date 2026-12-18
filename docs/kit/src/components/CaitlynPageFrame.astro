@@ -1,0 +1,50 @@
+---
+// Starlight's page frame (the top bar, the sidebar and the page), then caitlyn.ai's footer across the whole window
+// (CaitlynFooter.astro). A site uses it as its PageFrame override. The footer comes after the frame rather than in the
+// page's own Footer, so it spans the window instead of the content column.
+//
+// It behaves as caitlyn.ai's footer does (../scripts/footer.ts): with a fine pointer and motion welcome, it is fixed
+// behind the page, and the gap after the frame (.caitlyn-footer-spacer, as tall as the footer) uncovers it as the
+// page scrolls to its end; otherwise it follows the page. Either way, while it shows, the fixed sidebars end where it
+// starts (--caitlyn-footer-overlap, set on them), so their last links can still be scrolled to, and the Ask Caitlyn
+// launcher rides above it.
+import Default from '@astrojs/starlight/components/PageFrame.astro';
+import CaitlynFooter from './CaitlynFooter.astro';
+---
+
+<Default>
+  <slot name="header" slot="header" />
+  <slot name="sidebar" slot="sidebar" />
+  <slot />
+</Default>
+<div class="caitlyn-footer-spacer" aria-hidden="true"></div>
+<CaitlynFooter />
+
+<script>
+  import '../scripts/footer.ts';
+</script>
+
+<style is:global>
+  /* While the footer is revealed, the page sits over it, opaque */
+  .caitlyn-footer-reveal .page {
+    position: relative;
+    z-index: 1;
+    background-color: var(--sl-color-bg);
+  }
+  @media (min-width: 50rem) {
+    .sidebar-pane {
+      inset-block-end: var(--caitlyn-footer-overlap, 0px);
+    }
+  }
+  /* The contents column, where Starlight fixes it (a site that makes it scroll with the page sets max-height: none) */
+  @media (min-width: 72rem) {
+    .right-sidebar {
+      max-height: calc(100vh - var(--caitlyn-footer-overlap, 0px));
+    }
+  }
+  @media print {
+    .caitlyn-footer-spacer {
+      display: none;
+    }
+  }
+</style>

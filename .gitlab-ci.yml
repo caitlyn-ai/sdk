@@ -19,6 +19,13 @@
 #                          the ask.caitlyn.ai knowledge base. Off until DOCS_ENABLED is "true" (docs/README.md).
 #   docs-kit:test, docs-kit:publish  The docs kit (docs/kit), what the Caitlyn docs sites share: its tests when it
 #                          changes, and on main, a version of it the package registry hasn't is published there.
+#   (footer refresh)       A pipeline on main with FOOTER_REFRESH=true (from a pipeline schedule or trigger),
+#                          for caitlyn.ai's footer: docs:footer-check compares the footer in caitlyn.ai's CMS with
+#                          the one build.caitlyn.ai shows, in a small Node image, and docs:footer-refresh starts the
+#                          child pipeline it wrote: toolchain, model:version-check, docs:build, docs:publish and
+#                          docs:knowledge-base when the footer changed, a single job that does nothing when it
+#                          didn't. Nothing else runs, in either pipeline (.not-footer-refresh,
+#                          .not-footer-refresh-parent).
 #   fetch-semantic-version On main: the version the next release would have (VERSION.txt), from the shared
 #                          semantic-versioning template.
 #   release                On main, after conformance passes: semantic-release (.releaserc.yml) tags vX.Y.Z, tags
@@ -56,6 +63,9 @@
 #
 # CI variables this file reads (set on the project, never in this file):
 #   DOCS_ENABLED, DOCS_PUBLISH_ROLE_ARN (protected), DOCS_PREVIEW_ROLE_ARN, DOCS_DISTRIBUTION_ID (protected),
+#   STORYBLOK_TOKEN (masked: caitlyn.ai's public Storyblok token, which reads published entries only; docs:build and
+#   docs:footer-check read caitlyn.ai's footer with it, and without it docs:build shows the copy the docs kit saves),
+#   FOOTER_REFRESH (a footer refresh's schedule or trigger only),
 #   ASK_CAITLYN_CLIENT_ID and ASK_CAITLYN_CLIENT_SECRET (masked, protected),
 #   GITLAB_TOKEN (masked, protected: a project access token with the Maintainer role, which may create the
 #   protected v* and go/v* tags, and the api and write_repository scopes; semantic-release, scripts/go-tag.mjs and
@@ -78,6 +88,16 @@ include:
 
 workflow:
   rules:
+    # A footer refresh (FOOTER_REFRESH, the header) comes from a schedule or a trigger, on main, with the docs on
+    # (DOCS_ENABLED). Any other pipeline with FOOTER_REFRESH set (from the web, a push's ci.variable, a merge request,
+    # the API, on another ref, or while the docs are off) is not created at all: as an ordinary pipeline it would lose
+    # the jobs FOOTER_REFRESH removes, and jobs that need them (app:sdk-ref) would fail it; with the docs off it would
+    # have nothing to run. Run that pipeline without FOOTER_REFRESH.
+    - if: >-
+        $FOOTER_REFRESH == "true" && ($DOCS_ENABLED != "true" || $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+        || ($CI_PIPELINE_SOURCE != "schedule" && $CI_PIPELINE_SOURCE != "trigger"
+        && $CI_PIPELINE_SOURCE != "parent_pipeline"))
+      when: never
     # The release commit (chore(release): x.y.z, which the release job pushes to main) runs no branch pipeline: it
     # only stamps the version, and its tag's pipeline (below) checks that. Its message has no [skip ci], because
     # GitHub Actions would then skip the tag's release-npm run (CONTRIBUTING.md, "Releasing").
@@ -93,6 +113,7 @@ workflow:
         TOOLCHAIN_TAG: '$TOOLCHAIN_VERSION-mr$CI_MERGE_REQUEST_IID'
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "pipeline" # an app merge to main through a trigger job (model:main); the app now uses its trigger token
+    - if: $CI_PIPELINE_SOURCE == "parent_pipeline" # a footer refresh's child pipeline (docs:footer-refresh)
     - if: $CI_PIPELINE_SOURCE == "trigger" # an app merge to main, started with the app's pipeline trigger token (model:main)
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_PIPELINE_SOURCE == "web"
@@ -266,8 +287,32 @@ variables:
       - unknown_failure
       - api_failure
 
+# A footer refresh (FOOTER_REFRESH, the header) runs only the docs build and publish, in its child pipeline: every job
+# that would otherwise run on main starts its rules with this one.
+.not-footer-refresh:
+  rules:
+    - if: $FOOTER_REFRESH == "true"
+      when: never
+
+# The jobs a footer refresh's child pipeline runs (toolchain, model:version-check, docs:build, docs:publish,
+# docs:knowledge-base) start their rules with this one, so the refresh's own pipeline, which only decides whether there is anything to build, runs none
+# of them. The child sets FOOTER_REFRESH too (docs:footer-check writes it), so .not-footer-refresh keeps everything else
+# out of it.
+.not-footer-refresh-parent:
+  rules:
+    - if: $FOOTER_REFRESH == "true" && $CI_PIPELINE_SOURCE != "parent_pipeline"
+      when: never
+
+# The refresh's own pipeline: docs:footer-check and docs:footer-refresh
+.footer-refresh-parent:
+  rules:
+    - if: >-
+        $DOCS_ENABLED == "true" && $FOOTER_REFRESH == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+        && ($CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "trigger")
+
 .mr-and-main:
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -335,6 +380,7 @@ toolchain:
   # because rules can't depend on what an earlier job found, and the jobs that need toolchain (optional) keep one
   # job to wait for.
   rules:
+    - !reference [.not-footer-refresh-parent, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" || ($CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)
       changes:
         - docker/Dockerfile
@@ -529,6 +575,7 @@ cli:snapshot:
     expire_in: 1 week
     paths: [cli/dist/*.tar.gz, cli/dist/*.zip, cli/dist/*.deb, cli/dist/*.rpm, cli/dist/checksums.txt, cli/dist/homebrew/, cli/dist/scoop/]
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG =~ /^v\d/
@@ -567,6 +614,7 @@ examples:live:
   script:
     - CAITLYN_TOKEN="$CAITLYN_TOKEN_MR2062" node scripts/examples-live.mjs
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "api" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
       allow_failure: true
@@ -621,6 +669,7 @@ generate:channels:
   script:
     - scripts/channel-check.sh
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - codegen/**/*
@@ -650,6 +699,7 @@ release:package-inputs:
   script:
     - node scripts/package-inputs.mjs verify
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -664,6 +714,7 @@ release:workflows:
   script:
     - node --test scripts/release-workflows.test.mjs
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -677,6 +728,7 @@ scripts:cache-clean:
   script:
     - node --test scripts/cache-clean.test.mjs
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - scripts/cache-clean*
@@ -692,6 +744,7 @@ tests:timers:
     - node --test scripts/test-timers.test.mjs
     - node scripts/test-timers.mjs
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -707,6 +760,7 @@ release:scripts:
     - node --test scripts/model-main-publish.test.mjs scripts/model-main.test.mjs scripts/release-beta.test.mjs scripts/model-main-suites.test.mjs scripts/release-analyzer.test.mjs scripts/model-channel.test.mjs scripts/gitlab-release.test.mjs scripts/git-history.test.mjs scripts/app-sdk-ref.test.mjs
   # No history: each test makes the repositories it needs
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
@@ -725,6 +779,7 @@ model:version-check:
   allow_failure:
     exit_codes: [2]
   rules:
+    - !reference [.not-footer-refresh-parent, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_PIPELINE_SOURCE == "schedule"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_TAG =~ /^v\d/
@@ -775,6 +830,7 @@ model:main:
     # Each suite's log, as scripts/model-main-suites.sh printed them in turn
     paths: [build/model-main/]
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "pipeline" && $APP_COMMIT
     - if: $CI_PIPELINE_SOURCE == "trigger" && $APP_COMMIT # the app's trigger:sdk job, through the pipeline trigger token
     - if: $CI_PIPELINE_SOURCE == "web" && $APP_COMMIT
@@ -801,6 +857,7 @@ notify:model-main:
         --data "{\"text\": \"$text\"}" "$MODEL_MAIN_SLACK_WEBHOOK"
   # model:main's rules, with the webhook
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "pipeline" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
       when: on_failure
     - if: $CI_PIPELINE_SOURCE == "trigger" && $APP_COMMIT && $MODEL_MAIN_SLACK_WEBHOOK
@@ -838,6 +895,7 @@ app:sdk-ref:
   script:
     - node scripts/app-sdk-ref.mjs
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $APP_SDK_REF_TOKEN && ($CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "web")
 
 # ---------------------------------------------------------------------------- docs kit
@@ -854,6 +912,7 @@ docs-kit:test:
   script:
     - cd docs/kit && npm test --silent
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - docs/kit/**/*
@@ -869,11 +928,63 @@ docs-kit:publish:
   script:
     - scripts/docs-kit-publish.sh
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       changes:
         - docs/kit/package.json
 
 # ---------------------------------------------------------------------------- developer docs
+
+# A footer refresh (the header) asks whether caitlyn.ai's footer differs from the one build.caitlyn.ai shows
+# (scripts/docs-footer-changed.mjs: Node's built-ins only, so a small Node image and no npm install), and writes the
+# child pipeline docs:footer-refresh starts. When the footer changed, the child is this file (include: local, the same
+# commit) with FOOTER_REFRESH set, which leaves only toolchain, model:version-check, docs:build, docs:publish and
+# docs:knowledge-base, as defined here. When it didn't, the child is one job that does nothing, so nothing heavy
+# starts and no deployment is recorded. Storyblok unreadable (exit 11) is an unchanged footer and an amber job; a
+# failed check (any other exit) fails the job, and the child never starts.
+docs:footer-check:
+  image: node:26-alpine
+  extends: [.light]
+  stage: docs
+  needs: []
+  script:
+    # Writes footer-pipeline.yml, the child: exit 0 for a change or none, 11 when Storyblok can't be read (amber)
+    - |
+      status=0
+      node scripts/docs-footer-changed.mjs --pipeline footer-pipeline.yml || status=$?
+      cat footer-pipeline.yml 2>/dev/null || true
+      exit "$status"
+  allow_failure:
+    exit_codes: [11]
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths: [footer-pipeline.yml]
+  rules:
+    - !reference [.footer-refresh-parent, rules]
+
+# Starts the child pipeline docs:footer-check wrote, and mirrors its status (strategy: mirror; GitLab advises it over
+# depend, whose status can differ from the child's). It forwards no variables (forward: yaml_variables: false): a
+# forwarded variable is a pipeline variable in the child, which outranks a job's own, so this file's top-level
+# defaults (the light tier's KUBERNETES_* requests, CACHE_ARCH) would override docs:build's heavy arm64 tier. The child
+# includes this file, so its jobs get those defaults the ordinary way, below their own. FOOTER_REFRESH, a pipeline
+# variable here, doesn't reach a child either, so the child's own configuration sets it. Its resource
+# group runs one child at a time, held until the child finishes (strategy: mirror): a refresh started while another's
+# child runs waits for it, rather than building beside it. (A group of its own, not docs:publish's docs-production,
+# which the child itself takes: one group in both would deadlock.)
+docs:footer-refresh:
+  stage: docs
+  needs: [docs:footer-check]
+  trigger:
+    include:
+      - artifact: footer-pipeline.yml
+        job: docs:footer-check
+    strategy: mirror
+    forward:
+      yaml_variables: false
+  resource_group: docs-footer-refresh
+  rules:
+    - !reference [.footer-refresh-parent, rules]
 
 docs:build:
   extends: [.toolchain, .resources-heavy-arm64]
@@ -886,12 +997,14 @@ docs:build:
   # The checkout is 20 deep, on purpose. scripts/docs-build-inputs.sh fetches every release tag's own commit and the
   # history down to the last stable release (and the merge base's, for a merge request); the live build deepens until
   # every page source has a commit for its sitemap date (scripts/docs-build.mjs). Never the whole history.
+  # A footer refresh's child runs it with checks of its own (childPipeline, scripts/docs-footer-changed.mjs).
   script:
     - scripts/docs-build.sh
   artifacts:
     expire_in: 1 week
     paths: [build/docs/]
   rules:
+    - !reference [.not-footer-refresh-parent, rules]
     # The live build and merge request builds load the "Ask Caitlyn" widget (PUBLIC_DOCS_WIDGET); ask.caitlyn.ai allows
     # build.caitlyn.ai and the previews as websites, so both can sign in as a guest.
     # Only the default branch's build is the live one (DOCS_LIVE): it alone publishes the sitemaps and names
@@ -970,11 +1083,9 @@ docs:preview:stop:
       when: manual
       allow_failure: true
 
-docs:publish:
-  extends: .docs-aws
-  needs: [docs:build, model:version-check]
-  variables:
-    ROLE_ARN: $DOCS_PUBLISH_ROLE_ARN
+# docs:publish's steps, which a footer refresh's child runs after a check of its own (childPipeline,
+# scripts/docs-footer-changed.mjs)
+.docs-publish:
   script:
     - scripts/docs-upload.sh build/docs/site s3://cd-caitlyn-developer-docs
     - aws cloudfront create-invalidation --distribution-id "$DOCS_DISTRIBUTION_ID" --paths '/*'
@@ -982,11 +1093,26 @@ docs:publish:
     # them against the live sitemap-dates.json before this publish (scripts/docs-build.mjs). A failure is only a
     # warning: the sitemap still tells every crawler.
     - scripts/docs-indexnow.sh build/docs/indexnow.json
+
+# Publishes build.caitlyn.ai, one publish at a time (the resource group, in no set order). A footer refresh's child
+# publishes only main's head (scripts/docs-footer-current.mjs), so it never puts an older commit live. Its docs:build
+# checks the head last, once built; docs:publish doesn't check it again, as its image (.docs-aws, the AWS CLI) has
+# neither git nor node, so a commit that lands on main between the two is published over by main's own pipeline. "Prevent
+# outdated deployment jobs" is on for this project (docs:knowledge-base relies on it), so when a refresh publishes
+# main's head before main's own pipeline does (or before a release's v* tag pipeline, as a release commit runs no
+# branch pipeline), that pipeline's docs:publish fails as outdated: expected, as the site already shows that commit.
+docs:publish:
+  extends: .docs-aws
+  needs: [docs:build, model:version-check]
+  variables:
+    ROLE_ARN: $DOCS_PUBLISH_ROLE_ARN
+  script: !reference [.docs-publish, script]
   environment:
     name: docs/production
     url: https://build.caitlyn.ai/
   resource_group: docs-production
   rules:
+    - !reference [.not-footer-refresh-parent, rules]
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d/
 
@@ -1010,6 +1136,14 @@ docs:publish:
   variables:
     DOCS_KB_WORKSPACE: ask.caitlyn.ai
     DOCS_KB_ID: 01M73EYJMHXXS4GMWBG827B7RB
+
+# docs:knowledge-base's steps, which a footer refresh's child runs after a check of its own (childPipeline,
+# scripts/docs-footer-changed.mjs)
+.docs-knowledge-base-publish:
+  script:
+    - node --test scripts/docs-kb-publish.test.mjs
+    - env -u ASK_CAITLYN_CLIENT_ID -u ASK_CAITLYN_CLIENT_SECRET sh -c 'cd typescript && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run -s build'
+    - node scripts/docs-kb-publish.mjs
 
 # A merge request's check: the publisher's tests, and a dry run over every page of its docs build.
 docs:knowledge-base:check:
@@ -1042,16 +1176,18 @@ docs:knowledge-base:
     - job: toolchain
       optional: true
   interruptible: false
-  script:
-    - node --test scripts/docs-kb-publish.test.mjs
-    - env -u ASK_CAITLYN_CLIENT_ID -u ASK_CAITLYN_CLIENT_SECRET sh -c 'cd typescript && npm ci --ignore-scripts --no-audit --no-fund --silent && npm run -s build'
-    - node scripts/docs-kb-publish.mjs
+  script: !reference [.docs-knowledge-base-publish, script]
   environment:
     name: docs/knowledge-base
   resource_group: docs-knowledge-base
   # 733 pages: a run that sends every page again takes most of this; a usual run sends only the changed ones.
   timeout: 1h
   rules:
+    # A footer refresh changes no page's text, but its child runs this after its own docs:publish: once that publish
+    # is the environment's latest, main's own docs:publish fails as outdated, and this job with it, so the pages
+    # main's pipeline would have sent are sent here. Not when the child stopped (it publishes nothing then): the
+    # child's copy of this job exits 12, amber, on docs:build's marker (childPipeline).
+    - !reference [.not-footer-refresh-parent, rules]
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $DOCS_ENABLED == "true" && $CI_COMMIT_TAG =~ /^v\d/
 
@@ -1087,6 +1223,7 @@ cli:agent-eval:offline:
     reports:
       junit: build/agent-eval/junit.xml
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes: !reference [.cli-agent-eval-changes, changes]
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -1164,6 +1301,7 @@ cli:agent-eval:nightly:
     reports:
       junit: build/agent-eval/*/junit.xml
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "schedule" && $CLI_AGENT_EVAL_NIGHTLY == "true"
     - if: $CI_COMMIT_TAG =~ /^v\d/ && $CLI_AGENT_EVAL == "true"
 
@@ -1182,6 +1320,7 @@ cli:agent-eval:nightly:issue:
       --data-urlencode "description=Pipeline $CI_PIPELINE_URL. The reports (junit.xml and report.json, with every transcript) are the cli:agent-eval:nightly jobs' artefacts. Triage each failed task as a docs gap, a hint gap, a naming problem or a model problem, fix the source the docs are made from, and add a regression task."
       "$CI_API_V4_URL/projects/$CI_PROJECT_ID/issues"
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "schedule" && $CLI_AGENT_EVAL_NIGHTLY == "true" && $CLI_AGENT_EVAL_ISSUE_TOKEN
       when: on_failure
 
@@ -1214,6 +1353,7 @@ cli:ask-caitlyn-eval:nightly:
     reports:
       junit: build/ask-caitlyn-eval/junit.xml
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $CI_PIPELINE_SOURCE == "schedule" && $ASK_CAITLYN_EVAL == "true" && $ASK_CAITLYN_AGENT
 
 # ---------------------------------------------------------------------------- releases
@@ -1234,6 +1374,7 @@ cli:ask-caitlyn-eval:nightly:
 fetch-semantic-version:
   needs: []
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $SEMVER_DISABLED || $SEMVER_TEST_DISABLED
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
@@ -1324,6 +1465,7 @@ release:
   # main, rather than have the two refuse each other.
   resource_group: main-push
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $SEMVER_DISABLED || $SEMVER_TEST_DISABLED || $CI_DEPLOY_FREEZE
       when: never
     # A stable release is a person's decision: run it by hand from a main pipeline. Betas are automatic (model:main).
@@ -1353,6 +1495,7 @@ release:beta:
   script:
     - scripts/release-beta.sh
   rules:
+    - !reference [.not-footer-refresh, rules]
     - if: $SEMVER_DISABLED || $CI_DEPLOY_FREEZE || $APP_COMMIT
       when: never
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

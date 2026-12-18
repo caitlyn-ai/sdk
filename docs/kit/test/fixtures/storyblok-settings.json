@@ -1,0 +1,267 @@
+{
+  "story": {
+    "content": {
+      "component": "settings",
+      "footer_menu_primary": [
+        {
+          "_uid": "675ffcda-07c9-4c33-9289-617edddd1cc0",
+          "items": [
+            {
+              "_uid": "b884dd20-2e79-4ed3-8c9e-8ef720fe715e",
+              "link": {
+                "id": "96993f86-0fa8-4e15-a439-e3099dd87a92",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "agriculture"
+              },
+              "label": "Agriculture",
+              "component": "link"
+            },
+            {
+              "_uid": "92977f66-5cc5-4481-91b0-03cff002ed5a",
+              "link": {
+                "id": "3442c81e-8ea9-4172-9db3-3b9d1354b0ed",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "construction-engineering"
+              },
+              "label": "Construction & Engineering",
+              "component": "link"
+            },
+            {
+              "_uid": "491974ca-2a22-4016-ac84-1b5b78103c56",
+              "link": {
+                "id": "0aaf9875-cef7-45a5-83df-8594866b4776",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "financial-services"
+              },
+              "label": "Financial Services",
+              "component": "link"
+            },
+            {
+              "_uid": "96d1338e-2379-4887-8b3b-cd6d68d9c448",
+              "link": {
+                "id": "4511ca3d-af01-4afc-a100-781addd578ad",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "media-and-culture"
+              },
+              "label": "Media & Culture",
+              "component": "link"
+            }
+          ],
+          "label": "Solutions",
+          "component": "link_group"
+        },
+        {
+          "_uid": "d6df3444-2c9b-4058-99ab-0bfcf3338e9d",
+          "items": [
+            {
+              "_uid": "32984d0e-c03b-424e-8224-485104693658",
+              "link": {
+                "id": "b66039cf-1b85-4791-86bc-ced2faddb2e5",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "product"
+              },
+              "label": "Product",
+              "component": "link"
+            },
+            {
+              "_uid": "3ae16e26-14da-466d-b9f7-ea3498efccec",
+              "link": {
+                "id": "ebbcd36d-0eeb-4c79-b6e6-880b79dfa000",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "resources"
+              },
+              "label": "Resources",
+              "component": "link"
+            },
+            {
+              "_uid": "8c322355-85ce-42f8-b73a-30a24622af90",
+              "link": {
+                "id": "e42cd2c9-90ea-4bf5-a42a-8cbea85ab5c1",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "company"
+              },
+              "label": "Company",
+              "component": "link"
+            },
+            {
+              "_uid": "f9c83920-33fe-4e21-950e-2a88dfe13c26",
+              "link": {
+                "id": "fcff1299-3d5d-403d-a959-8c90a7b89d4d",
+                "url": "",
+                "linktype": "story",
+                "fieldtype": "multilink",
+                "cached_url": "contact"
+              },
+              "label": "Contact",
+              "component": "button"
+            }
+          ],
+          "label": "About",
+          "component": "link_group"
+        },
+        {
+          "_uid": "1bcae3e5-ec2b-42db-9310-abde4ef16e30",
+          "items": [
+            {
+              "_uid": "85c49dc2-4bf1-4291-b47f-e67a5a4a53e1",
+              "link": {
+                "id": "",
+                "url": "https://www.linkedin.com/company/caitlyn/",
+                "target": "_blank",
+                "linktype": "url",
+                "fieldtype": "multilink",
+                "cached_url": "https://www.linkedin.com/company/caitlyn/"
+              },
+              "label": "Linkedin",
+              "component": "link"
+            },
+            {
+              "_uid": "b5ba7d35-4004-435a-ae9c-b9aef0a027ad",
+              "link": {
+                "id": "",
+                "url": "https://www.youtube.com/@Caitlyn-ai/videos",
+                "target": "_blank",
+                "linktype": "url",
+                "fieldtype": "multilink",
+                "cached_url": "https://www.youtube.com/@Caitlyn-ai/videos"
+              },
+              "label": "Youtube",
+              "component": "link"
+            }
+          ],
+          "label": "Follow",
+          "component": "link_group"
+        }
+      ],
+      "footer_menu_secondary": [
+        {
+          "_uid": "be802a05-177f-4f2f-b0e5-269d8d29986a",
+          "link": {
+            "id": "3a411038-88b7-44cf-81e7-21cd215e154f",
+            "url": "",
+            "linktype": "story",
+            "fieldtype": "multilink",
+            "cached_url": "privacy-policy"
+          },
+          "label": "Privacy Policy",
+          "component": "link"
+        }
+      ]
+    }
+  },
+  "links": [
+    {
+      "uuid": "0aaf9875-cef7-45a5-83df-8594866b4776",
+      "slug": "financial-services",
+      "full_slug": "financial-services",
+      "name": "Financial Services",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "3442c81e-8ea9-4172-9db3-3b9d1354b0ed",
+      "slug": "construction-engineering",
+      "full_slug": "construction-engineering",
+      "name": "Construction & Engineering",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "3a411038-88b7-44cf-81e7-21cd215e154f",
+      "slug": "privacy-policy",
+      "full_slug": "privacy-policy",
+      "name": "Privacy Policy",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "4511ca3d-af01-4afc-a100-781addd578ad",
+      "slug": "media-and-culture",
+      "full_slug": "media-and-culture",
+      "name": "Media & Culture",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "6290e660-6295-47dc-a518-bae9cec4b4af",
+      "slug": "webinars",
+      "full_slug": "webinars/",
+      "name": "Index",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": true
+    },
+    {
+      "uuid": "838dc97a-b896-42df-b617-0f11e4efe192",
+      "slug": "home",
+      "full_slug": "home",
+      "name": "Home",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "96993f86-0fa8-4e15-a439-e3099dd87a92",
+      "slug": "agriculture",
+      "full_slug": "agriculture",
+      "name": "Agriculture",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "b66039cf-1b85-4791-86bc-ced2faddb2e5",
+      "slug": "product",
+      "full_slug": "product",
+      "name": "Product",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "e42cd2c9-90ea-4bf5-a42a-8cbea85ab5c1",
+      "slug": "company",
+      "full_slug": "company",
+      "name": "Company",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    },
+    {
+      "uuid": "ef6a094c-177b-4ad6-81e9-744c13b1d6fc",
+      "slug": "resources",
+      "full_slug": "resources/",
+      "name": "Index",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": true
+    },
+    {
+      "uuid": "fcff1299-3d5d-403d-a959-8c90a7b89d4d",
+      "slug": "contact",
+      "full_slug": "contact",
+      "name": "Contact",
+      "is_folder": false,
+      "published": true,
+      "is_startpage": false
+    }
+  ]
+}

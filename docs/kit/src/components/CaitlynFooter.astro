@@ -1,0 +1,481 @@
+---
+// caitlyn.ai's footer, as caitlyn.ai draws it, at the foot of every page of a docs site: the docs sites end as
+// caitlyn.ai does, and a reader can go on to it from any page. The links are caitlyn.ai's own, from its CMS when the
+// site was built (the `virtual:caitlyn-footer` module: add the kit's `caitlynFooter()` integration, footer/integration.mjs),
+// so a link added to caitlyn.ai's footer appears here with the site's next build.
+//
+// Its markup, sizes and colours follow caitlyn.ai's footer component and stylesheet: black in either theme, the
+// columns on caitlyn.ai's grid, Euclid Circular at caitlyn.ai's sizes, the Contact button with its arrow. It behaves as
+// caitlyn.ai's does too (CaitlynPageFrame.astro, ../scripts/footer.ts): fixed behind the page and uncovered as the page
+// scrolls away, with a fine pointer; its lockup (under xl) and motif (from xl) play caitlyn.ai's own looping animations
+// once it comes near (../scripts/footer-animation.ts). Until they play, and for good with reduced motion, without
+// scripts or if they fail to load, each shows the frame it holds most of the loop (../assets/caitlyn-lockup-white.svg,
+// ../assets/caitlyn-motif-white.svg, exported from the same files).
+import footer from 'virtual:caitlyn-footer';
+import lockup from '../assets/caitlyn-lockup-white.svg?url';
+import motif from '../assets/caitlyn-motif-white.svg?url';
+// Served as files (no-inline), fetched only when the animations load, rather than written into every page
+import lockupAnimation from '../assets/caitlyn-lockup-white.lottie?url&no-inline';
+import motifAnimation from '../assets/caitlyn-motif-white.lottie?url&no-inline';
+
+type Link = { label: string; href: string; external: boolean; kind?: 'link' | 'button' };
+const { columns, secondary } = footer as { columns: { label: string; items: Link[] }[]; secondary: Link[] };
+
+// caitlyn.ai's column positions at xl and 2xl, counted back from the last column (its footer component): the last
+// starts at column 13 (2xl: 10) of the menu, and each before it four (2xl: three) columns earlier. Up to four columns
+// have a place; any more flow on.
+const place = (index: number) => {
+  const fromEnd = columns.length - 1 - index;
+  return columns.length <= 4 ? `--xl-start: ${13 - 4 * fromEnd}; --xxl-start: ${10 - 3 * fromEnd}` : undefined;
+};
+const opens = (link: Link) => (link.external ? { target: '_blank', rel: 'nofollow noopener' } : {});
+---
+
+<footer class="caitlyn-footer">
+  <!-- Black over the footer at the start of the reveal, clearing as it rises into place (../scripts/footer.ts) -->
+  <div class="caitlyn-footer__shade" aria-hidden="true"></div>
+  <div class="caitlyn-footer__frame">
+    <div class="caitlyn-footer__grid caitlyn-footer__top">
+      <div class="caitlyn-footer__brand" role="img" aria-label="Caitlyn">
+        <div class="caitlyn-footer__lockup">
+          <img src={lockup} alt="" width="1200" height="320" loading="lazy" decoding="async" />
+          <canvas data-lottie={lockupAnimation} data-media="(max-width: 79.99rem)" aria-hidden="true"></canvas>
+        </div>
+        <svg class="caitlyn-footer__wordmark" viewBox="0 0 109.55 33.46" aria-hidden="true" focusable="false"
+          ><path d="M93.84 26.22V8.88h3.81v2.36c1.04-1.73 3.02-2.7 5.27-2.7 4.02 0 6.62 2.84 6.62 7.25v10.44h-3.81v-9.81c0-2.74-1.39-4.4-3.61-4.4-2.53 0-4.47 1.98-4.47 5.69v8.53h-3.81Zm-12.75 7.25h-4.2l3.71-8.18-7.46-16.4h4.2l5.34 12.27 5.31-12.27h4.23zm-13.44-7.25V.21h3.81v26h-3.81Zm0 0V.21h3.81v26h-3.81Zm-2.58-.21c-.76.24-1.66.38-2.84.38-3.33 0-5.93-1.84-5.93-5.76v-8.36h-3.61v-3.4h3.61V4.06h3.81v4.82h4.96v3.4h-4.96v7.73c0 2.15.94 2.95 2.91 2.95.73 0 1.49-.14 2.05-.35zM51.25 2.53c0 1.42-1.11 2.57-2.53 2.57s-2.57-1.14-2.57-2.57S47.33 0 48.72 0s2.53 1.14 2.53 2.53m-4.44 23.68V8.88h3.81v17.33zm-21.84-8.67c0-4.96 3.61-9.02 8.36-9.02 2.5 0 4.58 1.28 5.55 2.67V8.87h3.81v17.35h-3.81V23.9c-.97 1.39-3.05 2.67-5.55 2.67-4.75 0-8.36-4.06-8.36-9.02Zm14.22 0c0-3.12-2.08-5.55-5.17-5.55s-5.17 2.43-5.17 5.55 2.08 5.55 5.17 5.55 5.17-2.43 5.17-5.55M0 13.9C0 6.79 5.65 1.17 12.73 1.17c4.82 0 8.91 2.46 11.1 6.24l-3.5 2.01c-1.6-2.64-4.2-4.33-7.59-4.33-4.89 0-8.63 3.92-8.63 8.81s3.74 8.81 8.63 8.81c3.4 0 6-1.7 7.59-4.33l3.5 2.01c-2.18 3.78-6.28 6.24-11.1 6.24C5.65 26.62 0 21.01 0 13.9"></path></svg
+        >
+      </div>
+      {
+        columns.length > 0 && (
+          <div class="caitlyn-footer__menu">
+            {columns.map((column, index) => (
+              <div class="caitlyn-footer__column" style={place(index)}>
+                {column.label && <h2 class="caitlyn-footer__heading">{column.label}</h2>}
+                {column.items.length > 0 && (
+                  <ul class="caitlyn-footer__links">
+                    {column.items.map((item) => (
+                      <li class:list={{ 'caitlyn-footer__item--button': item.kind === 'button' }}>
+                        {item.kind === 'button' ? (
+                          <a class="caitlyn-footer__button" href={item.href} {...opens(item)}>
+                            <span class="caitlyn-footer__button-label">{item.label}</span>
+                            {item.external && <span class="caitlyn-footer__new-tab"> (opens in a new tab)</span>}
+                            <svg viewBox="0 0 15.3 13" aria-hidden="true" focusable="false">
+                              <path d="m8.8 13-1-1.1 4.7-4.7H0V5.7h12.4L7.8 1.1l1-1.1 6.5 6.5z" />
+                            </svg>
+                          </a>
+                        ) : (
+                          <a class="caitlyn-footer__link" href={item.href} {...opens(item)}>
+                            {item.label}
+                            {item.external && <span class="caitlyn-footer__new-tab"> (opens in a new tab)</span>}
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        )
+      }
+    </div>
+    <div class="caitlyn-footer__grid caitlyn-footer__bottom">
+      <div class="caitlyn-footer__motif" aria-hidden="true">
+        <div class="caitlyn-footer__motif-art">
+          <div class="caitlyn-footer__motif-square">
+            <img src={motif} alt="" width="1440" height="1440" loading="lazy" decoding="async" />
+            <canvas data-lottie={motifAnimation} data-media="(min-width: 80rem)"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="caitlyn-footer__legal">
+        {
+          secondary.length > 0 && (
+            <ul class="caitlyn-footer__secondary">
+              {secondary.map((link) => (
+                <li>
+                  <a class="caitlyn-footer__link" href={link.href} {...opens(link)}>
+                    {link.label}
+                    {link.external && <span class="caitlyn-footer__new-tab"> (opens in a new tab)</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        {/* The year the site was built: main builds often enough that it turns over within days of a new year */}
+        <p class="caitlyn-footer__copyright">Copyright © {new Date().getFullYear()}</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<style>
+  /* caitlyn.ai's values (its Tailwind theme): black #0a0c0b, neutral #f2f0f0, neutral-300 #969e9c, neutral-500 #667470,
+     neutral-800 #323937; its grid's gutter (12px) and margins (12px to 48px); its fluid spacing (40px to 62px from a
+     393px window); breakpoints md 48rem, lg 64rem, xl 80rem, 2xl 96rem. The same in light and dark themes. */
+  .caitlyn-footer {
+    --caitlyn-footer-margin: clamp(12px, calc(2.73477px + 2.35756vw), 48px);
+    --caitlyn-footer-space: 40px;
+    position: relative;
+    /* Under Starlight's "On this page" bar (4), which is fixed below 72rem (from 50rem, see below) */
+    z-index: 3;
+    background: #0a0c0b;
+    color: #f2f0f0;
+    font-family: var(--caitlyn-sans, 'Euclid Circular', system-ui, sans-serif);
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-align: start;
+  }
+  @media (min-width: 393px) {
+    .caitlyn-footer {
+      --caitlyn-footer-space: clamp(40px, calc(34.3379px + 1.44073vw), 62px);
+    }
+  }
+  /* From 50rem, where Starlight fixes the sidebar, above it (its menu is 5), so a page without scripts still shows all
+     of the footer (at the foot of a page it then covers the "On this page" bar, below 72rem); still under the top bar
+     (10). With scripts (CaitlynPageFrame.astro sets the class), the sidebar ends where the footer starts instead, so
+     below 72rem the footer goes back under the "On this page" bar */
+  @media (min-width: 50rem) {
+    .caitlyn-footer {
+      z-index: 6;
+    }
+    :global(.caitlyn-footer-scripted) .caitlyn-footer {
+      z-index: 3;
+    }
+  }
+  @media (min-width: 72rem) {
+    :global(.caitlyn-footer-scripted) .caitlyn-footer {
+      z-index: 6;
+    }
+  }
+  /* The reveal (with a fine pointer and motion welcome, ../scripts/footer.ts sets the class): fixed at the window's foot,
+     behind the page (CaitlynPageFrame.astro lifts the page over it) */
+  :global(.caitlyn-footer-reveal) .caitlyn-footer {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 0;
+  }
+  .caitlyn-footer__shade {
+    display: none;
+  }
+  :global(.caitlyn-footer-reveal) .caitlyn-footer__shade {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: #0a0c0b;
+    pointer-events: none;
+    will-change: opacity;
+  }
+  :global(.caitlyn-footer-reveal) .caitlyn-footer__frame {
+    position: relative;
+    z-index: 1;
+    will-change: transform;
+  }
+  .caitlyn-footer :where(h2, ul, li, p, a, svg, img, canvas) {
+    margin: 0;
+    padding: 0;
+  }
+  .caitlyn-footer__frame {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--caitlyn-footer-space);
+    padding-block: var(--caitlyn-footer-space);
+  }
+  @media (min-width: 64rem) {
+    .caitlyn-footer__frame {
+      min-height: 75svh;
+    }
+  }
+  .caitlyn-footer__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 12px;
+    padding-inline: var(--caitlyn-footer-margin);
+  }
+  @media (min-width: 64rem) {
+    .caitlyn-footer__grid {
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+    }
+  }
+  .caitlyn-footer__top {
+    row-gap: var(--caitlyn-footer-space);
+  }
+  .caitlyn-footer__bottom {
+    align-items: end;
+  }
+
+  /* The lockup under xl, the large wordmark from xl. caitlyn.ai's animation player draws the lockup centred in a box
+     twice as wide as it is high, and the motif in one 0.618 as wide as it is high (measured on caitlyn.ai): the same
+     boxes here keep everything below them where it is on caitlyn.ai, still or playing. */
+  .caitlyn-footer__brand {
+    grid-column: span 6;
+    line-height: 0;
+  }
+  .caitlyn-footer__lockup {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 1;
+  }
+  .caitlyn-footer__lockup img,
+  .caitlyn-footer__motif-square img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /* An animation's canvas over its still image, shown once it has drawn (../scripts/footer-animation.ts) */
+  .caitlyn-footer__lockup canvas,
+  .caitlyn-footer__motif-square canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    visibility: hidden;
+  }
+  .caitlyn-footer--playing canvas {
+    visibility: visible;
+  }
+  .caitlyn-footer--playing img {
+    visibility: hidden;
+  }
+  .caitlyn-footer__wordmark {
+    display: none;
+    width: 100%;
+    max-width: 662px;
+    fill: currentColor;
+  }
+  @media (min-width: 80rem) {
+    .caitlyn-footer__lockup {
+      display: none;
+    }
+    .caitlyn-footer__wordmark {
+      display: block;
+    }
+  }
+  @media (min-width: 96rem) {
+    .caitlyn-footer__brand {
+      grid-column: span 9;
+    }
+  }
+
+  /* The columns */
+  .caitlyn-footer__menu {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    row-gap: var(--caitlyn-footer-space);
+  }
+  .caitlyn-footer__column {
+    grid-column: span 6;
+    border-top: 1px solid #667470;
+    padding-top: 10px;
+  }
+  .caitlyn-footer__column > * + * {
+    margin-top: 12px;
+  }
+  @media (min-width: 80rem) {
+    .caitlyn-footer__menu {
+      grid-column: 9 / span 16;
+    }
+    .caitlyn-footer__column {
+      grid-column: var(--xl-start, auto) / span 4;
+    }
+  }
+  @media (min-width: 96rem) {
+    .caitlyn-footer__menu {
+      grid-column: 13 / span 12;
+    }
+    .caitlyn-footer__column {
+      grid-column: var(--xxl-start, auto) / span 3;
+    }
+  }
+  .caitlyn-footer__heading {
+    color: #969e9c;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 128%;
+    letter-spacing: -0.02em;
+  }
+  .caitlyn-footer__links {
+    list-style: none;
+    font-size: 18px;
+    line-height: 128%;
+    letter-spacing: -0.02em;
+  }
+  .caitlyn-footer__links > li {
+    margin-block: 12px;
+  }
+  .caitlyn-footer__links > li.caitlyn-footer__item--button {
+    margin-block: 32px;
+  }
+  .caitlyn-footer__links > li:first-child {
+    margin-top: 0;
+  }
+  .caitlyn-footer__links > li:last-child {
+    margin-bottom: 0;
+  }
+
+  /* caitlyn.ai's links: no underline until hovered, when one draws in from the left */
+  .caitlyn-footer__link {
+    position: relative;
+    color: currentColor;
+    text-decoration: none;
+    transition: color 0.5s;
+  }
+  .caitlyn-footer__link::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -3px;
+    width: 100%;
+    height: 1px;
+    background-color: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s;
+  }
+  @media (hover: hover) {
+    .caitlyn-footer__link:hover::before {
+      transform: scaleX(1);
+    }
+  }
+  .caitlyn-footer__link:focus-visible,
+  .caitlyn-footer__button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  /* caitlyn.ai's secondary button: its arrow slides in from the right as it widens */
+  .caitlyn-footer__button {
+    --iw: 0.9375rem;
+    --px: 1rem;
+    --cg: 0.5625rem;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: 2.125rem;
+    padding-inline: var(--px);
+    border-radius: 0.5rem;
+    background: #323937;
+    color: #fff;
+    text-decoration: none;
+    transition: all 0.5s;
+  }
+  /* The label only: the hidden "(opens in a new tab)" beside it stays out of the button's flex layout */
+  .caitlyn-footer__button-label {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    text-align: center;
+  }
+  .caitlyn-footer__button svg {
+    position: absolute;
+    z-index: 1;
+    right: var(--px);
+    width: var(--iw);
+    fill: currentColor;
+    opacity: 0;
+    transform: translateX(33.333%);
+    transition: all 0.5s;
+  }
+  .caitlyn-footer__button:hover {
+    padding-right: calc(var(--iw) + var(--px) + var(--cg));
+  }
+  .caitlyn-footer__button:hover svg {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* The motif, bottom left, from xl, turned as caitlyn.ai turns it */
+  .caitlyn-footer__motif {
+    display: none;
+    grid-column: span 3;
+  }
+  /* caitlyn.ai's motif box is as wide as its column (at most 164px) and 0.618 as wide as it is high (its player's
+     canvas keeps that shape), which sets the bottom row's height; the motif, square, is drawn centred in it and the
+     whole turned 80.224deg. Here the box holds the row and a square, centred in it, is turned: the same picture, and
+     a canvas the player sizes from what it measures (the turned square's outline, still square) without stretching */
+  .caitlyn-footer__motif-art {
+    position: relative;
+    width: 100%;
+    max-width: 164px;
+    aspect-ratio: 0.618;
+  }
+  .caitlyn-footer__motif-square {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+    rotate: 80.224deg;
+  }
+  @media (min-width: 80rem) {
+    .caitlyn-footer__motif {
+      display: block;
+    }
+  }
+
+  /* The bottom row: the Privacy Policy and the copyright */
+  .caitlyn-footer__legal {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    column-gap: 32px;
+    row-gap: 18px;
+    font-size: 12px;
+    line-height: 128%;
+    letter-spacing: -0.02em;
+  }
+  .caitlyn-footer__secondary {
+    display: flex;
+    column-gap: 32px;
+    list-style: none;
+  }
+  .caitlyn-footer__copyright {
+    color: #969e9c;
+  }
+  /* Read out after a link that opens in a new tab, and not shown; out of any flex layout it sits in */
+  .caitlyn-footer__new-tab {
+    position: absolute;
+    flex: none;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (min-width: 48rem) {
+    .caitlyn-footer__legal {
+      flex-direction: row;
+      justify-content: space-between;
+      font-size: 18px;
+    }
+    .caitlyn-footer__copyright {
+      margin-left: auto;
+    }
+  }
+  @media (min-width: 80rem) {
+    .caitlyn-footer__legal {
+      grid-column: 9 / span 16;
+    }
+  }
+  @media (min-width: 96rem) {
+    .caitlyn-footer__legal {
+      grid-column: 13 / span 12;
+    }
+  }
+  /* A printed page ends with its own content */
+  @media print {
+    .caitlyn-footer {
+      display: none;
+    }
+  }
+</style>
