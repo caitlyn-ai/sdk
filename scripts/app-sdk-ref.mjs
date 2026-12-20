@@ -14,29 +14,30 @@
 // 3. Only when the SDK changed something that changes what the app builds (EXCLUDED in app-sdk-ref-lib.mjs lists what
 //    doesn't), since the commit the open merge request pins, or app main when there is none.
 // 4. No app code runs, and nothing from sdk-ref/main. This job runs on SDK main with every protected SDK variable, and
-//    any app Developer can push that branch, so it runs only git and the GitLab API: no npm, no pnpm, no pnpmfile.
-//    On the branch it merges app main in (never a rebase or a force push, so an app fix someone pushed there is kept)
-//    and writes one file, sdk.ref, which must be a plain file there (a symlink would make the write land anywhere
-//    this job can reach). A merge conflict in anything but sdk.ref (the lockfile included: on the branch it is a
-//    person's) is left to a person: logged, one comment per branch head, nothing changed, and the job passes, since
-//    SDK main shouldn't go red over an app branch.
+//    any app Developer can push that branch, so it runs only git and the GitLab API: no npm, no pnpm, no pnpmfile. On
+//    the branch it merges app main in (never a rebase or a force push, so nothing a person pushed there is lost, though
+//    the app's sdk-ref:guard fails a pipeline that carries it) and writes one file, sdk.ref, which must be a plain file
+//    there (a symlink would make the write land anywhere this job can reach). A merge conflict in anything but sdk.ref
+//    (the lockfile included: on the branch it is a person's) is left to a person: logged, one comment per branch head,
+//    nothing changed, and the job passes, since SDK main shouldn't go red over an app branch.
 // 5. It never touches the lockfile. As a guide, it compares the fields that decide it (dependencies, optional and
 //    peer dependencies, engines, os, cpu, bin) in the SDK's two committed package.json files, at the commit app main
 //    pins and at this one. The app installs packages it generates from its own model, not these files, so this is a
 //    heuristic, and the app's pipeline (its frozen install and build) is the backstop. When they differ, the job
-//    moves sdk.ref only, doesn't set auto-merge, and the description lists what changed and asks a person to run
-//    `pnpm install` on the branch and push the lockfile if it changes, or else to merge it by hand.
+//    moves sdk.ref only, doesn't set auto-merge, and the description lists what changed and asks a person to put the
+//    lockfile in a merge request of their own that sets sdk.ref, or else to merge it by hand.
 // 6. The description lists the SDK merge requests the move brings in, breaking changes first.
 // 7. When the merge request changes nothing but sdk.ref, it sets auto-merge, bound to the commit it pushed: once a
-//    person approves it (or the bot does, with APP_SDK_REF_APPROVE "true" and the bot an approver in the app), it
-//    joins the merge train when its pipeline passes. A push someone makes in between stops that: auto-merge is not
-//    set. Otherwise (changed dependencies, an app fix) it doesn't, and cancels auto-merge it set before. The app's
-//    sdk-ref:guard job checks the same on every pipeline of the branch.
+//    person approves it (or the bot does, with APP_SDK_REF_APPROVE "true" and the bot an approver in the app), it joins
+//    the merge train when its pipeline passes. A push someone makes in between stops that: auto-merge is not set.
+//    Otherwise (changed dependencies, a change a person pushed there) it doesn't, and cancels auto-merge it set before.
+//    The app's sdk-ref:guard job fails every pipeline on the branch except the bot's own (or a merge train) that
+//    changes nothing but sdk.ref.
 //
-// Needs APP_SDK_REF_TOKEN (a project access token on the app: Developer, api and write_repository; masked, hidden,
-// protected), node 26 and git. Reads CI_COMMIT_SHA, CI_SERVER_URL, CI_API_V4_URL, CI_PROJECT_URL and
-// CI_PIPELINE_URL; APP_PROJECT (default custom-d/caitlyn/platform/caitlyn) and APP_SDK_REF_ASSIGNEE_IDS
-// (comma-separated user ids) are optional.
+// Needs APP_SDK_REF_TOKEN (a service account's token: Developer on the app, Reporter on the SDK, api and
+// write_repository; masked, hidden, protected), node 26 and git. Reads CI_COMMIT_SHA, CI_SERVER_URL, CI_API_V4_URL,
+// CI_PROJECT_URL and CI_PIPELINE_URL; APP_PROJECT (default custom-d/caitlyn/platform/caitlyn) and
+// APP_SDK_REF_ASSIGNEE_IDS (comma-separated user ids) are optional.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,7 +71,7 @@ const fail = (line) => {
 };
 
 for (const name of ['APP_SDK_REF_TOKEN', 'CI_COMMIT_SHA', 'CI_SERVER_URL', 'CI_API_V4_URL', 'CI_PROJECT_URL']) {
-  if (!env[name]) fail(`${name} is not set: this runs in CI, on main, with the app's project access token`);
+  if (!env[name]) fail(`${name} is not set: this runs in CI, on main, with the bump service account's token`);
 }
 const to = env.CI_COMMIT_SHA;
 
@@ -199,7 +200,7 @@ async function stopUnlessPlain(ref, { required = false } = {}) {
     log(`sdk.ref is missing on ${BRANCH}, so the job writes nothing: restore it as a plain file for the job to go on.`);
     await commentOnce(
       `missing ${readRef(ref)}`,
-      `sdk.ref is missing on the branch \`${BRANCH}\`, so the SDK's \`app:sdk-ref\` job wrote nothing. Restore it as a plain file (mode 100644), and the next SDK merge updates the branch again.`,
+      `sdk.ref is missing on the branch \`${BRANCH}\`, so the SDK's \`app:sdk-ref\` job wrote nothing. Close this merge request and delete the branch: the next SDK merge that changes what the app builds opens a fresh bump from app main. A change to the app goes in a merge request of your own.`,
     );
     return true;
   }
@@ -214,7 +215,7 @@ async function stopUnlessPlain(ref, { required = false } = {}) {
   log(`${BRANCH} has ${named}, not a plain file, so the job writes nothing: make it a plain file for the job to go on.`);
   await commentOnce(
     `not-plain ${readRef(ref)}`,
-    `\`${BRANCH}\` has ${named}, not a plain file, so the SDK's \`app:sdk-ref\` job wrote nothing. Make it a plain file (mode 100644), and the next SDK merge updates the branch again.`,
+    `\`${BRANCH}\` has ${named}, not a plain file, so the SDK's \`app:sdk-ref\` job wrote nothing. Close this merge request and delete the branch: the next SDK merge that changes what the app builds opens a fresh bump from app main. A change to the app goes in a merge request of your own.`,
   );
   return true;
 }
@@ -230,7 +231,7 @@ async function commentOnce(key, text) {
 const conflictComment = (files) =>
   commentOnce(
     `conflict ${readRef(`origin/${BRANCH}`)}`,
-    `App main can't be merged into \`${BRANCH}\` without a person: it conflicts in ${files.map((f) => `\`${f}\``).join(', ')}. The SDK's \`app:sdk-ref\` job changed nothing. Merge main into this branch by hand (never rebase or force), and the next SDK merge updates it again.`,
+    `App main can't be merged into \`${BRANCH}\`: it conflicts in ${files.map((f) => `\`${f}\``).join(', ')}, which a person changed on this branch. The SDK's \`app:sdk-ref\` job changed nothing. Move that change to a merge request of your own from app main that sets \`sdk.ref\`, then either revert it on this branch while this merge request is open: that push's pipeline fails too, and the next SDK merge that changes what the app builds updates the branch, and that pipeline is the bot's. Or close this one and delete the branch: the next SDK merge that changes what the app builds opens a fresh bump from app main.`,
   );
 if (onBranch) {
   appGit(['checkout', '--quiet', '-B', BRANCH, `origin/${BRANCH}`]);
@@ -300,14 +301,29 @@ const { title, description } = buildMergeRequest({
   pipelineUrl: env.CI_PIPELINE_URL,
 });
 
-const assignees = (env.APP_SDK_REF_ASSIGNEE_IDS ?? '')
-  .split(',')
-  .map((id) => Number(id.trim()))
-  .filter((id) => Number.isInteger(id) && id > 0);
+// Whole positive numbers only ("0x10" and "1e1" are not user ids), each once
+const assignees = [
+  ...new Set(
+    (env.APP_SDK_REF_ASSIGNEE_IDS ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => /^[1-9]\d*$/.test(id))
+      .map(Number),
+  ),
+];
 let mr;
 if (openMr) {
-  // A Draft stays a Draft: the guard made it one because a person's change needs review
-  mr = await api('PUT', `/merge_requests/${openMr.iid}`, { body: { title: openMr.draft ? `Draft: ${title}` : title, description } });
+  // A Draft stays a Draft: a person made it one. The assignees are added again, as when it was opened, to whoever is
+  // assigned now, so a merge request opened before APP_SDK_REF_ASSIGNEE_IDS was set gets them too, and a person who
+  // took it on stays assigned
+  const body = { title: openMr.draft ? `Draft: ${title}` : title, description };
+  // Only when GitLab said who is assigned: sending ours alone would drop a person it didn't name
+  if (Array.isArray(openMr.assignees)) {
+    const current = openMr.assignees.map((a) => a.id);
+    const merged = [...new Set([...current, ...assignees])];
+    if (merged.length !== current.length) body.assignee_ids = merged;
+  }
+  mr = await api('PUT', `/merge_requests/${openMr.iid}`, { body });
   log(`updated !${mr.iid}.`);
 } else {
   mr = await api('POST', '/merge_requests', {

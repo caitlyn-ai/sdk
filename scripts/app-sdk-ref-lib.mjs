@@ -136,16 +136,22 @@ export function buildMergeRequest({ from, to, date, sdkUrl, changes, dependencie
   const mr = (item) => (item.iid ? `[sdk!${item.iid}](${sdkUrl}/-/merge_requests/${item.iid}) ${item.title}` : `${commit(item.sha)} ${item.title}`);
 
   const depsChanged = dependencies === null || dependencies.length > 0;
+  // The app's sdk-ref:guard fails a pipeline on this branch for anyone's push but the bot's, so a person's change
+  // (a lockfile, an app fix) goes in a merge request of their own, which sets sdk.ref itself. A person must then close
+  // this one: the job closes it only when app main already pins the commit it runs for, which after their merge is
+  // rare, since the next SDK merge that changes what the app builds moves it on instead
+  const ownMr = `open a merge request of your own from app main that sets \`sdk.ref\` to \`${to}\``;
+  const closeThis = 'Once yours has merged, close this one: the next SDK merge that changes what the app builds opens a fresh bump.';
   let status;
   if (depsChanged && mayMergeItself(paths)) {
     status =
-      "The SDK's packages changed their dependencies (below), so the app's lockfile may need to change, and this job doesn't run pnpm. It does not merge itself: run `pnpm install` on this branch and push the lockfile if it changes; if it doesn't, merge this by hand. A lockfile push goes through review like any other.";
+      `${dependencies === null ? "The SDK's packages' dependencies could not be compared (below)" : "The SDK's packages changed their dependencies (below)"}, so the app's lockfile may need to change, and this job doesn't run pnpm. It does not merge itself. Run \`pnpm install\` with this \`sdk.ref\`: if the lockfile changes, ${ownMr} and commits the lockfile. ${closeThis} If the lockfile doesn't change, merge this one by hand.`;
   } else if (mayMergeItself(paths)) {
     status = approves
       ? 'It changes nothing but `sdk.ref`, so it joins the merge train by itself once its pipeline passes.'
       : 'It changes nothing but `sdk.ref`, so once a person approves it, it joins the merge train by itself when its pipeline passes.';
   } else {
-    status = 'It carries changes besides `sdk.ref`, so it does not merge itself: it goes through review like any other merge request.';
+    status = `It carries changes besides \`sdk.ref\`, which a person pushed to this branch, so it does not merge itself, and its \`sdk-ref:guard\` job fails. Move those changes, and a lockfile if the SDK's dependencies changed, to a merge request of your own from app main that sets \`sdk.ref\` to \`${to}\`. Then either revert them on this branch while this merge request is open: that push's pipeline fails too, and the next SDK merge that changes what the app builds updates the branch, and that pipeline is the bot's. Or close this one and delete the branch \`sdk-ref/main\`: the next SDK merge that changes what the app builds opens a fresh bump from app main.`;
   }
 
   const lines = [
@@ -155,15 +161,8 @@ export function buildMergeRequest({ from, to, date, sdkUrl, changes, dependencie
     '',
     status,
     '',
-    ...(depsChanged && !mayMergeItself(paths)
-      ? [
-          paths.includes('pnpm-lock.yaml')
-            ? "The SDK's packages changed their dependencies again (below), and a lockfile is already on this branch: re-run `pnpm install` after this bump, and push the lockfile if it changes."
-            : "The SDK's packages changed their dependencies (below): run `pnpm install` on this branch, and push the lockfile if it changes.",
-          '',
-        ]
-      : []),
-    'If its pipeline fails, the SDK changes below are what it brings in, breaking ones first. Push an app fix to this branch (merge only, never force): the `sdk-ref:guard` job then turns auto-merge off, and it goes through review.',
+
+    `If its pipeline fails, the SDK changes below are what it brings in, breaking ones first. Put the app fix in a merge request of your own from app main, with \`sdk.ref\` set to \`${to}\`, not on this branch: a pipeline on this branch for anyone's push but the bot's fails its \`sdk-ref:guard\` job. ${closeThis}`,
     '',
   ];
 
@@ -186,7 +185,7 @@ export function buildMergeRequest({ from, to, date, sdkUrl, changes, dependencie
   lines.push('### Lockfile', '');
   const heuristic =
     "This compares the SDK's committed `package.json` files; the app installs packages it generates from its own model, so this is a guide, and the app's pipeline (its frozen install and build) is the check.";
-  if (dependencies === null) lines.push("Not compared: the SDK at the commit app main pins could not be read. Check the SDK packages' dependencies, and run `pnpm install` on this branch if they changed.");
+  if (dependencies === null) lines.push("Not compared: the SDK at the commit app main pins could not be read. Check the SDK packages' dependencies, as above.");
   else if (!dependencies.length) lines.push(`No change to the SDK's packages' dependencies, engines, os, cpu or bin. ${heuristic}`);
   else {
     const cell = (value) => (value === undefined ? undefined : `\`${value.replaceAll('|', '\\|')}\``);

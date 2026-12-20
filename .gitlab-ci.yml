@@ -77,9 +77,10 @@
 #   with no usage-data endpoint), HOMEBREW_TAP_TOKEN and SCOOP_BUCKET_TOKEN (masked), and GHCR_USERNAME and GHCR_TOKEN
 #   (masked) for ghcr.io/caitlyn-ai/caitlyn, MODEL_MAIN_SLACK_WEBHOOK (masked, protected: a Slack incoming webhook for
 #   #monitoring-caitlyn; notify:model-main),
-#   APP_SDK_REF_TOKEN (masked and hidden, protected: a project access token on the app, Developer, with the api and
-#   write_repository scopes; app:sdk-ref), APP_SDK_REF_ASSIGNEE_IDS (who a new app merge request is assigned to) and
-#   APP_SDK_REF_APPROVE ("true" lets app:sdk-ref approve the merge requests it may merge; CONTRIBUTING.md).
+#   APP_SDK_REF_TOKEN (masked and hidden, protected: a service account's token, Developer on the app and Reporter here,
+#   with the api and write_repository scopes; app:sdk-ref), APP_SDK_REF_ASSIGNEE_IDS (who the app merge request is
+#   assigned to) and APP_SDK_REF_APPROVE ("true" lets app:sdk-ref approve the merge requests it may merge;
+#   CONTRIBUTING.md).
 
 include:
   # fetch-semantic-version and release: semantic-release in the shared image, as the app repository runs it.
