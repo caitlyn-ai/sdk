@@ -128,14 +128,16 @@ test('the description puts breaking changes first and says whether it merges its
   assert.match(buildMergeRequest({ ...base, paths: ['sdk.ref'], approves: true }).description, /joins the merge train by itself once its pipeline passes/);
   const dep = [{ package: '@caitlyn-ai/sdk', field: 'dependencies', name: 'zod', before: undefined, after: '^4.0.0' }];
   const changed = buildMergeRequest({ ...base, dependencies: dep, paths: ['sdk.ref'] }).description;
-  assert.match(changed, /It does not merge itself: run `pnpm install` on this branch and push the lockfile if it changes; if it doesn't, merge this by hand/);
+  assert.match(changed, /It does not merge itself\. Run `pnpm install` with this `sdk\.ref`: if the lockfile changes, open a merge request of your own from app main that sets `sdk\.ref` to `[0-9a-f]{40}` and commits the lockfile/);
+  assert.match(changed, /Once yours has merged, close this one: the next SDK merge that changes what the app builds opens a fresh bump\. If the lockfile doesn't change, merge this one by hand/);
+  assert.doesNotMatch(changed, /pnpm install` on this branch|push the lockfile/, 'nothing asks a person to push to the branch');
   assert.match(changed, /\| @caitlyn-ai\/sdk \| dependencies \| zod \| \(none\) \| `\^4\.0\.0` \|/);
   assert.match(changed, /this is a guide, and the app's pipeline \(its frozen install and build\) is the check/);
-  assert.match(buildMergeRequest({ ...base, dependencies: dep, paths: ['pnpm-lock.yaml', 'sdk.ref'] }).description, /a lockfile is already on this branch: re-run `pnpm install` after this bump/);
-  assert.match(buildMergeRequest({ ...base, dependencies: dep, paths: ['sdk.ref', 'src/a.ts'] }).description, /run `pnpm install` on this branch, and push the lockfile if it changes/);
+  assert.match(buildMergeRequest({ ...base, dependencies: dep, paths: ['sdk.ref', 'src/a.ts'] }).description, /Move those changes, and a lockfile if the SDK's dependencies changed, to a merge request of your own/);
+  assert.match(buildMergeRequest({ ...base, dependencies: null, paths: ['sdk.ref'] }).description, /dependencies could not be compared \(below\)/);
   assert.match(buildMergeRequest({ ...base, dependencies: null, paths: ['sdk.ref'] }).description, /Not compared: the SDK at the commit app main pins could not be read/);
-  assert.match(buildMergeRequest({ ...base, paths: ['pnpm-lock.yaml', 'sdk.ref'] }).description, /goes through review like any other/);
-  assert.match(buildMergeRequest({ ...base, paths: ['sdk.ref', 'src/a.ts'] }).description, /goes through review like any other/);
+  assert.match(buildMergeRequest({ ...base, paths: ['pnpm-lock.yaml', 'sdk.ref'] }).description, /does not merge itself, and its `sdk-ref:guard` job fails\. Move those changes.*Then either revert them on this branch while this merge request is open: that push's pipeline fails too.*Or close this one and delete the branch `sdk-ref\/main`/);
+  assert.match(buildMergeRequest({ ...base, paths: ['sdk.ref', 'src/a.ts'] }).description, /does not merge itself, and its `sdk-ref:guard` job fails\. Move those changes.*Then either revert them on this branch while this merge request is open: that push's pipeline fails too.*Or close this one and delete the branch `sdk-ref\/main`/);
   assert.match(buildMergeRequest({ ...base, changes: null, paths: ['sdk.ref'] }).description, /could not be listed/);
 });
 
@@ -213,6 +215,13 @@ function world() {
     git(appWork, 'commit', '-q', '-m', `a change to ${Object.keys(files).join(', ')}`);
     git(appWork, 'push', '-q', 'origin', `HEAD:${branch}`);
   };
+  // A person reverts the last commit on a branch, as a commit of their own
+  const appRevert = (branch) => {
+    git(appWork, 'fetch', '-q', 'origin');
+    git(appWork, 'checkout', '-q', '-B', branch, `origin/${branch}`);
+    git(appWork, 'revert', '--no-edit', 'HEAD');
+    git(appWork, 'push', '-q', 'origin', `HEAD:${branch}`);
+  };
   /** A person's commit on the branch that turns files into symlinks. */
   const appSymlinks = (branch, links) => {
     git(appWork, 'fetch', '-q', 'origin');
@@ -244,7 +253,7 @@ function world() {
   const appHead = (branch) => git(appOrigin, 'rev-parse', `refs/heads/${branch}`);
   const hasBranch = (branch) => git(appOrigin, 'branch', '--list', branch) !== '';
   const exists = (file) => fs.existsSync(path.join(root, file));
-  return { root, sdk, appOrigin, bin, first, merge, appCommit, appSymlinks, appOddSdkRef, appShow, appHead, hasBranch, exists };
+  return { root, sdk, appOrigin, bin, first, merge, appCommit, appRevert, appSymlinks, appOddSdkRef, appShow, appHead, hasBranch, exists };
 }
 
 /** The app's GitLab API: merge requests held in memory, each one's head read from the bare repository. */
@@ -255,7 +264,13 @@ async function gitlab(w, opts = {}) {
   const calls = [];
   const notes = {};
   const json = (res, status, body) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
-  const view = (mr) => ({ ...mr, sha: opts.staleView ? 'stale' : w.hasBranch(mr.source_branch) ? w.appHead(mr.source_branch) : null });
+  let self;
+  const view = (mr) => ({
+    ...mr,
+    // GitLab names the assignees, unless a test hides them to see the job leave them alone
+    ...(self?.hideAssignees ? {} : { assignees: (mr.assignee_ids ?? []).map((id) => ({ id })) }),
+    sha: opts.staleView ? 'stale' : w.hasBranch(mr.source_branch) ? w.appHead(mr.source_branch) : null,
+  });
   const server = http.createServer(async (req, res) => {
     if (req.headers['private-token'] !== TOKEN) return json(res, 401, {});
     let raw = '';
@@ -320,7 +335,8 @@ async function gitlab(w, opts = {}) {
     return json(res, 404, {});
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return { server, port: server.address().port, mrs, calls, notes, opts };
+  self = { server, port: server.address().port, mrs, calls, notes, opts };
+  return self;
 }
 
 /** Runs the job as the SDK's pipeline for its main head. */
@@ -381,6 +397,55 @@ test('an SDK change opens one merge request that moves sdk.ref, and sets it to m
     assert.ok(api.calls.some((c) => c.path === '/api/graphql'), 'Priority::3, which REST dropped, is added back');
   }));
 
+test('updating the open merge request assigns it as opening it does, so one opened with no assignee gets them', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    api.mrs[0].assignee_ids = [];
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.equal(api.mrs.length, 1);
+    assert.deepEqual(api.mrs[0].assignee_ids, [2]);
+    const put = api.calls.filter((c) => c.method === 'PUT').at(-1);
+    assert.deepEqual(put?.body?.assignee_ids, [2], 'the update sends the assignees');
+  }));
+
+test('updating the open merge request keeps whoever a person assigned, and adds the assignees beside them', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    api.mrs[0].assignee_ids = [7];
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(api.mrs[0].assignee_ids, [7, 2]);
+    // and once both are there, an update sends no assignees at all
+    w.merge(17, 'fix(typescript): three', { 'typescript/packages/sdk-core/src/z.ts': 'z\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.equal(api.calls.filter((c) => c.method === 'PUT').at(-1)?.body?.assignee_ids, undefined);
+    assert.deepEqual(api.mrs[0].assignee_ids, [7, 2]);
+  }));
+
+test('assignee ids are whole positive numbers, each once; anything else is ignored', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    const { code, out } = await runJob(w, api, { APP_SDK_REF_ASSIGNEE_IDS: '2, 2,abc,,0x10,1e1,-3,2.5,07, 9' });
+    assert.equal(code, 0, out);
+    assert.deepEqual(api.mrs[0].assignee_ids, [2, 9]);
+  }));
+
+test('an update that GitLab names no assignees for leaves them alone, rather than send ours alone', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    api.mrs[0].assignee_ids = [7];
+    api.hideAssignees = true;
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.equal(api.calls.filter((c) => c.method === 'PUT').at(-1)?.body?.assignee_ids, undefined);
+    assert.deepEqual(api.mrs[0].assignee_ids, [7]);
+  }));
+
 test('it approves too when APP_SDK_REF_APPROVE is "true"', () =>
   withWorld(async (w, api) => {
     w.merge(12, 'fix(typescript): a fix', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
@@ -420,7 +485,7 @@ test("a change to the SDK packages' dependencies moves sdk.ref only, sets no aut
     const [mr] = api.mrs;
     assert.equal(mr.merge_when_pipeline_succeeds, false);
     assert.ok(!api.calls.some((c) => c.path.includes('/merge_trains/')));
-    assert.match(mr.description, /run `pnpm install` on this branch and push the lockfile if it changes/);
+    assert.match(mr.description, new RegExp(`open a merge request of your own from app main that sets \`sdk\\.ref\` to \`${to}\` and commits the lockfile`));
     assert.match(mr.description, /\| @caitlyn-ai\/sdk \| dependencies \| zod \| \(none\) \| `\^4\.0\.0` \|/);
     assert.match(out, /dependencies changed \(dependencies zod\)/);
     assert.equal(w.exists('pnpm-calls') || w.exists('npm-calls'), false, 'pnpm or npm ran');
@@ -445,7 +510,30 @@ test('a later SDK change keeps a person\'s fix on the branch, by merge, and take
     assert.equal(git(w.appOrigin, 'merge-base', '--is-ancestor', fixed, BRANCH), '', 'not forced');
     assert.equal(api.mrs.length, 1);
     assert.equal(api.mrs[0].merge_when_pipeline_succeeds, false);
-    assert.match(api.mrs[0].description, /goes through review like any other/);
+    assert.match(api.mrs[0].description, /does not merge itself, and its `sdk-ref:guard` job fails\. Move those changes.*Then either revert them on this branch while this merge request is open: that push's pipeline fails too.*Or close this one and delete the branch `sdk-ref\/main`/);
+  }));
+
+test("a person's push that they revert on the open bump leaves it clean: the next SDK merge that changes what the app builds is the bot's commit, moves sdk.ref alone, and arms it", () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.appRevert(BRANCH);
+    const reverted = w.appHead(BRANCH);
+    // An SDK merge that changes nothing the app builds pushes nothing: the revert stays the head until one that does
+    w.merge(15, 'docs: readme', { 'README.md': 'r\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.equal(w.appHead(BRANCH), reverted, 'nothing pushed for a merge that changes nothing the app builds');
+    const to = w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+
+    assert.equal(git(w.appOrigin, 'merge-base', '--is-ancestor', reverted, BRANCH), '', 'not forced');
+    assert.notEqual(w.appHead(BRANCH), reverted, 'the bot pushed on top of the revert');
+    assert.equal(git(w.appOrigin, 'log', '-1', '--format=%s', BRANCH), `chore(sdk): build the app's SDK at SDK ${to.slice(0, 8)}`);
+    assert.equal(git(w.appOrigin, 'diff', '--name-only', `main...${BRANCH}`), 'sdk.ref', 'against app main it changes sdk.ref alone');
+    assert.equal(api.mrs.length, 1);
+    assert.equal(api.mrs[0].armedSha, w.appHead(BRANCH), 'armed on the commit the bot pushed');
   }));
 
 test('a conflict outside sdk.ref leaves the branch to a person: nothing changed, one comment per branch head, and the job passes', () =>

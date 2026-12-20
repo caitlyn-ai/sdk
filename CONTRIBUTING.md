@@ -426,7 +426,7 @@ app:sdk-ref (scripts/app-sdk-ref.mjs)
   → does it change nothing but sdk.ref, with the SDK packages' dependency fields unchanged?
         yes: auto-merge, bound to the commit pushed: it joins the app's merge train when its pipeline passes and a
              person approves it; a push in between stops that
-        no (changed dependencies, or an app fix someone pushed there): no auto-merge, and any it set is cancelled
+        no (changed dependencies, or a change a person pushed there): no auto-merge, and any it set is cancelled
 ```
 
 - **The job runs no app code: only git and the GitLab API.** It runs on this repository's `main` with every
@@ -440,20 +440,26 @@ app:sdk-ref (scripts/app-sdk-ref.mjs)
   committed `package.json` files, at the commit app main pins and at the new one; only `sdk`'s own dependency on
   `sdk-core` is skipped. This is a heuristic: the app installs packages it generates from its own model, not these
   files. The app's pipeline (its frozen install and build) is the backstop. Unchanged: the bump may merge itself.
-  Changed: the job moves `sdk.ref` only and sets no auto-merge, and the description lists what changed and asks a
-  person to run `pnpm install` on the branch and push the lockfile if it changes, or else to merge it by hand. With a
-  person's lockfile already on the branch, it asks them to run `pnpm install` again after the bump.
-- **A breaking SDK change** turns the merge request's pipeline red, and its description names the SDK merge requests
-  it brings in. Fix the app on its branch, `sdk-ref/main` (merge only, never force). The app's `sdk-ref:guard` job
-  runs first in every pipeline on that branch. Unless a person set auto-merge, it keeps it only when the bot opened the
-  merge request, the pipeline is for its head commit, and it changes nothing but `sdk.ref`, pinning a full SHA on this
-  repository's `main`. Otherwise it cancels auto-merge, marks it Draft, assigns it and comments, so the fix is reviewed
-  like any app change. Later SDK merges keep updating the branch, by merge, so the fix is kept.
+  Changed: the job moves `sdk.ref` only and sets no auto-merge, and the description lists what changed. It asks a person
+  to run `pnpm install` with that `sdk.ref`: if the lockfile changes, they open a merge request of their own from app
+  main that sets `sdk.ref` and commits the lockfile, and close the bump once theirs has merged (the next SDK merge that
+  changes what the app builds opens a fresh one); if it doesn't change, they merge the bump by hand.
+- **A breaking SDK change** turns the merge request's pipeline red, and its description names the SDK merge requests it
+  brings in. Fix the app in a merge request of your own from app main that sets `sdk.ref` to the same commit, not on
+  `sdk-ref/main`. The app's `sdk-ref:guard` job runs first in every pipeline on that branch, and fails unless the
+  pipeline is the bot's own (or a merge train a person with merge rights started) and the merge request changes nothing
+  but `sdk.ref`, pinning a full SHA on this repository's `main`. Close the bump once yours has merged: the next SDK
+  merge that changes what the app builds opens a fresh one.
 - **A merge conflict** with app main in anything but `sdk.ref` (the lockfile included: on the branch it is a person's)
-  is left to a person: the job logs it, comments once per branch head, changes nothing and passes. Merge main into the
-  branch by hand.
+  is left to a person: the job logs it, comments once per branch head, changes nothing and passes. The change a person
+  pushed belongs in a merge request of their own: move it there, then either revert it on `sdk-ref/main` while the bump
+  is open (that push's pipeline fails too, and the next SDK merge that changes what the app builds updates the branch,
+  and that pipeline is the bot's), or close the bump and delete the branch, and the next SDK merge that changes what the
+  app builds opens a fresh bump from app main. The job fails on a branch left with no merge request whose last commit is
+  a person's.
 - **A merge request a person opened** from `sdk-ref/main` is never adopted: the job logs it, naming it, and stops
-  without failing, changing nothing. Bumps are paused until it is closed or merged. The app's guard never lets one merge itself either.
+  without failing, changing nothing. Bumps are paused until it is closed or merged. Its pipelines aren't the bot's, so
+  the app's guard fails them, and it can't merge.
 - **A leftover `sdk-ref/main`** with no open merge request is deleted and started again from app main when its last
   commit is the bot's. When it is a person's, the job fails, naming it, and leaves it.
 - **Once app main has the move** (someone pinned it by hand), the job closes its merge request and deletes the branch,
@@ -463,19 +469,22 @@ app:sdk-ref (scripts/app-sdk-ref.mjs)
 
 What it needs, on this project (Settings → CI/CD → Variables):
 
-- `APP_SDK_REF_TOKEN`: a project access token on the app, with the Developer role and the `api` and
-  `write_repository` scopes. Masked and hidden, protected, with "Expand variable reference" off. The job doesn't
-  run without it. In the app, its bot user is in `main`'s "Allowed to merge" list. Then set its user id as the
-  app's project CI/CD variable `SDK_REF_BOT_USER_ID` (not protected, since `sdk-ref/main` isn't; masking isn't
-  needed). A project variable overrides the `''` the app's `.gitlab-ci.yml` sets, so a push to the branch can't
-  change it. Until it is set, the app's `sdk-ref:guard` takes auto-merge off every bump.
-- `APP_SDK_REF_ASSIGNEE_IDS` (optional): the app user ids a new merge request is assigned to, comma-separated.
+- `APP_SDK_REF_TOKEN`: a token for a service account that is a Developer on the app and a Reporter here, with the `api`
+  and `write_repository` scopes. Not a project access token: the app's pipelines for the merge request run as the user
+  who pushed, with that user's access, and they read this project's repository and toolchain image, which a project
+  access token's bot can't be given. Masked and hidden, protected, with "Expand variable reference" off. The job doesn't
+  run without it. In the app, the service account is in `main`'s "Allowed to merge" list. Then set its user id as the
+  app's project CI/CD variable `SDK_REF_BOT_USER_ID` (not protected, since `sdk-ref/main` isn't; masking isn't needed).
+  A project variable overrides the `''` the app's `.gitlab-ci.yml` sets, so a push to the branch can't change it. Until
+  it is set, the app's `sdk-ref:guard` fails every pipeline on the branch.
+- `APP_SDK_REF_ASSIGNEE_IDS` (optional): the app user ids the merge request is assigned to, comma-separated, when the
+  job opens it and each time it updates it. An update adds them beside whoever is assigned already.
 
-**To let green moves merge with no person at all**, two changes do it: add the token's bot user to the app's
+**To let green moves merge with no person at all**, two changes do it: add the service account to the app's
 "Approval needed for merging to main" approval rule, and set `APP_SDK_REF_APPROVE` to `true` here. The job then
 approves a merge request that changes nothing but `sdk.ref`, on the commit it pushed, when it sets auto-merge. The
-app resets approvals on every push, so a fix pushed to the branch still loses that approval, and the guard still turns
-auto-merge off.
+app resets approvals on every push, and the guard fails a pipeline for anyone's push but the bot's, so nothing a
+person pushes to the branch can merge that way.
 
 ## Channels: beta and stable
 
