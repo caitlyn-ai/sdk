@@ -424,9 +424,20 @@ app:sdk-ref (scripts/app-sdk-ref.mjs)
     from app main; sdk.ref written, one commit, pushed. The lockfile is never touched
   → the one open merge request from it, opened or updated: the SDK merge requests it brings in, breaking first
   → does it change nothing but sdk.ref, with the SDK packages' dependency fields unchanged?
-        yes: auto-merge, bound to the commit pushed: it joins the app's merge train when its pipeline passes and a
-             person approves it; a push in between stops that
-        no (changed dependencies, or a change a person pushed there): no auto-merge, and any it set is cancelled
+        yes: auto-merge, bound to the commit pushed, and Status::Merge Review: it joins the app's merge train when its
+             pipeline passes and a person approves it; a push in between stops that
+        no (changed dependencies, a change a person pushed there, a Draft, a head that moved before auto-merge was set,
+             which the merge train answers with 409, or a run that pushed nothing onto a person's change): no
+             auto-merge, and any it set is cancelled; Status::In Progress
+  (the status label says what the job's last run found. A run that stops for a person, or fails, once the job knows its
+  merge request is open sets Status::In Progress: sdk.ref missing or not a plain file, a merge conflict, sdk.ref naming
+  no SDK commit, a head that never shows, a branch that moved before the job could close it, or any error, a merge-train
+  refusal other than 409 among them. A run that fails before it has looked up the merge request leaves the label as it
+  was, which is still right, since nothing on the branch changed. A run with nothing to update leaves the status as it
+  was, unless the branch carries a person's change (anything besides sdk.ref since it left app main, or a last commit
+  whose author or committer isn't the bot, as after a rebase from the web), which makes it Status::In Progress. The
+  label can read Merge Review after a person spoofs the bot's identity or re-runs a clean bump's pipeline; the guard
+  still stops the merge)
 ```
 
 - **The job runs no app code: only git and the GitLab API.** It runs on this repository's `main` with every

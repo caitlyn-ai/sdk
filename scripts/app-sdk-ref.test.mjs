@@ -215,11 +215,21 @@ function world() {
     git(appWork, 'commit', '-q', '-m', `a change to ${Object.keys(files).join(', ')}`);
     git(appWork, 'push', '-q', 'origin', `HEAD:${branch}`);
   };
-  // A person reverts the last commit on a branch, as a commit of their own
-  const appRevert = (branch) => {
+  // A person rewrites a branch's last commit as its committer, keeping its author (as GitLab's rebase from the web does)
+  const appRecommit = (branch, committer) => {
     git(appWork, 'fetch', '-q', 'origin');
     git(appWork, 'checkout', '-q', '-B', branch, `origin/${branch}`);
-    git(appWork, 'revert', '--no-edit', 'HEAD');
+    execFileSync('git', ['commit', '-q', '--amend', '--no-edit', '--allow-empty'], {
+      cwd: appWork,
+      env: { ...process.env, GIT_COMMITTER_NAME: 'A Person', GIT_COMMITTER_EMAIL: committer },
+    });
+    git(appWork, 'push', '-q', '--force', 'origin', `HEAD:${branch}`);
+  };
+  // A person reverts a commit on a branch (the last, or the newest whose subject has `grep`), as a commit of their own
+  const appRevert = (branch, grep) => {
+    git(appWork, 'fetch', '-q', 'origin');
+    git(appWork, 'checkout', '-q', '-B', branch, `origin/${branch}`);
+    git(appWork, 'revert', '--no-edit', grep ? git(appWork, 'log', '-1', '--format=%H', `--grep=${grep}`) : 'HEAD');
     git(appWork, 'push', '-q', 'origin', `HEAD:${branch}`);
   };
   /** A person's commit on the branch that turns files into symlinks. */
@@ -253,7 +263,7 @@ function world() {
   const appHead = (branch) => git(appOrigin, 'rev-parse', `refs/heads/${branch}`);
   const hasBranch = (branch) => git(appOrigin, 'branch', '--list', branch) !== '';
   const exists = (file) => fs.existsSync(path.join(root, file));
-  return { root, sdk, appOrigin, bin, first, merge, appCommit, appRevert, appSymlinks, appOddSdkRef, appShow, appHead, hasBranch, exists };
+  return { root, sdk, appOrigin, bin, first, merge, appCommit, appRevert, appRecommit, appSymlinks, appOddSdkRef, appShow, appHead, hasBranch, exists };
 }
 
 /** The app's GitLab API: merge requests held in memory, each one's head read from the bare repository. */
@@ -265,6 +275,8 @@ async function gitlab(w, opts = {}) {
   const notes = {};
   const json = (res, status, body) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
   let self;
+  let labelSearched = null;
+  const searches = [];
   const view = (mr) => ({
     ...mr,
     // GitLab names the assignees, unless a test hides them to see the job leave them alone
@@ -281,7 +293,17 @@ async function gitlab(w, opts = {}) {
     const base = `/api/v4/projects/${encodeURIComponent(PROJECT)}`;
     const p = url.pathname;
     if (p === '/api/v4/user') return json(res, 200, BOT);
-    if (p === '/api/graphql') return json(res, 200, opts.graphqlErrors ? { errors: [{ message: 'boom' }] } : { data: { mergeRequestSetLabels: { errors: [] } } });
+    if (p === '/api/graphql') {
+      if (opts.graphqlErrors) return json(res, 200, { errors: [{ message: 'boom' }] });
+      if (opts.graphqlFails) return json(res, 500, { message: 'boom' });
+      // As GitLab does: the label looked up last (by its id, 7 here) goes on the merge request the query names
+      const target = mrs.find((x) => x.iid === Number(/iid: "(\d+)"/.exec(body.query)?.[1]));
+      if (target && labelSearched && !target.labels.includes(labelSearched)) {
+        const scope = labelSearched.includes('::') ? labelSearched.slice(0, labelSearched.lastIndexOf('::') + 2) : null;
+        target.labels = [...target.labels.filter((l) => !(scope && l.startsWith(scope))), labelSearched];
+      }
+      return json(res, 200, { data: { mergeRequestSetLabels: { errors: [] } } });
+    }
     if (!p.startsWith(base)) return json(res, 404, {});
     const rest = p.slice(base.length);
     if (rest === '/merge_requests' && req.method === 'GET') return json(res, 200, mrs.filter((m) => m.state === 'opened' && m.source_branch === url.searchParams.get('source_branch')).map(view));
@@ -300,12 +322,17 @@ async function gitlab(w, opts = {}) {
       const [id, short_id, author_email, author_name] = git(w.appOrigin, 'log', '-1', '--format=%H%x1f%h%x1f%ae%x1f%an', `refs/heads/${BRANCH}`).split('\x1f');
       return json(res, 200, { name: BRANCH, commit: { id, short_id, author_email, author_name } });
     }
-    if (rest === '/labels') return json(res, 200, [{ id: 7, name: url.searchParams.get('search'), is_project_label: false }]);
+    if (rest === '/labels') {
+      labelSearched = url.searchParams.get('search');
+      searches.push(labelSearched);
+      return json(res, 200, [{ id: 7, name: labelSearched, is_project_label: false }]);
+    }
     const m = rest.match(/^\/merge_requests\/(\d+)(\/.*)?$/) ?? rest.match(/^\/merge_trains\/merge_requests\/(\d+)()$/);
     const mr = m && mrs.find((x) => x.iid === Number(m[1]));
     if (!mr) return json(res, 404, {});
     const tail = m[2] ?? '';
     if (rest.startsWith('/merge_trains/')) {
+      if (opts.mergeTrainFails) return json(res, 500, { message: 'boom' });
       if (opts.mergeTrain409 || body.sha !== w.appHead(mr.source_branch)) return json(res, 409, { message: 'sha does not match' });
       Object.assign(mr, { merge_when_pipeline_succeeds: true, merge_user: BOT, armedSha: body.sha });
       return json(res, 201, {});
@@ -318,7 +345,17 @@ async function gitlab(w, opts = {}) {
       return json(res, 200, view(mr));
     }
     if (tail === '' && req.method === 'PUT') {
-      Object.assign(mr, body, body.title ? { draft: body.title.startsWith('Draft: ') } : {});
+      if (opts.labelsFail && body.add_labels) return json(res, 502, { message: 'bad gateway' });
+      if (opts.updateFails && body.title) return json(res, 500, { message: 'boom' });
+      const { add_labels: add, remove_labels: remove, ...fields } = body;
+      Object.assign(mr, fields, fields.title ? { draft: fields.title.startsWith('Draft: ') } : {});
+      // As GitLab does: a scoped label replaces any other of its scope; a test may have REST drop one
+      for (const label of (remove ?? '').split(',').filter(Boolean)) mr.labels = mr.labels.filter((l) => l !== label);
+      for (const label of (add ?? '').split(',').filter(Boolean)) {
+        if (opts.restDrops === label) continue;
+        const scope = label.includes('::') ? label.slice(0, label.lastIndexOf('::') + 2) : null;
+        mr.labels = [...mr.labels.filter((l) => !(scope && l.startsWith(scope))), label];
+      }
       return json(res, 200, view(mr));
     }
     if (tail === '/cancel_auto_merge') {
@@ -326,7 +363,7 @@ async function gitlab(w, opts = {}) {
       Object.assign(mr, { merge_when_pipeline_succeeds: false, merge_user: null });
       return json(res, 201, view(mr));
     }
-    if (tail === '/notes' && req.method === 'GET') return json(res, 200, notes[mr.iid] ?? []);
+    if (tail === '/notes' && req.method === 'GET') return opts.notesFail ? json(res, 500, { message: 'boom' }) : json(res, 200, notes[mr.iid] ?? []);
     if (tail === '/notes' && req.method === 'POST') {
       (notes[mr.iid] ??= []).unshift(body);
       return json(res, 201, {});
@@ -335,7 +372,7 @@ async function gitlab(w, opts = {}) {
     return json(res, 404, {});
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  self = { server, port: server.address().port, mrs, calls, notes, opts };
+  self = { server, port: server.address().port, mrs, calls, notes, opts, searches };
   return self;
 }
 
@@ -367,6 +404,8 @@ function runJob(w, api, extra = {}) {
   });
 }
 
+const statusOf = (mr) => mr.labels.filter((l) => l.startsWith('Status::'));
+
 async function withWorld(fn, opts) {
   const w = world();
   const api = await gitlab(w, opts);
@@ -395,6 +434,7 @@ test('an SDK change opens one merge request that moves sdk.ref, and sets it to m
     assert.equal(mr.armedSha, w.appHead(BRANCH));
     assert.ok(!api.calls.some((c) => c.path.endsWith('/approve')), 'a person approves it');
     assert.ok(api.calls.some((c) => c.path === '/api/graphql'), 'Priority::3, which REST dropped, is added back');
+    assert.ok(mr.labels.includes('Status::Merge Review') && !mr.labels.includes('Status::In Progress'), `labels: ${mr.labels}`);
   }));
 
 test('updating the open merge request assigns it as opening it does, so one opened with no assignee gets them', () =>
@@ -485,6 +525,7 @@ test("a change to the SDK packages' dependencies moves sdk.ref only, sets no aut
     const [mr] = api.mrs;
     assert.equal(mr.merge_when_pipeline_succeeds, false);
     assert.ok(!api.calls.some((c) => c.path.includes('/merge_trains/')));
+    assert.ok(mr.labels.includes('Status::In Progress') && !mr.labels.includes('Status::Merge Review'), `a person's work: ${mr.labels}`);
     assert.match(mr.description, new RegExp(`open a merge request of your own from app main that sets \`sdk\\.ref\` to \`${to}\` and commits the lockfile`));
     assert.match(mr.description, /\| @caitlyn-ai\/sdk \| dependencies \| zod \| \(none\) \| `\^4\.0\.0` \|/);
     assert.match(out, /dependencies changed \(dependencies zod\)/);
@@ -536,6 +577,264 @@ test("a person's push that they revert on the open bump leaves it clean: the nex
     assert.equal(api.mrs[0].armedSha, w.appHead(BRANCH), 'armed on the commit the bot pushed');
   }));
 
+test('an update takes Merge Review off a bump a person pushed to, and keeps the labels a person added', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    api.mrs[0].labels.push('Needs QA');
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+    assert.ok(api.mrs[0].labels.includes('Needs QA'), `a person's label stays: ${api.mrs[0].labels}`);
+    const put = api.calls.filter((c) => c.method === 'PUT' && c.body?.add_labels).at(-1);
+    assert.deepEqual([put.body.add_labels, put.body.remove_labels], ['Status::In Progress', 'Status::Merge Review']);
+  }));
+
+test('an update puts Merge Review back once the bump moves sdk.ref alone again, and sends no labels while they are right', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+    // the bot has merged on top since, so the person reverts their own commit, not the last one
+    w.appRevert(BRANCH, 'a change to src/a.ts');
+    w.merge(17, 'fix(typescript): three', { 'typescript/packages/sdk-core/src/z.ts': 'z\n' });
+    const third = await runJob(w, api);
+    assert.equal(third.code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review'], third.out);
+    const labelPuts = () => api.calls.filter((c) => c.method === 'PUT' && c.body?.add_labels).length;
+    const before = labelPuts();
+    w.merge(18, 'fix(typescript): four', { 'typescript/packages/sdk-core/src/w.ts': 'w\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.equal(labelPuts(), before, 'no label update when the status is already right');
+  }));
+
+test('a Draft bump labelled Merge Review is set back to In Progress, and nothing is armed', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    Object.assign(api.mrs[0], { draft: true, title: `Draft: ${api.mrs[0].title}`, merge_when_pipeline_succeeds: false, merge_user: null, armedSha: undefined });
+    const trains = () => api.calls.filter((c) => c.path.includes('/merge_trains/')).length;
+    const armedBefore = trains();
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /not setting auto-merge: it is a Draft/);
+    assert.equal(trains(), armedBefore, 'nothing armed');
+    assert.equal(api.mrs[0].draft, true);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test('a label call that fails is logged, and the run ends as it would have: a conflict stop still passes', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'fix(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    api.opts.labelsFail = true;
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.appCommit('main', 'src/a.ts', 'export const a = 3;\n');
+    w.merge(17, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /left for a person, nothing changed/);
+    assert.match(out, /status not set on !\d+ \(Status::In Progress\): .*502/);
+  }));
+
+test('a merge request that never shows the pushed commit says so first, even when its label call fails', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'fix(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    Object.assign(api.opts, { staleView: true, labelsFail: true });
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api, { APP_SDK_REF_POLL_MS: '1' });
+    assert.equal(code, 1, out);
+    const reason = out.search(/still doesn't show .* after 30 checks/);
+    const status = out.search(/status not set/);
+    assert.ok(reason >= 0 && status > reason, out);
+  }));
+
+test('a run with nothing to update sets In Progress when a person has pushed to the branch, and leaves a clean bump as it was', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    w.merge(13, 'docs: readme', { 'README.md': 'r\n' });
+    const clean = await runJob(w, api);
+    assert.match(clean.out, /no update/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review'], 'nothing changed: the last run stands');
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.merge(14, 'docs: more readme', { 'README.md': 'rr\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /no update/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test('an sdk.ref naming no SDK commit fails the job, saying so, and sets In Progress', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    w.appCommit(BRANCH, 'sdk.ref', `${'e'.repeat(40)}\n`);
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 1, out);
+    assert.match(out, /the SDK has no commit e{40}/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test('a bump app main already has, kept open by a person\'s change, is set to In Progress', () =>
+  withWorld(async (w, api) => {
+    const to = w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.appCommit('main', 'sdk.ref', `${to}\n`);
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /the app already builds at/);
+    assert.equal(api.mrs[0].state, 'opened');
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test('an error setting auto-merge leaves no Merge Review behind, and fails the job', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    Object.assign(api.mrs[0], { merge_when_pipeline_succeeds: false, merge_user: null });
+    api.opts.mergeTrainFails = true;
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.notEqual(code, 0, out);
+    assert.match(out, /merge_trains.*HTTP 500/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+    const labelPuts = api.calls.filter((c) => c.method === 'PUT' && c.body?.add_labels === 'Status::In Progress');
+    assert.equal(labelPuts.length, 1, 'one label update, not two');
+    assert.equal(out.match(/labelled !100 Status::In Progress/g)?.length, 1);
+  }));
+
+test('a run that fails after its push sets In Progress: a 500 updating the merge request leaves no stale Merge Review', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    api.opts.updateFails = true;
+    w.merge(16, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.notEqual(code, 0, out);
+    assert.match(out, /pushed .* to sdk-ref\/main/);
+    assert.match(out, /PUT \/merge_requests\/100: HTTP 500/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test("a person's edit of sdk.ref alone counts as a person's change: a run with nothing to update sets In Progress", () =>
+  withWorld(async (w, api) => {
+    const to = w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    // A hand edit that keeps the pin (a trailing blank line): only its author says it is a person's
+    w.appCommit(BRANCH, 'sdk.ref', `${to}\n\n`);
+    w.merge(13, 'docs: readme', { 'README.md': 'r\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /no update/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test("a person's rebase from the web, which keeps the bot as author, counts as a person's change by its committer", () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    w.appRecommit(BRANCH, 'a.person@example.com');
+    const [author, committer] = git(w.appOrigin, 'log', '-1', '--format=%ae%n%ce', BRANCH).split('\n');
+    assert.notEqual(author, 'a.person@example.com', 'the author is still the bot');
+    assert.equal(committer, 'a.person@example.com');
+    w.merge(13, 'docs: readme', { 'README.md': 'r\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /no update/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test("a retry that pushes nothing arms no person's head: it takes off the bot's auto-merge and sets In Progress", () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    w.appRecommit(BRANCH, 'a.person@example.com');
+    const persons = w.appHead(BRANCH);
+    // The same SDK commit again: the branch is already there, so the run pushes nothing
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.doesNotMatch(out, /pushed .* to sdk-ref\/main/);
+    assert.equal(w.appHead(BRANCH), persons);
+    assert.match(out, /this run pushed nothing, and the head, .*, is a person's change/);
+    assert.notEqual(api.mrs[0].armedSha, persons, "a person's head is never armed");
+    assert.equal(api.mrs[0].merge_when_pipeline_succeeds, false, "the bot's auto-merge is taken off");
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test('a label call that fails when the bump is opened is logged, and the bump is still armed', () =>
+  withWorld(
+    async (w, api) => {
+      w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+      const { code, out } = await runJob(w, api);
+      assert.equal(code, 0, out);
+      assert.match(out, /labels not all added to !100: .*HTTP 500/);
+      assert.equal(api.mrs[0].armedSha, w.appHead(BRANCH));
+      assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    },
+    { graphqlFails: true },
+  ));
+
+test('an error before the push, with the bump open, still sets In Progress: a 500 reading the notes on a conflict', () =>
+  withWorld(async (w, api) => {
+    w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
+    w.appCommit(BRANCH, 'src/a.ts', 'export const a = 2;\n');
+    w.appCommit('main', 'src/a.ts', 'export const a = 3;\n');
+    api.opts.notesFail = true;
+    w.merge(17, 'fix(typescript): two', { 'typescript/packages/sdk-core/src/y.ts': 'y\n' });
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 1, out);
+    const reason = out.search(/failed: GET .*notes.*HTTP 500/);
+    const label = out.search(/labelled !100 Status::In Progress/);
+    assert.ok(reason >= 0 && label > reason, `the reason, then the label: ${out}`);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
+  }));
+
+test('a clean bump is closed once app main has the move, even after app main moved on', () =>
+  withWorld(async (w, api) => {
+    const to = w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+    assert.equal((await runJob(w, api)).code, 0);
+    // A person's own merge request set sdk.ref on app main, and app main has more besides
+    w.appCommit('main', 'sdk.ref', `${to}\n`);
+    w.appCommit('main', 'src/b.ts', 'export const b = 1;\n');
+    const { code, out } = await runJob(w, api);
+    assert.equal(code, 0, out);
+    assert.match(out, /closed !100 and deleted sdk-ref\/main/);
+    assert.equal(w.hasBranch(BRANCH), false);
+  }));
+
+test('a status REST drops is added through GraphQL, as on creation', () =>
+  withWorld(
+    async (w, api) => {
+      w.merge(12, 'feat(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
+      const { code, out } = await runJob(w, api);
+      assert.equal(code, 0, out);
+      assert.ok(api.searches.includes('Status::Merge Review'), `searched for: ${api.searches}`);
+      assert.doesNotMatch(out, /label Status::Merge Review not added/);
+      assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review'], 'GraphQL put on the status REST dropped');
+      assert.ok(api.mrs[0].labels.includes('Priority::3'), 'and Priority::3 on creation');
+    },
+    { restDrops: 'Status::Merge Review' },
+  ));
+
 test('a conflict outside sdk.ref leaves the branch to a person: nothing changed, one comment per branch head, and the job passes', () =>
   withWorld(async (w, api) => {
     w.merge(12, 'fix(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
@@ -549,6 +848,7 @@ test('a conflict outside sdk.ref leaves the branch to a person: nothing changed,
     assert.equal(code, 0, out);
     assert.match(out, /conflicts in src\/a\.ts: left for a person, nothing changed/);
     assert.equal(w.appHead(BRANCH), before);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress'], 'a person has to act: no longer ready');
     assert.match(api.notes[api.mrs[0].iid][0].body, /conflicts in `src\/a\.ts`/);
     assert.match(api.notes[api.mrs[0].iid][0].body, new RegExp(`<!-- app-sdk-ref conflict ${before} -->`));
 
@@ -609,11 +909,12 @@ test("a push to the branch between the job's push and its auto-merge stops the a
       assert.match(out, /moved to .* after this job pushed .*: auto-merge not set/);
       assert.equal(api.mrs[0].merge_when_pipeline_succeeds, false);
       assert.ok(!api.calls.some((c) => c.path.includes('/merge_trains/')));
+      assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
     },
     { pushBeforeArm: true },
   ));
 
-test('a merge train that refuses the commit (409) leaves it unarmed, and the job passes', () =>
+test('a merge train that answers 409, as the head moved before auto-merge was set, leaves it unarmed, and the job passes', () =>
   withWorld(
     async (w, api) => {
       w.merge(12, 'fix(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
@@ -621,6 +922,7 @@ test('a merge train that refuses the commit (409) leaves it unarmed, and the job
       assert.equal(code, 0, out);
       assert.match(out, /before auto-merge was set: not set/);
       assert.equal(api.mrs[0].merge_when_pipeline_succeeds, false);
+      assert.ok(api.mrs[0].labels.includes('Status::In Progress') && !api.mrs[0].labels.includes('Status::Merge Review'), `unarmed: ${api.mrs[0].labels}`);
     },
     { mergeTrain409: true },
   ));
@@ -633,6 +935,7 @@ test("a merge request that never shows the pushed commit fails the job, unarmed"
       assert.equal(code, 1, out);
       assert.match(out, /still doesn't show .* after 30 checks/);
       assert.ok(!api.calls.some((c) => c.path.includes('/merge_trains/')));
+      assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress']);
     },
     { staleView: true },
   ));
@@ -725,6 +1028,7 @@ test('a branch that makes sdk.ref a symlink gets nothing written, anywhere', () 
   withWorld(async (w, api) => {
     w.merge(12, 'fix(typescript): one', { 'typescript/packages/sdk-core/src/x.ts': 'x\n' });
     assert.equal((await runJob(w, api)).code, 0);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::Merge Review']);
     const outside = path.join(w.root, 'outside');
     fs.writeFileSync(outside, 'untouched\n');
     w.appSymlinks(BRANCH, { 'sdk.ref': '.git/config', 'pnpm-lock.yaml': outside });
@@ -738,6 +1042,7 @@ test('a branch that makes sdk.ref a symlink gets nothing written, anywhere', () 
     assert.equal(fs.readFileSync(outside, 'utf8'), 'untouched\n');
     assert.match(fs.readFileSync(path.join(w.sdk, 'build/app-sdk-ref/app/.git/config'), 'utf8'), /\[core\]/);
     assert.match(api.notes[api.mrs[0].iid][0].body, /not a plain file/);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress'], 'a person has to act: no longer ready');
   }));
 
 test('a push to the branch just before it is closed keeps the merge request and the branch', () =>
@@ -753,6 +1058,7 @@ test('a push to the branch just before it is closed keeps the merge request and 
     assert.match(out, /moved to .* since this run read .*: !100 and its branch are left as they are/);
     assert.equal(api.mrs[0].state_event, undefined);
     assert.equal(w.hasBranch(BRANCH), true);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress'], 'a person pushed: no longer ready');
   }));
 
 for (const [kind, mode] of [['directory', '040000'], ['submodule', '160000']]) {
@@ -810,6 +1116,7 @@ test('a branch where a person deleted sdk.ref gets nothing written, one comment,
     assert.equal(code, 0, out);
     assert.match(out, /sdk\.ref is missing on sdk-ref\/main, so the job writes nothing/);
     assert.equal(w.appHead(BRANCH), before);
+    assert.deepEqual(statusOf(api.mrs[0]), ['Status::In Progress'], 'a person has to act: no longer ready');
     assert.equal(api.notes[api.mrs[0].iid].length, 1);
     assert.match(api.notes[api.mrs[0].iid][0].body, /sdk\.ref is missing on the branch/);
 
