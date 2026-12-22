@@ -1,0 +1,1896 @@
+{
+  "about": "Shared test vectors for the custom-filter check made before sending and the query it sends (issue #63). Every core runs every case against `rules`: `filters` lists the clauses in order as [field, operator, value]; a case has either `sent`, the filter query parameters sent in order as [name, value] before percent-encoding, or `refused`, the 400 raised with status 0. `why` is unused. `unreadableRules` holds rules bodies that are not well-formed (a member of the wrong type, a required member missing or null, or an empty `pattern` or `separator`): each core treats them as rules that can't be read, skips the whole check and sends its `filters` as `sent`. Write new cases here, then run them in every core.",
+  "rules": {
+    "fields": [
+      {
+        "key": "metadata.pageType",
+        "custom": true,
+        "name": "Page type",
+        "type": "text",
+        "choices": [
+          {
+            "key": "guide",
+            "value": "Guide Page"
+          }
+        ],
+        "operators": [
+          {
+            "operator": "eq",
+            "allowedValues": [
+              "guide",
+              "reference",
+              "Guide Page"
+            ]
+          },
+          {
+            "operator": "ne",
+            "allowedValues": [
+              "guide",
+              "reference",
+              "Guide Page"
+            ]
+          },
+          {
+            "operator": "in",
+            "allowedValues": [
+              "guide",
+              "reference",
+              "Guide Page"
+            ],
+            "separator": ","
+          },
+          {
+            "operator": "startsWith",
+            "allowedValues": [
+              "guide",
+              "reference",
+              "Guide Page"
+            ]
+          },
+          {
+            "operator": "exists",
+            "allowedValues": [
+              "true",
+              "false"
+            ],
+            "exact": true
+          }
+        ]
+      },
+      {
+        "key": "metadata.title",
+        "custom": true,
+        "type": "text",
+        "operators": [
+          {
+            "operator": "eq"
+          },
+          {
+            "operator": "startsWith"
+          }
+        ]
+      },
+      {
+        "key": "metadata.pages",
+        "custom": true,
+        "type": "number",
+        "operators": [
+          {
+            "operator": "eq",
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"
+          },
+          {
+            "operator": "gt",
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"
+          },
+          {
+            "operator": "lte",
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$"
+          },
+          {
+            "operator": "in",
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+            "separator": ","
+          }
+        ]
+      },
+      {
+        "key": "metadata.count",
+        "custom": true,
+        "type": "number",
+        "operators": [
+          {
+            "operator": "eq",
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$",
+            "exact": true
+          }
+        ]
+      },
+      {
+        "key": "metadata.sinceVersion",
+        "custom": true,
+        "type": "text",
+        "valueFormat": "version",
+        "operators": [
+          {
+            "operator": "eq",
+            "pattern": "^[0-9]+\\.[0-9]+$"
+          },
+          {
+            "operator": "lte",
+            "pattern": "^[0-9]+\\.[0-9]+$"
+          },
+          {
+            "operator": "in",
+            "pattern": "^[0-9]+\\.[0-9]+$",
+            "separator": ","
+          }
+        ]
+      },
+      {
+        "key": "metadata.published",
+        "custom": true,
+        "type": "yesNo",
+        "operators": [
+          {
+            "operator": "eq",
+            "allowedValues": [
+              "true",
+              "false"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "metadata.road",
+        "custom": true,
+        "type": "text",
+        "operators": [
+          {
+            "operator": "eq",
+            "allowedValues": [
+              "\u03bf\u03b4\u03bf\u03c2"
+            ]
+          }
+        ]
+      },
+      {
+        "key": "metadata.code",
+        "custom": true,
+        "type": "text",
+        "operators": [
+          {
+            "operator": "eq",
+            "allowedValues": [
+              "AB"
+            ],
+            "exact": true
+          }
+        ]
+      },
+      {
+        "key": "status",
+        "custom": false,
+        "type": "text",
+        "operators": [
+          {
+            "operator": "eq",
+            "allowedValues": [
+              "ready",
+              "failed"
+            ],
+            "exact": true
+          }
+        ]
+      },
+      {
+        "key": "metadata.extra",
+        "type": "text",
+        "operators": [
+          {
+            "operator": "eq"
+          }
+        ]
+      },
+      {
+        "key": "metadata.closed",
+        "custom": true,
+        "type": "text",
+        "operators": []
+      },
+      {
+        "key": "metadata.initial",
+        "custom": true,
+        "type": "text",
+        "operators": [
+          {
+            "operator": "eq",
+            "pattern": "^\ud83d\ude00{2}$"
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "a choice",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "guide"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "guide"
+        ]
+      ]
+    },
+    {
+      "name": "a choice is trimmed and compared without letter case; the value is sent as given",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          " Guide "
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          " Guide "
+        ]
+      ]
+    },
+    {
+      "name": "a choice in capitals",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "GUIDE"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "GUIDE"
+        ]
+      ]
+    },
+    {
+      "name": "a choice with a space inside",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "guide page"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "guide page"
+        ]
+      ]
+    },
+    {
+      "name": "a value that is not a choice",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "manual"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an unknown field",
+      "filters": [
+        [
+          "metadata.nope",
+          "eq",
+          "x"
+        ]
+      ],
+      "refused": {
+        "code": "UNKNOWN_FILTER",
+        "detail": "`metadata.nope` is not a custom filter this operation accepts.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.nope][eq]",
+            "code": "UNKNOWN_FILTER",
+            "detail": "`metadata.nope` is not a custom filter this operation accepts."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a fixed field is not a custom filter",
+      "filters": [
+        [
+          "status",
+          "eq",
+          "ready"
+        ]
+      ],
+      "refused": {
+        "code": "UNKNOWN_FILTER",
+        "detail": "`status` is not a custom filter this operation accepts.",
+        "errors": [
+          {
+            "parameter": "filter[status][eq]",
+            "code": "UNKNOWN_FILTER",
+            "detail": "`status` is not a custom filter this operation accepts."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a field without custom is not a custom filter",
+      "filters": [
+        [
+          "metadata.extra",
+          "eq",
+          "x"
+        ]
+      ],
+      "refused": {
+        "code": "UNKNOWN_FILTER",
+        "detail": "`metadata.extra` is not a custom filter this operation accepts.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.extra][eq]",
+            "code": "UNKNOWN_FILTER",
+            "detail": "`metadata.extra` is not a custom filter this operation accepts."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an operator the field does not take",
+      "filters": [
+        [
+          "metadata.pageType",
+          "lt",
+          "guide"
+        ]
+      ],
+      "refused": {
+        "code": "UNKNOWN_FILTER",
+        "detail": "`metadata.pageType` does not take the `lt` operator; it takes `eq`, `ne`, `in`, `startsWith`, `exists`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][lt]",
+            "code": "UNKNOWN_FILTER",
+            "detail": "`metadata.pageType` does not take the `lt` operator; it takes `eq`, `ne`, `in`, `startsWith`, `exists`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "mixed problems are VALIDATION_FAILED, one error per clause in order",
+      "filters": [
+        [
+          "metadata.nope",
+          "eq",
+          "x"
+        ],
+        [
+          "metadata.title",
+          "eq",
+          "ok"
+        ],
+        [
+          "metadata.pageType",
+          "eq",
+          "manual"
+        ]
+      ],
+      "refused": {
+        "code": "VALIDATION_FAILED",
+        "detail": "2 filters are not valid. `metadata.nope` is not a custom filter this operation accepts. `metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.nope][eq]",
+            "code": "UNKNOWN_FILTER",
+            "detail": "`metadata.nope` is not a custom filter this operation accepts."
+          },
+          {
+            "parameter": "filter[metadata.pageType][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "two value problems are INVALID_FILTER_VALUE",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "manual"
+        ],
+        [
+          "metadata.pages",
+          "gt",
+          "many"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "2 filters are not valid. `metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`. `metadata.pages[gt]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `many`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`."
+          },
+          {
+            "parameter": "filter[metadata.pages][gt]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pages[gt]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `many`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "exists on a field with choices takes true",
+      "filters": [
+        [
+          "metadata.pageType",
+          "exists",
+          true
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][exists]",
+          "true"
+        ]
+      ]
+    },
+    {
+      "name": "exists takes false as text",
+      "filters": [
+        [
+          "metadata.pageType",
+          "exists",
+          "false"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][exists]",
+          "false"
+        ]
+      ]
+    },
+    {
+      "name": "exists is exact: True is refused",
+      "filters": [
+        [
+          "metadata.pageType",
+          "exists",
+          "True"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[exists]` takes one of `true`, `false`; it is `True`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][exists]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[exists]` takes one of `true`, `false`; it is `True`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "exists is exact: a space is not trimmed",
+      "filters": [
+        [
+          "metadata.pageType",
+          "exists",
+          " true"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[exists]` takes one of `true`, `false`; it is ` true`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][exists]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[exists]` takes one of `true`, `false`; it is ` true`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "in leaves out parts that are empty once trimmed",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          "guide, ,reference"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][in]",
+          "guide, ,reference"
+        ]
+      ]
+    },
+    {
+      "name": "in needs at least one part",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          ", ,"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[in]` needs at least one value.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][in]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[in]` needs at least one value."
+          }
+        ]
+      }
+    },
+    {
+      "name": "in checks every part",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          "guide,manual"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[in]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][in]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[in]` takes one of `guide`, `reference`, `Guide Page`; it is `manual`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a list is comma-joined",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          [
+            "guide",
+            "reference"
+          ]
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][in]",
+          "guide,reference"
+        ]
+      ]
+    },
+    {
+      "name": "Yes/No ignores letter case",
+      "filters": [
+        [
+          "metadata.published",
+          "eq",
+          "True"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.published][eq]",
+          "True"
+        ]
+      ]
+    },
+    {
+      "name": "a boolean is written true or false",
+      "filters": [
+        [
+          "metadata.published",
+          "eq",
+          false
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.published][eq]",
+          "false"
+        ]
+      ]
+    },
+    {
+      "name": "a number pattern takes 1e3",
+      "filters": [
+        [
+          "metadata.pages",
+          "gt",
+          "1e3"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][gt]",
+          "1e3"
+        ]
+      ]
+    },
+    {
+      "name": "a number",
+      "filters": [
+        [
+          "metadata.pages",
+          "eq",
+          3
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][eq]",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "a decimal number",
+      "filters": [
+        [
+          "metadata.pages",
+          "lte",
+          5.5
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][lte]",
+          "5.5"
+        ]
+      ]
+    },
+    {
+      "name": "a negative decimal",
+      "filters": [
+        [
+          "metadata.pages",
+          "gt",
+          -0.25
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][gt]",
+          "-0.25"
+        ]
+      ]
+    },
+    {
+      "name": "a large number has no exponent",
+      "filters": [
+        [
+          "metadata.pages",
+          "lte",
+          1e+21
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][lte]",
+          "1000000000000000000000"
+        ]
+      ]
+    },
+    {
+      "name": "a small number has no exponent",
+      "filters": [
+        [
+          "metadata.pages",
+          "gt",
+          1e-7
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][gt]",
+          "0.0000001"
+        ]
+      ]
+    },
+    {
+      "name": "a list of numbers",
+      "filters": [
+        [
+          "metadata.pages",
+          "in",
+          [
+            1,
+            2.5
+          ]
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][in]",
+          "1,2.5"
+        ]
+      ]
+    },
+    {
+      "name": "text that is not a number",
+      "filters": [
+        [
+          "metadata.pages",
+          "gt",
+          "many"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pages[gt]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `many`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pages][gt]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pages[gt]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `many`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a trailing newline is trimmed before the pattern",
+      "filters": [
+        [
+          "metadata.pages",
+          "eq",
+          "5\n"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pages][eq]",
+          "5\n"
+        ]
+      ]
+    },
+    {
+      "name": "a pattern matches the whole value: 5 and a newline is refused when exact",
+      "filters": [
+        [
+          "metadata.count",
+          "eq",
+          "5\n"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.count[eq]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `5\n`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.count][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.count[eq]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `5\n`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pattern matches the whole value: a prefix is not enough",
+      "filters": [
+        [
+          "metadata.count",
+          "eq",
+          "5x"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.count[eq]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `5x`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.count][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.count[eq]` must match `^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$`; it is `5x`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "an exact number",
+      "filters": [
+        [
+          "metadata.count",
+          "eq",
+          "5"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.count][eq]",
+          "5"
+        ]
+      ]
+    },
+    {
+      "name": "a version as text",
+      "filters": [
+        [
+          "metadata.sinceVersion",
+          "lte",
+          "5.120"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.sinceVersion][lte]",
+          "5.120"
+        ]
+      ]
+    },
+    {
+      "name": "a version as a number is refused",
+      "filters": [
+        [
+          "metadata.sinceVersion",
+          "eq",
+          5.12
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.sinceVersion` is a version: write it as text, for example \"5.120\", because a number loses its trailing zeros.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.sinceVersion][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.sinceVersion` is a version: write it as text, for example \"5.120\", because a number loses its trailing zeros."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a version list holding a number is refused",
+      "filters": [
+        [
+          "metadata.sinceVersion",
+          "in",
+          [
+            "5.120",
+            5.2
+          ]
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.sinceVersion` is a version: write it as text, for example \"5.120\", because a number loses its trailing zeros.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.sinceVersion][in]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.sinceVersion` is a version: write it as text, for example \"5.120\", because a number loses its trailing zeros."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a version list of text",
+      "filters": [
+        [
+          "metadata.sinceVersion",
+          "in",
+          [
+            "5.120",
+            "5.2"
+          ]
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.sinceVersion][in]",
+          "5.120,5.2"
+        ]
+      ]
+    },
+    {
+      "name": "text that is not a version",
+      "filters": [
+        [
+          "metadata.sinceVersion",
+          "eq",
+          "5.12x"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.sinceVersion[eq]` must match `^[0-9]+\\.[0-9]+$`; it is `5.12x`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.sinceVersion][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.sinceVersion[eq]` must match `^[0-9]+\\.[0-9]+$`; it is `5.12x`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a text field takes any value",
+      "filters": [
+        [
+          "metadata.title",
+          "startsWith",
+          "Get"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][startsWith]",
+          "Get"
+        ]
+      ]
+    },
+    {
+      "name": "a text field refuses a value that is empty once trimmed",
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "  "
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.title[eq]` needs a value.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.title][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.title[eq]` needs a value."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a number on a text field",
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          42
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "42"
+        ]
+      ]
+    },
+    {
+      "name": "lowercasing outside ASCII is left to the server",
+      "filters": [
+        [
+          "metadata.road",
+          "eq",
+          "\u039f\u0394\u039f\u03a3"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.road][eq]",
+          "\u039f\u0394\u039f\u03a3"
+        ]
+      ]
+    },
+    {
+      "name": "a leading U+FEFF is trimmed",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "\ufeffguide"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "\ufeffguide"
+        ]
+      ]
+    },
+    {
+      "name": "a leading U+0085 is not trimmed",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "\u0085guide"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `\u0085guide`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `\u0085guide`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a leading U+00A0 is trimmed",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "\u00a0guide"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "\u00a0guide"
+        ]
+      ]
+    },
+    {
+      "name": "a leading U+200B is not trimmed",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "\u200bguide"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `\u200bguide`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `\u200bguide`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "exact compares letter case",
+      "filters": [
+        [
+          "metadata.code",
+          "eq",
+          "ab"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.code[eq]` takes one of `AB`; it is `ab`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.code][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.code[eq]` takes one of `AB`; it is `ab`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "exact takes the value as listed",
+      "filters": [
+        [
+          "metadata.code",
+          "eq",
+          "AB"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.code][eq]",
+          "AB"
+        ]
+      ]
+    },
+    {
+      "name": "exact does not trim",
+      "filters": [
+        [
+          "metadata.code",
+          "eq",
+          " AB"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.code[eq]` takes one of `AB`; it is ` AB`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.code][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.code[eq]` takes one of `AB`; it is ` AB`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "clauses are sent in the order given",
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.pageType",
+          "eq",
+          "guide"
+        ],
+        [
+          "metadata.pages",
+          "gt",
+          3
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.pageType][eq]",
+          "guide"
+        ],
+        [
+          "filter[metadata.pages][gt]",
+          "3"
+        ]
+      ]
+    },
+    {
+      "name": "a whole number for a version is refused",
+      "filters": [
+        [
+          "metadata.sinceVersion",
+          "eq",
+          5
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.sinceVersion` is a version: write it as text, for example \"5.120\", because a number loses its trailing zeros.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.sinceVersion][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.sinceVersion` is a version: write it as text, for example \"5.120\", because a number loses its trailing zeros."
+          }
+        ]
+      }
+    },
+    {
+      "name": "in of the separator alone needs at least one value",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          ","
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[in]` needs at least one value.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][in]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[in]` needs at least one value."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a letter outside ASCII on the allowed side alone is left to the server",
+      "filters": [
+        [
+          "metadata.road",
+          "eq",
+          "road"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.road][eq]",
+          "road"
+        ]
+      ]
+    },
+    {
+      "name": "a roman numeral is not a letter, so its mismatch is refused",
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "\u216b"
+        ]
+      ],
+      "refused": {
+        "code": "INVALID_FILTER_VALUE",
+        "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `\u216b`.",
+        "errors": [
+          {
+            "parameter": "filter[metadata.pageType][eq]",
+            "code": "INVALID_FILTER_VALUE",
+            "detail": "`metadata.pageType[eq]` takes one of `guide`, `reference`, `Guide Page`; it is `\u216b`."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a clause without a value is left out",
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          null
+        ],
+        [
+          "metadata.pageType",
+          "eq",
+          "guide"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "guide"
+        ]
+      ]
+    },
+    {
+      "name": "a list of booleans is comma-joined",
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          [
+            true,
+            false
+          ]
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "true,false"
+        ]
+      ]
+    },
+    {
+      "name": "an empty operators list is a field that takes no operator",
+      "filters": [
+        [
+          "metadata.closed",
+          "eq",
+          "x"
+        ]
+      ],
+      "refused": {
+        "code": "UNKNOWN_FILTER",
+        "detail": "`metadata.closed` does not take the `eq` operator; it takes .",
+        "errors": [
+          {
+            "parameter": "filter[metadata.closed][eq]",
+            "code": "UNKNOWN_FILTER",
+            "detail": "`metadata.closed` does not take the `eq` operator; it takes ."
+          }
+        ]
+      }
+    },
+    {
+      "name": "a null inside a list is left out",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          [
+            "guide",
+            null,
+            "reference"
+          ]
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][in]",
+          "guide,reference"
+        ]
+      ]
+    },
+    {
+      "name": "a list inside a list is flattened",
+      "filters": [
+        [
+          "metadata.pageType",
+          "in",
+          [
+            [
+              "guide"
+            ],
+            "reference"
+          ]
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][in]",
+          "guide,reference"
+        ]
+      ]
+    },
+    {
+      "name": "a pattern matches per code point: a repeated character outside the BMP is one character",
+      "filters": [
+        [
+          "metadata.initial",
+          "eq",
+          "\ud83d\ude00\ud83d\ude00"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.initial][eq]",
+          "\ud83d\ude00\ud83d\ude00"
+        ]
+      ]
+    }
+  ],
+  "unreadableRules": [
+    {
+      "name": "allowedValues holding a number: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.pageType",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "guide",
+                  5
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.pageType",
+          "eq",
+          "manual"
+        ],
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.pageType][eq]",
+          "manual"
+        ],
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "a null entry in fields: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          null
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "a field without a key: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq"
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "an operator rule without an operator: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.other",
+            "custom": true,
+            "operators": [
+              {
+                "allowedValues": [
+                  "x"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "a member named in other letter case: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "KEY": "metadata.other",
+            "custom": true,
+            "operators": [
+              {
+                "operator": "eq"
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "operators null: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.other",
+            "custom": true,
+            "type": "text",
+            "operators": null
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "operators missing: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.other",
+            "custom": true,
+            "type": "text"
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "operators named in other letter case: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.other",
+            "custom": true,
+            "type": "text",
+            "Operators": [
+              {
+                "operator": "eq"
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "an empty pattern: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.other",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "pattern": ""
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "an empty separator: the whole check is skipped",
+      "rules": {
+        "fields": [
+          {
+            "key": "metadata.title",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "eq",
+                "allowedValues": [
+                  "a"
+                ]
+              }
+            ]
+          },
+          {
+            "key": "metadata.other",
+            "custom": true,
+            "type": "text",
+            "operators": [
+              {
+                "operator": "in",
+                "separator": ""
+              }
+            ]
+          }
+        ]
+      },
+      "filters": [
+        [
+          "metadata.title",
+          "eq",
+          "b"
+        ],
+        [
+          "metadata.nope",
+          "eq",
+          "c"
+        ]
+      ],
+      "sent": [
+        [
+          "filter[metadata.title][eq]",
+          "b"
+        ],
+        [
+          "filter[metadata.nope][eq]",
+          "c"
+        ]
+      ]
+    }
+  ]
+}

@@ -272,6 +272,29 @@ func ConfirmTargets(m *spec.Manifest, o *spec.Overlay, op string, values map[str
 	return []string{v}
 }
 
+// filterUsage is --filter's help: the fixed filters' field[op]= forms, and where custom filters apply, with the command
+// that lists their rules. Each sentence ends with a full stop except the last, as flag help does.
+func filterUsage(m *spec.Manifest, fl *spec.Filterable, fields []string) string {
+	usage := "Filter on the server: field[op]=value, repeatable."
+	if len(fields) > 0 {
+		usage += " Fields: " + strings.Join(fields, ", ")
+	}
+	if cu := fl.Custom; cu != nil {
+		if len(fields) > 0 {
+			usage += "."
+		}
+		rules := "the operation's filter rules"
+		for _, sc := range m.Commands {
+			if sc.Operation == cu.Rules && !sc.Hidden {
+				rules = "the filter rules `caitlyn " + sc.Name() + "` lists"
+				break
+			}
+		}
+		usage += " Custom filters: " + cu.Path + ".<key>[op]=value, checked against " + rules
+	}
+	return usage
+}
+
 func newCommand(f *cmdutil.Factory, m *spec.Manifest, o *spec.Overlay, sc *spec.Command) *Command {
 	var op *spec.Operation
 	if sc.Operation != "" {
@@ -450,18 +473,16 @@ func (c *Command) addFlags(f *cmdutil.Factory, m *spec.Manifest) {
 	if c.Op.IdempotencyHd != "" {
 		fs.String("idempotency-key", "", "Reuse this key when re-running the same command (default: a new key per run)")
 	}
-	if len(c.Op.Filterable) > 0 {
+	if c.Op.Filterable.HasFilters() {
 		var fields []string
-		for field, ops := range c.Op.Filterable {
+		for field, ops := range c.Op.Filterable.Fields {
 			for _, o := range ops {
 				fields = append(fields, field+"["+o+"]=")
 			}
 		}
 		sort.Strings(fields)
-		fs.StringArray("filter", nil, "Filter on the server: field[op]=value, repeatable. Fields: "+strings.Join(fields, ", "))
-		_ = c.Cobra.RegisterFlagCompletionFunc("filter", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
-			return fields, cobra.ShellCompDirectiveNoSpace | cobra.ShellCompDirectiveNoFileComp
-		})
+		fs.StringArray("filter", nil, filterUsage(m, c.Op.Filterable, fields))
+		_ = c.Cobra.RegisterFlagCompletionFunc("filter", c.filterCompletions)
 	}
 	if c.Op.Paginated != nil {
 		fs.Int("limit", 0, "Items per page")

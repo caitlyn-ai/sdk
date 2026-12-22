@@ -350,6 +350,8 @@ const (
 	ErrorCodeIngestionItemHasNoFile ErrorCode = "INGESTION_ITEM_HAS_NO_FILE"
 	// ErrorCodeIngestionItemRefused is INGESTION_ITEM_REFUSED, raised by the SDK itself with Status 0. An item a sync added to its batch was refused.
 	ErrorCodeIngestionItemRefused ErrorCode = "INGESTION_ITEM_REFUSED"
+	// ErrorCodeInvalidFilterValue is INVALID_FILTER_VALUE, raised by the SDK itself with Status 0. A custom filter's value does not fit the filter rules the server gives for it.
+	ErrorCodeInvalidFilterValue ErrorCode = "INVALID_FILTER_VALUE"
 	// ErrorCodeJobFailed is JOB_FAILED, raised by the SDK itself with Status 0. A job ended failed without an error code of its own.
 	ErrorCodeJobFailed ErrorCode = "JOB_FAILED"
 	// ErrorCodeNoFinalEvent is NO_FINAL_EVENT, raised by the SDK itself with Status 0. A stream ended without its final event.

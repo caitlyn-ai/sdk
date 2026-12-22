@@ -118,6 +118,24 @@ func Build(op *spec.Operation, in *Input) (*core.Request, error) {
 				continue
 			}
 			req.Header.Set(m.Wire, scalarString(v))
+		case "queryParams":
+			// The custom filters (PROTOCOL.md 18): sent after the query, once checked against the rules read with
+			// this call's labels.
+			clauses, ok := v.([]core.FilterClause)
+			if !ok && v != nil {
+				// The CLI turns every way of giving them (--filter, --from-file, --set) into clauses first: anything else
+				// would be dropped without a word, so it is refused.
+				return nil, fmt.Errorf("%s: the custom filters in %s are a %T, not filter clauses", op.Name, m.Name, v)
+			}
+			req.Filters = clauses
+			if op.Filterable != nil && op.Filterable.Custom != nil && len(clauses) > 0 {
+				c := op.Filterable.Custom
+				rules, err := ExpandURI(op, c.RulesPath, in)
+				if err != nil {
+					return nil, err
+				}
+				req.FilterRulesPath, req.FilterRulesOperation = rules, c.Rules
+			}
 		case "payload":
 			payload, hasPayload = v, true
 		default:
@@ -214,7 +232,11 @@ func marshalOrdered(m map[string]any, order []string) ([]byte, error) {
 
 // expand fills the URI's labels. A greedy label ({path+}) keeps its slashes; any other is one escaped segment.
 func expand(op *spec.Operation, in *Input) (string, error) {
-	uri := op.URI
+	return ExpandURI(op, op.URI, in)
+}
+
+// ExpandURI fills uri's labels (op's own, or a subset of them) from in.
+func ExpandURI(op *spec.Operation, uri string, in *Input) (string, error) {
 	q := ""
 	if i := strings.IndexByte(uri, '?'); i >= 0 {
 		uri, q = uri[:i], uri[i:]

@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.typescript;
 
+import ai.caitlyn.codegen.model.Filterable;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -49,13 +50,15 @@ public final class CaitlynTypeScriptIntegration implements TypeScriptIntegration
     }
 
     /**
-     * The first thing generation does with the model: a stale PrimaryMembers entry, or an error member that would hide a
-     * CaitlynError property, fails here, before any file is written.
+     * The first thing generation does with the model: a stale PrimaryMembers entry, an error member that would hide a
+     * CaitlynError property, or an HTTP binding the SDKs don't support (Bindings.checkSupported, as the other
+     * generators and the command manifest check it) fails here, before any file is written.
      */
     @Override
     public Model preprocessModel(Model model, TypeScriptSettings settings) {
         ai.caitlyn.codegen.model.PrimaryMembers.validate(model);
         ErrorMemberNames.check(model, settings.getService());
+        ai.caitlyn.codegen.model.Bindings.checkSupported(model, model.expectShape(settings.getService(), ServiceShape.class));
         return model;
     }
 
@@ -151,11 +154,22 @@ public final class CaitlynTypeScriptIntegration implements TypeScriptIntegration
             .build();
         return List.of(
             RuntimeClientPlugin.builder()
-                .pluginFunction(plugin, (model, service, operation) -> Map.of(
-                    "sdkModel", highestSince(model, service),
-                    "retrySafeOperations", retrySafeOperations(model, service),
-                    "since", sinceEntries(model, service),
-                    "ranges", rangeEntries(model, service)))
+                .pluginFunction(plugin, (model, service, operation) -> {
+                    List<String> filters = filterEntries(model, service);
+                    // Only a model with custom filters names them, so the client of any other model is unchanged.
+                    return filters.isEmpty()
+                        ? Map.of(
+                            "sdkModel", highestSince(model, service),
+                            "retrySafeOperations", retrySafeOperations(model, service),
+                            "since", sinceEntries(model, service),
+                            "ranges", rangeEntries(model, service))
+                        : Map.of(
+                            "sdkModel", highestSince(model, service),
+                            "retrySafeOperations", retrySafeOperations(model, service),
+                            "since", sinceEntries(model, service),
+                            "ranges", rangeEntries(model, service),
+                            "filters", filters);
+                })
                 .servicePredicate((model, service) -> service.hasTrait(PROTOCOL))
                 .build()
         );
@@ -200,6 +214,57 @@ public final class CaitlynTypeScriptIntegration implements TypeScriptIntegration
         ai.caitlyn.codegen.model.Ranges.of(model, service.getId()).forEach((op, rules) -> rules.forEach(r -> out.add(String.join("|", op, r.where(), r.path(),
             r.min().map(ai.caitlyn.codegen.model.Ranges::number).orElse(""), r.max().map(ai.caitlyn.codegen.model.Ranges::number).orElse("")))));
         return out;
+    }
+
+    /**
+     * The custom filters of each operation with {@code @filterable}'s custom part (PROTOCOL.md 18), as sdk-core's
+     * plugin reads them: {@code Operation|member|rules URI|label,label}, the input member that carries them, the
+     * rules read's URI, and the labels it takes from the call.
+     */
+    static List<String> filterEntries(Model model, ServiceShape service) {
+        List<String> out = new ArrayList<>();
+        for (OperationShape op : TopDownIndex.of(model).getContainedOperations(service)) {
+            Filterable.custom(op).ifPresent(c -> {
+                String member = Filterable.queryParamsMember(model, op, c);
+                Filterable.Rules rules = Filterable.rules(model, service, op, c);
+                out.add(String.join("|", op.getId().getName(service), member, rules.uri(), String.join(",", rules.labels())));
+            });
+        }
+        out.sort(String::compareTo);
+        return out;
+    }
+
+    /**
+     * The input member that carries an operation's custom filters is typed {@code CustomFilters} from sdk-core, where
+     * smithy-typescript would write its map ({@code Record<string, string>}): the filters are keyed by field, then by
+     * operator (PROTOCOL.md 18).
+     */
+    @Override
+    public SymbolProvider decorateSymbolProvider(Model model, TypeScriptSettings settings, SymbolProvider symbolProvider) {
+        java.util.Set<ShapeId> members = new java.util.HashSet<>();
+        for (OperationShape op : model.getOperationShapes()) {
+            Filterable.custom(op).ifPresent(c -> model.getShape(op.getInputShape()).flatMap(Shape::asStructureShape)
+                .flatMap(input -> input.getMember(c.member())).ifPresent(m -> members.add(m.getId())));
+        }
+        if (members.isEmpty()) {
+            return symbolProvider;
+        }
+        Symbol customFilters = Symbol.builder()
+            .name("CustomFilters")
+            .namespace(SdkCoreDependency.PACKAGE, "/")
+            .addDependency(SdkCoreDependency.INSTANCE.getDependencies().get(0))
+            .build();
+        return new SymbolProvider() {
+            @Override
+            public Symbol toSymbol(Shape shape) {
+                return members.contains(shape.getId()) ? customFilters : symbolProvider.toSymbol(shape);
+            }
+
+            @Override
+            public String toMemberName(software.amazon.smithy.model.shapes.MemberShape shape) {
+                return symbolProvider.toMemberName(shape);
+            }
+        };
     }
 
     static List<String> sinceEntries(Model model, ServiceShape service) {

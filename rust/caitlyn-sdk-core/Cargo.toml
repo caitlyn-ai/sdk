@@ -35,6 +35,8 @@ getrandom = "0.2"
 sha2 = "0.10"
 hmac = "0.12"
 base64 = "0.22"
+# Custom filters' value patterns (PROTOCOL.md 18): a small, linear-time engine; no look-around or back-references.
+regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 
 [dev-dependencies]
 tokio = { version = "1.40", features = ["full", "test-util"] }

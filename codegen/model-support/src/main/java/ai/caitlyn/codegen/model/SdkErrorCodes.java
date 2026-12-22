@@ -51,6 +51,9 @@ public final class SdkErrorCodes {
         put("FILE_UNREADABLE", "A file could not be read.", EVERY);
         put("HTTP_CLIENT_FAILED", "The HTTP client could not be built, or could not make the request.", EVERY,
             "cannot happen in typescript: it sends with fetch, so there is no HTTP client to build, and a fetch that fails is CONNECTION_ERROR");
+        // The server's code for a custom filter's value (PROTOCOL.md 18), raised by the check made before sending. It is
+        // listed here until the model's ValidationError lists it; then it is the model's.
+        put("INVALID_FILTER_VALUE", "A custom filter's value does not fit the filter rules the server gives for it.", EVERY);
         put("INGESTION_BATCH_FAILED", "An ingestion batch ended failed without a failure code of its own.", EVERY);
         put("INGESTION_BATCH_NOT_PLANNED", "The upload estimate was asked for on a draft batch.", EVERY);
         put("INGESTION_BATCH_NOT_STARTED", "Files were uploaded to a batch that has not started.", EVERY);

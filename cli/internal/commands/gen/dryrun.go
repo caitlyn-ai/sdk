@@ -19,6 +19,11 @@ func DryRun(f *cmdutil.Factory, op *spec.Operation, in *invoke.Input) error {
 	if err != nil {
 		return err
 	}
+	// A custom filter whose value can't be sent is refused, as a real call refuses it before sending, rather than left
+	// out of the URL printed.
+	if err := req.FilterValueRefusal(); err != nil {
+		return err
+	}
 	ws, _ := f.Workspace()
 	endpoint := ""
 	if cfg, err := f.Config(); err == nil {
@@ -31,7 +36,7 @@ func DryRun(f *cmdutil.Factory, op *spec.Operation, in *invoke.Input) error {
 		endpoint = core.WorkspaceEndpoint(ws)
 	}
 	u := strings.TrimRight(endpoint, "/") + req.Path
-	if q := req.Query.Encode(); q != "" {
+	if q := req.EncodeQuery(); q != "" {
 		u += "?" + q
 	}
 	headers := map[string]string{}
@@ -85,7 +90,9 @@ func DryRun(f *cmdutil.Factory, op *spec.Operation, in *invoke.Input) error {
 func Skeleton(w io.Writer, m *spec.Manifest, op *spec.Operation, in *invoke.Input) error {
 	fmt.Fprintf(w, "# Input for %s. Fill in what you need, remove the rest, then:\n#   caitlyn … --from-file this.yaml\n", op.Name)
 	for _, mem := range op.Input {
-		if mem.Location == "label" || mem.Idempotency || (op.IfMatch != nil && mem.Name == op.IfMatch.Member) {
+		// Custom filters are given with --filter, whose help lists them; a file may hold them too (input.go,
+		// customFilterClauses), but the skeleton can't describe them, since they come from the server's rules.
+		if mem.Location == "label" || mem.Location == "queryParams" || mem.Idempotency || (op.IfMatch != nil && mem.Name == op.IfMatch.Member) {
 			continue
 		}
 		skeletonMember(w, m, mem, 0, map[string]bool{})

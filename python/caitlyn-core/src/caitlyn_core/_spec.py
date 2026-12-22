@@ -9,7 +9,9 @@ from typing import Literal
 
 from ._errors import CaitlynError
 
-Location = Literal["label", "greedy_label", "query", "header", "body", "payload"]
+Location = Literal["label", "greedy_label", "query", "query_params", "header", "body", "payload"]
+"""``query_params`` is the custom filters member (PROTOCOL.md 18): its ``CustomFilters`` are sent as
+``filter[<field>][<operator>]`` parameters after the others."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +40,9 @@ class OperationSpec:
     since: str | None = None
     ranges: tuple[tuple[str, str, float | None, float | None], ...] = ()
     """The @range rules the request carries (PROTOCOL.md 3): ``(where, path, min, max)``, as ``_ranges`` reads them."""
+    filter_rules: tuple[str, str] | None = None
+    """For an operation with custom filters (PROTOCOL.md 18): the operation that reads their rules, as ``(name, uri)``,
+    its labels a subset of this operation's own, filled from the call."""
     stability: str = "ga"
     streaming: bool = False
     payload_media_type: str | None = None

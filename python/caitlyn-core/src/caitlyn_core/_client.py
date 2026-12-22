@@ -30,6 +30,7 @@ from ._protocol import (
     build_request,
     check_since,
     error_from_problem,
+    label_text,
     read_error,
     read_result,
     sdk_error,
@@ -48,6 +49,18 @@ from ._retry import (
     parse_retry_after,
     storage_stall_message,
     transport_retry_delay,
+)
+from ._filters import (
+    AsyncRulesCache,
+    Clause,
+    RulesCache,
+    clauses,
+    filter_problems,
+    finite_problems,
+    parse_rules,
+    reject_json_constant,
+    refusal,
+    rules_path,
 )
 from ._spec import OperationSpec
 from ._sse import SseDecoder, SseMessage
@@ -243,6 +256,33 @@ class _CoreBase:
             hook.after_attempt(call.context, request, response, error)
 
     @staticmethod
+    def _filter_call(spec: OperationSpec, params: Mapping[str, object]) -> tuple[list[Clause], OperationSpec] | None:
+        """A call's custom filters and the read of their rules (PROTOCOL.md 18), or None when it sends none. A number
+        that is not finite is refused here, before the rules are read."""
+        member = next((m for m in spec.members if m.location == "query_params"), None)
+        if spec.filter_rules is None or member is None:
+            return None
+        cs = clauses(cast("Mapping[str, Mapping[str, object]] | None", params.get(member.name)))
+        if not cs:
+            return None
+        if problems := finite_problems(cs):
+            raise refusal(problems, spec.errors.get(400, CaitlynError))
+        labels = {m.wire: label_text(params[m.name]) for m in spec.members if m.location == "label" and params.get(m.name) is not None}
+        greedy = {m.wire: label_text(params[m.name]) for m in spec.members if m.location == "greedy_label" and params.get(m.name) is not None}
+        name, uri = spec.filter_rules
+        return cs, OperationSpec(name=name, method="GET", uri=rules_path(uri, labels, greedy), errors=spec.errors, retry_safe=True)
+
+    @staticmethod
+    def _refuse_filters(spec: OperationSpec, cs: Sequence[Clause], rules: dict[str, Any] | None) -> bool:
+        """Whether the rules refuse any clause; no rules (they could not be read) refuse nothing."""
+        return rules is not None and bool(filter_problems(rules, cs))
+
+    @staticmethod
+    def _raise_filters(spec: OperationSpec, cs: Sequence[Clause], rules: dict[str, Any] | None) -> None:
+        if rules is not None and (problems := filter_problems(rules, cs)):
+            raise refusal(problems, spec.errors.get(400, CaitlynError))
+
+    @staticmethod
     def _connection_error(spec: OperationSpec, error: httpx.TransportError) -> CaitlynConnectionError:
         """PROTOCOL.md 6.5: no response, or the connection failed while the body was read. Raised ``from`` the
         httpx error, which stays the ``__cause__``."""
@@ -276,6 +316,8 @@ class SyncClientCore(_CoreBase):
         self.auth = SyncAuthSession(a if isinstance(a, Auth) else None, config.endpoint, config.workspace, self._http)
         """The client's sign-in: its token, and the ``OAuth`` mode's sign-in steps."""
         self._send_auth: httpx.Auth | None = self.auth if isinstance(a, Auth) else a
+        self._filter_rules = RulesCache()
+        """Each operation's custom-filter rules, by rules path (PROTOCOL.md 18)."""
 
     def close(self) -> None:
         if self._owns_http:
@@ -287,6 +329,7 @@ class SyncClientCore(_CoreBase):
         policy = self.config.retry
         retry_cost: int | None = None  # the cost of this call's last retry (PROTOCOL.md 6.4.6)
         try:
+            self._check_filters(spec, call.context.params)
             while True:
                 request, span = self._request_for(self._http, call, _accept(spec))
                 try:
@@ -333,6 +376,31 @@ class SyncClientCore(_CoreBase):
         except BaseException as e:
             call.finish(e)
             raise
+
+    def _check_filters(self, spec: OperationSpec, params: Mapping[str, object]) -> None:
+        """The custom-filter check (PROTOCOL.md 18): refuses as the server would, with status 0, before sending. Rules
+        from the cache that refuse are read again once first, so a field added since is not refused."""
+        found = self._filter_call(spec, params)
+        if found is None:
+            return
+        cs, rules_spec = found
+        rules, cached = self._filter_rules.get(rules_spec.uri, lambda: self._read_rules(rules_spec))
+        if cached and self._refuse_filters(spec, cs, rules):
+            rules = self._filter_rules.reread(rules_spec.uri, lambda: self._read_rules(rules_spec))
+        self._raise_filters(spec, cs, rules)
+
+    def _read_rules(self, rules_spec: OperationSpec) -> dict[str, Any] | None:
+        """The rules, or None when they can't be read for any reason: the call is then sent unchecked."""
+        try:
+            response, call = self.send(rules_spec, {})
+        except Exception:
+            return None
+        try:
+            return parse_rules(json.loads(response.content, parse_constant=reject_json_constant))
+        except (ValueError, RecursionError):  # not JSON, or JSON nested too deeply to read
+            return None
+        finally:
+            call.finish(None)
 
     def request[M: CaitlynModel](self, spec: OperationSpec, params: Mapping[str, object], result: type[M]) -> M:
         response, call = self.send(spec, params)
@@ -451,6 +519,8 @@ class AsyncClientCore(_CoreBase):
         self.auth = AsyncAuthSession(a if isinstance(a, Auth) else None, config.endpoint, config.workspace, self._http)
         """The client's sign-in: its token, and the ``OAuth`` mode's sign-in steps."""
         self._send_auth: httpx.Auth | None = self.auth if isinstance(a, Auth) else a
+        self._filter_rules = AsyncRulesCache()
+        """Each operation's custom-filter rules, by rules path (PROTOCOL.md 18)."""
 
     async def aclose(self) -> None:
         if self._owns_http:
@@ -461,6 +531,7 @@ class AsyncClientCore(_CoreBase):
         policy = self.config.retry
         retry_cost: int | None = None  # the cost of this call's last retry (PROTOCOL.md 6.4.6)
         try:
+            await self._check_filters(spec, call.context.params)
             while True:
                 request, span = self._request_for(self._http, call, _accept(spec))
                 try:
@@ -513,6 +584,29 @@ class AsyncClientCore(_CoreBase):
         except BaseException as e:
             call.finish(e)
             raise
+
+    async def _check_filters(self, spec: OperationSpec, params: Mapping[str, object]) -> None:
+        """As ``SyncClientCore._check_filters``."""
+        found = self._filter_call(spec, params)
+        if found is None:
+            return
+        cs, rules_spec = found
+        rules, cached = await self._filter_rules.get(rules_spec.uri, lambda: self._read_rules(rules_spec))
+        if cached and self._refuse_filters(spec, cs, rules):
+            rules = await self._filter_rules.reread(rules_spec.uri, lambda: self._read_rules(rules_spec))
+        self._raise_filters(spec, cs, rules)
+
+    async def _read_rules(self, rules_spec: OperationSpec) -> dict[str, Any] | None:
+        try:
+            response, call = await self.send(rules_spec, {})
+        except Exception:
+            return None
+        try:
+            return parse_rules(json.loads(response.content, parse_constant=reject_json_constant))
+        except (ValueError, RecursionError):  # not JSON, or JSON nested too deeply to read
+            return None
+        finally:
+            call.finish(None)
 
     async def request[M: CaitlynModel](self, spec: OperationSpec, params: Mapping[str, object], result: type[M]) -> M:
         response, call = await self.send(spec, params)

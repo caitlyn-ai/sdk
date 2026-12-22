@@ -326,6 +326,7 @@ as the connection error's is. Every SDK raises each of them wherever its case ca
 | `WAIT_TIMEOUT` | A wait's time limit passed. |
 | `CANCELLED` | The work a wait followed was cancelled, or a sync's plan was declined. |
 | `VALIDATION_FAILED` | A value is outside the range its member declares (a `limit` of 500 where the most is 100): refused before anything is sent, as the same validation error the server's 400 raises, but with `status` 0, and one entry in `errors` per value naming the query parameter (`parameter`) or the body value (`pointer`) as the server would. One check handles both. |
+| `INVALID_FILTER_VALUE` | A custom filter's value does not fit the filter rules the server gives for its field: refused before anything is sent, as the server's 400 would be, with `status` 0 and one entry in `errors` per filter naming its query parameter (`parameter`). A custom filter the rules do not list is refused the same way with `UNKNOWN_FILTER`, and a mix of the two with `VALIDATION_FAILED`. When the rules can't be read, nothing is checked and the server decides. |
 | `DECODE_FAILED` | A response or an event could not be read as the operation's output. |
 | `SERIALISATION_FAILED` | A request could not be serialised. |
 | `HTTP_CLIENT_FAILED` | The HTTP client could not be built, or could not make the request. Not in TypeScript, which sends with `fetch`. |

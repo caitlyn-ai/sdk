@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.rust;
 
+import ai.caitlyn.codegen.model.Filterable;
 import java.util.HashSet;
 import java.util.Set;
 import software.amazon.smithy.codegen.core.CodegenException;
@@ -7,6 +8,7 @@ import software.amazon.smithy.codegen.core.Symbol;
 import software.amazon.smithy.codegen.core.SymbolProvider;
 import software.amazon.smithy.codegen.core.TopologicalIndex;
 import software.amazon.smithy.model.Model;
+import software.amazon.smithy.model.knowledge.OperationIndex;
 import software.amazon.smithy.model.shapes.ListShape;
 import software.amazon.smithy.model.shapes.MapShape;
 import software.amazon.smithy.model.shapes.MemberShape;
@@ -23,11 +25,26 @@ final class RustTypes implements SymbolProvider {
     private final Model model;
     private final ModelFacts facts;
     private final Set<ShapeId> recursive = new HashSet<>();
+    /** The input members that carry an operation's custom filters ({@code @filterable}'s {@code custom.member}). */
+    private final Set<ShapeId> customFilters = new HashSet<>();
 
     RustTypes(Model model, ModelFacts facts) {
         this.model = model;
         this.facts = facts;
         TopologicalIndex.of(model).getRecursiveShapes().forEach(s -> recursive.add(s.getId()));
+        OperationIndex ops = OperationIndex.of(model);
+        model.getOperationShapes().forEach(op -> Filterable.custom(op).ifPresent(c -> ops.getInputShape(op)
+                .flatMap(in -> in.getMember(c.member())).ifPresent(m -> customFilters.add(m.getId()))));
+    }
+
+    /** Whether the member carries an operation's custom filters: the runtime's {@code CustomFilters} (PROTOCOL.md 18). */
+    boolean customFilters(MemberShape m) {
+        return customFilters.contains(m.getId());
+    }
+
+    /** Whether any operation has custom filters, so the crate re-exports the runtime's types for them. */
+    boolean anyCustomFilters() {
+        return !customFilters.isEmpty();
     }
 
     @Override
@@ -48,6 +65,9 @@ final class RustTypes implements SymbolProvider {
 
     /** The Rust type of a member: {@code Option<…>} when optional, boxed when the target can reach itself. */
     String member(MemberShape m) {
+        if (customFilters(m)) {
+            return m.isRequired() ? "rt::CustomFilters" : "Option<rt::CustomFilters>";
+        }
         Shape target = model.expectShape(m.getTarget());
         String base = base(target);
         if ((target.isStructureShape() || target.isUnionShape()) && recursive.contains(target.getId())) {

@@ -36,6 +36,7 @@ await build({
     'browser-guard.test': path.join(root, 'test/browser-guard.test.ts'),
     'request-handler.test': path.join(root, 'test/request-handler.test.ts'),
     'errors.test': path.join(root, 'test/errors.test.ts'),
+    'filters.test': path.join(root, 'test/filters.test.ts'),
   },
   alias: sources,
   plugins: [runtimeFromSource],

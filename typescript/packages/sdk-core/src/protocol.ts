@@ -40,7 +40,7 @@ import {
   valueOf,
   type Shape,
 } from './runtime/schema.js';
-import { collectBody, parseDateTime, quoteHeader, splitHeader, uuid, writeDateTime } from './runtime/serde.js';
+import { collectBody, encodeLabel, parseDateTime, quoteHeader, splitHeader, uuid, writeDateTime } from './runtime/serde.js';
 
 export { RAW_BODY_LIMIT, rawBodyOf } from './raw-body.js';
 
@@ -108,9 +108,6 @@ interface OperationSchema {
 type Endpoint = { url: URL; headers?: Record<string, string[]> } | { protocol: string; hostname: string; port?: number; path: string; query?: Record<string, string>; headers?: Record<string, string> };
 
 const hasOwn = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
-
-/** encodeURIComponent, plus the characters RFC 3986 reserves that it leaves alone. */
-const encodeLabel = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 /** A JSON value for a member, as smithy-typescript's JSON serializer writes it. */
 function toJson(s: Shape, value: any): unknown {

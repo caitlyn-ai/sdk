@@ -1,6 +1,7 @@
 package ai.caitlyn.codegen.rust;
 
 import ai.caitlyn.codegen.model.CaitlynTraits;
+import ai.caitlyn.codegen.model.Filterable;
 import ai.caitlyn.codegen.model.ScopeTree;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -32,6 +33,7 @@ import software.amazon.smithy.model.shapes.StructureShape;
 import software.amazon.smithy.model.shapes.UnionShape;
 import software.amazon.smithy.model.traits.ErrorTrait;
 import software.amazon.smithy.model.traits.HttpErrorTrait;
+import software.amazon.smithy.model.traits.HttpTrait;
 import software.amazon.smithy.model.traits.HttpResponseCodeTrait;
 import software.amazon.smithy.model.traits.RetryableTrait;
 import software.amazon.smithy.model.traits.TitleTrait;
@@ -195,6 +197,9 @@ final class ServiceGenerator {
                 case LABEL -> "Sent in the path.";
                 case QUERY -> "Sent as the query parameter `" + p.wire() + "`.";
                 case HEADER -> "Sent as the `" + p.wire() + "` header.";
+                case QUERY_PARAMS -> "Sent as `filter[<field>][<operator>]` query parameters, in order, once the operation's filter "
+                        + "rules accept them: a field or operator they don't list, or a value that doesn't fit, is refused before "
+                        + "sending (PROTOCOL.md 18).";
                 default -> "";
             };
             CaitlynTraits.since(m).ifPresent(s -> d.append("\n\nSince Caitlyn ").append(s).append(": refused before sending to an older server."));
@@ -279,9 +284,64 @@ final class ServiceGenerator {
                         + Names.str(p.member().getMemberName()) + "));\n    }\n");
             }
         }
+        List<String> parts = pathParts(op, op.http.getUri());
+        if (op.http.getUri().getQueryLiterals().size() > 0) {
+            throw new CodegenException(op.op.getId() + ": query literals in @http are not supported yet");
+        }
+        Optional<OperationInfo.Param> customFilters = op.fields.stream().filter(p -> p.location() == HttpBinding.Location.QUERY_PARAMS).findFirst();
+        boolean mutated = op.fields.stream().anyMatch(p -> p.location() == HttpBinding.Location.QUERY || p.location() == HttpBinding.Location.HEADER)
+                || op.all.stream().anyMatch(p -> p.location() == HttpBinding.Location.DOCUMENT) || !sinceMembers(op).isEmpty()
+                || customFilters.isPresent();
+        w.l("    let " + (mutated ? "mut " : "") + "req = rt::Request::new([" + String.join(", ", parts) + "].concat());\n");
+        for (OperationInfo.Param p : op.fields) {
+            if (p.location() != HttpBinding.Location.QUERY && p.location() != HttpBinding.Location.HEADER) {
+                continue;
+            }
+            String set = p.location() == HttpBinding.Location.QUERY ? "req.query(" : "req.header(";
+            Shape t = target(p.member());
+            String v = "input." + p.field();
+            if (t instanceof ListShape list) {
+                Shape item = model.expectShape(list.getMember().getTarget());
+                String iter = p.member().isRequired() ? v + ".iter()" : v + ".iter().flatten()";
+                w.l("    for v in " + iter + " {\n        " + set + Names.str(p.wire()) + ", " + format(item, "v", p.member()) + ");\n    }\n");
+            } else if (!p.member().isRequired()) {
+                w.l("    if let Some(v) = &" + v + " {\n        " + set + Names.str(p.wire()) + ", " + format(t, "v", p.member()) + ");\n    }\n");
+            } else {
+                w.l("    " + set + Names.str(p.wire()) + ", " + format(t, t.isTimestampShape() ? "&" + v : v, p.member()) + ");\n");
+            }
+        }
+        customFilters.ifPresent(p -> {
+            // PROTOCOL.md 18: the runtime checks them against the rules read with the same labels, then sends them.
+            Filterable.Custom custom = Filterable.custom(op.op).orElseThrow(() ->
+                    new CodegenException(p.member().getId() + ": @httpQueryParams is only for @filterable's custom.member"));
+            Filterable.Rules rules = Filterable.rules(model, service, op.op, custom);
+            // Filterable.rules refuses a rules read the SDKs leave out, so it has an operation here.
+            OperationInfo rulesOp = info(rules.operation().getId());
+            String path = "[" + String.join(", ", pathParts(op, rules.operation().expectTrait(HttpTrait.class).getUri())) + "].concat()";
+            String v = "input." + p.field();
+            String call = "req.custom_filters(&OP_" + Names.constant(rulesOp.name) + ", " + path + ", ";
+            w.l(p.member().isRequired() ? "    " + call + "&" + v + ");\n"
+                    : "    if let Some(v) = &" + v + " {\n        " + call + "v);\n    }\n");
+        });
+        for (OperationInfo.Param p : sinceMembers(op)) {
+            w.l("    if " + isSet(p) + " {\n        req.since(" + Names.str(p.member().getMemberName()) + ", "
+                    + Names.str(CaitlynTraits.since(p.member()).orElseThrow()) + ");\n    }\n");
+        }
+        if (op.all.stream().anyMatch(p -> p.location() == HttpBinding.Location.DOCUMENT)) {
+            w.l("    req.json_body(input)?;\n");
+        }
+        w.l("    Ok(req)\n}\n\n");
+    }
+
+    /**
+     * The parts of a request path, joined with {@code concat()}: literals, and each label filled from {@code op}'s own
+     * input and escaped. {@code uri} is the operation's own, or its custom filters' rules read, whose labels are all
+     * labels of {@code op} ({@code Filterable.rules}).
+     */
+    private List<String> pathParts(OperationInfo op, software.amazon.smithy.model.pattern.UriPattern uri) {
         List<String> parts = new ArrayList<>();
         StringBuilder literal = new StringBuilder();
-        for (SmithyPattern.Segment seg : op.http.getUri().getSegments()) {
+        for (SmithyPattern.Segment seg : uri.getSegments()) {
             literal.append('/');
             if (seg.isLabel()) {
                 OperationInfo.Param p = op.param(seg.getContent()).orElseThrow();
@@ -301,37 +361,7 @@ final class ServiceGenerator {
         if (literal.length() > 0 || parts.isEmpty()) {
             parts.add(Names.str(literal.toString()));
         }
-        if (op.http.getUri().getQueryLiterals().size() > 0) {
-            throw new CodegenException(op.op.getId() + ": query literals in @http are not supported yet");
-        }
-        boolean mutated = op.fields.stream().anyMatch(p -> p.location() == HttpBinding.Location.QUERY || p.location() == HttpBinding.Location.HEADER)
-                || op.all.stream().anyMatch(p -> p.location() == HttpBinding.Location.DOCUMENT) || !sinceMembers(op).isEmpty();
-        w.l("    let " + (mutated ? "mut " : "") + "req = rt::Request::new([" + String.join(", ", parts) + "].concat());\n");
-        for (OperationInfo.Param p : op.fields) {
-            if (p.location() != HttpBinding.Location.QUERY && p.location() != HttpBinding.Location.HEADER) {
-                continue;
-            }
-            String set = p.location() == HttpBinding.Location.QUERY ? "req.query(" : "req.header(";
-            Shape t = target(p.member());
-            String v = "input." + p.field();
-            if (t instanceof ListShape list) {
-                Shape item = model.expectShape(list.getMember().getTarget());
-                String iter = p.member().isRequired() ? v + ".iter()" : v + ".iter().flatten()";
-                w.l("    for v in " + iter + " {\n        " + set + Names.str(p.wire()) + ", " + format(item, "v", p.member()) + ");\n    }\n");
-            } else if (!p.member().isRequired()) {
-                w.l("    if let Some(v) = &" + v + " {\n        " + set + Names.str(p.wire()) + ", " + format(t, "v", p.member()) + ");\n    }\n");
-            } else {
-                w.l("    " + set + Names.str(p.wire()) + ", " + format(t, t.isTimestampShape() ? "&" + v : v, p.member()) + ");\n");
-            }
-        }
-        for (OperationInfo.Param p : sinceMembers(op)) {
-            w.l("    if " + isSet(p) + " {\n        req.since(" + Names.str(p.member().getMemberName()) + ", "
-                    + Names.str(CaitlynTraits.since(p.member()).orElseThrow()) + ");\n    }\n");
-        }
-        if (op.all.stream().anyMatch(p -> p.location() == HttpBinding.Location.DOCUMENT)) {
-            w.l("    req.json_body(input)?;\n");
-        }
-        w.l("    Ok(req)\n}\n\n");
+        return parts;
     }
 
     /** Input members whose @since is newer than the operation's (PROTOCOL.md 9). */
@@ -478,6 +508,9 @@ final class ServiceGenerator {
 
     /** The Rust parameter type a setter or a positional argument takes for a member. */
     String paramType(MemberShape m) {
+        if (ctx.types().customFilters(m)) {
+            return "impl Into<rt::CustomFilters>";
+        }
         Shape t = target(m);
         if (t.isStringShape() && !t.isEnumShape()) {
             return "impl Into<String>";
@@ -1530,7 +1563,11 @@ fn running(j: &Job) -> bool {
         out.append("\npub use caitlyn_sdk_core::{\n    ApiError, Attachment, Auth, AuthError, AuthSession, AuthorizationUrl, AwsCredentialProvider, AwsCredentials, Call, CallOptions,\n"
                 + "    Callback, CancellationToken, ConnectionError, Created, FieldError, InputError, Items, MemoryTokenStore, NotSupportedByServer,\n"
                 + "    OAuthTokens, Pages, Propagator, Raw, ResponseMetadata, SigningAlgorithm, Started, Stream, TokenStore, UploadFile,\n"
-                + "    WaitOptions, Waiting,\n};\n\n");
+                + "    WaitOptions, Waiting,\n};\n");
+        if (ctx.types().anyCustomFilters()) {
+            out.append("/// An operation's custom filters (PROTOCOL.md 18).\npub use caitlyn_sdk_core::{CustomFilters, FilterValue};\n");
+        }
+        out.append("\n");
         out.append("/// The sign-in modes' option types.\npub mod auth {\n    pub use caitlyn_sdk_core::auth::*;\n    pub use caitlyn_sdk_core::aws::ProviderFn;\n}\n\n");
         out.append("/// This SDK's version.\npub const SDK_VERSION: &str = ").append(Names.str(s.version())).append(";\n\n");
         out.append("/// The Caitlyn release the SDK was generated from (the highest `@since` in the model), sent as `Caitlyn-Sdk-Model`.\n");

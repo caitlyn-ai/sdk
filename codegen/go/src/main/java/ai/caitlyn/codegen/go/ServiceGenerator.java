@@ -1,6 +1,7 @@
 package ai.caitlyn.codegen.go;
 
 import ai.caitlyn.codegen.model.CaitlynTraits;
+import ai.caitlyn.codegen.model.Filterable;
 import ai.caitlyn.codegen.model.ScopeTree;
 import ai.caitlyn.codegen.model.ScopeTree.Fill;
 import ai.caitlyn.codegen.model.ScopeTree.Kind;
@@ -267,6 +268,8 @@ final class ServiceGenerator {
                 case LABEL -> "Sent in the path.";
                 case QUERY -> "Sent as the query parameter " + p.wire() + ".";
                 case HEADER -> "Sent as the " + p.wire() + " header.";
+                case QUERY_PARAMS -> "Sent as filter[<field>][<operator>] query parameters in the order added, once checked against "
+                        + "the filter rules " + Filterable.custom(op.op).map(c -> c.rules().getName()).orElse("") + " gives (built with NewFilters).";
                 default -> "";
             };
             CaitlynTraits.since(m).ifPresent(s -> w.l("\t// Since Caitlyn " + s + ": refused before sending to an older server.\n"));
@@ -280,6 +283,11 @@ final class ServiceGenerator {
             w.l("\t//\n\t// Each is a file (a Path, an *UploadFile), uploaded for this call before it is made, or an UploadID already\n"
                     + "\t// reserved for it and sent, used as it is; they are named in this order.\n");
             w.l("\t" + p.field() + " []File `json:\"-\"`\n");
+            return;
+        }
+        if (p.location() == HttpBinding.Location.QUERY_PARAMS) {
+            // @filterable's custom filters (PROTOCOL.md 18): typed, not the model's map of query parameters
+            w.l("\t" + p.field() + " *CustomFilters `json:\"-\"`\n");
             return;
         }
         w.l("\t" + p.field() + " " + ctx.types().member(m, w) + " `json:\"" + tag + "\"`\n");
@@ -407,17 +415,11 @@ final class ServiceGenerator {
         return GoTypes.pointable(target(p.member())) ? "in." + p.field() + " != nil" : "len(in." + p.field() + ") > 0";
     }
 
-    private void builder(GoWriter w, OperationInfo op) {
-        w.l("func build" + op.name + "(in *" + paramsType(op) + ") (*core.Request, error) {\n");
-        for (OperationInfo.Param p : op.all) {
-            if (p.location() == HttpBinding.Location.LABEL && target(p.member()).isStringShape()) {
-                w.l("\tif in." + p.field() + " == \"\" {\n\t\treturn nil, core.MissingInput(" + Names.str(op.name) + ", "
-                        + Names.str(p.member().getMemberName()) + ")\n\t}\n");
-            }
-        }
+    /** A Go expression for uri's path, its labels filled from the call's params (op's own labels, or a subset of them). */
+    private String pathOf(GoWriter w, OperationInfo op, software.amazon.smithy.model.pattern.UriPattern uri) {
         StringBuilder path = new StringBuilder();
         StringBuilder literal = new StringBuilder();
-        for (SmithyPattern.Segment seg : op.http.getUri().getSegments()) {
+        for (SmithyPattern.Segment seg : uri.getSegments()) {
             literal.append('/');
             if (seg.isLabel()) {
                 OperationInfo.Param p = op.param(seg.getContent()).orElseThrow();
@@ -433,11 +435,32 @@ final class ServiceGenerator {
         if (literal.length() > 0 || path.length() == 0) {
             path.append(path.length() > 0 ? " + " : "").append(Names.str(literal.toString()));
         }
+        return path.toString();
+    }
+
+    private void builder(GoWriter w, OperationInfo op) {
+        w.l("func build" + op.name + "(in *" + paramsType(op) + ") (*core.Request, error) {\n");
+        for (OperationInfo.Param p : op.all) {
+            if (p.location() == HttpBinding.Location.LABEL && target(p.member()).isStringShape()) {
+                w.l("\tif in." + p.field() + " == \"\" {\n\t\treturn nil, core.MissingInput(" + Names.str(op.name) + ", "
+                        + Names.str(p.member().getMemberName()) + ")\n\t}\n");
+            }
+        }
+        String path = pathOf(w, op, op.http.getUri());
         if (op.http.getUri().getQueryLiterals().size() > 0) {
             throw new CodegenException(op.op.getId() + ": query literals in @http are not supported yet");
         }
         w.l("\treq := core.NewRequest(" + path + ")\n");
         for (OperationInfo.Param p : op.fields) {
+            if (p.location() == HttpBinding.Location.QUERY_PARAMS) {
+                // The custom filters, checked before sending against the rules read with this call's labels (PROTOCOL.md 18)
+                Filterable.Custom custom = Filterable.custom(op.op).orElseThrow();
+                Filterable.Rules rules = Filterable.rules(model, service, op.op, custom);
+                w.l("\tif in." + p.field() + " != nil {\n\t\treq.Filters = in." + p.field() + ".Clauses()\n"
+                        + "\t\treq.FilterRulesPath = " + pathOf(w, op, rules.operation().expectTrait(software.amazon.smithy.model.traits.HttpTrait.class).getUri()) + "\n"
+                        + "\t\treq.FilterRulesOperation = " + Names.str(rules.operation().getId().getName()) + "\n\t}\n");
+                continue;
+            }
             if (p.location() != HttpBinding.Location.QUERY && p.location() != HttpBinding.Location.HEADER) {
                 continue;
             }
@@ -1629,6 +1652,13 @@ final class ServiceGenerator {
     private void staticFiles() {
         GoSettings s = ctx.settings();
         String options = resource("options.go.tmpl").replace("{{CORE}}", s.coreModule()).replace("{{PACKAGE}}", s.packageName());
+        if (ops.values().stream().anyMatch(op -> Filterable.custom(op.op).isPresent())) {
+            // Custom filters (PROTOCOL.md 18), only in an SDK with an operation that takes them
+            options += "\n// CustomFilters are a call's custom filters, sent as filter[<field>][<operator>]=<value> once checked against the\n"
+                    + "// filter rules the server gives for them. Build them with NewFilters.\ntype CustomFilters = core.CustomFilters\n\n"
+                    + "// NewFilters returns an empty set of custom filters: NewFilters().Eq(\"metadata.pageType\", \"guide\").Lte(\"metadata.sinceVersion\", \"5.120\").\n"
+                    + "func NewFilters() *CustomFilters { return core.NewFilters() }\n";
+        }
         ctx.fileManifest().writeFile("options.go", GoWriter.HEADER + options);
         String title = service.getTrait(software.amazon.smithy.model.traits.TitleTrait.class).map(t -> t.getValue()).orElse("Caitlyn API");
         ctx.fileManifest().writeFile("doc.go", GoWriter.HEADER + Names.comment("Package " + s.packageName() + " is the Go SDK for the "

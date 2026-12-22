@@ -20870,27 +20870,29 @@
         "scope": "files:read"
       },
       "filterable": {
-        "folder": [
-          "eq"
-        ],
-        "status": [
-          "eq"
-        ],
-        "name": [
-          "startsWith"
-        ],
-        "externalId": [
-          "eq"
-        ],
-        "contentType": [
-          "startsWith"
-        ],
-        "sha256": [
-          "eq"
-        ],
-        "outOfDate": [
-          "eq"
-        ]
+        "fields": {
+          "contentType": [
+            "startsWith"
+          ],
+          "externalId": [
+            "eq"
+          ],
+          "folder": [
+            "eq"
+          ],
+          "name": [
+            "startsWith"
+          ],
+          "outOfDate": [
+            "eq"
+          ],
+          "sha256": [
+            "eq"
+          ],
+          "status": [
+            "eq"
+          ]
+        }
       },
       "sortable": {
         "fields": [
@@ -21476,9 +21478,11 @@
         "scope": "files:read"
       },
       "filterable": {
-        "parent": [
-          "eq"
-        ]
+        "fields": {
+          "parent": [
+            "eq"
+          ]
+        }
       },
       "errors": [
         {
@@ -22282,18 +22286,20 @@
         "scope": "knowledge-bases:read"
       },
       "filterable": {
-        "action": [
-          "eq"
-        ],
-        "outcome": [
-          "eq"
-        ],
-        "status": [
-          "eq"
-        ],
-        "resolution": [
-          "eq"
-        ]
+        "fields": {
+          "action": [
+            "eq"
+          ],
+          "outcome": [
+            "eq"
+          ],
+          "resolution": [
+            "eq"
+          ],
+          "status": [
+            "eq"
+          ]
+        }
       },
       "errors": [
         {
@@ -22575,9 +22581,11 @@
         "scope": "knowledge-bases:read"
       },
       "filterable": {
-        "status": [
-          "eq"
-        ]
+        "fields": {
+          "status": [
+            "eq"
+          ]
+        }
       },
       "errors": [
         {
@@ -22838,9 +22846,11 @@
         "scope": "knowledge-bases:read"
       },
       "filterable": {
-        "status": [
-          "eq"
-        ]
+        "fields": {
+          "status": [
+            "eq"
+          ]
+        }
       },
       "errors": [
         {
@@ -23826,18 +23836,20 @@
         "scope": "files:read"
       },
       "filterable": {
-        "target.type": [
-          "eq"
-        ],
-        "target.id": [
-          "eq"
-        ],
-        "kind": [
-          "eq"
-        ],
-        "status": [
-          "eq"
-        ]
+        "fields": {
+          "kind": [
+            "eq"
+          ],
+          "status": [
+            "eq"
+          ],
+          "target.id": [
+            "eq"
+          ],
+          "target.type": [
+            "eq"
+          ]
+        }
       },
       "errors": [
         {

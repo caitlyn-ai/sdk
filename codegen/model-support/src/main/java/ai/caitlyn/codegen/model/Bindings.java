@@ -12,13 +12,27 @@ import software.amazon.smithy.model.shapes.ServiceShape;
 public final class Bindings {
     private Bindings() {}
 
-    /** Fails early, naming the operation, on bindings no generator supports yet. */
+    /**
+     * Fails early, naming the operation, on bindings no generator supports: {@code @httpPrefixHeaders} anywhere, and
+     * {@code @httpQueryParams} on any member but the one {@code @filterable}'s {@code custom.member} names (PROTOCOL.md
+     * 18), whose rules read must also be one the generators can call.
+     */
     public static void checkSupported(Model model, ServiceShape service) {
         HttpBindingIndex http = HttpBindingIndex.of(model);
         for (OperationShape op : TopDownIndex.of(model).getContainedOperations(service)) {
+            java.util.Optional<Filterable.Custom> custom = Filterable.custom(op);
+            custom.ifPresent(c -> {
+                Filterable.queryParamsMember(model, op, c);
+                Filterable.rules(model, service, op, c);
+            });
             for (HttpBinding b : http.getRequestBindings(op).values()) {
-                if (b.getLocation() == HttpBinding.Location.PREFIX_HEADERS || b.getLocation() == HttpBinding.Location.QUERY_PARAMS) {
+                if (b.getLocation() == HttpBinding.Location.PREFIX_HEADERS) {
                     throw new CodegenException(op.getId() + ": @" + b.getLocation() + " bindings are not supported yet");
+                }
+                if (b.getLocation() == HttpBinding.Location.QUERY_PARAMS
+                        && !custom.map(c -> c.member().equals(b.getMemberName())).orElse(false)) {
+                    throw new CodegenException(op.getId() + ": @httpQueryParams is supported only on the member"
+                            + " @filterable's custom.member names (PROTOCOL.md 18)");
                 }
             }
         }

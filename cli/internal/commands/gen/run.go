@@ -36,6 +36,9 @@ type Run struct {
 	UI  *ui.UI
 	// location is the last call's Location header: a create's 202 names what it made there
 	location string
+	// identifiersOnly makes input() fill the identifiers alone, from the arguments, their flags and the defaults:
+	// completion reads nothing else, so --from-file - can't block it on stdin.
+	identifiersOnly bool
 }
 
 // UIFor returns the UI the root command set up.

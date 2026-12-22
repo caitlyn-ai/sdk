@@ -273,6 +273,7 @@ impl ClientBuilder {
                 server_version: Mutex::new(None),
                 spool_dir: self.spool_dir,
                 storage_stall_timeout: self.storage_stall_timeout,
+                filter_rules: crate::filters::RulesCache::default(),
             }),
         })
     }
@@ -329,6 +330,8 @@ struct Inner {
     server_version: Mutex<Option<String>>,
     spool_dir: Option<std::path::PathBuf>,
     storage_stall_timeout: Option<Duration>,
+    /// Custom filters' rules, by rules path (PROTOCOL.md 18).
+    filter_rules: crate::filters::RulesCache,
 }
 
 impl std::fmt::Debug for Client {
@@ -384,6 +387,11 @@ impl Client {
         self.inner.storage_stall_timeout
     }
 
+    /// Custom filters' rules read so far (PROTOCOL.md 18).
+    pub(crate) fn filter_rules_cache(&self) -> &crate::filters::RulesCache {
+        &self.inner.filter_rules
+    }
+
     pub(crate) fn budget(&self) -> &crate::budget::RetryBudget {
         &self.inner.budget
     }
@@ -421,6 +429,57 @@ impl Client {
                 reason: "is required: call .if_match(etag)".to_owned(),
             }));
         }
+        let mut req = req;
+        if let Some(call) = req.filters.take() {
+            self.apply_filters(call, &mut req, opts).await?;
+        }
+        self.dispatch(op, req, opts).await
+    }
+
+    /// Checks a call's custom filters against their rules and adds them to the query (PROTOCOL.md 18). Rules that
+    /// can't be read skip the check: the server decides.
+    async fn apply_filters(&self, call: crate::filters::FilterCall, req: &mut Request, opts: &CallOptions) -> Result<(), Error> {
+        use crate::filters;
+        let problems = filters::not_finite(&call.filters);
+        if !problems.is_empty() {
+            return Err(filters::refusal(problems));
+        }
+        let read = || self.read_filter_rules(call.rules, &call.rules_path, opts);
+        let (rules, cached) = self.filter_rules_cache().get(&call.rules_path, read).await;
+        if let Some(rules) = rules {
+            let mut problems = filters::check(&rules, &call.filters);
+            // Rules read by an earlier call may be older than the field: read them again once before refusing.
+            if !problems.is_empty() && cached {
+                problems = match self.read_filter_rules(call.rules, &call.rules_path, opts).await {
+                    Some(fresh) => {
+                        let fresh = std::sync::Arc::new(fresh);
+                        self.filter_rules_cache().replace(&call.rules_path, fresh.clone());
+                        filters::check(&fresh, &call.filters)
+                    }
+                    None => Vec::new(),
+                };
+            }
+            if !problems.is_empty() {
+                return Err(filters::refusal(problems));
+            }
+        }
+        req.query.extend(filters::query(&call.filters));
+        Ok(())
+    }
+
+    /// Reads custom filters' rules with the operation that renders them; `None` when they can't be read, whatever the
+    /// reason (a refusal such as 403 or 404, no response, a body that is not the rules).
+    async fn read_filter_rules(&self, op: &'static Operation, path: &str, opts: &CallOptions) -> Option<crate::filters::FilterRules> {
+        let resp = self.dispatch(op, Request::new(path), &opts.cancellation_only()).await.ok()?;
+        if !resp.inner.status().is_success() {
+            return None;
+        }
+        let bytes = resp.inner.bytes().await.ok()?;
+        serde_json::from_slice(&bytes).ok()
+    }
+
+    /// Sends a checked request: the attempts, retries and telemetry.
+    async fn dispatch(&self, op: &'static Operation, req: Request, opts: &CallOptions) -> Result<Response, Error> {
         let idempotency_key = op
             .idempotency_header
             .map(|_| opts.idempotency_key.clone().unwrap_or_else(|| uuid::Uuid::new_v4().to_string()));

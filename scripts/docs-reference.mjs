@@ -752,6 +752,21 @@ export function sinceCell(op, sdkSince = new Map(), { site = false } = {}) {
   return `Caitlyn ${op.since}${sdk ? `${site ? '<br>' : ' · '}SDKs ${sdk.version}${sdk.beta ? `${site ? ' ' : ' · '}[Beta](${INSTALL_BETA} "${BETA_TITLE}")` : ''}` : ''}`;
 }
 
+/**
+ * The line under a request's members about its filters (PROTOCOL.md 18), from its @filterable: the structure
+ * ({fields, custom}) or the old map of fixed filters. The fixed filters are members, listed above it; an operation with
+ * custom filters says they are listed by its rules read, and links to that operation's page.
+ */
+export function filterNote(filterable) {
+  if (!filterable) return null;
+  const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const custom = isObject(filterable.fields) || isObject(filterable.custom) ? filterable.custom : undefined;
+  const unknown = '400 [`UNKNOWN_FILTER`](/errors/UNKNOWN_FILTER/)';
+  if (!custom) return `Filters combine with AND. A filter or operator not listed here is refused with ${unknown}.`;
+  const rules = local(custom.rules);
+  return `Filters combine with AND. Custom filters, \`filter[${custom.path}.<key>][<operator>]\`, are on fields each resource defines: [${rules}](/reference/${kebab(rules)}/) lists them with their operators and values, and the SDKs check them against it before sending. A filter or operator not listed here or there is refused with ${unknown}, and a custom filter's value that does not fit with 400 [\`INVALID_FILTER_VALUE\`](/errors/INVALID_FILTER_VALUE/).`;
+}
+
 function operationPage(ast, op, typePages, examples, opsUsingError) {
   const t = op.shape.traits ?? {};
   // An operation no release serves yet (scripts/docs-model.mjs: the pre-release case) says so, with the release it
@@ -834,9 +849,8 @@ function operationPage(ast, op, typePages, examples, opsUsingError) {
   if (reqTable) siteParts.set(reqTable, memberTree(ast, inMembers, typePages, { grouped: true, idPrefix: 'request', hideBeta }));
   const filterable = t[C('filterable')];
   const sortable = t[C('sortable')];
-  if (filterable) {
-    out.push('Filters combine with AND. A filter or operator not listed here is refused with 400 [`UNKNOWN_FILTER`](/errors/UNKNOWN_FILTER/).', '');
-  }
+  const filters = filterNote(filterable);
+  if (filters) out.push(filters, '');
   if (sortable) out.push(`Sortable by ${sortable.fields.map((f) => `\`${f}\``).join(', ')}${sortable.default ? `; the default order is \`${sortable.default}\`` : ''}. Any other field is refused with 400 [\`UNKNOWN_SORT\`](/errors/UNKNOWN_SORT/).`, '');
   if (t[T('paginated')]) out.push('The SDKs page through the list for you: iterate the result and each page is fetched as it is needed ([Pagination](/pagination/)).', '');
 

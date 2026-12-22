@@ -209,6 +209,8 @@ final class ServiceGenerator {
                 + r.min().map(ai.caitlyn.codegen.model.Ranges::number).orElse("None") + ", "
                 + r.max().map(ai.caitlyn.codegen.model.Ranges::number).orElse("None") + ")").collect(Collectors.joining(", ")));
         }
+        // The custom filters' rules read (PROTOCOL.md 18): the runtime reads them and checks the filters before sending
+        o.filterRules.ifPresent(r -> w.write("filter_rules=($L, $L),", Names.pyString(r.operation().getId().getName()), Names.pyString(r.uri())));
         w.write("stability=$L,", Names.pyString(o.stability));
         if (o.kind == OperationInfo.Kind.STREAM) {
             w.write("streaming=True,");
@@ -219,6 +221,15 @@ final class ServiceGenerator {
         payloadMediaType(o).ifPresent(mt -> w.write("payload_media_type=$L,", Names.pyString(mt)));
         w.dedent();
         w.write(")\n");
+    }
+
+    /** A parameter's type hint: the custom filters member is the runtime's {@code CustomFilters} (PROTOCOL.md 18). */
+    private String paramType(OperationInfo.Param p, PythonWriter w) {
+        if (p.binding().getLocation() == HttpBinding.Location.QUERY_PARAMS) {
+            w.importFrom(CORE, "CustomFilters");
+            return "CustomFilters";
+        }
+        return hints.of(p.member(), TypeHints.Mode.INPUT, w);
     }
 
     private Optional<String> payloadMediaType(OperationInfo o) {
@@ -915,7 +926,7 @@ final class ServiceGenerator {
             if (p.binding().getLocation() == HttpBinding.Location.PAYLOAD && model.expectShape(p.member().getTarget()).hasTrait(StreamingTrait.class)) {
                 throw new CodegenException(o.op.getId() + ": streaming request payloads are not supported yet");
             }
-            String type = hints.of(p.member(), TypeHints.Mode.INPUT, w);
+            String type = paramType(p, w);
             String value = p.name();
             Optional<String> attachFor = attachmentsPurpose(m, p);
             if (attachFor.isPresent()) {
@@ -1932,6 +1943,10 @@ final class ServiceGenerator {
             for (String n : ModelFacts.CORE_EXPORTS) {
                 w.importFrom(CORE, n);
                 names.add(n);
+            }
+            if (ops.stream().anyMatch(o -> o.filterRules.isPresent())) {
+                w.importFrom(CORE, "CustomFilters");
+                names.add("CustomFilters");
             }
             model.shapes().filter(s -> !s.isMemberShape()).sorted().forEach(s -> {
                 if (s.isStructureShape() && s.hasTrait(software.amazon.smithy.model.traits.ErrorTrait.class) && inService(s)) {

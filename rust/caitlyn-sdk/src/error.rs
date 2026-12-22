@@ -476,6 +476,8 @@ impl ErrorCode {
     pub const INGESTION_ITEM_HAS_NO_FILE: &'static str = "INGESTION_ITEM_HAS_NO_FILE";
     /// `INGESTION_ITEM_REFUSED`: raised by the SDK itself, with status 0. An item a sync added to its batch was refused.
     pub const INGESTION_ITEM_REFUSED: &'static str = "INGESTION_ITEM_REFUSED";
+    /// `INVALID_FILTER_VALUE`: raised by the SDK itself, with status 0. A custom filter's value does not fit the filter rules the server gives for it.
+    pub const INVALID_FILTER_VALUE: &'static str = "INVALID_FILTER_VALUE";
     /// `JOB_FAILED`: raised by the SDK itself, with status 0. A job ended failed without an error code of its own.
     pub const JOB_FAILED: &'static str = "JOB_FAILED";
     /// `NO_FINAL_EVENT`: raised by the SDK itself, with status 0. A stream ended without its final event.

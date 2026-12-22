@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/spf13/pflag"
@@ -16,6 +17,7 @@ import (
 	"github.com/caitlyn-ai/sdk/cli/internal/invoke"
 	"github.com/caitlyn-ai/sdk/cli/internal/output"
 	"github.com/caitlyn-ai/sdk/cli/internal/spec"
+	"github.com/caitlyn-ai/sdk/go/core"
 )
 
 type pflagFlag = pflag.Flag
@@ -84,18 +86,89 @@ func (r *Run) input() error {
 			in.Set(m, v)
 		}
 	}
-	// --from-file first, so flags override it
-	if c.Op != nil {
+	// --from-file first, so flags override it. Custom filters (PROTOCOL.md 18) are the exception: the file's, each
+	// --set's and each --filter's are gathered in one set, and the same field and operator given twice anywhere is a
+	// usage error, because the server refuses a repeat and the CLI won't send only one of the two.
+	var custom *customFilterSet
+	if c.Op != nil && !r.identifiersOnly {
 		if path, _ := cmd.Flags().GetString("from-file"); path != "" {
 			if err := r.fromFile(path); err != nil {
 				return err
 			}
 		}
+		if cu := c.Op.Filterable; cu != nil && cu.Custom != nil {
+			custom = newCustomFilterSet(c.Op)
+			if v, ok := in.Values[cu.Custom.Member]; ok {
+				if err := custom.addValue(v, func(key string) string { return cu.Custom.Member + " " + strconv.Quote(key) }); err != nil {
+					return err
+				}
+			}
+		}
+		// Custom filters set by path share one map, so a list can be built by index across --sets (in[0], then in[1]);
+		// each path is checked against those set before it, so a repeat is still refused. They are added once, after.
+		customSets := map[string]any{}
+		var customWrites []customSetWrite
 		if sets, _ := cmd.Flags().GetStringArray("set"); len(sets) > 0 {
 			for _, s := range sets {
+				if custom != nil {
+					if top := setTop(c.Op, s); top != nil && top.Name == c.Op.Filterable.Custom.Member {
+						if path, _, _ := strings.Cut(s, "="); strings.Contains(path, "filter[") {
+							// A path splits at dots, and a filter[<field>][<operator>] key holds them: only JSON can set it.
+							return cmdutil.Usagef("--set %q: a filter[<field>][<operator>] key can't be a --set path; set it with --set '%s=json:{\"filter[%s.<key>][eq]\": <value>}', or --set %s.%s.<key>.eq=<value>",
+								s, top.Name, c.Op.Filterable.Custom.Path, top.Name, c.Op.Filterable.Custom.Path)
+						}
+						path, raw, _ := strings.Cut(s, "=")
+						segs := splitPath(path)[1:]
+						if len(segs) == 0 || jsonMap(raw) {
+							// The whole member, or a map as JSON at any level (filters.metadata=json:{…}): set on its
+							// own, then added, so a repeat of the file's or of another --set's is refused by field and
+							// operator, and a different filter under the same field prefix is not.
+							// Each filter it writes is checked against the paths set before it, and recorded for those set
+							// after, so either order names the filter and the flags that set it.
+							leaves := jsonLeaves(segs, jsonValue(raw))
+							for _, leaf := range leaves {
+								for _, w := range customWrites {
+									if pathsOverlap(segPath(leaf), w.at) {
+										return cmdutil.Usagef("--set %q: %s is already given (--set %q); give each custom filter once", s, filterAt(leaf), w.set)
+									}
+								}
+							}
+							scratch := map[string]any{}
+							var order []string
+							if err := applySet(f.Manifest(), c.Op, scratch, &order, s); err != nil {
+								return err
+							}
+							if err := custom.addValue(scratch[top.Name], func(string) string { return "--set " + strconv.Quote(s) }); err != nil {
+								return err
+							}
+							for _, leaf := range leaves {
+								customWrites = append(customWrites, customSetWrite{at: segPath(leaf), set: s})
+							}
+							continue
+						}
+						at := segPath(segs)
+						for _, w := range customWrites {
+							if pathsOverlap(at, w.at) {
+								return cmdutil.Usagef("--set %q: %s is already given (--set %q); give each custom filter once", s, filterAt(segs), w.set)
+							}
+						}
+						customWrites = append(customWrites, customSetWrite{at: at, set: s})
+						var order []string
+						if err := applySet(f.Manifest(), c.Op, customSets, &order, s); err != nil {
+							return err
+						}
+						continue
+					}
+				}
 				if err := applySet(f.Manifest(), c.Op, in.Values, &in.Order, s); err != nil {
 					return err
 				}
+			}
+		}
+		if custom != nil {
+			member := c.Op.Filterable.Custom.Member
+			if err := custom.addValue(customSets[member], func(key string) string { return "--set " + strconv.Quote(member+"."+key) }); err != nil {
+				return err
 			}
 		}
 	}
@@ -133,6 +206,9 @@ func (r *Run) input() error {
 	for mem, v := range c.Spec.Fixed {
 		in.Set(mem, v)
 		r.IDs[mem] = v
+	}
+	if r.identifiersOnly {
+		return nil
 	}
 	if c.Op == nil {
 		if len(missing) > 0 {
@@ -211,6 +287,8 @@ func (r *Run) input() error {
 	if op.IdempotencyHd != "" {
 		in.IdempotencyKey, _ = cmd.Flags().GetString("idempotency-key")
 	}
+	// Custom filters given in --from-file or --set come first; --filter adds to them. A field and operator already
+	// given, there or in another --filter, is a usage error.
 	if filters, _ := cmd.Flags().GetStringArray("filter"); len(filters) > 0 {
 		for _, fl := range filters {
 			eq := strings.Index(fl, "=")
@@ -229,6 +307,18 @@ func (r *Run) input() error {
 				}
 			}
 			if m == nil {
+				// A field under the custom part's path is a custom filter (PROTOCOL.md 18), sent as text and checked
+				// against the filter rules before sending.
+				field, operator, ok := splitFilterKey(key)
+				if !ok {
+					return cmdutil.Usagef("--filter %q: write it as field[op]=value, for example status[eq]=failed", fl)
+				}
+				if custom != nil && op.Filterable.IsCustom(field) {
+					if err := custom.add(field, operator, "--filter "+strconv.Quote(fl), val); err != nil {
+						return err
+					}
+					continue
+				}
 				return cmdutil.Usagef("--filter %q: %s can't filter on that; see --help for the fields", fl, op.Name)
 			}
 			v, err := convert(m, m.Type, val)
@@ -237,6 +327,11 @@ func (r *Run) input() error {
 			}
 			in.Set(m.Name, v)
 		}
+	}
+	if clauses := custom.clauses(); len(clauses) > 0 {
+		in.Set(op.Filterable.Custom.Member, clauses)
+	} else if custom != nil {
+		delete(in.Values, op.Filterable.Custom.Member)
 	}
 	if op.Paginated != nil {
 		if n, _ := cmd.Flags().GetInt("limit"); n > 0 {
@@ -464,4 +559,277 @@ func setAt(values map[string]any, path string) bool {
 		}
 	}
 	return true
+}
+
+// jsonValue is a --set value given as JSON, decoded; nil when it is not JSON or can't be read.
+func jsonValue(raw string) any {
+	if !strings.HasPrefix(raw, "json:") {
+		return nil
+	}
+	v, err := output.Decode([]byte(raw[5:]))
+	if err != nil {
+		return nil
+	}
+	return v
+}
+
+// jsonMap reports a --set value given as JSON that holds a map.
+func jsonMap(raw string) bool {
+	_, isMap := jsonValue(raw).(map[string]any)
+	return isMap
+}
+
+// jsonLeaves are the places a map given as JSON at prefix writes, as --set paths: each field and operator, read as
+// addValue reads them (a filter[<field>][<operator>] key at the top, otherwise field names, then an operator). A
+// value that is not a map writes nothing here; addValue refuses it.
+func jsonLeaves(prefix []seg, v any) [][]seg {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return nil
+	}
+	var out [][]seg
+	for _, k := range sortedKeys(m) {
+		var at []seg
+		if inner, isQuery := strings.CutPrefix(k, "filter["); isQuery && len(prefix) == 0 {
+			field, operator, ok := splitFilterKey(strings.Replace(inner, "][", "[", 1))
+			if !ok {
+				continue
+			}
+			at = append(splitPath(field), seg{key: operator})
+		} else {
+			at = append(append([]seg(nil), prefix...), splitPath(k)...)
+		}
+		if _, isMap := m[k].(map[string]any); isMap {
+			out = append(out, jsonLeaves(at, m[k])...)
+			continue
+		}
+		out = append(out, at)
+	}
+	return out
+}
+
+// customSetWrite is a custom filter's --set by path: what it wrote (segPath) and the flag as given.
+type customSetWrite struct{ at, set string }
+
+// segPath writes a --set path's segments after the member as one string, an operator in brackets and after a dot
+// alike (colour[eq] and colour.eq are both colour.eq), so two spellings of one place compare equal.
+func segPath(segs []seg) string {
+	var b strings.Builder
+	for i, sg := range segs {
+		switch {
+		case sg.isIdx:
+			fmt.Fprintf(&b, "[%d]", sg.index)
+		case i > 0:
+			b.WriteString("." + sg.key)
+		default:
+			b.WriteString(sg.key)
+		}
+	}
+	return b.String()
+}
+
+// pathsOverlap reports two --set paths that write the same place, or one inside the other.
+func pathsOverlap(a, b string) bool {
+	inside := func(x, y string) bool { return strings.HasPrefix(y, x+".") || strings.HasPrefix(y, x+"[") }
+	return a == b || inside(a, b) || inside(b, a)
+}
+
+// filterAt names the custom filter a --set path writes, as field[operator] with any list index after it.
+func filterAt(segs []seg) string {
+	last := len(segs)
+	for last > 0 && segs[last-1].isIdx {
+		last--
+	}
+	if last < 2 {
+		return segPath(segs)
+	}
+	keys := make([]string, 0, last-1)
+	for _, sg := range segs[:last-1] {
+		keys = append(keys, sg.key)
+	}
+	return strings.Join(keys, ".") + "[" + segs[last-1].key + "]" + segPath(segs[last:])
+}
+
+// customFilterSet gathers a call's custom filters from --from-file, --set and --filter, in that order, remembering
+// where each was given so that a repeat names both.
+type customFilterSet struct {
+	op      *spec.Operation
+	filters *core.CustomFilters
+	given   map[string]string
+}
+
+func newCustomFilterSet(op *spec.Operation) *customFilterSet {
+	return &customFilterSet{op: op, filters: core.NewFilters(), given: map[string]string{}}
+}
+
+// clauses are the custom filters gathered, in order; none for a nil set.
+func (s *customFilterSet) clauses() []core.FilterClause {
+	if s == nil {
+		return nil
+	}
+	return s.filters.Clauses()
+}
+
+// refuse is the usage error for custom filters in a file or --set that can't be read as filters; it points to
+// --filter, so no filter is dropped without a word.
+func (s *customFilterSet) refuse(why string) error {
+	member, path := s.op.Filterable.Custom.Member, s.op.Filterable.Custom.Path
+	example := fmt.Sprintf("for example %s: {\"filter[%s.<key>][eq]\": <value>}, or --filter %s.<key>[eq]=<value>", member, path, path)
+	return cmdutil.Usagef("%s: %s; give custom filters as filter[<field>][<operator>]: value, %s", member, why, example)
+}
+
+// add adds one custom filter, given as `as`. The same field and operator given before, anywhere, is refused: the
+// server refuses a repeat (VALIDATION_FAILED), so the CLI says so rather than send only one of the two. So is a value
+// that is a map, or a list holding one: a value is text, a number, a boolean or a list of them.
+func (s *customFilterSet) add(field, operator, as string, value any) error {
+	if !s.op.Filterable.IsCustom(field) {
+		return s.refuse(fmt.Sprintf("%s is not a custom filter (they are under %s.)", field, s.op.Filterable.Custom.Path))
+	}
+	key := field + "[" + operator + "]"
+	if prev, ok := s.given[key]; ok {
+		return cmdutil.Usagef("%s: %s is already given (%s); give each custom filter once", as, key, prev)
+	}
+	if holdsMap(value) {
+		kind := "a map"
+		if _, isList := value.([]any); isList {
+			kind = "a list holding a map"
+		}
+		return s.refuse(fmt.Sprintf("%s's value is %s; a value is text, a number, a boolean or a list of them", key, kind))
+	}
+	s.given[key] = as
+	s.filters.Filter(field, operator, value)
+	return nil
+}
+
+// filterOperators are the operators the SDKs name. In the field-then-operator form, one of them (or an operator of the
+// operation's fixed filters) holding a map is read as that operator's value, not as more of the field's name.
+var filterOperators = map[string]bool{"eq": true, "ne": true, "in": true, "lt": true, "lte": true, "gt": true, "gte": true,
+	"startsWith": true, "exists": true}
+
+func (s *customFilterSet) isOperator(k string) bool {
+	if filterOperators[k] {
+		return true
+	}
+	for _, ops := range s.op.Filterable.Fields {
+		for _, o := range ops {
+			if o == k {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// holdsMap reports a map, or a list holding one at any depth.
+func holdsMap(v any) bool {
+	switch x := v.(type) {
+	case map[string]any:
+		return true
+	case []any:
+		for _, item := range x {
+			if holdsMap(item) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// addValue adds the custom filters a file or a --set gives, as the query names them ({"filter[metadata.colour][eq]":
+// "red"}) or by field, then operator, with the field's name whole or split at its dots ({"metadata.colour": {"eq":
+// "red"}}, or {"metadata": {"colour": {"eq": "red"}}}, as --set filters.metadata.colour.eq=red gives), in sorted key
+// order, not the order the file gives. label names where a key was given. Anything that isn't a custom filter is a
+// usage error that points to --filter.
+func (s *customFilterSet) addValue(v any, label func(key string) string) error {
+	switch x := v.(type) {
+	case nil:
+		return nil
+	case []core.FilterClause:
+		for _, cl := range x {
+			if err := s.add(cl.Field, cl.Operator, label(cl.Field+"["+cl.Operator+"]"), cl.Value); err != nil {
+				return err
+			}
+		}
+		return nil
+	case map[string]any:
+		// walk reads a map under field (empty at the top): a key holding a map names more of the field; any other value
+		// is an operator's.
+		var walk func(field string, m map[string]any) error
+		walk = func(field string, m map[string]any) error {
+			for _, k := range sortedKeys(m) {
+				if field == "" {
+					if inner, ok := strings.CutPrefix(k, "filter["); ok {
+						f, o, ok := splitFilterKey(strings.Replace(inner, "][", "[", 1))
+						if !ok || !strings.Contains(inner, "][") {
+							return s.refuse(fmt.Sprintf("%q is not filter[<field>][<operator>]", k))
+						}
+						if err := s.add(f, o, label(k), m[k]); err != nil {
+							return err
+						}
+						continue
+					}
+				}
+				if _, isMap := m[k].(map[string]any); isMap && field != "" && s.op.Filterable.IsCustom(field) && s.isOperator(k) {
+					// Under a custom field, an operator holding a map: the map is the operator's value, which add refuses,
+					// rather than more of the field's name.
+					if err := s.add(field, k, label(field+"."+k), m[k]); err != nil {
+						return err
+					}
+					continue
+				}
+				if inner, ok := m[k].(map[string]any); ok {
+					name := k
+					if field != "" {
+						name = field + "." + k
+					}
+					if err := walk(name, inner); err != nil {
+						return err
+					}
+					continue
+				}
+				if field == "" {
+					return s.refuse(fmt.Sprintf("%q is neither filter[<field>][<operator>] nor a field holding operators", k))
+				}
+				if err := s.add(field, k, label(field+"."+k), m[k]); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		return walk("", x)
+	}
+	return s.refuse(fmt.Sprintf("it is a %s, not a map", jsonKind(v)))
+}
+
+func sortedKeys(m map[string]any) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// jsonKind names a decoded JSON value's kind for a message.
+func jsonKind(v any) string {
+	switch v.(type) {
+	case map[string]any:
+		return "map"
+	case []any:
+		return "list"
+	case string:
+		return "string"
+	case bool:
+		return "boolean"
+	}
+	return "number"
+}
+
+// splitFilterKey splits "field[op]" into its field and operator.
+func splitFilterKey(key string) (field, operator string, ok bool) {
+	i := strings.IndexByte(key, '[')
+	if i <= 0 || !strings.HasSuffix(key, "]") || strings.ContainsAny(key[i+1:len(key)-1], "[]") || i+1 == len(key)-1 {
+		return "", "", false
+	}
+	return key[:i], key[i+1 : len(key)-1], true
 }

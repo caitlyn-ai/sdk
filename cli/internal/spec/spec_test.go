@@ -124,3 +124,37 @@ func TestKebab(t *testing.T) {
 		}
 	}
 }
+
+// @filterable is read as {fields, custom}, and as the old map of fixed filters (PROTOCOL.md 18).
+func TestFilterableReadsBothForms(t *testing.T) {
+	var old, fixed, custom, alone Filterable
+	for b, f := range map[string]*Filterable{
+		`{"status":["eq"],"custom":["eq"]}`: &old,
+		`{"fields":{"status":["eq"]}}`:      &fixed,
+		`{"fields":{"status":["eq"]},"custom":{"path":"metadata","member":"filters","rules":"GetRules","rulesPath":"/v3/x/{id}/filter-rules","rulesLabels":["id"]}}`: &custom,
+		`{"custom":{"path":"metadata","member":"filters","rules":"GetRules","rulesPath":"/r"}}`:                                                                      &alone,
+	} {
+		if err := json.Unmarshal([]byte(b), f); err != nil {
+			t.Fatalf("%s: %v", b, err)
+		}
+	}
+	if len(old.Fields) != 2 || old.Custom != nil || old.Fields["custom"][0] != "eq" {
+		t.Errorf("the old map: %+v", old)
+	}
+	if len(fixed.Fields) != 1 || fixed.Custom != nil {
+		t.Errorf("fields alone: %+v", fixed)
+	}
+	if custom.Custom == nil || custom.Custom.RulesPath != "/v3/x/{id}/filter-rules" || custom.Custom.RulesLabels[0] != "id" {
+		t.Errorf("custom: %+v", custom.Custom)
+	}
+	if !alone.HasFilters() || len(alone.Fields) != 0 {
+		t.Errorf("custom filters alone take --filter: %+v", alone)
+	}
+	if !custom.IsCustom("metadata.colour") || custom.IsCustom("metadata") || custom.IsCustom("metadata.") || custom.IsCustom("status") || old.IsCustom("metadata.x") {
+		t.Error("IsCustom")
+	}
+	var none *Filterable
+	if none.HasFilters() || none.IsCustom("metadata.x") {
+		t.Error("no @filterable has filters")
+	}
+}

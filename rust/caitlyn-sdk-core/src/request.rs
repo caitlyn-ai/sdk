@@ -51,6 +51,8 @@ pub struct Request {
     pub body: Option<Vec<u8>>,
     pub content_type: Option<&'static str>,
     pub set: Vec<Since>,
+    /// The call's custom filters (PROTOCOL.md 18), checked against their rules and added to the query when sent.
+    pub filters: Option<crate::filters::FilterCall>,
 }
 
 impl Request {
@@ -67,6 +69,18 @@ impl Request {
 
     pub fn header(&mut self, name: &str, value: impl Into<String>) {
         self.headers.push((name.to_owned(), value.into()));
+    }
+
+    /// Sends `filters` as `filter[<field>][<operator>]` query parameters after the others, in order, once they pass
+    /// the rules that `rules` reads from `rules_path` (PROTOCOL.md 18). No filters: nothing is read or sent.
+    pub fn custom_filters(&mut self, rules: &'static Operation, rules_path: impl Into<String>, filters: &crate::filters::CustomFilters) {
+        if !filters.is_empty() {
+            self.filters = Some(crate::filters::FilterCall {
+                rules,
+                rules_path: rules_path.into(),
+                filters: filters.clone(),
+            });
+        }
     }
 
     /// Records that the caller set a member carrying `@since`.
