@@ -9,7 +9,7 @@ import json
 import typing
 import uuid
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import datetime
 from enum import Enum
 from typing import Any, cast
 from urllib.parse import quote
@@ -19,10 +19,12 @@ import pydantic
 from pydantic import BaseModel
 
 from ._errors import CaitlynError, NotSupportedByServer
+from ._filters import clauses, query_pairs
 from ._ranges import check_ranges
 from ._models import CaitlynModel, FieldError, ResponseMetadata
 from ._retry import parse_retry_after
 from ._spec import OperationSpec
+from ._time import rfc3339
 
 REQUEST_ID_HEADER = "Caitlyn-Request-Id"
 API_VERSION_HEADER = "Caitlyn-Api-Version"
@@ -39,7 +41,7 @@ def to_wire(value: object) -> Any:
     if isinstance(value, Enum):
         return cast(object, value.value)
     if isinstance(value, datetime):
-        return _rfc3339(value)
+        return rfc3339(value)
     if isinstance(value, bytes):
         return base64.b64encode(value).decode()
     if isinstance(value, Mapping):
@@ -49,18 +51,16 @@ def to_wire(value: object) -> Any:
     return value
 
 
-def _rfc3339(value: datetime) -> str:
-    """RFC 3339 date-time with milliseconds and Z (PROTOCOL.md 3)."""
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
-
-
 def _text(value: object) -> str:
     wire = to_wire(value)
     if isinstance(wire, bool):
         return "true" if wire else "false"
     return str(wire)
+
+
+def label_text(value: object) -> str:
+    """A value as a path label holds it, before escaping."""
+    return _text(value)
 
 
 def with_idempotency_token(spec: OperationSpec, params: Mapping[str, object]) -> dict[str, object]:
@@ -123,6 +123,7 @@ def _build_request(
     body: dict[str, Any] = {}
     payload: object = None
     has_body_members = False
+    filters: list[tuple[str, str]] = []
     for m in spec.members:
         if m.location == "body":
             has_body_members = True
@@ -139,6 +140,8 @@ def _build_request(
                     query.extend((m.wire, _text(v)) for v in cast(Sequence[object], value))
                 else:
                     query.append((m.wire, _text(value)))
+            case "query_params":
+                filters = query_pairs(clauses(cast(Mapping[str, Mapping[str, object]], value)))
             case "header":
                 if isinstance(value, (list, tuple)):
                     out_headers[m.wire] = ", ".join(_text(v) for v in cast(Sequence[object], value))
@@ -148,6 +151,7 @@ def _build_request(
                 body[m.wire] = to_wire(value)
             case "payload":
                 payload = value
+    query.extend(filters)  # after the others, in the order given (PROTOCOL.md 18)
     content = _content(payload, body, has_body_members, out_headers, spec)
     return http.build_request(spec.method, endpoint + path, params=httpx.QueryParams(query) if query else None, headers=out_headers, content=content)
 

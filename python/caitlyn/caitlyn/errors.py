@@ -316,6 +316,8 @@ class ErrorCode(OpenEnum):
     """Raised by the SDK itself, with status 0. A sync's batch awaits a file this call has none for."""
     INGESTION_ITEM_REFUSED = "INGESTION_ITEM_REFUSED"
     """Raised by the SDK itself, with status 0. An item a sync added to its batch was refused."""
+    INVALID_FILTER_VALUE = "INVALID_FILTER_VALUE"
+    """Raised by the SDK itself, with status 0. A custom filter's value does not fit the filter rules the server gives for it."""
     JOB_FAILED = "JOB_FAILED"
     """Raised by the SDK itself, with status 0. A job ended failed without an error code of its own."""
     NO_FINAL_EVENT = "NO_FINAL_EVENT"

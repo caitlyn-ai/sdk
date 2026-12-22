@@ -63,6 +63,9 @@ export async function collectBody(body: unknown, context?: { streamCollector?: (
 /** A `streamCollector` for the client configuration. */
 export const streamCollector = (body: unknown) => collectBody(body);
 
+/** A path label: encodeURIComponent, plus the characters RFC 3986 reserves that it leaves alone. */
+export const encodeLabel = (s: string) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
 // ---------------------------------------------------------------------------------------------- timestamps
 
 // The model's one timestamp format is RFC 3339 date-time (PROTOCOL.md: "Timestamps"); its numbers are plain JSON.

@@ -58,6 +58,13 @@ type Request struct {
 	ContentType string
 	// Set lists the members the caller set that carry @since, for the version check.
 	Set []Since
+	// Filters are the call's custom filters (PROTOCOL.md 18), sent after Query in the order given, once checked
+	// against the rules read at FilterRulesPath (the operation FilterRulesOperation, with this call's labels).
+	Filters              []FilterClause
+	FilterRulesPath      string
+	FilterRulesOperation string
+
+	filterPairs []filterPair
 }
 
 // NewRequest returns an empty request for path.
@@ -188,6 +195,13 @@ func (c *Client) Do(ctx context.Context, op *Operation, req *Request, opts []Cal
 		}
 		return nil, err
 	}
+	if err := c.checkFilters(ctx, req); err != nil {
+		// The same 400 class, with status 0: a custom filter the rules refuse (PROTOCOL.md 18)
+		if op.Errors != nil {
+			return nil, op.Errors(http.StatusBadRequest, err)
+		}
+		return nil, err
+	}
 	idemKey := ""
 	if op.IdempotencyHeader != "" {
 		idemKey = cs.idempotencyKey
@@ -287,8 +301,8 @@ func (c *Client) attempt(ctx context.Context, op *Operation, req *Request, cs *c
 		trace.WithAttributes(append(httpAttributes(op.Method, u), attribute.Int("http.request.resend_count", attempt))...))
 	defer span.End()
 
-	if len(req.Query) > 0 {
-		u += "?" + req.Query.Encode()
+	if q := req.EncodeQuery(); q != "" {
+		u += "?" + q
 	}
 	var body io.Reader
 	if req.Body != nil {

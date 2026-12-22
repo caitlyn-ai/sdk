@@ -1,6 +1,8 @@
 package ai.caitlyn.codegen.cli;
 
+import ai.caitlyn.codegen.model.Bindings;
 import ai.caitlyn.codegen.model.CaitlynTraits;
+import ai.caitlyn.codegen.model.Filterable;
 import ai.caitlyn.codegen.model.ScopeTree;
 import ai.caitlyn.codegen.model.SseEvents;
 import ai.caitlyn.codegen.model.Versions;
@@ -77,7 +79,6 @@ public final class CommandManifest {
     static final ShapeId PERMISSION = ShapeId.from("ai.caitlyn.traits#permission");
     static final ShapeId NO_PERMISSION = ShapeId.from("ai.caitlyn.traits#noPermission");
     static final ShapeId INTERACTIVE_ONLY = ShapeId.from("ai.caitlyn.traits#interactiveSessionOnly");
-    static final ShapeId FILTERABLE = ShapeId.from("ai.caitlyn.traits#filterable");
     static final ShapeId SORTABLE = ShapeId.from("ai.caitlyn.traits#sortable");
     static final ShapeId IMPACT = ShapeId.from("ai.caitlyn.traits#impact");
     static final String AGENT_ID = "agentId";
@@ -107,6 +108,8 @@ public final class CommandManifest {
         this.http = HttpBindingIndex.of(model);
         this.ops = OperationIndex.of(model);
         this.pages = PaginatedIndex.of(model);
+        // @httpQueryParams only on @filterable's custom member, and its rules read one the CLI can call (PROTOCOL.md 18)
+        Bindings.checkSupported(model, service);
         model.getMetadataProperty("caitlynPermissions").flatMap(Node::asObjectNode)
                 .flatMap(o -> o.getObjectMember("permissions"))
                 .ifPresent(p -> p.getMembers().forEach((k, v) -> v.asObjectNode()
@@ -457,7 +460,18 @@ public final class CommandManifest {
             b.withMember("interactiveOnly", true);
         }
         CaitlynTraits.node(op, IMPACT).flatMap(Node::asStringNode).ifPresent(s -> b.withMember("impact", s.getValue()));
-        CaitlynTraits.object(op, FILTERABLE).ifPresent(f -> b.withMember("filterable", f));
+        Filterable.of(op).ifPresent(f -> {
+            // Written as {fields, custom?} whichever form the model has (PROTOCOL.md 18): custom carries the rules
+            // read's path and labels, so the CLI can read the rules for completion without the model.
+            ObjectNode.Builder fb = ObjectNode.builder().withMember("fields", f.fieldsNode());
+            f.custom().ifPresent(c -> {
+                Filterable.Rules r = Filterable.rules(model, service, op, c);
+                fb.withMember("custom", ObjectNode.builder().withMember("path", c.path()).withMember("member", c.member())
+                        .withMember("rules", r.operation().getId().getName()).withMember("rulesPath", r.uri())
+                        .withMember("rulesLabels", ArrayNode.fromStrings(r.labels())).build());
+            });
+            b.withMember("filterable", fb.build());
+        });
         CaitlynTraits.object(op, SORTABLE).ifPresent(f -> b.withMember("sortable", f));
 
         List<Node> errors = new ArrayList<>();
@@ -499,7 +513,12 @@ public final class CommandManifest {
                 case HEADER -> { location = "header"; wire = hb.getLocationName(); }
                 case PAYLOAD -> location = "payload";
                 case RESPONSE_CODE -> location = "status";
-                case PREFIX_HEADERS, QUERY_PARAMS -> throw new CodegenException(m.getId() + ": " + hb.getLocation() + " bindings are not supported");
+                case QUERY_PARAMS -> {
+                    // Only @filterable's custom.member (Bindings.checkSupported): its keys are filter[<field>][<op>]
+                    location = "queryParams";
+                    wire = "filter";
+                }
+                case PREFIX_HEADERS -> throw new CodegenException(m.getId() + ": " + hb.getLocation() + " bindings are not supported");
                 default -> location = "body";
             }
         }

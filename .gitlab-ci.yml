@@ -682,7 +682,7 @@ generate:channels:
         - scripts/prepare-model.mjs
         - scripts/postgen-ts.mjs
         - scripts/cli-manifest.mjs
-        - scripts/gen-example-cases.mjs
+        - scripts/gen-example-cases*.mjs
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # What each package is built from (scripts/package-inputs.mjs), checked against what the packaging tools say each one

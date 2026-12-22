@@ -34,8 +34,10 @@ pub enum Error {
     ApiWith(Box<ApiError>, Partial),
     /// A wait's time limit passed (PROTOCOL.md 16): status 0, code `WAIT_TIMEOUT`. The watch it was reading is closed.
     WaitTimeout,
-    /// A value outside its member's `@range`, refused before sending (PROTOCOL.md 3): `VALIDATION_FAILED` with its
-    /// field errors, status 0. The generated crate raises it as its 400 variant, as the server's refusal would be.
+    /// A request refused before sending, with its field errors and status 0: a value outside its member's `@range`
+    /// (PROTOCOL.md 3), `VALIDATION_FAILED`; or a custom filter its rules refuse (PROTOCOL.md 18), `UNKNOWN_FILTER`,
+    /// `INVALID_FILTER_VALUE`, or `VALIDATION_FAILED` when both. The generated crate raises it as its 400 variant, as
+    /// the server's refusal would be.
     Invalid(Box<ApiError>),
 }
 

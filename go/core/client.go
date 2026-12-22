@@ -159,6 +159,8 @@ type Client struct {
 
 	mu            sync.Mutex
 	serverVersion string
+
+	filterRules filterRulesCache
 }
 
 // WorkspaceEndpoint is the base URL of a workspace's API: its hostname, over HTTPS, with the /api prefix

@@ -124,6 +124,33 @@ func readValue(s string) (any, bool, error) {
 	return s, false, nil
 }
 
+// setTop is the member a --set expression's path starts at, or nil when it names none.
+func setTop(op *spec.Operation, expr string) *spec.Member {
+	eq := strings.IndexByte(expr, '=')
+	if eq <= 0 {
+		return nil
+	}
+	segs := splitPath(expr[:eq])
+	if len(segs) == 0 {
+		return nil
+	}
+	return memberAt(op, segs[0].key)
+}
+
+// memberAt is the input member named key, by its name or by its wire name.
+func memberAt(op *spec.Operation, key string) *spec.Member {
+	if m := op.Member(key); m != nil {
+		return m
+	}
+	var top *spec.Member
+	for _, im := range op.Input {
+		if im.Wire == key {
+			top = im
+		}
+	}
+	return top
+}
+
 // applySet applies --set path=value (3.1): dotted paths into nested members, [n] into lists. The value is typed by
 // the model where the path leads to a known member; @file reads a file and json: parses JSON.
 func applySet(m *spec.Manifest, op *spec.Operation, values map[string]any, order *[]string, expr string) error {
@@ -140,14 +167,7 @@ func applySet(m *spec.Manifest, op *spec.Operation, values map[string]any, order
 	if len(segs) == 0 {
 		return cmdutil.Usagef("--set %q: the path is empty", expr)
 	}
-	top := op.Member(segs[0].key)
-	if top == nil {
-		for _, im := range op.Input {
-			if im.Wire == segs[0].key {
-				top = im
-			}
-		}
-	}
+	top := memberAt(op, segs[0].key)
 	if top == nil {
 		return cmdutil.Usagef("--set %q: %s has no member %q (members: %s)", expr, op.Name, segs[0].key, memberNames(op))
 	}

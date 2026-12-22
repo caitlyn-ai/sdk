@@ -1,5 +1,6 @@
 export { CaitlynRestJsonProtocol, thingOf, readEvent, type EventPlan, type MetadataBearer, type ResponseMetadata, type WithRaw } from './protocol.js';
 export { getCaitlynSdkPlugin, getCaitlynConnectionErrorPlugin, NotSupportedByServer, CAITLYN_SDK_USER_AGENT_PREFIX } from './plugin.js';
+export type { CustomFilters, CustomFilterValue, FilterOperator } from './filters.js';
 export { CaitlynRetryStrategy, RetryBudget, DEFAULT_RETRY_BUDGET, NO_RETRY } from './retry.js';
 export { caitlynEndpointProvider } from './endpoint.js';
 export { getCaitlynTelemetryPlugin, caitlynTracer } from './telemetry.js';

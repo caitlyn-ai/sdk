@@ -97,30 +97,30 @@ type Operation struct {
 	URI           string `json:"uri"`
 	Code          int    `json:"code"`
 	// Stability is the model's: ga, preview (beta, its earlier name), experimental or internal. Maturity reads it.
-	Stability     string              `json:"stability"`
-	Since         string              `json:"since,omitempty"`
-	Readonly      bool                `json:"readonly,omitempty"`
-	Idempotent    bool                `json:"idempotent,omitempty"`
-	RetrySafe     bool                `json:"retrySafe"`
-	Deprecated    *string             `json:"deprecated,omitempty"`
-	Input         []*Member           `json:"input"`
-	Output        []*Member           `json:"output"`
-	Paginated     *Paginated          `json:"paginated,omitempty"`
-	SSE           *SSE                `json:"sse,omitempty"`
-	LongRunning   *LongRunning        `json:"longRunning,omitempty"`
-	EstimateFor   string              `json:"estimateFor,omitempty"`
-	UploadTarget  string              `json:"uploadTarget,omitempty"`
-	Presigned     bool                `json:"presignedUpload,omitempty"`
-	IdempotencyHd string              `json:"idempotencyHeader,omitempty"`
-	IfMatch       *IfMatch            `json:"ifMatch,omitempty"`
-	Permission    *Permission         `json:"permission,omitempty"`
-	NoPermission  bool                `json:"noPermission,omitempty"`
-	Interactive   bool                `json:"interactiveOnly,omitempty"`
-	Impact        string              `json:"impact,omitempty"`
-	Filterable    map[string][]string `json:"filterable,omitempty"`
-	Sortable      *Sortable           `json:"sortable,omitempty"`
-	Errors        []*ErrorShape       `json:"errors"`
-	Examples      []*Example          `json:"examples,omitempty"`
+	Stability     string        `json:"stability"`
+	Since         string        `json:"since,omitempty"`
+	Readonly      bool          `json:"readonly,omitempty"`
+	Idempotent    bool          `json:"idempotent,omitempty"`
+	RetrySafe     bool          `json:"retrySafe"`
+	Deprecated    *string       `json:"deprecated,omitempty"`
+	Input         []*Member     `json:"input"`
+	Output        []*Member     `json:"output"`
+	Paginated     *Paginated    `json:"paginated,omitempty"`
+	SSE           *SSE          `json:"sse,omitempty"`
+	LongRunning   *LongRunning  `json:"longRunning,omitempty"`
+	EstimateFor   string        `json:"estimateFor,omitempty"`
+	UploadTarget  string        `json:"uploadTarget,omitempty"`
+	Presigned     bool          `json:"presignedUpload,omitempty"`
+	IdempotencyHd string        `json:"idempotencyHeader,omitempty"`
+	IfMatch       *IfMatch      `json:"ifMatch,omitempty"`
+	Permission    *Permission   `json:"permission,omitempty"`
+	NoPermission  bool          `json:"noPermission,omitempty"`
+	Interactive   bool          `json:"interactiveOnly,omitempty"`
+	Impact        string        `json:"impact,omitempty"`
+	Filterable    *Filterable   `json:"filterable,omitempty"`
+	Sortable      *Sortable     `json:"sortable,omitempty"`
+	Errors        []*ErrorShape `json:"errors"`
+	Examples      []*Example    `json:"examples,omitempty"`
 }
 
 // Paginated is the operation's @paginated.
@@ -388,4 +388,53 @@ func MaturityMarker(maturity string) string {
 		return ""
 	}
 	return "[" + strings.ToUpper(maturity[:1]) + maturity[1:] + "]"
+}
+
+// Filterable is the operation's @filterable (PROTOCOL.md 18): its fixed filters, each field's operators, and its
+// custom filters, if any. A manifest written before the trait had custom filters holds the map of fixed filters
+// alone; it is read as Fields.
+type Filterable struct {
+	Fields map[string][]string `json:"fields,omitempty"`
+	Custom *CustomFilterable   `json:"custom,omitempty"`
+}
+
+// CustomFilterable says where an operation's custom filters apply: Path is the item member whose keys they name
+// (a custom filter is "<path>.<key>"), Member the input member that carries them, and Rules the operation that
+// reads their rules, at RulesPath, whose labels (RulesLabels) are the operation's own.
+type CustomFilterable struct {
+	Path        string   `json:"path"`
+	Member      string   `json:"member"`
+	Rules       string   `json:"rules"`
+	RulesPath   string   `json:"rulesPath"`
+	RulesLabels []string `json:"rulesLabels,omitempty"`
+}
+
+// UnmarshalJSON reads {fields, custom}, or the old map of fixed filters.
+func (f *Filterable) UnmarshalJSON(b []byte) error {
+	var probe map[string]json.RawMessage
+	if err := json.Unmarshal(b, &probe); err != nil {
+		return err
+	}
+	isStructure := false
+	for _, k := range []string{"fields", "custom"} {
+		if v, ok := probe[k]; ok && len(v) > 0 && v[0] == '{' {
+			isStructure = true
+		}
+	}
+	if !isStructure {
+		f.Custom = nil
+		return json.Unmarshal(b, &f.Fields)
+	}
+	type plain Filterable
+	return json.Unmarshal(b, (*plain)(f))
+}
+
+// HasFilters reports whether the operation takes --filter: it has fixed filters or custom ones.
+func (f *Filterable) HasFilters() bool {
+	return f != nil && (len(f.Fields) > 0 || f.Custom != nil)
+}
+
+// IsCustom reports whether field is a custom filter's field: under the custom part's path.
+func (f *Filterable) IsCustom(field string) bool {
+	return f != nil && f.Custom != nil && strings.HasPrefix(field, f.Custom.Path+".") && len(field) > len(f.Custom.Path)+1
 }

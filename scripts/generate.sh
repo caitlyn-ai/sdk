@@ -19,6 +19,7 @@ cd "$root"
 
 node scripts/version.mjs stamp
 node scripts/prepare-model.mjs
+node --test scripts/gen-example-cases.test.mjs
 node scripts/gen-example-cases.mjs
 
 echo "Compiling the generators"

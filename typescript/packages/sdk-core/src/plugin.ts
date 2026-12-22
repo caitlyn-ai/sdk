@@ -11,6 +11,9 @@ import { decorateServiceException } from '@smithy/core/client';
 import { TypeRegistry } from '@smithy/core/schema';
 import { traitsOf } from './runtime/schema.js';
 import { rangeProblems, rangeRules, type RangeProblem } from './ranges.js';
+import type { FilterProblem } from './filters.js';
+import { collectBody, encodeLabel } from './runtime/serde.js';
+import type { FilterMiddleware } from './filter-check.js';
 
 export const CAITLYN_SDK_USER_AGENT_PREFIX = 'caitlyn-sdk-ts';
 
@@ -66,7 +69,14 @@ export function getCaitlynConnectionErrorPlugin(toError: (operation: string, cau
  * VALIDATION_FAILED raised by the SDK itself (PROTOCOL.md 3 and 6.3): the model's 400 class (ValidationError), as the
  * server's refusal would be, but status 0 and nothing sent; the generic error when the model has no 400 class.
  */
-function validationError(registries: TypeRegistry[], problems: RangeProblem[]): Error {
+function validationError(
+  registries: TypeRegistry[],
+  problems: (RangeProblem | FilterProblem)[],
+  refusal: { code: string; detail: string } = {
+    code: 'VALIDATION_FAILED',
+    detail: problems.length === 1 ? problems[0]!.detail : `${problems.length} values are out of range. ${problems.map((p) => p.detail).join(' ')}`,
+  },
+): Error {
   let Ctor: (new (o: { name?: string; message: string }) => Error) | undefined;
   for (const r of registries) {
     const schema = r.find((x) => Array.isArray(x) && x[0] === -3 && traitsOf((x as unknown[])[3]).httpError === 400);
@@ -82,9 +92,9 @@ function validationError(registries: TypeRegistry[], problems: RangeProblem[]): 
       break;
     }
   }
-  const detail = problems.length === 1 ? problems[0]!.detail : `${problems.length} values are out of range. ${problems.map((p) => p.detail).join(' ')}`;
+  const { code, detail } = refusal;
   const error = Object.assign(new (Ctor ?? (Error as never))({ name: 'CaitlynError', message: detail }), { $metadata: {}, $fault: 'client' as const });
-  return decorateServiceException(error as never, { status: 0, code: 'VALIDATION_FAILED', title: 'The request is not valid', detail, errors: problems });
+  return decorateServiceException(error as never, { status: 0, code, title: 'The request is not valid', detail, errors: problems });
 }
 
 /** A routing answer that says the server has no such operation (PROTOCOL.md 9), not that a thing is missing. */
@@ -121,6 +131,9 @@ function runtime(): string {
  * @param options.since `Operation=5.120.0` and `Operation.member=5.124.0` entries from the model's @since traits
  * @param options.ranges `Operation|query|limit|1|100` and `Operation|body|/pointer/*\/pattern|0|1` entries from the
  *   model's @range traits (ranges.ts)
+ * @param options.filters `Operation|member|/v3/things/{thingId}/filter-rules|thingId` entries from the model's
+ *   @filterable custom parts: the input member that carries the custom filters, the rules read's URI and the labels
+ *   it takes from the call (filters.ts)
  */
 export function getCaitlynSdkPlugin(
   config: {
@@ -130,7 +143,7 @@ export function getCaitlynSdkPlugin(
     /** Where the last Caitlyn-Api-Version is kept, so the client can read it (`caitlyn.serverVersion`). */
     caitlynServer?: { version?: string };
   },
-  options: { sdkModel: string; retrySafeOperations: string[]; since?: string[]; ranges?: string[] },
+  options: { sdkModel: string; retrySafeOperations: string[]; since?: string[]; ranges?: string[]; filters?: string[] },
 ): Pluggable<any, any> {
   const seen = config.caitlynServer ?? {}; // the last Caitlyn-Api-Version this client saw
   const since = new Map((options.since ?? []).map((e) => e.split('=') as [string, string]));
@@ -149,14 +162,25 @@ export function getCaitlynSdkPlugin(
         body = undefined; // not JSON: nothing in it to check
       }
       const problems = rangeProblems(rules, req.query ?? {}, body);
-      if (problems.length) {
-        const settings = config.protocolSettings ?? {};
-        const ns = typeof settings.defaultNamespace === 'string' ? [TypeRegistry.for(settings.defaultNamespace)] : [];
-        throw validationError([...ns, ...((settings.errorTypeRegistries as TypeRegistry[] | undefined) ?? [])], problems);
-      }
+      if (problems.length) throw validationError(registries(), problems);
     }
     return next(args);
   };
+  const registries = (): TypeRegistry[] => {
+    const settings = config.protocolSettings ?? {};
+    const ns = typeof settings.defaultNamespace === 'string' ? [TypeRegistry.for(settings.defaultNamespace)] : [];
+    return [...ns, ...((settings.errorTypeRegistries as TypeRegistry[] | undefined) ?? [])];
+  };
+  // Custom filters (PROTOCOL.md 18), only for a model that has them: the check, its rules read and its cache are
+  // loaded when a client first makes a call that could carry them, so no other client's bundle includes them.
+  let filterParts: Promise<FilterMiddleware> | undefined;
+  const filters = () =>
+    (filterParts ??= import('./filter-check.js').then((m) =>
+      m.createFilterMiddleware(options.filters ?? [], (problems, refusal) => validationError(registries(), problems, refusal), { encodeLabel, collectBody }),
+    ));
+  const filtersIn: InitializeMiddleware<any, any> = (next, context) => async (args) => (await filters()).filtersIn(next, context)(args);
+  const filterCheck: BuildMiddleware<any, any> = (next, context) => async (args) => (await filters()).filterCheck(next, context)(args);
+  const rulesBody: DeserializeMiddleware<any, any> = (next, context) => async (args) => (await filters()).rulesBody(next, context)(args);
   const sinceCheck: InitializeMiddleware<any, any> = (next, context) => async (args) => {
     const op = context.commandName?.replace(/Command$/, '');
     const server = seen.version;
@@ -218,6 +242,11 @@ export function getCaitlynSdkPlugin(
       stack.add(serverVersion, { step: 'deserialize', name: 'caitlynServerVersion', priority: 'low', override: true });
       stack.add(identity, { step: 'build', name: 'caitlynSdkIdentity', priority: 'low', override: true });
       stack.add(rangeCheck, { step: 'build', name: 'caitlynRangeCheck', priority: 'high', override: true });
+      if (options.filters?.length) {
+        stack.add(filtersIn, { step: 'initialize', name: 'caitlynCustomFilters', priority: 'normal', override: true });
+        stack.add(filterCheck, { step: 'build', name: 'caitlynCustomFilterCheck', priority: 'high', override: true });
+        stack.add(rulesBody, { step: 'deserialize', name: 'caitlynFilterRulesBody', priority: 'low', override: true });
+      }
       stack.addRelativeTo(retrySafety, { toMiddleware: 'retryMiddleware', relation: 'after', name: 'caitlynRetrySafety' });
     },
   };

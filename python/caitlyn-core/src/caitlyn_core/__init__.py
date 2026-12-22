@@ -12,6 +12,7 @@ from ._client import (
     Resume,
     SyncClientCore,
 )
+from ._filters import CustomFilters, FilterValue
 from ._errors import CaitlynConnectionError, CaitlynError, NotSupportedByServer, StreamLostError
 from ._hooks import CallContext, Interceptor
 from .auth import AsyncAuthSession, Auth, CaitlynAuthError, SyncAuthSession
@@ -85,10 +86,12 @@ __all__ = [
     "CaitlynPage",
     "CaitlynResult",
     "CallContext",
+    "CustomFilters",
     "ClientConfig",
     "EventDecoder",
     "EventStream",
     "FieldError",
+    "FilterValue",
     "Follow",
     "Interceptor",
     "Member",

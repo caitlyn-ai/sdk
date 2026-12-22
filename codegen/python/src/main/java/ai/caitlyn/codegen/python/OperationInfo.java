@@ -1,6 +1,7 @@
 package ai.caitlyn.codegen.python;
 
 import ai.caitlyn.codegen.model.CaitlynTraits;
+import ai.caitlyn.codegen.model.Filterable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +37,8 @@ final class OperationInfo {
             return switch (binding.getLocation()) {
                 case LABEL -> greedy ? "greedy_label" : "label";
                 case QUERY -> "query";
+                // Only @filterable's custom.member (Bindings.checkSupported): the custom filters
+                case QUERY_PARAMS -> "query_params";
                 case HEADER -> "header";
                 case PAYLOAD -> "payload";
                 case DOCUMENT -> "body";
@@ -64,6 +67,8 @@ final class OperationInfo {
     final boolean retrySafe;
     final String stability;
     final Optional<String> since;
+    /** The read of the custom filters' rules, for an operation whose @filterable has a custom part (PROTOCOL.md 18). */
+    final Optional<Filterable.Rules> filterRules;
 
     OperationInfo(Model model, ServiceShape service, OperationShape op, PythonSettings settings) {
         this.op = op;
@@ -78,6 +83,7 @@ final class OperationInfo {
         this.kind = sse.isPresent() ? Kind.STREAM : pagination.isPresent() ? Kind.PAGINATED : Kind.UNARY;
         this.stability = CaitlynTraits.stability(op);
         this.since = CaitlynTraits.since(op);
+        this.filterRules = Filterable.custom(op).map(c -> Filterable.rules(model, service, op, c));
 
         Map<String, HttpBinding> bindings = HttpBindingIndex.of(model).getRequestBindings(op);
         List<String> labelOrder = http.getUri().getLabels().stream().map(l -> l.getContent()).toList();

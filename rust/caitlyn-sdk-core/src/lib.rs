@@ -15,6 +15,7 @@ pub mod batch;
 mod budget;
 mod client;
 pub mod error;
+pub mod filters;
 pub mod paginate;
 pub mod ranges;
 pub mod raw;
@@ -32,6 +33,7 @@ pub use client::{compare_versions, workspace_audience, workspace_endpoint, works
 pub use error::{
     ApiError, AuthError, ConnectionError, Error, FieldError, InputError, NotSupportedByServer, Partial, CONNECTION_ERROR, WAIT_TIMEOUT,
 };
+pub use filters::{CustomFilters, FilterValue};
 pub use paginate::{Items, NextPage, Pages};
 pub use ranges::Range;
 pub use raw::Raw;
