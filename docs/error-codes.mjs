@@ -12,8 +12,12 @@ export const ERROR_CODES = {
     action: 'Check the member names against the operation\'s reference page. An SDK only sends members it knows, so this usually means a hand-built request, or a member newer than the server (the SDKs check that before sending; see [Versions](/getting-started/#versions-and-older-servers)).',
   },
   UNKNOWN_FILTER: {
-    meaning: 'A list request has a filter or filter operator the operation does not declare.',
-    action: 'Use only the filters the operation\'s reference page lists. An unknown filter is refused rather than ignored, so a misspelt filter never silently returns everything.',
+    meaning: 'A list request has a filter or filter operator the operation does not declare. For a custom filter, that includes a field the resource does not have, or an operator the field\'s type does not take.',
+    action: 'Use only the filters the operation\'s reference page lists; for a custom filter, use a field and operator its filter rules list. An unknown filter is refused rather than ignored, so a misspelt filter never silently returns everything. The SDKs check custom filters against the rules before sending, so a refusal with `status` 0 was never sent.',
+  },
+  INVALID_FILTER_VALUE: {
+    meaning: 'A list request has a custom filter the operation accepts, but its value does not fit the field: a value the field does not allow, in the wrong form, or longer than 2,000 characters.',
+    action: 'Send a value the field\'s rule allows. The operation\'s filter rules give each field\'s rule; its reference page links the operation that reads them. For a field whose `valueFormat` is `version`, send the version as text, not a number, so `5.120` keeps its digits. The SDKs check custom filters against the rules before sending, so a 400 from the server usually means a hand-built request, a value over 2,000 characters, a call made when the filter rules could not be read, or a value the rules allow that the server\'s finer check refuses, such as a date that is not a real calendar day.',
   },
   UNKNOWN_SORT: {
     meaning: 'A list request asks to sort by a field the operation cannot sort by.',
