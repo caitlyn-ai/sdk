@@ -708,3 +708,18 @@ func TestFilterCompletionDoesNotReadStdin(t *testing.T) {
 		t.Errorf("%q, want %q", got, want)
 	}
 }
+
+// An example gives its custom filters as the wire does; the command line it shows, and the CLI conformance cases
+// run, gives each as --filter <field>[<operator>]=<value>, in the order of their keys.
+func TestExampleFiltersAreFilterFlags(t *testing.T) {
+	args, ok := exampleFilters(json.RawMessage(`{"filter[metadata.sinceVersion][lte]":"5.120","filter[metadata.pageType][eq]":"guide","filter[metadata.pageType][in]":"guide,tutorial"}`))
+	want := []string{"--filter", "metadata.pageType[eq]=guide", "--filter", "metadata.pageType[in]=guide,tutorial", "--filter", "metadata.sinceVersion[lte]=5.120"}
+	if !ok || !reflect.DeepEqual(args, want) {
+		t.Fatalf("got %q, %v; want %q", args, ok, want)
+	}
+	for _, raw := range []string{`{"pageType":"guide"}`, `{"filter[metadata.pageType]":"guide"}`, `{"filter[metadata.pageType][]":"guide"}`, `{"filter[metadata.pageType][eq]":3}`, `{"filter[a[b]][eq]":"x"}`} {
+		if args, ok := exampleFilters(json.RawMessage(raw)); ok {
+			t.Errorf("%s: got %q, want the example refused", raw, args)
+		}
+	}
+}

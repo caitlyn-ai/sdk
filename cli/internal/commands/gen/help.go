@@ -281,6 +281,14 @@ func (c *Command) ExampleArgs(ex *spec.Example, withKey bool) ([]string, bool) {
 			for _, x := range l {
 				parts = append(parts, "--clear", x)
 			}
+		case c.Op.Filterable != nil && c.Op.Filterable.Custom != nil && mem.Name == c.Op.Filterable.Custom.Member:
+			// Custom filters (PROTOCOL.md 18): an example gives them as the wire does, keyed
+			// filter[<field>][<operator>]; the command takes each as --filter <field>[<operator>]=<value>
+			args, ok := exampleFilters(raw)
+			if !ok {
+				return nil, false
+			}
+			parts = append(parts, args...)
 		case c.Op.Paginated != nil && mem.Name == c.Op.Paginated.PageSize:
 			parts = append(parts, "--limit", string(raw))
 		case c.Op.Paginated != nil && mem.Name == c.Op.Paginated.InputToken:
@@ -310,6 +318,39 @@ func (c *Command) ExampleArgs(ex *spec.Example, withKey bool) ([]string, bool) {
 		parts = append(parts, "./file.pdf")
 	}
 	return parts, true
+}
+
+// exampleFilters is an example's custom filters, in their wire form ({"filter[metadata.pageType][eq]": "guide"}), as
+// --filter arguments (--filter metadata.pageType[eq]=guide), in the order of their keys. A key that is not
+// filter[<field>][<operator>], or a value that is not text, makes the example one the command can't show.
+func exampleFilters(raw json.RawMessage) ([]string, bool) {
+	var filters map[string]string
+	if json.Unmarshal(raw, &filters) != nil {
+		return nil, false
+	}
+	keys := make([]string, 0, len(filters))
+	for k := range filters {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var args []string
+	for _, k := range keys {
+		inner, ok := strings.CutPrefix(k, "filter[")
+		if !ok || !strings.HasSuffix(inner, "]") {
+			return nil, false
+		}
+		i := strings.LastIndex(inner, "][")
+		if i <= 0 {
+			return nil, false
+		}
+		field, operator := inner[:i], inner[i+2:len(inner)-1]
+		// A field with brackets of its own is one --filter can't write (splitFilterKey splits at the first [)
+		if operator == "" || strings.ContainsAny(operator, "[]") || strings.ContainsAny(field, "[]") {
+			return nil, false
+		}
+		args = append(args, "--filter", field+"["+operator+"]="+filters[k])
+	}
+	return args, true
 }
 
 // shellQuote quotes a value for a POSIX shell when it needs it.

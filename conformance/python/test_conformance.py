@@ -1848,12 +1848,43 @@ def describes_a_file(operation: str) -> bool:
     return operation in ("EstimateIngestion", "EstimateDocumentVersion")
 
 
+def _custom_filter_members() -> dict[str, str]:
+    """Each operation with custom filters, by name, and the input member that carries them (PROTOCOL.md 18)."""
+    shapes: dict[str, Any] = json.loads((ROOT / "model" / "model.json").read_text())["shapes"]
+    out: dict[str, str] = {}
+    for sid, shape in shapes.items():
+        traits: dict[str, Any] = shape.get("traits") or {}
+        filterable: dict[str, Any] = traits.get("ai.caitlyn.traits#filterable") or {}
+        custom: dict[str, Any] | None = filterable.get("custom")
+        if shape.get("type") == "operation" and custom:
+            out[sid.split("#")[1]] = str(custom["member"])
+    return out
+
+
+CUSTOM_FILTER_MEMBERS = _custom_filter_members()
+
+
+def sdk_input(ex: dict[str, Any]) -> dict[str, Any]:
+    """An example's input as the SDK takes it: its custom filters, given as the wire does
+    ({"filter[metadata.pageType][eq]": "guide"}), by field, then operator ({"metadata.pageType": {"eq": "guide"}})."""
+    member = CUSTOM_FILTER_MEMBERS.get(ex["operation"])
+    if member is None or member not in ex["input"]:
+        return ex["input"]
+    filters: dict[str, dict[str, Any]] = {}
+    for key, value in ex["input"][member].items():
+        m = re.fullmatch(r"filter\[(.+)\]\[([^\]]+)\]", key)
+        assert m, f"custom filter {key} is not filter[<field>][<operator>]"
+        filters.setdefault(m[1], {})[m[2]] = value
+    return {**ex["input"], member: filters}
+
+
 @pytest.mark.parametrize("ex", EXAMPLES, ids=[f"[example] {e['id']}" for e in EXAMPLES])
 async def test_example(mock: Mock, ex: dict[str, Any]) -> None:
     mock.prime_example(ex["id"])
     c = client(mock)
     spec = getattr(operations, re.sub(r"(?<=[a-z0-9])([A-Z])", r"_\1", ex["operation"]).upper())
-    raw_params = {param(k): v for k, v in ex["input"].items()}
+    given = sdk_input(ex)
+    raw_params = {param(k): v for k, v in given.items()}
     result: Any = None
     error: BaseException | None = None
     try:
@@ -1868,7 +1899,7 @@ async def test_example(mock: Mock, ex: dict[str, Any]) -> None:
             # The estimate's method takes a file and describes it; the example gives the description itself.
             result = await c._core.request(spec, raw_params, caitlyn_core.CaitlynResult)  # pyright: ignore[reportPrivateUsage]
         else:
-            fn, lead, kwargs = scope_method(c, ex["operation"], ex["input"])
+            fn, lead, kwargs = scope_method(c, ex["operation"], given)
             out = fn(*lead, **kwargs)
             if hasattr(out, "pages"):  # a list (PROTOCOL.md 10): the example is one page, read with page()
                 assert callable(getattr(out, "page", None)), f"{ex['operation']}'s list has no page()"

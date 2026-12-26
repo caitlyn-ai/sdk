@@ -37,6 +37,7 @@ import software.amazon.smithy.model.shapes.OperationShape;
 import software.amazon.smithy.model.shapes.ServiceShape;
 import software.amazon.smithy.model.shapes.Shape;
 import software.amazon.smithy.model.shapes.ShapeId;
+import software.amazon.smithy.model.shapes.ShapeType;
 import software.amazon.smithy.model.shapes.StructureShape;
 import software.amazon.smithy.model.shapes.UnionShape;
 import software.amazon.smithy.model.traits.DocumentationTrait;
@@ -398,6 +399,12 @@ final class ServiceGenerator {
             case BOOLEAN -> {
                 w.imp("strconv");
                 yield "strconv.FormatBool(" + v + ")";
+            }
+            // The shortest text that reads back as the same float32 or float64, never with an exponent: 0.3, not
+            // 0.30000001192092896 (what a float32 widened to float64 would print)
+            case FLOAT, DOUBLE -> {
+                w.imp("strconv");
+                yield "strconv.FormatFloat(float64(" + v + "), 'f', -1, " + (target.getType() == ShapeType.FLOAT ? 32 : 64) + ")";
             }
             case TIMESTAMP -> "core.FormatTime(" + v + ")";
             default -> throw new CodegenException(m.getId() + ": " + target.getType() + " is not supported in a label, query or header yet");

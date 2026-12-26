@@ -82,12 +82,71 @@ const goJson = (v) =>
   v === null ? 'nil' : Array.isArray(v) ? `[]any{${v.map(goJson).join(', ')}}`
     : typeof v === 'object' ? `map[string]any{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${goJson(x)}`).join(', ')}}` : JSON.stringify(v);
 
+// The map shapes that carry an operation's custom filters: the member its @filterable's custom part names
+// (PROTOCOL.md 18). An example gives them as the wire does, keyed by query parameter name.
+const customFilterTargets = new WeakMap();
+function isCustomFilters(ast, target) {
+  let targets = customFilterTargets.get(ast);
+  if (!targets) {
+    targets = new Set();
+    for (const s of Object.values(ast.shapes)) {
+      const member = s.type === 'operation' ? s.traits?.['ai.caitlyn.traits#filterable']?.custom?.member : undefined;
+      const input = member ? ast.shapes[s.input?.target] : undefined;
+      if (input?.members?.[member]) targets.add(input.members[member].target);
+    }
+    customFilterTargets.set(ast, targets);
+  }
+  return targets.has(target);
+}
+
+// Each SDK's method for an operator; any other operator goes through its general filter method.
+const FILTER_METHODS = {
+  go: { eq: 'Eq', ne: 'Ne', in: 'In', lt: 'Lt', lte: 'Lte', gt: 'Gt', gte: 'Gte', startsWith: 'StartsWith', exists: 'Exists' },
+  rust: { eq: 'eq', ne: 'ne', in: 'r#in', lt: 'lt', lte: 'lte', gt: 'gt', gte: 'gte', startsWith: 'starts_with', exists: 'exists' },
+};
+
+/**
+ * Custom filters as each SDK takes them, from an example's wire form ({"filter[metadata.pageType][eq]": "guide"}):
+ * TypeScript and Python by field, then operator ({ 'metadata.pageType': { eq: 'guide' } }); Go and Rust with their
+ * builders (caitlyn.NewFilters().Eq("metadata.pageType", "guide")). An exists filter's value is a boolean.
+ */
+function customFilters(lang, value, optional) {
+  const clauses = Object.entries(value).map(([key, v]) => {
+    const m = /^filter\[(.+)\]\[([^\]]+)\]$/.exec(key);
+    if (!m) throw new Error(`docs-snippets: the custom filter ${key} is not filter[<field>][<operator>]`);
+    // An exists filter's true or false is a boolean; any other text is sent as text, through the general method
+    const text = String(v);
+    return { field: m[1], operator: m[2], value: m[2] === 'exists' && (text === 'true' || text === 'false') ? text === 'true' : text };
+  });
+  const tsStr = (v) => `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\n\r\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}'`;
+  if (lang === 'typescript' || lang === 'python') {
+    const byField = new Map();
+    for (const c of clauses) byField.set(c.field, [...(byField.get(c.field) ?? []), c]);
+    const text = lang === 'python' ? pyStr : tsStr;
+    const val = (v) => (typeof v === 'boolean' ? (lang === 'python' ? (v ? 'True' : 'False') : String(v)) : text(v));
+    const op = (o) => (lang === 'typescript' && /^[A-Za-z_$][\w$]*$/.test(o) ? o : text(o));
+    const fields = [...byField].map(([f, cs]) => `${text(f)}: {${lang === 'typescript' ? ' ' : ''}${cs.map((c) => `${op(c.operator)}: ${val(c.value)}`).join(', ')}${lang === 'typescript' ? ' ' : ''}}`);
+    return lang === 'python' ? `{${fields.join(', ')}}` : `{ ${fields.join(', ')} }`;
+  }
+  const call = (c) => {
+    const method = typeof c.value === 'string' && c.operator === 'exists' ? undefined : FILTER_METHODS[lang][c.operator];
+    const v = typeof c.value === 'boolean' ? String(c.value) : JSON.stringify(c.value);
+    if (method) return `.${method}(${JSON.stringify(c.field)}, ${v})`;
+    return `.${lang === 'go' ? 'Filter' : 'filter'}(${JSON.stringify(c.field)}, ${JSON.stringify(c.operator)}, ${v})`;
+  };
+  // NewFilters gives a *CustomFilters, which the Go input's member is, optional or not
+  if (lang === 'go') return `caitlyn.NewFilters()${clauses.map(call).join('')}`;
+  const v = `caitlyn_sdk::CustomFilters::new()${clauses.map(call).join('')}`;
+  return optional ? `Some(${v})` : v;
+}
+
 /** A literal for one value of a member's target, in one language. */
 export function literal(ast, lang, target, value, { optional = false, nested = false } = {}) {
   const S = ast.shapes;
   const shape = S[target] ?? { type: target.split('#')[1].toLowerCase() };
   const type = shape.type;
   const str = (s) => JSON.stringify(s);
+  if (type === 'map' && isCustomFilters(ast, target)) return customFilters(lang, value, optional);
   if (type === 'enum') {
     const [member] = Object.entries(shape.members).find(([, m]) => m.traits?.[T('enumValue')] === value) ?? [];
     const typeName = local(target);
@@ -664,6 +723,12 @@ export function rustConformanceCalls(ast, cases) {
     const outside = Object.entries(members).filter(([name, m]) => ['path', 'query', 'header'].includes(binding(m).in) && !callOption(name, m));
     const lines = [`let ${outside.length ? 'mut ' : ''}i: ${op.name}Input = serde_json::from_value(input.clone()).ok()?;`];
     for (const [name] of outside) lines.push(`i.${names.rust(name)} = field(input, ${JSON.stringify(name)});`);
+    // Custom filters are skipped by serde: the example's wire form is written as the SDK's CustomFilters (PROTOCOL.md 18)
+    const custom = op.shape.traits?.['ai.caitlyn.traits#filterable']?.custom?.member;
+    if (custom && ex.input[custom] !== undefined) {
+      if (!outside.length) lines[0] = lines[0].replace(/^let i:/, 'let mut i:');
+      lines.push(`i.${names.rust(custom)} = ${literal(ast, 'rust', members[custom].target, ex.input[custom], { optional: !required(members[custom]) })};`);
+    }
     const out = ast.shapes[op.shape.output?.target]?.members ?? {};
     // A response that is a thing (an @httpPayload member) is that thing in Rust, which carries only the headers it has as
     // members of its own (its etag). A create's scope gives what the call returned as created(), and a started call's handle its response as result().

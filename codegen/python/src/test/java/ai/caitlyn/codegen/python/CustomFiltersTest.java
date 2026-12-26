@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.python;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -83,6 +84,10 @@ class CustomFiltersTest {
         return manifest.getFiles().stream().sorted().map(p -> manifest.expectFileString(p)).collect(Collectors.joining("\n"));
     }
 
+    static long count(String code, String word) {
+        return code.split(java.util.regex.Pattern.quote(word), -1).length - 1L;
+    }
+
     @Test
     void theCustomMemberIsCustomFiltersAndTheSpecNamesTheRulesRead() {
         String out = generate(withSearch(CUSTOM));
@@ -95,8 +100,10 @@ class CustomFiltersTest {
     @Test
     void anOperationWithoutACustomPartGetsNothingNew() {
         String out = generate(withSearch("@ai.caitlyn.traits#filterable(fields: {name: [\"eq\"]})", "@httpQuery(\"filter[name][eq]\") name: String"));
-        assertFalse(out.contains("filter_rules="));
-        assertFalse(out.contains("CustomFilters"));
+        // Nothing beyond what the repository's model makes on its own, which has custom filters of its own
+        String repository = generate(Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap());
+        assertEquals(count(repository, "filter_rules="), count(out, "filter_rules="));
+        assertEquals(count(repository, "CustomFilters"), count(out, "CustomFilters"));
     }
 
     @Test

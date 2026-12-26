@@ -11,7 +11,8 @@
 //   GET  /__mock/logged?event=<e>   answers once the log has an entry with that event (server-holding-stream, say)
 //   POST /__mock/drop               cut the stream that dropOnSignal is holding (see DEFAULT_FAULTS)
 //   POST /__mock/example            prime the next request with an example case from
-//                                   conformance/cases/examples.json: {"id": "<case id>"}
+//                                   conformance/cases/examples.json: {"id": "<case id>"}; a case answered
+//                                   with 429 or 503 answers the client's retries of it too
 //   GET  /__mock/example            the primed case's result: {"id", "served", "mismatches": [...]}
 //   GET  /__mock/auth               sign-in counters (auth.mjs, which also serves /oauth/* and the STS
 //                                   stand-in at /__sts/; fault key `auth`)
@@ -50,6 +51,19 @@ const modelLock = JSON.parse(fs.readFileSync(process.env.MOCK_MODEL_LOCK ?? path
 const modelRelease = modelLock.stampNext || modelLock.version;
 const API_VERSION_DEFAULT = modelRelease ? later('5.120.0', modelRelease) : '5.120.0';
 const EXAMPLES = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../cases/examples.json'), 'utf8')).cases;
+// The rules read of each operation with custom filters (PROTOCOL.md 18), by operation name, as a pattern of its path.
+const RULES_READS = (() => {
+  const shapes = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../../model/model.json'), 'utf8')).shapes ?? {};
+  const reads = new Map();
+  for (const [id, s] of Object.entries(shapes)) {
+    const rules = s.type === 'operation' ? s.traits?.['ai.caitlyn.traits#filterable']?.custom?.rules : undefined;
+    const http = rules ? shapes[rules]?.traits?.['smithy.api#http'] : undefined;
+    if (!http) continue;
+    const pattern = http.uri.split(/\{[^}]+\}/).map((p) => p.replace(/[.*+?^$()|[\]\\]/g, '\\$&')).join('[^/]+');
+    reads.set(id.split('#')[1], { method: http.method, path: new RegExp(`^${pattern}$`) });
+  }
+  return reads;
+})();
 
 const DEFAULT_FAULTS = {
   // Per operation, a queue of status faults served before the real response: [{status: 429, retryAfter: 1}].
@@ -621,6 +635,21 @@ function checkExampleRequest(c, req, url, body) {
     out.push(`body: expected none, got ${body.toString().slice(0, 200)}`);
   }
   return out;
+}
+
+// A client tries a 429 or a 503 again (PROTOCOL.md 6.4), so an example answered with one answers the same request each
+// time it comes, as the server would while the limit lasts: the retry is the same call, not a new one.
+function exampleRetried(req, url) {
+  const c = primed.case;
+  return [429, 503].includes(c.response?.status) && req.method === c.request?.method && url.pathname === c.request?.path;
+}
+
+// An example of an operation with custom filters describes the call itself, not the SDK's rules read before it: that
+// read is refused with 404 and leaves the example primed, so the SDK skips its check and sends the call, and the
+// server's own answer, a filter error included, is the example's (PROTOCOL.md 18, the check before sending, 4).
+function exampleRulesRead(req, url) {
+  const read = RULES_READS.get(primed.case.operation);
+  return read !== undefined && req.method === read.method && read.path.test(url.pathname) && url.pathname !== primed.case.request?.path;
 }
 
 async function serveExample(req, res, url, body) {
@@ -4101,7 +4130,10 @@ const server = http.createServer(async (req, res) => {
     if (req.headers['if-match'] === '*' && !faults.allowIfMatchWildcard) {
       return problem(res, rid, 400, 'IF_MATCH_WILDCARD_NOT_ASKED', 'If-Match: * was sent, and this case did not ask for it: no SDK helper may send it on its own (PROTOCOL.md 8).');
     }
-    if (primed && !primed.served && !url.pathname.startsWith('/__s3/')) return await serveExample(req, res, url, body);
+    if (primed && !primed.served && exampleRulesRead(req, url)) {
+      return problem(res, rid, 404, 'NOT_FOUND', `The filter rules are not served while the example ${JSON.stringify(primed.case.id)} is primed`);
+    }
+    if (primed && !url.pathname.startsWith('/__s3/') && (!primed.served || exampleRetried(req, url))) return await serveExample(req, res, url, body);
     for (const [method, re, handler] of routes) {
       if (req.method !== method) continue;
       const m = url.pathname.match(re);

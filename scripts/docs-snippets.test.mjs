@@ -71,3 +71,66 @@ describe('a Go literal for a document member', () => {
     assert.equal(literal(ast, 'go', 'smithy.api#Document', value, { optional: true }), want);
   });
 });
+
+describe('custom filters, which an example gives in their wire form', () => {
+  // An operation whose @filterable has a custom part names the member that carries them (PROTOCOL.md 18)
+  const filtered = {
+    shapes: {
+      ...ast.shapes,
+      'ai.caitlyn.v3#SearchThings': {
+        type: 'operation',
+        input: { target: 'ai.caitlyn.v3#SearchThingsInput' },
+        traits: { 'ai.caitlyn.traits#filterable': { custom: { path: 'metadata', member: 'filters' } } },
+      },
+      'ai.caitlyn.v3#SearchThingsInput': { type: 'structure', members: { filters: { target: 'ai.caitlyn.v3#CustomFilterParams' } } },
+      'ai.caitlyn.v3#CustomFilterParams': { type: 'map', key: { target: 'smithy.api#String' }, value: { target: 'smithy.api#String' } },
+    },
+  };
+  const wire = {
+    'filter[metadata.pageType][eq]': 'guide',
+    'filter[metadata.sinceVersion][lte]': '5.120',
+    'filter[metadata.pageType][in]': 'guide,tutorial',
+    'filter[metadata.owner][exists]': 'true',
+    'filter[metadata.region][near]': "Hawke's Bay",
+  };
+  const write = (lang, opts) => literal(filtered, lang, 'ai.caitlyn.v3#CustomFilterParams', wire, opts);
+
+  it('should write them by field, then operator, in TypeScript and Python, with an exists filter as a boolean', () => {
+    assert.equal(
+      write('typescript'),
+      "{ 'metadata.pageType': { eq: 'guide', in: 'guide,tutorial' }, 'metadata.sinceVersion': { lte: '5.120' }, 'metadata.owner': { exists: true }, 'metadata.region': { near: 'Hawke\\'s Bay' } }",
+    );
+    assert.equal(
+      write('python'),
+      '{"metadata.pageType": {"eq": "guide", "in": "guide,tutorial"}, "metadata.sinceVersion": {"lte": "5.120"}, "metadata.owner": {"exists": True}, "metadata.region": {"near": "Hawke\'s Bay"}}',
+    );
+  });
+
+  it("should build them with Go's NewFilters and Rust's CustomFilters, an operator without a method going through Filter", () => {
+    const go = 'caitlyn.NewFilters().Eq("metadata.pageType", "guide").Lte("metadata.sinceVersion", "5.120").In("metadata.pageType", "guide,tutorial").Exists("metadata.owner", true).Filter("metadata.region", "near", "Hawke\'s Bay")';
+    assert.equal(write('go'), go);
+    assert.equal(write('go', { optional: true }), go);
+    const rust = 'caitlyn_sdk::CustomFilters::new().eq("metadata.pageType", "guide").lte("metadata.sinceVersion", "5.120").r#in("metadata.pageType", "guide,tutorial").exists("metadata.owner", true).filter("metadata.region", "near", "Hawke\'s Bay")';
+    assert.equal(write('rust'), rust);
+    assert.equal(write('rust', { optional: true }), `Some(${rust})`);
+  });
+
+  it('should send an exists value other than true or false as text, through the general method', () => {
+    const odd = { 'filter[metadata.owner][exists]': 'yes' };
+    assert.equal(literal(filtered, 'go', 'ai.caitlyn.v3#CustomFilterParams', odd), 'caitlyn.NewFilters().Filter("metadata.owner", "exists", "yes")');
+    assert.equal(literal(filtered, 'rust', 'ai.caitlyn.v3#CustomFilterParams', odd), 'caitlyn_sdk::CustomFilters::new().filter("metadata.owner", "exists", "yes")');
+    assert.equal(literal(filtered, 'typescript', 'ai.caitlyn.v3#CustomFilterParams', odd), "{ 'metadata.owner': { exists: 'yes' } }");
+  });
+
+  it('should escape a line break in a TypeScript value', () => {
+    assert.equal(literal(filtered, 'typescript', 'ai.caitlyn.v3#CustomFilterParams', { 'filter[metadata.note][eq]': 'a\nb' }), "{ 'metadata.note': { eq: 'a\\u000ab' } }");
+  });
+
+  it('should still write a map that carries no custom filters as a map', () => {
+    assert.equal(literal(filtered, 'go', 'ai.caitlyn.v3#Labels', { team: 'payroll' }), 'map[string]string{"team": "payroll"}');
+  });
+
+  it('should refuse a key that is not filter[<field>][<operator>]', () => {
+    assert.throws(() => literal(filtered, 'go', 'ai.caitlyn.v3#CustomFilterParams', { pageType: 'guide' }), /is not filter\[<field>\]\[<operator>\]/);
+  });
+});
