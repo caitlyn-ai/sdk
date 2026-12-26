@@ -23,6 +23,7 @@ from caitlyn_core import (
     BatchFiles,
     BatchUpload,
     ClientConfig,
+    CustomFilters,
     EventStream,
     FileInput,
     Follow,
@@ -146,6 +147,7 @@ from caitlyn.models import (
     FieldLevel,
     FieldType,
     FillInFieldsResult,
+    FilterRules,
     Folder,
     GuardrailSummary,
     HistoryEntry,
@@ -215,6 +217,7 @@ from caitlyn.models import (
     RoleAccess,
     RunAs,
     RunAttachment,
+    SearchKnowledgeBaseResult,
     StartIngestionBatchResult,
     StartMode,
     ToolCall,
@@ -3207,6 +3210,88 @@ class KnowledgeBaseScope:
         follow = _follow_knowledge_base_scope(self._core, self._ids)
         return Started(out, lambda timeout, on_progress: follow.gone(job_id=out.operation.id, timeout=timeout, on_progress=on_progress), follow.watch)
 
+    def filter_rules(self) -> FilterRules:
+        """Gets the custom filters a knowledge base's search accepts.
+
+        One entry for each metadata field search can filter on, keyed `metadata.<key>`, with the
+        operators its type takes and how each value is checked. A value is trimmed unless the operator's
+        `exact` is true, then matched against `allowedValues` without regard to letter case, or against
+        `pattern`; an `in` value is split at `separator` first. The server may still refuse a value that
+        passes where its own check is finer, such as a date that isn't on the calendar.
+
+        Search can't filter on a field whose key isn't letters, digits and `_` starting with a letter, or
+        is longer than 64 characters, so such a field isn't listed.
+
+        Added in Caitlyn 6.10.0. Stability: preview. `GET /v3/knowledge-bases/{knowledgeBaseId}/filter-rules` (GetKnowledgeBaseFilterRules).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.GET_KNOWLEDGE_BASE_FILTER_RULES,
+            {"knowledge_base_id": self._ids["knowledgeBaseId"]},
+            FilterRules,
+        )
+
+    def search(
+        self,
+        q: str,
+        *,
+        limit: int | None = None,
+        minimum_score: float | None = None,
+        validate_only: bool | None = None,
+        filters: CustomFilters | None = None,
+    ) -> SearchKnowledgeBaseResult:
+        """Searches one knowledge base and returns its best matching passages.
+
+        Filters name the knowledge base's metadata fields as `filter[metadata.<key>][<operator>]`, and
+        GetKnowledgeBaseFilterRules lists the fields and operators it accepts. Filters combine with AND.
+        A field the knowledge base doesn't have or doesn't filter on, or an operator its type doesn't
+        take, is refused with 400 `UNKNOWN_FILTER`, and a value that doesn't fit the field with 400
+        `INVALID_FILTER_VALUE`, one field error for each refused filter; none is dropped. A Yes/No field's
+        `eq` `false` also matches documents with no value. Language is not a filter.
+
+        With `validateOnly`, the request is checked, filters included, and answers 200 with no passages
+        or the 400 it would give. A knowledge base that is still being set up answers with no passages.
+        Passages from documents the caller can't open are left out, and not counted. Not a list: there
+        are no further pages.
+
+        Added in Caitlyn 6.10.0. Stability: preview. `GET /v3/knowledge-bases/{knowledgeBaseId}/search` (SearchKnowledgeBase).
+
+        Args:
+            q: What to search for, in the reader's own words.
+            limit: The most passages to return, from 1 to 50. Defaults to the knowledge base's
+                `retrieval.resultsPerSearch`.
+            minimum_score: The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's
+                `retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.
+            validate_only: When true, checks the request, filters included, and returns no passages.
+            filters: Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return self._core.request(
+            _operations.SEARCH_KNOWLEDGE_BASE,
+            {"knowledge_base_id": self._ids["knowledgeBaseId"], "q": q, "limit": limit, "minimum_score": minimum_score, "validate_only": validate_only, "filters": filters},
+            SearchKnowledgeBaseResult,
+        )
+
     def watch(
         self,
         *,
@@ -4617,7 +4702,8 @@ class FieldsCollection:
             description: What the field holds, for people.
             scope: Where the field's values belong. Defaults to `document`. A value that belongs to each
                 passage cannot be set on a document.
-            choices: For `list`: the values it may take.
+            choices: For a `text` or `list` field: the values it may take. A field with choices takes only those
+                values.
             partial_dates: For a `date` field: what is stored when a document gives only a month or a year. Defaults to
                 `start`.
             instructions: How ingestion fills the field, and how an agent uses it.
@@ -4810,7 +4896,8 @@ class FieldScope:
             type: How the field's values are entered and checked; a list field offers its `choices`.
             scope: Where the field's values belong. Defaults to `document`. A value that belongs to each
                 passage cannot be set on a document.
-            choices: For `list`: the values it may take.
+            choices: For a `text` or `list` field: the values it may take. A field with choices takes only those
+                values.
             partial_dates: For a `date` field: what is stored when a document gives only a month or a year. Defaults to
                 `start`.
             instructions: How ingestion fills the field, and how an agent uses it.
@@ -10620,6 +10707,88 @@ class AsyncKnowledgeBaseScope:
         follow = _async_follow_knowledge_base_scope(self._core, self._ids)
         return AsyncStarted(out, lambda timeout, on_progress: follow.gone(job_id=out.operation.id, timeout=timeout, on_progress=on_progress), follow.watch)
 
+    async def filter_rules(self) -> FilterRules:
+        """Gets the custom filters a knowledge base's search accepts.
+
+        One entry for each metadata field search can filter on, keyed `metadata.<key>`, with the
+        operators its type takes and how each value is checked. A value is trimmed unless the operator's
+        `exact` is true, then matched against `allowedValues` without regard to letter case, or against
+        `pattern`; an `in` value is split at `separator` first. The server may still refuse a value that
+        passes where its own check is finer, such as a date that isn't on the calendar.
+
+        Search can't filter on a field whose key isn't letters, digits and `_` starting with a letter, or
+        is longer than 64 characters, so such a field isn't listed.
+
+        Added in Caitlyn 6.10.0. Stability: preview. `GET /v3/knowledge-bases/{knowledgeBaseId}/filter-rules` (GetKnowledgeBaseFilterRules).
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.GET_KNOWLEDGE_BASE_FILTER_RULES,
+            {"knowledge_base_id": self._ids["knowledgeBaseId"]},
+            FilterRules,
+        )
+
+    async def search(
+        self,
+        q: str,
+        *,
+        limit: int | None = None,
+        minimum_score: float | None = None,
+        validate_only: bool | None = None,
+        filters: CustomFilters | None = None,
+    ) -> SearchKnowledgeBaseResult:
+        """Searches one knowledge base and returns its best matching passages.
+
+        Filters name the knowledge base's metadata fields as `filter[metadata.<key>][<operator>]`, and
+        GetKnowledgeBaseFilterRules lists the fields and operators it accepts. Filters combine with AND.
+        A field the knowledge base doesn't have or doesn't filter on, or an operator its type doesn't
+        take, is refused with 400 `UNKNOWN_FILTER`, and a value that doesn't fit the field with 400
+        `INVALID_FILTER_VALUE`, one field error for each refused filter; none is dropped. A Yes/No field's
+        `eq` `false` also matches documents with no value. Language is not a filter.
+
+        With `validateOnly`, the request is checked, filters included, and answers 200 with no passages
+        or the 400 it would give. A knowledge base that is still being set up answers with no passages.
+        Passages from documents the caller can't open are left out, and not counted. Not a list: there
+        are no further pages.
+
+        Added in Caitlyn 6.10.0. Stability: preview. `GET /v3/knowledge-bases/{knowledgeBaseId}/search` (SearchKnowledgeBase).
+
+        Args:
+            q: What to search for, in the reader's own words.
+            limit: The most passages to return, from 1 to 50. Defaults to the knowledge base's
+                `retrieval.resultsPerSearch`.
+            minimum_score: The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's
+                `retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.
+            validate_only: When true, checks the request, filters included, and returns no passages.
+            filters: Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.
+
+        Raises:
+            NotFoundError: HTTP 404.
+            GoneError: HTTP 410.
+            InternalError: HTTP 500.
+            PermissionDeniedError: HTTP 403.
+            ServiceUnavailableError: HTTP 503.
+            TooManyRequestsError: HTTP 429.
+            UnauthenticatedError: HTTP 401.
+            ValidationError: HTTP 400.
+            CaitlynError: any other error response, after retries. A status the operation does not list, but the API models elsewhere, raises that status's class (NotFoundError for 404).
+        """
+        return await self._core.request(
+            _operations.SEARCH_KNOWLEDGE_BASE,
+            {"knowledge_base_id": self._ids["knowledgeBaseId"], "q": q, "limit": limit, "minimum_score": minimum_score, "validate_only": validate_only, "filters": filters},
+            SearchKnowledgeBaseResult,
+        )
+
     def watch(
         self,
         *,
@@ -12035,7 +12204,8 @@ class AsyncFieldsCollection:
             description: What the field holds, for people.
             scope: Where the field's values belong. Defaults to `document`. A value that belongs to each
                 passage cannot be set on a document.
-            choices: For `list`: the values it may take.
+            choices: For a `text` or `list` field: the values it may take. A field with choices takes only those
+                values.
             partial_dates: For a `date` field: what is stored when a document gives only a month or a year. Defaults to
                 `start`.
             instructions: How ingestion fills the field, and how an agent uses it.
@@ -12228,7 +12398,8 @@ class AsyncFieldScope:
             type: How the field's values are entered and checked; a list field offers its `choices`.
             scope: Where the field's values belong. Defaults to `document`. A value that belongs to each
                 passage cannot be set on a document.
-            choices: For `list`: the values it may take.
+            choices: For a `text` or `list` field: the values it may take. A field with choices takes only those
+                values.
             partial_dates: For a `date` field: what is stored when a document gives only a month or a year. Defaults to
                 `start`.
             instructions: How ingestion fills the field, and how an agent uses it.

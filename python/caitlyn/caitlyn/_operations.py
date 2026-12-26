@@ -980,6 +980,22 @@ GET_KNOWLEDGE_BASE: Final = OperationSpec(
     thing=True,
 )
 
+GET_KNOWLEDGE_BASE_FILTER_RULES: Final = OperationSpec(
+    name="GetKnowledgeBaseFilterRules",
+    method="GET",
+    uri="/v3/knowledge-bases/{knowledgeBaseId}/filter-rules",
+    code=200,
+    members=(
+        Member("knowledge_base_id", "knowledgeBaseId", "label"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="6.10.0",
+    stability="preview",
+    thing=True,
+)
+
 GET_NEXT_VERSION_NAME: Final = OperationSpec(
     name="GetNextVersionName",
     method="GET",
@@ -1816,6 +1832,28 @@ SAVE_DRAFT_VERSION: Final = OperationSpec(
     thing=True,
 )
 
+SEARCH_KNOWLEDGE_BASE: Final = OperationSpec(
+    name="SearchKnowledgeBase",
+    method="GET",
+    uri="/v3/knowledge-bases/{knowledgeBaseId}/search",
+    code=200,
+    members=(
+        Member("knowledge_base_id", "knowledgeBaseId", "label"),
+        Member("q", "q", "query"),
+        Member("limit", "limit", "query"),
+        Member("minimum_score", "minimumScore", "query"),
+        Member("validate_only", "validateOnly", "query"),
+        Member("filters", "filters", "query_params"),
+    ),
+    response_headers=(("apiVersion", "Caitlyn-Api-Version"), ("requestId", "Caitlyn-Request-Id"),),
+    errors={400: ValidationError, 401: UnauthenticatedError, 403: PermissionDeniedError, 404: NotFoundError, 409: ConflictError, 410: GoneError, 412: PreconditionFailedError, 413: PayloadTooLargeError, 422: UnprocessableContentError, 428: PreconditionRequiredError, 429: TooManyRequestsError, 500: InternalError, 503: ServiceUnavailableError},
+    retry_safe=True,
+    since="6.10.0",
+    ranges=(("query", "limit", 1, 50), ("query", "minimumScore", 0, 1),),
+    filter_rules=("GetKnowledgeBaseFilterRules", "/v3/knowledge-bases/{knowledgeBaseId}/filter-rules"),
+    stability="preview",
+)
+
 SEND_MESSAGE: Final = OperationSpec(
     name="SendMessage",
     method="POST",
@@ -2318,6 +2356,7 @@ CODE_ERRORS: Final[dict[str, type[CaitlynError]]] = {
     "INGESTION_BATCH_UNRESOLVED": ConflictError,
     "INTERNAL": InternalError,
     "INVALID_CURSOR": ValidationError,
+    "INVALID_FILTER_VALUE": ValidationError,
     "METADATA_FIELD_PASSAGE_SCOPED": UnprocessableContentError,
     "METADATA_FIELD_UNDEFINED": UnprocessableContentError,
     "METADATA_LIMIT_EXCEEDED": UnprocessableContentError,

@@ -2260,6 +2260,56 @@ impl KnowledgeBaseScope {
         DeleteKnowledgeBaseRequest::new(self.core.clone(), input, vec![self.knowledge_base_id.clone()])
     }
 
+    /// Gets the custom filters a knowledge base's search accepts.
+    ///
+    /// One entry for each metadata field search can filter on, keyed `metadata.<key>`, with the
+    /// operators its type takes and how each value is checked. A value is trimmed unless the operator's
+    /// `exact` is true, then matched against `allowedValues` without regard to letter case, or against
+    /// `pattern`; an `in` value is split at `separator` first. The server may still refuse a value that
+    /// passes where its own check is finer, such as a date that isn't on the calendar.
+    ///
+    /// Search can't filter on a field whose key isn't letters, digits and `_` starting with a letter, or
+    /// is longer than 64 characters, so such a field isn't listed.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 6.10.0; preview.
+    pub fn filter_rules(&self) -> GetKnowledgeBaseFilterRulesRequest {
+        let mut input = GetKnowledgeBaseFilterRulesInput::default();
+        input.knowledge_base_id = self.knowledge_base_id.clone();
+        GetKnowledgeBaseFilterRulesRequest::new(self.core.clone(), input, vec![self.knowledge_base_id.clone()])
+    }
+
+    /// Searches one knowledge base and returns its best matching passages.
+    ///
+    /// Filters name the knowledge base's metadata fields as `filter[metadata.<key>][<operator>]`, and
+    /// GetKnowledgeBaseFilterRules lists the fields and operators it accepts. Filters combine with AND.
+    /// A field the knowledge base doesn't have or doesn't filter on, or an operator its type doesn't
+    /// take, is refused with 400 `UNKNOWN_FILTER`, and a value that doesn't fit the field with 400
+    /// `INVALID_FILTER_VALUE`, one field error for each refused filter; none is dropped. A Yes/No field's
+    /// `eq` `false` also matches documents with no value. Language is not a filter.
+    ///
+    /// With `validateOnly`, the request is checked, filters included, and answers 200 with no passages
+    /// or the 400 it would give. A knowledge base that is still being set up answers with no passages.
+    /// Passages from documents the caller can't open are left out, and not counted. Not a list: there
+    /// are no further pages.
+    ///
+    /// Errors: [`Error::Gone`] (410), [`Error::Internal`] (500), [`Error::PermissionDenied`] (403),
+    /// [`Error::ServiceUnavailable`] (503), [`Error::TooManyRequests`] (429), [`Error::Unauthenticated`]
+    /// (401), [`Error::Validation`] (400), [`Error::NotFound`] (404); another status the API models has its
+    /// own variant too ([`Error::NotFound`] for 404), and any other status is [`Error::Api`].
+    ///
+    /// Since Caitlyn 6.10.0; preview.
+    pub fn search(&self, q: impl Into<String>) -> SearchKnowledgeBaseRequest {
+        let mut input = SearchKnowledgeBaseInput::default();
+        input.knowledge_base_id = self.knowledge_base_id.clone();
+        input.q = q.into();
+        SearchKnowledgeBaseRequest::new(self.core.clone(), input, vec![self.knowledge_base_id.clone()])
+    }
+
     /// Watches a knowledge base, or one document, folder or batch in it: a snapshot first, then each
     /// change.
     ///

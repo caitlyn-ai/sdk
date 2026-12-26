@@ -10950,7 +10950,7 @@
                         "description": "Only documents whose name contains this text, ignoring case.",
                         "schema": {
                             "type": "string",
-                            "maxLength": 256,
+                            "maxLength": 1000,
                             "minLength": 1,
                             "description": "Only documents whose name contains this text, ignoring case."
                         }
@@ -17745,6 +17745,263 @@
                 }
             }
         },
+        "/v3/knowledge-bases/{knowledgeBaseId}/filter-rules": {
+            "get": {
+                "description": "Gets the custom filters a knowledge base's search accepts.\n\nOne entry for each metadata field search can filter on, keyed `metadata.<key>`, with the\noperators its type takes and how each value is checked. A value is trimmed unless the operator's\n`exact` is true, then matched against `allowedValues` without regard to letter case, or against\n`pattern`; an `in` value is split at `separator` first. The server may still refuse a value that\npasses where its own check is finer, such as a date that isn't on the calendar.\n\nSearch can't filter on a field whose key isn't letters, digits and `_` starting with a letter, or\nis longer than 64 characters, so such a field isn't listed.",
+                "operationId": "GetKnowledgeBaseFilterRules",
+                "parameters": [
+                    {
+                        "name": "knowledgeBaseId",
+                        "in": "path",
+                        "description": "The knowledge base whose filter rules are read.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "The knowledge base whose filter rules are read."
+                        },
+                        "required": true,
+                        "examples": {
+                            "GetKnowledgeBaseFilterRules_example1": {
+                                "summary": "Read a knowledge base's filter rules",
+                                "description": "",
+                                "value": "KB4T7YQ2WL"
+                            },
+                            "GetKnowledgeBaseFilterRules_example2": {
+                                "summary": "A knowledge base that does not exist, or that the caller may not see",
+                                "description": "",
+                                "value": "KB0000000000"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "GetKnowledgeBaseFilterRules 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FilterRules"
+                                },
+                                "examples": {
+                                    "GetKnowledgeBaseFilterRules_example1": {
+                                        "summary": "Read a knowledge base's filter rules",
+                                        "description": "",
+                                        "value": {
+                                            "fields": [
+                                                {
+                                                    "key": "metadata.pageType",
+                                                    "custom": true,
+                                                    "name": "Page type",
+                                                    "type": "text",
+                                                    "choices": [
+                                                        {
+                                                            "key": "guide",
+                                                            "value": "Guide"
+                                                        },
+                                                        {
+                                                            "key": "reference",
+                                                            "value": "Reference"
+                                                        }
+                                                    ],
+                                                    "operators": [
+                                                        {
+                                                            "operator": "eq",
+                                                            "allowedValues": [
+                                                                "guide",
+                                                                "Guide",
+                                                                "reference",
+                                                                "Reference"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "operator": "ne",
+                                                            "allowedValues": [
+                                                                "guide",
+                                                                "Guide",
+                                                                "reference",
+                                                                "Reference"
+                                                            ]
+                                                        },
+                                                        {
+                                                            "operator": "in",
+                                                            "allowedValues": [
+                                                                "guide",
+                                                                "Guide",
+                                                                "reference",
+                                                                "Reference"
+                                                            ],
+                                                            "separator": ","
+                                                        },
+                                                        {
+                                                            "operator": "exists",
+                                                            "allowedValues": [
+                                                                "true",
+                                                                "false"
+                                                            ],
+                                                            "exact": true
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "key": "metadata.deprecated",
+                                                    "custom": true,
+                                                    "name": "Deprecated",
+                                                    "type": "boolean",
+                                                    "operators": [
+                                                        {
+                                                            "operator": "eq",
+                                                            "allowedValues": [
+                                                                "true",
+                                                                "false"
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "NotFoundError 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                },
+                                "examples": {
+                                    "GetKnowledgeBaseFilterRules_example2": {
+                                        "summary": "A knowledge base that does not exist, or that the caller may not see",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+                                            "title": "Not found",
+                                            "status": 404,
+                                            "code": "NOT_FOUND",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD6"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v3/knowledge-bases/{knowledgeBaseId}/folders": {
             "get": {
                 "description": "Lists the folders in a knowledge base, one page at a time.\n\nFolders come back in a stable order that does not change between pages; the server decides the\ndefault order, which is not yet recorded here. With `filter[parent][eq]`, the folders directly in that folder; with `deep` as well, every folder\nbelow it. `q` keeps folders whose name contains the text. List the documents in a folder with\nListDocuments.",
@@ -17831,7 +18088,7 @@
                         "description": "Only folders whose name contains this text, ignoring case.",
                         "schema": {
                             "type": "string",
-                            "maxLength": 256,
+                            "maxLength": 1000,
                             "minLength": 1,
                             "description": "Only folders whose name contains this text, ignoring case."
                         }
@@ -24017,6 +24274,439 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "InternalError 500 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/InternalErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "ServiceUnavailableError 503 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ServiceUnavailableErrorResponseContent"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v3/knowledge-bases/{knowledgeBaseId}/search": {
+            "get": {
+                "description": "Searches one knowledge base and returns its best matching passages.\n\nFilters name the knowledge base's metadata fields as `filter[metadata.<key>][<operator>]`, and\nGetKnowledgeBaseFilterRules lists the fields and operators it accepts. Filters combine with AND.\nA field the knowledge base doesn't have or doesn't filter on, or an operator its type doesn't\ntake, is refused with 400 `UNKNOWN_FILTER`, and a value that doesn't fit the field with 400\n`INVALID_FILTER_VALUE`, one field error for each refused filter; none is dropped. A Yes/No field's\n`eq` `false` also matches documents with no value. Language is not a filter.\n\nWith `validateOnly`, the request is checked, filters included, and answers 200 with no passages\nor the 400 it would give. A knowledge base that is still being set up answers with no passages.\nPassages from documents the caller can't open are left out, and not counted. Not a list: there\nare no further pages.",
+                "operationId": "SearchKnowledgeBase",
+                "parameters": [
+                    {
+                        "name": "knowledgeBaseId",
+                        "in": "path",
+                        "description": "The knowledge base to search.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 128,
+                            "minLength": 1,
+                            "description": "The knowledge base to search."
+                        },
+                        "required": true,
+                        "examples": {
+                            "SearchKnowledgeBase_example1": {
+                                "summary": "Search for guide pages about uploads",
+                                "description": "",
+                                "value": "KB4T7YQ2WL"
+                            },
+                            "SearchKnowledgeBase_example2": {
+                                "summary": "A filter on a field the knowledge base doesn't have",
+                                "description": "",
+                                "value": "KB4T7YQ2WL"
+                            },
+                            "SearchKnowledgeBase_example3": {
+                                "summary": "A filter value that doesn't fit its field",
+                                "description": "",
+                                "value": "KB4T7YQ2WL"
+                            },
+                            "SearchKnowledgeBase_example4": {
+                                "summary": "A caller that may not read documents",
+                                "description": "",
+                                "value": "KB4T7YQ2WL"
+                            },
+                            "SearchKnowledgeBase_example5": {
+                                "summary": "A knowledge base that does not exist, or that the caller may not see",
+                                "description": "",
+                                "value": "KB0000000000"
+                            },
+                            "SearchKnowledgeBase_example6": {
+                                "summary": "Too many searches in a minute",
+                                "description": "",
+                                "value": "KB4T7YQ2WL"
+                            }
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "What to search for, in the reader's own words.",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 1000,
+                            "minLength": 1,
+                            "description": "What to search for, in the reader's own words."
+                        },
+                        "required": true,
+                        "examples": {
+                            "SearchKnowledgeBase_example1": {
+                                "summary": "Search for guide pages about uploads",
+                                "description": "",
+                                "value": "upload a large file"
+                            },
+                            "SearchKnowledgeBase_example2": {
+                                "summary": "A filter on a field the knowledge base doesn't have",
+                                "description": "",
+                                "value": "refunds"
+                            },
+                            "SearchKnowledgeBase_example3": {
+                                "summary": "A filter value that doesn't fit its field",
+                                "description": "",
+                                "value": "refunds"
+                            },
+                            "SearchKnowledgeBase_example4": {
+                                "summary": "A caller that may not read documents",
+                                "description": "",
+                                "value": "refunds"
+                            },
+                            "SearchKnowledgeBase_example5": {
+                                "summary": "A knowledge base that does not exist, or that the caller may not see",
+                                "description": "",
+                                "value": "refunds"
+                            },
+                            "SearchKnowledgeBase_example6": {
+                                "summary": "Too many searches in a minute",
+                                "description": "",
+                                "value": "refunds"
+                            }
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "description": "The most passages to return, from 1 to 50. Defaults to the knowledge base's\n`retrieval.resultsPerSearch`.",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 50,
+                            "minimum": 1,
+                            "description": "The most passages to return, from 1 to 50. Defaults to the knowledge base's\n`retrieval.resultsPerSearch`."
+                        },
+                        "examples": {
+                            "SearchKnowledgeBase_example1": {
+                                "summary": "Search for guide pages about uploads",
+                                "description": "",
+                                "value": 1
+                            }
+                        }
+                    },
+                    {
+                        "name": "minimumScore",
+                        "in": "query",
+                        "description": "The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's\n`retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.",
+                        "schema": {
+                            "type": "number",
+                            "maximum": 1,
+                            "minimum": 0,
+                            "description": "The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's\n`retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.",
+                            "format": "float"
+                        }
+                    },
+                    {
+                        "name": "validateOnly",
+                        "in": "query",
+                        "description": "When true, checks the request, filters included, and returns no passages.",
+                        "schema": {
+                            "type": "boolean",
+                            "description": "When true, checks the request, filters included, and returns no passages."
+                        }
+                    },
+                    {
+                        "name": "filters",
+                        "in": "query",
+                        "description": "Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.",
+                        "style": "form",
+                        "schema": {
+                            "$ref": "#/components/schemas/CustomFilterParams"
+                        },
+                        "examples": {
+                            "SearchKnowledgeBase_example1": {
+                                "summary": "Search for guide pages about uploads",
+                                "description": "",
+                                "value": {
+                                    "filter[metadata.pageType][eq]": "guide"
+                                }
+                            },
+                            "SearchKnowledgeBase_example2": {
+                                "summary": "A filter on a field the knowledge base doesn't have",
+                                "description": "",
+                                "value": {
+                                    "filter[metadata.pagetype][eq]": "guide"
+                                }
+                            },
+                            "SearchKnowledgeBase_example3": {
+                                "summary": "A filter value that doesn't fit its field",
+                                "description": "",
+                                "value": {
+                                    "filter[metadata.pageType][eq]": "tutorial"
+                                }
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "SearchKnowledgeBase 200 response",
+                        "headers": {
+                            "Caitlyn-Api-Version": {
+                                "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 32,
+                                    "minLength": 5,
+                                    "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+                                    "description": "The server's model version, for example `5.120.0`. The SDKs keep the latest value they have\nseen and refuse to call operations or send members newer than it."
+                                }
+                            },
+                            "Caitlyn-Request-Id": {
+                                "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support.",
+                                "schema": {
+                                    "type": "string",
+                                    "maxLength": 128,
+                                    "minLength": 1,
+                                    "description": "The identifier support uses to find this request. The same value is in every error body;\nquote it to support."
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SearchKnowledgeBaseResponseContent"
+                                },
+                                "examples": {
+                                    "SearchKnowledgeBase_example1": {
+                                        "summary": "Search for guide pages about uploads",
+                                        "description": "",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "text": "Files over 100 MB upload in parts. Start the upload, send each part, then finish it.",
+                                                    "score": 1.0,
+                                                    "document": {
+                                                        "etag": "\"3\"",
+                                                        "id": "doc-3b7f9e21",
+                                                        "knowledgeBaseId": "KB4T7YQ2WL",
+                                                        "name": "uploads.md",
+                                                        "folder": "/guides/",
+                                                        "status": "indexed",
+                                                        "createdAt": "2026-11-10T01:02:03.000Z",
+                                                        "updatedAt": "2026-11-16T01:02:03.000Z",
+                                                        "sourceUrl": "https://docs.example.com/guides/uploads",
+                                                        "metadata": {
+                                                            "pageType": "guide"
+                                                        }
+                                                    },
+                                                    "metadata": {
+                                                        "pageType": "guide"
+                                                    },
+                                                    "documentVersion": 3,
+                                                    "headings": [
+                                                        "Uploads",
+                                                        "Large files"
+                                                    ],
+                                                    "citation": {
+                                                        "number": 1,
+                                                        "documentId": "doc-3b7f9e21",
+                                                        "knowledgeBaseId": "KB4T7YQ2WL",
+                                                        "documentName": "uploads.md",
+                                                        "anchor": "large-files",
+                                                        "quote": {
+                                                            "exact": "Files over 100 MB upload in parts",
+                                                            "suffix": "Start the upload"
+                                                        },
+                                                        "sourceUrl": "https://docs.example.com/guides/uploads"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "ValidationError 400 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationErrorResponseContent"
+                                },
+                                "examples": {
+                                    "SearchKnowledgeBase_example2": {
+                                        "summary": "A filter on a field the knowledge base doesn't have",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/UNKNOWN_FILTER",
+                                            "title": "Unknown filter",
+                                            "status": 400,
+                                            "code": "UNKNOWN_FILTER",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD1",
+                                            "errors": [
+                                                {
+                                                    "parameter": "filter[metadata.pagetype][eq]",
+                                                    "code": "UNKNOWN_FILTER",
+                                                    "detail": "`pagetype` is not a field of this knowledge base that search can filter on."
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "SearchKnowledgeBase_example3": {
+                                        "summary": "A filter value that doesn't fit its field",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/INVALID_FILTER_VALUE",
+                                            "title": "A filter value does not fit its field",
+                                            "status": 400,
+                                            "code": "INVALID_FILTER_VALUE",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD2",
+                                            "errors": [
+                                                {
+                                                    "parameter": "filter[metadata.pageType][eq]",
+                                                    "code": "INVALID_FILTER_VALUE",
+                                                    "detail": "`tutorial` is not an option of `pageType`. Use one of: guide, reference."
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "UnauthenticatedError 401 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UnauthenticatedErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "PermissionDeniedError 403 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PermissionDeniedErrorResponseContent"
+                                },
+                                "examples": {
+                                    "SearchKnowledgeBase_example4": {
+                                        "summary": "A caller that may not read documents",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+                                            "title": "Permission denied",
+                                            "status": 403,
+                                            "code": "PERMISSION_DENIED",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD3"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "NotFoundError 404 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NotFoundErrorResponseContent"
+                                },
+                                "examples": {
+                                    "SearchKnowledgeBase_example5": {
+                                        "summary": "A knowledge base that does not exist, or that the caller may not see",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+                                            "title": "Not found",
+                                            "status": 404,
+                                            "code": "NOT_FOUND",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD4"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "description": "GoneError 410 response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GoneErrorResponseContent"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "TooManyRequestsError 429 response",
+                        "headers": {
+                            "Retry-After": {
+                                "description": "Seconds to wait before trying again, from the `Retry-After` header.",
+                                "schema": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "description": "Seconds to wait before trying again, from the `Retry-After` header."
+                                },
+                                "examples": {
+                                    "SearchKnowledgeBase_example6": {
+                                        "summary": "Too many searches in a minute",
+                                        "description": "",
+                                        "value": 20
+                                    }
+                                }
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TooManyRequestsErrorResponseContent"
+                                },
+                                "examples": {
+                                    "SearchKnowledgeBase_example6": {
+                                        "summary": "Too many searches in a minute",
+                                        "description": "",
+                                        "value": {
+                                            "type": "https://build.caitlyn.ai/errors/RATE_LIMITED",
+                                            "title": "Rate limited",
+                                            "status": 429,
+                                            "code": "RATE_LIMITED",
+                                            "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD5",
+                                            "retryAfterSeconds": 20
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -32485,30 +33175,30 @@
             },
             "Citation": {
                 "type": "object",
-                "description": "A passage the answer cites.",
+                "description": "Where a passage comes from: in an answer, the passage it cites; in a search, the passage found.\n\nTo link to the passage, start from `sourceUrl`. `<sourceUrl>#<anchor>` opens the passage's\nsection. `#<anchor>` replaces any fragment already on `sourceUrl`.\n\n`<sourceUrl>#<anchor>:~:text=<prefix>-,<exact>,-<suffix>` also highlights the words in `quote`.\nWhen there is no anchor, leave out only `<anchor>` and keep the `#`:\n`<sourceUrl>#:~:text=<exact>`. When there is no anchor but `sourceUrl` already has a fragment, keep\nthat fragment, without any `:~:` and what follows it, and add `:~:text=` straight after it.\nLeave out `<prefix>-,` or `,-<suffix>` when absent.\n\nPercent-encode each part, with `-`, `,` and `&` encoded too. When `exact` is longer than a few\nwords, write its first and last few words as `<first words>,<last words>`, which browsers match\nacross the passage. A browser that can't find the words, or doesn't support text fragments,\nopens the section or the page as usual.\n\nLive events leave out `anchor`, `quote` and `sourceUrl` in some places where a read shows them:\n\n- `citation.added` never carries them.\n- `message.completed` leaves them out when the answer could not be saved or read back in time.\n- In WatchUnattendedRun, `message.completed` never carries them; `unattended_run.ended` has them\n  in the run's `result`.\n- In WatchWorkspaceEvents, a citation of a knowledge base document or a page of the Caitlyn\n  documentation has them only for the conversation's owner in `message.completed`, and only for\n  the caller who started the run in `unattended_run.status_changed`.\n\nListMessages and GetUnattendedRun return all that the caller may see.",
                 "properties": {
                     "number": {
                         "type": "number",
                         "minimum": 1,
-                        "description": "The citation's number in the answer text, starting at 1."
+                        "description": "The citation's number, starting at 1: in an answer, the number its text cites; in a search,\nthe passage's place in the results."
                     },
                     "documentId": {
                         "type": "string",
                         "maxLength": 128,
                         "minLength": 1,
-                        "description": "The cited document."
+                        "description": "The cited document. Absent when the citation is of something other than a knowledge base\ndocument, and on an older citation saved before Caitlyn recorded which passage it came from."
                     },
                     "knowledgeBaseId": {
                         "type": "string",
                         "maxLength": 128,
                         "minLength": 1,
-                        "description": "The knowledge base the document is in."
+                        "description": "The knowledge base the document is in. Absent when `documentId` is."
                     },
                     "documentName": {
                         "type": "string",
                         "maxLength": 1024,
                         "minLength": 1,
-                        "description": "The cited document's name."
+                        "description": "The cited document's name. Absent on some older citations, which were saved without one."
                     },
                     "pageNumber": {
                         "type": "number",
@@ -32517,10 +33207,53 @@
                     },
                     "message": {
                         "$ref": "#/components/schemas/CitedMessage"
+                    },
+                    "anchor": {
+                        "type": "string",
+                        "maxLength": 512,
+                        "minLength": 1,
+                        "description": "The `id` the published page (at `sourceUrl`) gives the nearest heading at or above the\npassage, so `<sourceUrl>#<anchor>` opens its section. Present only for a Markdown document's\npassage under a heading. In an answer, absent when the caller can't read the passage now,\nand on `citation.added`."
+                    },
+                    "quote": {
+                        "$ref": "#/components/schemas/CitationQuote"
+                    },
+                    "sourceUrl": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "minLength": 9,
+                        "pattern": "^https://[^ ]+$",
+                        "description": "The address the citation links to: the document's own `sourceUrl` when it has one, otherwise\nthe address of the web page the document was fetched from. Never a link that expires. Absent\nwhen there is neither, and in an answer when the caller can't open the document now, and on\n`citation.added`; GetDocumentDownload then opens the document. Always absent on an older\ncitation of a knowledge base document, saved before Caitlyn recorded which passage it came\nfrom, whatever the caller can read: it has no `documentId` to download by either."
                     }
                 },
                 "required": [
                     "number"
+                ]
+            },
+            "CitationQuote": {
+                "type": "object",
+                "description": "The words to find on a page to show a cited passage, with the words just around them.",
+                "properties": {
+                    "exact": {
+                        "type": "string",
+                        "maxLength": 20000,
+                        "minLength": 1,
+                        "description": "The words to find, as a reader sees them on the page."
+                    },
+                    "prefix": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "description": "The words just before `exact` in the same paragraph, to tell repeats apart. Absent when none\nwere recorded."
+                    },
+                    "suffix": {
+                        "type": "string",
+                        "maxLength": 100,
+                        "minLength": 1,
+                        "description": "The words just after `exact` in the same paragraph. Absent when none were recorded."
+                    }
+                },
+                "required": [
+                    "exact"
                 ]
             },
             "CitationSettings": {
@@ -32730,7 +33463,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     },
                     "unattendedRunTriggers": {
                         "type": "array",
@@ -33191,7 +33924,7 @@
                             "$ref": "#/components/schemas/MetadataChoice"
                         },
                         "maxItems": 200,
-                        "description": "For `list`: the values it may take."
+                        "description": "For a `text` or `list` field: the values it may take. A field with choices takes only those\nvalues."
                     },
                     "partialDates": {
                         "$ref": "#/components/schemas/PartialDates"
@@ -33527,6 +34260,23 @@
                     "oauth",
                     "api_client"
                 ]
+            },
+            "CustomFilterParams": {
+                "type": "object",
+                "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "description": "A custom filter's value as sent."
+                },
+                "propertyNames": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "pattern": "^filter\\[[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*\\]\\[[A-Za-z]+\\]$",
+                    "description": "A custom filter's query parameter name: `filter[<field>][<operator>]`, where the field is the\nitem-member path of a map followed by one of its keys."
+                },
+                "description": "Custom filters, keyed by query parameter name (`filter[metadata.pageType][eq]`); each\nvalue is the filter's value as sent, with `in` values joined by commas."
             },
             "DefaultAgent": {
                 "type": "object",
@@ -34408,7 +35158,7 @@
                             "$ref": "#/components/schemas/MetadataChoice"
                         },
                         "maxItems": 200,
-                        "description": "For `list`: the values it may take."
+                        "description": "For a `text` or `list` field: the values it may take. A field with choices takes only those\nvalues."
                     },
                     "partialDates": {
                         "$ref": "#/components/schemas/PartialDates"
@@ -34643,6 +35393,147 @@
                 },
                 "required": [
                     "job"
+                ]
+            },
+            "FilterFieldRule": {
+                "type": "object",
+                "description": "One field a filter may name, with the operators it takes and how each one's value is checked.",
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "minLength": 1,
+                        "pattern": "^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)*$",
+                        "description": "The name to write inside `filter[...]`: the item-member path, such as `status` or\n`metadata.pageType`."
+                    },
+                    "custom": {
+                        "type": "boolean",
+                        "description": "True for a filter the resource defines (a metadata field), sent in the custom filters;\nabsent or false for one the model declares, which the SDKs offer as its own parameter."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 128,
+                        "minLength": 1,
+                        "description": "The field's name, as people see it. Absent for a fixed filter, whose `key` names it."
+                    },
+                    "description": {
+                        "type": "string",
+                        "maxLength": 4000,
+                        "minLength": 0,
+                        "description": "What the field holds, for people."
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/FieldType"
+                    },
+                    "operators": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FilterOperatorRule"
+                        },
+                        "description": "The operators the field takes, each with how its value is checked."
+                    },
+                    "choices": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MetadataChoice"
+                        },
+                        "maxItems": 200,
+                        "description": "The values the field may take, for showing to people. Absent for a fixed filter, and when\nany value of the field's type is allowed. Each operator's `allowedValues` says what a filter may send."
+                    },
+                    "valueFormat": {
+                        "$ref": "#/components/schemas/FilterValueFormat"
+                    }
+                },
+                "required": [
+                    "key",
+                    "operators",
+                    "type"
+                ]
+            },
+            "FilterOperator": {
+                "type": "string",
+                "description": "A filter operator. Open: new values may be added. The values are written as they are sent, so\n`startsWith` keeps its letter case.",
+                "enum": [
+                    "eq",
+                    "ne",
+                    "in",
+                    "lt",
+                    "lte",
+                    "gt",
+                    "gte",
+                    "startsWith",
+                    "exists"
+                ]
+            },
+            "FilterOperatorRule": {
+                "type": "object",
+                "description": "One operator a field takes, and how its value is checked. Unless `exact` is true, the value is\ntrimmed first; with a `separator`, it is split on it, parts that are empty once trimmed are left\nout, at least one part must remain, and each remaining part is trimmed and checked alone. A\nvalue passes when it is one of `allowedValues` (letter case ignored unless `exact`), or matches\n`pattern`, or, with neither, is not empty; and when its length is within `minLength` and\n`maxLength`, where the rule has them. `PROTOCOL.md` section 18 defines which characters\ntrimming removes and how letter case is compared. The server may still refuse a value that\npasses, where its rule is finer (a real calendar day, a version's limits), and it refuses a custom\nfilter's whole value over 2,000 characters.",
+                "properties": {
+                    "operator": {
+                        "$ref": "#/components/schemas/FilterOperator"
+                    },
+                    "allowedValues": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 2000,
+                            "minLength": 1,
+                            "description": "A custom filter's value as sent."
+                        },
+                        "uniqueItems": true,
+                        "description": "The values the operator takes, compared without regard to letter case unless `exact` is\ntrue; exact duplicates are listed once. For a field with choices, both each choice's key and\nits value, except a blank value, and for `in` any that contains the `separator`. Absent when\nthe operator takes more than a set list of values."
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "description": "A regular expression the whole value (or each part) must match. It starts with `^` and ends\nwith `$`, and uses only the syntax `PROTOCOL.md` section 18 names. Absent when\nno pattern limits the value."
+                    },
+                    "minLength": {
+                        "type": "number",
+                        "description": "The fewest characters the value (or each part) has, counted as Unicode code points. Only on\na fixed filter's rule; absent when nothing sets a minimum."
+                    },
+                    "maxLength": {
+                        "type": "number",
+                        "description": "The most characters the value (or each part) has, counted as Unicode code points. Only on a\nfixed filter's rule; absent when nothing sets a maximum."
+                    },
+                    "separator": {
+                        "type": "string",
+                        "maxLength": 1,
+                        "minLength": 1,
+                        "description": "The character a value is split on into several values, for an operator that takes several\n(`in`). Absent when the value is one value."
+                    },
+                    "exact": {
+                        "type": "boolean",
+                        "description": "When true, the value is compared as sent: not trimmed, and letter case counts. Absent or\nfalse otherwise."
+                    }
+                },
+                "required": [
+                    "operator"
+                ]
+            },
+            "FilterRules": {
+                "type": "object",
+                "description": "Every filter an operation accepts, fixed and custom, field by field.",
+                "properties": {
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FilterFieldRule"
+                        },
+                        "description": "One entry per field a filter may name."
+                    }
+                },
+                "required": [
+                    "fields"
+                ]
+            },
+            "FilterValueFormat": {
+                "type": "string",
+                "description": "How a field's values are written beyond their type. Open: new values may be added.",
+                "enum": [
+                    "version",
+                    "reference"
                 ]
             },
             "Folder": {
@@ -34926,7 +35817,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -35769,7 +36660,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -37088,13 +37979,12 @@
             },
             "MetadataChoice": {
                 "type": "object",
-                "description": "One choice of a list field.",
+                "description": "One choice of a text or list field.",
                 "properties": {
                     "key": {
                         "type": "string",
-                        "maxLength": 64,
+                        "maxLength": 256,
                         "minLength": 1,
-                        "pattern": "^[A-Za-z][A-Za-z0-9_]*$",
                         "description": "The stored value."
                     },
                     "value": {
@@ -37327,7 +38217,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -37672,6 +38562,56 @@
                     "code"
                 ]
             },
+            "Passage": {
+                "type": "object",
+                "description": "A passage of a document that matched a search.",
+                "properties": {
+                    "text": {
+                        "type": "string",
+                        "maxLength": 16000,
+                        "minLength": 1,
+                        "description": "The passage as it was indexed."
+                    },
+                    "score": {
+                        "type": "number",
+                        "maximum": 1,
+                        "minimum": 0,
+                        "description": "How well the passage matched, from 0 to 1, rescaled within this response. Not comparable\nwith `minimumScore` or across responses.",
+                        "format": "float"
+                    },
+                    "document": {
+                        "$ref": "#/components/schemas/Document"
+                    },
+                    "metadata": {
+                        "$ref": "#/components/schemas/DocumentMetadata"
+                    },
+                    "documentVersion": {
+                        "type": "number",
+                        "minimum": 1,
+                        "description": "The number of the document version the passage was read from."
+                    },
+                    "headings": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "description": "One heading's text."
+                        },
+                        "description": "The headings the passage sits under, outermost first, without the document's title. Empty\nwhen it sits under none."
+                    },
+                    "citation": {
+                        "$ref": "#/components/schemas/Citation"
+                    }
+                },
+                "required": [
+                    "citation",
+                    "document",
+                    "headings",
+                    "score",
+                    "text"
+                ]
+            },
             "PauseAndResume": {
                 "type": "object",
                 "description": "Pausing a live avatar conversation and carrying on later.",
@@ -37744,7 +38684,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -37799,7 +38739,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -38455,7 +39395,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -38510,7 +39450,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -39046,6 +39986,21 @@
                     }
                 }
             },
+            "SearchKnowledgeBaseResponseContent": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Passage"
+                        },
+                        "description": "The passages, best first."
+                    }
+                },
+                "required": [
+                    "items"
+                ]
+            },
             "SearchMode": {
                 "type": "string",
                 "description": "How a search treats its results. Open: new values may be added.",
@@ -39152,7 +40107,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -39279,7 +40234,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -40218,7 +41173,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -40281,7 +41236,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [
@@ -40566,7 +41521,7 @@
                             "$ref": "#/components/schemas/MetadataChoice"
                         },
                         "maxItems": 200,
-                        "description": "For `list`: the values it may take."
+                        "description": "For a `text` or `list` field: the values it may take. A field with choices takes only those\nvalues."
                     },
                     "partialDates": {
                         "$ref": "#/components/schemas/PartialDates"
@@ -40942,7 +41897,7 @@
             },
             "ValidationErrorResponseContent": {
                 "type": "object",
-                "description": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments. A member a caller may only read is\nrefused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with\n`AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with\n`ORIGIN_NOT_VALID`.",
+                "description": "The request is malformed: a member is missing, the wrong type or out of range; it has a member,\nfilter or sort field the operation does not define; a custom filter's value does not fit the\nfield (`INVALID_FILTER_VALUE`); its cursor is not valid for this list; it\nasks to delete `draft` or `live`, which every agent keeps, or to archive or restore them\n(`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is\nmeant for a conversation whose agent takes no attachments. A member a caller may only read is\nrefused with `FIELD_READ_ONLY`; an agent or version that does not exist in the workspace with\n`AGENT_NOT_FOUND` or `AGENT_VERSION_NOT_FOUND`; and a web origin that is not valid with\n`ORIGIN_NOT_VALID`.",
                 "properties": {
                     "type": {
                         "type": "string",
@@ -40984,7 +41939,7 @@
                         "items": {
                             "$ref": "#/components/schemas/FieldError"
                         },
-                        "description": "Field-level problems, one per member or parameter at fault. Present only on 400\n`VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired\nis a member the request set, which it names."
+                        "description": "Field-level problems, one per member or parameter at fault. Present when the server names\nparticular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,\n`UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409\n`ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a\nmember the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`\nfor a folder that exists has none."
                     }
                 },
                 "required": [

@@ -2754,7 +2754,8 @@ pub struct CreateFieldInput {
     /// passage cannot be set on a document.
     #[serde(rename = "scope", skip_serializing_if = "Option::is_none")]
     pub scope: Option<FieldLevel>,
-    /// For `list`: the values it may take.
+    /// For a `text` or `list` field: the values it may take. A field with choices takes only those
+    /// values.
     #[serde(rename = "choices", skip_serializing_if = "Option::is_none")]
     pub choices: Option<Vec<MetadataChoice>>,
     /// For a `date` field: what is stored when a document gives only a month or a year. Defaults to
@@ -2853,7 +2854,8 @@ impl CreateFieldRequest {
         self
     }
 
-    /// For `list`: the values it may take.
+    /// For a `text` or `list` field: the values it may take. A field with choices takes only those
+    /// values.
     pub fn choices(mut self, v: impl IntoIterator<Item = MetadataChoice>) -> Self {
         self.input.choices = Some(v.into_iter().collect());
         self
@@ -8712,6 +8714,121 @@ impl GetKnowledgeBaseRequest {
 impl std::future::IntoFuture for GetKnowledgeBaseRequest {
     type Output = Result<KnowledgeBase, Error>;
     type IntoFuture = rt::BoxFuture<'static, Result<KnowledgeBase, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
+/// The input of GetKnowledgeBaseFilterRules. The scope a call is made on fills its identifiers;
+/// [`GetKnowledgeBaseFilterRulesRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct GetKnowledgeBaseFilterRulesInput {
+    /// The knowledge base whose filter rules are read.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub knowledge_base_id: String,
+}
+
+static OP_GET_KNOWLEDGE_BASE_FILTER_RULES: rt::Operation = rt::Operation {
+    name: "GetKnowledgeBaseFilterRules",
+    method: "GET",
+    since: Some("6.10.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[],
+};
+
+fn build_get_knowledge_base_filter_rules(input: &GetKnowledgeBaseFilterRulesInput) -> Result<rt::Request, rt::Error> {
+    if input.knowledge_base_id.is_empty() {
+        return Err(rt::Error::missing_input("GetKnowledgeBaseFilterRules", "knowledgeBaseId"));
+    }
+    let req = rt::Request::new(["/v3/knowledge-bases/", &rt::path_label(&input.knowledge_base_id), "/filter-rules"].concat());
+    Ok(req)
+}
+
+async fn read_get_knowledge_base_filter_rules(resp: rt::Response) -> Result<FilterRules, rt::Error> {
+    let metadata = resp.metadata();
+    let mut out: FilterRules = resp.json().await?;
+    out.response_metadata = rt::ThingMetadata(Some(metadata));
+    Ok(out)
+}
+
+/// The request GetKnowledgeBaseFilterRules sends: made by `client.knowledge_base(…).filter_rules(…)`.
+/// Set the members the call did not take as arguments, and the call options, then `.send().await` it
+/// (or `.await` it). It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct GetKnowledgeBaseFilterRulesRequest {
+    core: rt::Client,
+    input: GetKnowledgeBaseFilterRulesInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl GetKnowledgeBaseFilterRulesRequest {
+    pub(crate) fn new(core: rt::Client, input: GetKnowledgeBaseFilterRulesInput, ids: Vec<String>) -> Self {
+        GetKnowledgeBaseFilterRulesRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// Sets every member at once, from an [`GetKnowledgeBaseFilterRulesInput`]. The identifiers the scope
+    /// filled are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: GetKnowledgeBaseFilterRulesInput) -> Self {
+        if input.knowledge_base_id.is_empty() {
+            input.knowledge_base_id = std::mem::take(&mut self.input.knowledge_base_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<FilterRules, Error>> {
+        let GetKnowledgeBaseFilterRulesRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_get_knowledge_base_filter_rules(&input).map_err(Error::from)?;
+            let resp = core
+                .send(&OP_GET_KNOWLEDGE_BASE_FILTER_RULES, req, &opts)
+                .await
+                .map_err(Error::from)?;
+            let out = read_get_knowledge_base_filter_rules(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for GetKnowledgeBaseFilterRulesRequest {
+    type Output = Result<FilterRules, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<FilterRules, Error>>;
 
     fn into_future(self) -> Self::IntoFuture {
         self.send()
@@ -16793,6 +16910,207 @@ impl std::future::IntoFuture for SaveDraftVersionRequest {
     }
 }
 
+/// The input of SearchKnowledgeBase. The scope a call is made on fills its identifiers;
+/// [`SearchKnowledgeBaseRequest`] sets the rest.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SearchKnowledgeBaseInput {
+    /// The knowledge base to search.
+    ///
+    /// Sent in the path.
+    #[serde(skip)]
+    pub knowledge_base_id: String,
+    /// What to search for, in the reader's own words.
+    ///
+    /// Sent as the query parameter `q`.
+    #[serde(skip)]
+    pub q: String,
+    /// The most passages to return, from 1 to 50. Defaults to the knowledge base's
+    /// `retrieval.resultsPerSearch`.
+    ///
+    /// Sent as the query parameter `limit`.
+    #[serde(skip)]
+    pub limit: Option<i32>,
+    /// The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's
+    /// `retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.
+    ///
+    /// Sent as the query parameter `minimumScore`.
+    #[serde(skip)]
+    pub minimum_score: Option<f32>,
+    /// When true, checks the request, filters included, and returns no passages.
+    ///
+    /// Sent as the query parameter `validateOnly`.
+    #[serde(skip)]
+    pub validate_only: Option<bool>,
+    /// Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.
+    ///
+    /// Sent as `filter[<field>][<operator>]` query parameters, in order, once the operation's filter rules
+    /// accept them: a field or operator they don't list, or a value that doesn't fit, is refused before
+    /// sending (PROTOCOL.md 18).
+    #[serde(skip)]
+    pub filters: Option<rt::CustomFilters>,
+}
+
+static OP_SEARCH_KNOWLEDGE_BASE: rt::Operation = rt::Operation {
+    name: "SearchKnowledgeBase",
+    method: "GET",
+    since: Some("6.10.0"),
+    retry_safe: true,
+    sse: false,
+    idempotency_header: None,
+    if_match_required: false,
+    retryable: &[503, 429],
+    ranges: &[
+        rt::Range {
+            place: "query",
+            path: "limit",
+            min: Some(1.0),
+            max: Some(50.0),
+        },
+        rt::Range {
+            place: "query",
+            path: "minimumScore",
+            min: Some(0.0),
+            max: Some(1.0),
+        },
+    ],
+};
+
+fn build_search_knowledge_base(input: &SearchKnowledgeBaseInput) -> Result<rt::Request, rt::Error> {
+    if input.knowledge_base_id.is_empty() {
+        return Err(rt::Error::missing_input("SearchKnowledgeBase", "knowledgeBaseId"));
+    }
+    let mut req = rt::Request::new(["/v3/knowledge-bases/", &rt::path_label(&input.knowledge_base_id), "/search"].concat());
+    req.query("q", input.q.to_string());
+    if let Some(v) = &input.limit {
+        req.query("limit", v.to_string());
+    }
+    if let Some(v) = &input.minimum_score {
+        req.query("minimumScore", v.to_string());
+    }
+    if let Some(v) = &input.validate_only {
+        req.query("validateOnly", v.to_string());
+    }
+    if let Some(v) = &input.filters {
+        req.custom_filters(
+            &OP_GET_KNOWLEDGE_BASE_FILTER_RULES,
+            ["/v3/knowledge-bases/", &rt::path_label(&input.knowledge_base_id), "/filter-rules"].concat(),
+            v,
+        );
+    }
+    Ok(req)
+}
+
+async fn read_search_knowledge_base(resp: rt::Response) -> Result<SearchKnowledgeBaseResult, rt::Error> {
+    let header_api_version = resp.header("caitlyn-api-version");
+    let header_request_id = resp.header("caitlyn-request-id");
+    let metadata = resp.metadata();
+    let mut out: SearchKnowledgeBaseResult = resp.json().await?;
+    out.api_version = header_api_version;
+    out.request_id = header_request_id;
+    out.response_metadata = metadata;
+    Ok(out)
+}
+
+/// The request SearchKnowledgeBase sends: made by `client.knowledge_base(…).search(…)`. Set the members
+/// the call did not take as arguments, and the call options, then `.send().await` it (or `.await` it).
+/// It sends nothing until then.
+#[derive(Debug, Clone)]
+#[must_use = "a request does nothing until it is sent"]
+pub struct SearchKnowledgeBaseRequest {
+    core: rt::Client,
+    input: SearchKnowledgeBaseInput,
+    opts: rt::CallOptions,
+    /// The identifiers of the scope the request was made on.
+    #[allow(dead_code)]
+    ids: Vec<String>,
+}
+
+impl SearchKnowledgeBaseRequest {
+    pub(crate) fn new(core: rt::Client, input: SearchKnowledgeBaseInput, ids: Vec<String>) -> Self {
+        SearchKnowledgeBaseRequest {
+            core,
+            input,
+            opts: rt::CallOptions::default(),
+            ids,
+        }
+    }
+
+    /// The most passages to return, from 1 to 50. Defaults to the knowledge base's
+    /// `retrieval.resultsPerSearch`.
+    pub fn limit(mut self, v: i32) -> Self {
+        self.input.limit = Some(v);
+        self
+    }
+
+    /// The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's
+    /// `retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.
+    pub fn minimum_score(mut self, v: f32) -> Self {
+        self.input.minimum_score = Some(v);
+        self
+    }
+
+    /// When true, checks the request, filters included, and returns no passages.
+    pub fn validate_only(mut self, v: bool) -> Self {
+        self.input.validate_only = Some(v);
+        self
+    }
+
+    /// Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.
+    pub fn filters(mut self, v: impl Into<rt::CustomFilters>) -> Self {
+        self.input.filters = Some(v.into());
+        self
+    }
+
+    /// Sets every member at once, from an [`SearchKnowledgeBaseInput`]. The identifiers the scope filled
+    /// are kept where `input` leaves them empty.
+    pub fn input(mut self, mut input: SearchKnowledgeBaseInput) -> Self {
+        if input.knowledge_base_id.is_empty() {
+            input.knowledge_base_id = std::mem::take(&mut self.input.knowledge_base_id);
+        }
+        self.input = input;
+        self
+    }
+
+    /// Fails the call with [`Error::Cancelled`] when `token` fires, closing the connection.
+    pub fn cancel_on(mut self, token: rt::CancellationToken) -> Self {
+        self.opts = self.opts.cancel_on(token);
+        self
+    }
+
+    /// Replaces every call option at once.
+    pub fn options(mut self, opts: rt::CallOptions) -> Self {
+        self.opts = opts;
+        self
+    }
+
+    /// Sends the request.
+    pub fn send(self) -> rt::BoxFuture<'static, Result<SearchKnowledgeBaseResult, Error>> {
+        let SearchKnowledgeBaseRequest {
+            core,
+            mut input,
+            opts,
+            ids,
+        } = self;
+        let _ = &ids;
+        Box::pin(async move {
+            let req = build_search_knowledge_base(&input).map_err(Error::from)?;
+            let resp = core.send(&OP_SEARCH_KNOWLEDGE_BASE, req, &opts).await.map_err(Error::from)?;
+            let out = read_search_knowledge_base(resp).await.map_err(Error::from)?;
+            Ok(out)
+        })
+    }
+}
+
+impl std::future::IntoFuture for SearchKnowledgeBaseRequest {
+    type Output = Result<SearchKnowledgeBaseResult, Error>;
+    type IntoFuture = rt::BoxFuture<'static, Result<SearchKnowledgeBaseResult, Error>>;
+
+    fn into_future(self) -> Self::IntoFuture {
+        self.send()
+    }
+}
+
 /// The input of SendMessage. The scope a call is made on fills its identifiers; [`SendMessageRequest`]
 /// sets the rest.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -19032,7 +19350,8 @@ pub struct UpdateFieldInput {
     /// passage cannot be set on a document.
     #[serde(rename = "scope", skip_serializing_if = "Option::is_none")]
     pub scope: Option<FieldLevel>,
-    /// For `list`: the values it may take.
+    /// For a `text` or `list` field: the values it may take. A field with choices takes only those
+    /// values.
     #[serde(rename = "choices", skip_serializing_if = "Option::is_none")]
     pub choices: Option<Vec<MetadataChoice>>,
     /// For a `date` field: what is stored when a document gives only a month or a year. Defaults to
@@ -19155,7 +19474,8 @@ impl UpdateFieldRequest {
         self
     }
 
-    /// For `list`: the values it may take.
+    /// For a `text` or `list` field: the values it may take. A field with choices takes only those
+    /// values.
     pub fn choices(mut self, v: impl IntoIterator<Item = MetadataChoice>) -> Self {
         self.input.choices = Some(v.into_iter().collect());
         self

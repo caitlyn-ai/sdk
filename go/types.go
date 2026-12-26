@@ -3733,15 +3733,74 @@ func (v *CitedMessage) Raw() map[string]any { return v.raw.Map() }
 // RawJSON returns that object's bytes as received.
 func (v *CitedMessage) RawJSON() json.RawMessage { return v.raw.JSON() }
 
-// Citation is a passage the answer cites.
+// CitationQuote is the words to find on a page to show a cited passage, with the words just around
+// them.
+type CitationQuote struct {
+	// The words to find, as a reader sees them on the page.
+	Exact string `json:"exact"`
+	// The words just before `exact` in the same paragraph, to tell repeats apart. Absent when none
+	// were recorded.
+	Prefix *string `json:"prefix,omitempty"`
+	// The words just after `exact` in the same paragraph. Absent when none were recorded.
+	Suffix *string `json:"suffix,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *CitationQuote) UnmarshalJSON(b []byte) error {
+	type plain CitationQuote
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *CitationQuote) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *CitationQuote) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// Citation: Where a passage comes from: in an answer, the passage it cites; in a search, the passage
+// found.
+//
+// To link to the passage, start from `sourceUrl`. `<sourceUrl>#<anchor>` opens the passage's
+// section. `#<anchor>` replaces any fragment already on `sourceUrl`.
+//
+// `<sourceUrl>#<anchor>:~:text=<prefix>-,<exact>,-<suffix>` also highlights the words in `quote`.
+// When there is no anchor, leave out only `<anchor>` and keep the `#`:
+// `<sourceUrl>#:~:text=<exact>`. When there is no anchor but `sourceUrl` already has a fragment, keep
+// that fragment, without any `:~:` and what follows it, and add `:~:text=` straight after it.
+// Leave out `<prefix>-,` or `,-<suffix>` when absent.
+//
+// Percent-encode each part, with `-`, `,` and `&` encoded too. When `exact` is longer than a few
+// words, write its first and last few words as `<first words>,<last words>`, which browsers match
+// across the passage. A browser that can't find the words, or doesn't support text fragments,
+// opens the section or the page as usual.
+//
+// Live events leave out `anchor`, `quote` and `sourceUrl` in some places where a read shows them:
+//
+// - `citation.added` never carries them.
+// - `message.completed` leaves them out when the answer could not be saved or read back in time.
+// - In WatchUnattendedRun, `message.completed` never carries them; `unattended_run.ended` has them
+// in the run's `result`.
+// - In WatchWorkspaceEvents, a citation of a knowledge base document or a page of the Caitlyn
+// documentation has them only for the conversation's owner in `message.completed`, and only for
+// the caller who started the run in `unattended_run.status_changed`.
+//
+// ListMessages and GetUnattendedRun return all that the caller may see.
 type Citation struct {
-	// The citation's number in the answer text, starting at 1.
+	// The citation's number, starting at 1: in an answer, the number its text cites; in a search,
+	// the passage's place in the results.
 	Number int32 `json:"number"`
-	// The cited document.
+	// The cited document. Absent when the citation is of something other than a knowledge base
+	// document, and on an older citation saved before Caitlyn recorded which passage it came from.
 	DocumentID *string `json:"documentId,omitempty"`
-	// The knowledge base the document is in.
+	// The knowledge base the document is in. Absent when `documentId` is.
 	KnowledgeBaseID *string `json:"knowledgeBaseId,omitempty"`
-	// The cited document's name.
+	// The cited document's name. Absent on some older citations, which were saved without one.
 	DocumentName *string `json:"documentName,omitempty"`
 	// The page the passage is on, starting at 1, for paged documents.
 	PageNumber *int32 `json:"pageNumber,omitempty"`
@@ -3749,6 +3808,26 @@ type Citation struct {
 	// rather than a document. For a run another agent started, it is a message of the host
 	// conversation, which opens it there.
 	Message *CitedMessage `json:"message,omitempty"`
+	// The `id` the published page (at `sourceUrl`) gives the nearest heading at or above the
+	// passage, so `<sourceUrl>#<anchor>` opens its section. Present only for a Markdown document's
+	// passage under a heading. In an answer, absent when the caller can't read the passage now,
+	// and on `citation.added`.
+	Anchor *string `json:"anchor,omitempty"`
+	// The words to find in the document to show the passage. For a Markdown document, a run of one
+	// paragraph made for a URL text fragment, with the words around it; for other documents, the
+	// passage as a reader sees it, with no `prefix` or `suffix`. In an answer, absent when the
+	// caller can't read the passage now, and on `citation.added`; a connector's evidence is shown
+	// only to the conversation's owner. Always absent on an older citation of a knowledge base
+	// document, saved before Caitlyn recorded which passage it came from, whatever the caller can
+	// read.
+	Quote *CitationQuote `json:"quote,omitempty"`
+	// The address the citation links to: the document's own `sourceUrl` when it has one, otherwise
+	// the address of the web page the document was fetched from. Never a link that expires. Absent
+	// when there is neither, and in an answer when the caller can't open the document now, and on
+	// `citation.added`; GetDocumentDownload then opens the document. Always absent on an older
+	// citation of a knowledge base document, saved before Caitlyn recorded which passage it came
+	// from, whatever the caller can read: it has no `documentId` to download by either.
+	SourceURL *string `json:"sourceUrl,omitempty"`
 
 	raw core.Raw
 }
@@ -7536,7 +7615,7 @@ func (v *EstimateLayoutAwareSearchResult) RawJSON() json.RawMessage { return v.r
 // (the zero value for a result built in code).
 func (v *EstimateLayoutAwareSearchResult) ResponseMetadata() core.ResponseMetadata { return v.metadata }
 
-// MetadataChoice: One choice of a list field.
+// MetadataChoice: One choice of a text or list field.
 type MetadataChoice struct {
 	// The stored value.
 	Key string `json:"key"`
@@ -7700,7 +7779,8 @@ type Field struct {
 	// Where the field's values belong. Defaults to `document`. A value that belongs to each
 	// passage cannot be set on a document.
 	Scope *FieldLevel `json:"scope,omitempty"`
-	// For `list`: the values it may take.
+	// For a `text` or `list` field: the values it may take. A field with choices takes only those
+	// values.
 	Choices []MetadataChoice `json:"choices,omitzero"`
 	// For a `date` field: what is stored when a document gives only a month or a year. Defaults to
 	// `start`.
@@ -8166,6 +8246,189 @@ func (v *UpdateFolderResult) RawJSON() json.RawMessage { return v.raw.JSON() }
 // ResponseMetadata returns the HTTP status, request id and API version of the response this result was read from
 // (the zero value for a result built in code).
 func (v *UpdateFolderResult) ResponseMetadata() core.ResponseMetadata { return v.metadata }
+
+// FilterOperator: A filter operator. Open: new values may be added. The values are written as they are
+// sent, so
+// `startsWith` keeps its letter case.
+//
+// FilterOperator is open: a value this SDK does not know yet is kept as it is.
+type FilterOperator string
+
+// FilterOperator values known to this SDK.
+const (
+	FilterOperatorEq         FilterOperator = "eq"
+	FilterOperatorNe         FilterOperator = "ne"
+	FilterOperatorIn         FilterOperator = "in"
+	FilterOperatorLt         FilterOperator = "lt"
+	FilterOperatorLte        FilterOperator = "lte"
+	FilterOperatorGt         FilterOperator = "gt"
+	FilterOperatorGte        FilterOperator = "gte"
+	FilterOperatorStartsWith FilterOperator = "startsWith"
+	FilterOperatorExists     FilterOperator = "exists"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v FilterOperator) Known() bool {
+	switch v {
+	case FilterOperatorEq, FilterOperatorNe, FilterOperatorIn, FilterOperatorLt, FilterOperatorLte, FilterOperatorGt, FilterOperatorGte, FilterOperatorStartsWith, FilterOperatorExists:
+		return true
+	}
+	return false
+}
+
+// FilterOperatorRule: One operator a field takes, and how its value is checked. Unless `exact` is
+// true, the value is
+// trimmed first; with a `separator`, it is split on it, parts that are empty once trimmed are left
+// out, at least one part must remain, and each remaining part is trimmed and checked alone. A
+// value passes when it is one of `allowedValues` (letter case ignored unless `exact`), or matches
+// `pattern`, or, with neither, is not empty; and when its length is within `minLength` and
+// `maxLength`, where the rule has them. `PROTOCOL.md` section 18 defines which characters
+// trimming removes and how letter case is compared. The server may still refuse a value that
+// passes, where its rule is finer (a real calendar day, a version's limits), and it refuses a custom
+// filter's whole value over 2,000 characters.
+type FilterOperatorRule struct {
+	// The operator this rule is for, as written inside the second brackets.
+	Operator FilterOperator `json:"operator"`
+	// The values the operator takes, compared without regard to letter case unless `exact` is
+	// true; exact duplicates are listed once. For a field with choices, both each choice's key and
+	// its value, except a blank value, and for `in` any that contains the `separator`. Absent when
+	// the operator takes more than a set list of values.
+	AllowedValues []string `json:"allowedValues,omitzero"`
+	// A regular expression the whole value (or each part) must match. It starts with `^` and ends
+	// with `$`, and uses only the syntax `PROTOCOL.md` section 18 names. Absent when
+	// no pattern limits the value.
+	Pattern *string `json:"pattern,omitempty"`
+	// The fewest characters the value (or each part) has, counted as Unicode code points. Only on
+	// a fixed filter's rule; absent when nothing sets a minimum.
+	MinLength *int32 `json:"minLength,omitempty"`
+	// The most characters the value (or each part) has, counted as Unicode code points. Only on a
+	// fixed filter's rule; absent when nothing sets a maximum.
+	MaxLength *int32 `json:"maxLength,omitempty"`
+	// The character a value is split on into several values, for an operator that takes several
+	// (`in`). Absent when the value is one value.
+	Separator *string `json:"separator,omitempty"`
+	// When true, the value is compared as sent: not trimmed, and letter case counts. Absent or
+	// false otherwise.
+	Exact *bool `json:"exact,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *FilterOperatorRule) UnmarshalJSON(b []byte) error {
+	type plain FilterOperatorRule
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *FilterOperatorRule) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *FilterOperatorRule) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// FilterValueFormat: How a field's values are written beyond their type. Open: new values may be
+// added.
+//
+// FilterValueFormat is open: a value this SDK does not know yet is kept as it is.
+type FilterValueFormat string
+
+// FilterValueFormat values known to this SDK.
+const (
+	FilterValueFormatVersion   FilterValueFormat = "version"
+	FilterValueFormatReference FilterValueFormat = "reference"
+)
+
+// Known reports whether v is one of the values known to this SDK.
+func (v FilterValueFormat) Known() bool {
+	switch v {
+	case FilterValueFormatVersion, FilterValueFormatReference:
+		return true
+	}
+	return false
+}
+
+// FilterFieldRule: One field a filter may name, with the operators it takes and how each one's value
+// is checked.
+type FilterFieldRule struct {
+	// The name to write inside `filter[...]`: the item-member path, such as `status` or
+	// `metadata.pageType`.
+	Key string `json:"key"`
+	// True for a filter the resource defines (a metadata field), sent in the custom filters;
+	// absent or false for one the model declares, which the SDKs offer as its own parameter.
+	Custom *bool `json:"custom,omitempty"`
+	// The field's name, as people see it. Absent for a fixed filter, whose `key` names it.
+	Name *string `json:"name,omitempty"`
+	// What the field holds, for people.
+	Description *string `json:"description,omitempty"`
+	// How the field's values are entered and checked.
+	Type FieldType `json:"type"`
+	// The operators the field takes, each with how its value is checked.
+	Operators []FilterOperatorRule `json:"operators"`
+	// The values the field may take, for showing to people. Absent for a fixed filter, and when
+	// any value of the field's type is allowed. Each operator's `allowedValues` says what a filter may
+	// send.
+	Choices []MetadataChoice `json:"choices,omitzero"`
+	// How a value is written when the field's type alone does not say: a release version, written
+	// as text such as `"5.120"`, or a reference that also matches every reference beneath it.
+	// Absent otherwise.
+	ValueFormat *FilterValueFormat `json:"valueFormat,omitempty"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *FilterFieldRule) UnmarshalJSON(b []byte) error {
+	type plain FilterFieldRule
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *FilterFieldRule) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *FilterFieldRule) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// FilterRules: Every filter an operation accepts, fixed and custom, field by field.
+//
+// Every call that gives a FilterRules returns this type, as do lists and watch snapshots. One read from a
+// single response (a get, an update, a create, a Wait) carries that response's ResponseMetadata, and its ETag
+// filled from the ETag header when the body has none; a list item or a snapshot entry carries no metadata.
+type FilterRules struct {
+	// One entry per field a filter may name.
+	Fields []FilterFieldRule `json:"fields"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *FilterRules) UnmarshalJSON(b []byte) error {
+	type plain FilterRules
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *FilterRules) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *FilterRules) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this FilterRules was read from:
+// the zero value for a list item, a snapshot entry or one built in code. It is never marshalled.
+func (v *FilterRules) ResponseMetadata() core.ResponseMetadata { return v.metadata }
 
 // IngestionBatchCounts: How many of a batch's items have each outcome and status.
 type IngestionBatchCounts struct {
@@ -9008,6 +9271,87 @@ func (v *ListOperationsPage) NextPage(ctx context.Context) (*ListOperationsPage,
 	}
 	return v.nextPage(ctx)
 }
+
+// Passage is a passage of a document that matched a search.
+type Passage struct {
+	// The passage as it was indexed.
+	Text string `json:"text"`
+	// How well the passage matched, from 0 to 1, rescaled within this response. Not comparable
+	// with `minimumScore` or across responses.
+	Score float32 `json:"score"`
+	// The document the passage comes from.
+	Document Document `json:"document"`
+	// The passage's metadata values, keyed by field key: its own value for a passage-level field
+	// and its document's for a document-level one. Custom filters name these keys
+	// (`filter[metadata.<key>][<operator>]`). Absent when the passage has none.
+	Metadata map[string]any `json:"metadata,omitzero"`
+	// The number of the document version the passage was read from.
+	DocumentVersion *int32 `json:"documentVersion,omitempty"`
+	// The headings the passage sits under, outermost first, without the document's title. Empty
+	// when it sits under none.
+	Headings []string `json:"headings"`
+	// Where the passage comes from, complete on its own: the document, the page, the words to
+	// find and the address to link to.
+	Citation Citation `json:"citation"`
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *Passage) UnmarshalJSON(b []byte) error {
+	type plain Passage
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *Passage) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *Passage) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// SearchKnowledgeBaseResult is generated from the Caitlyn model.
+//
+// Header-bound members are filled from the response headers; Raw holds the body as received.
+type SearchKnowledgeBaseResult struct {
+	// The identifier support uses to find this request. The same value is in every error body;
+	// quote it to support.
+	// From the Caitlyn-Request-Id response header.
+	RequestID *string `json:"-"`
+	// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+	// seen and refuse to call operations or send members newer than it.
+	// From the Caitlyn-Api-Version response header.
+	APIVersion *string `json:"-"`
+	// The passages, best first.
+	Items []Passage `json:"items"`
+
+	metadata core.ResponseMetadata
+
+	raw core.Raw
+}
+
+// UnmarshalJSON decodes the object and keeps it, unknown fields included, for Raw.
+func (v *SearchKnowledgeBaseResult) UnmarshalJSON(b []byte) error {
+	type plain SearchKnowledgeBaseResult
+	if err := json.Unmarshal(b, (*plain)(v)); err != nil {
+		return err
+	}
+	v.raw = core.NewRaw(b)
+	return nil
+}
+
+// Raw returns the JSON object this value was read from, unknown fields included (nil if it was not read from JSON).
+func (v *SearchKnowledgeBaseResult) Raw() map[string]any { return v.raw.Map() }
+
+// RawJSON returns that object's bytes as received.
+func (v *SearchKnowledgeBaseResult) RawJSON() json.RawMessage { return v.raw.JSON() }
+
+// ResponseMetadata returns the HTTP status, request id and API version of the response this result was read from
+// (the zero value for a result built in code).
+func (v *SearchKnowledgeBaseResult) ResponseMetadata() core.ResponseMetadata { return v.metadata }
 
 // ClearableKnowledgeBaseField: The knowledge base members that can be cleared. Open: an older SDK may
 // send a newer value as a
@@ -11048,9 +11392,12 @@ type MessageFailed struct {
 	// The request's identifier, the same value as the `Caitlyn-Request-Id` header. Quote it to
 	// support.
 	RequestID string `json:"requestId"`
-	// Field-level problems, one per member or parameter at fault. Present only on 400
-	// `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-	// is a member the request set, which it names.
+	// Field-level problems, one per member or parameter at fault. Present when the server names
+	// particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+	// `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+	// `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+	// member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+	// for a folder that exists has none.
 	Errors []FieldError `json:"errors,omitzero"`
 
 	eventID string

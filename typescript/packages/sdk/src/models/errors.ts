@@ -56,9 +56,12 @@ export class GoneError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -131,9 +134,12 @@ export class InternalError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -209,9 +215,12 @@ export class NotFoundError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -288,9 +297,12 @@ export class PermissionDeniedError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -365,9 +377,12 @@ export class ServiceUnavailableError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -450,9 +465,12 @@ export class TooManyRequestsError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -532,9 +550,12 @@ export class UnauthenticatedError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -560,7 +581,8 @@ export class UnauthenticatedError extends __BaseException {
 
 /**
  * The request is malformed: a member is missing, the wrong type or out of range; it has a member,
- * filter or sort field the operation does not define; its cursor is not valid for this list; it
+ * filter or sort field the operation does not define; a custom filter's value does not fit the
+ * field (`INVALID_FILTER_VALUE`); its cursor is not valid for this list; it
  * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
  * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
  * meant for a conversation whose agent takes no attachments. A member a caller may only read is
@@ -614,9 +636,12 @@ export class ValidationError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -689,9 +714,12 @@ export class PreconditionFailedError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -775,9 +803,12 @@ export class UnprocessableContentError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -871,9 +902,12 @@ export class ConflictError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -964,9 +998,12 @@ export class PreconditionRequiredError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;
@@ -1039,9 +1076,12 @@ export class PayloadTooLargeError extends __BaseException {
   requestId: string;
 
   /**
-   * Field-level problems, one per member or parameter at fault. Present only on 400
-   * `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-   * is a member the request set, which it names.
+   * Field-level problems, one per member or parameter at fault. Present when the server names
+   * particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+   * `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+   * `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+   * member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+   * for a folder that exists has none.
    * @public
    */
   errors?: FieldError[] | undefined;

@@ -217,9 +217,12 @@ class MessageFailedEvent(CaitlynEvent):
     support.
     """
     errors: list[FieldError] | None = None
-    """Field-level problems, one per member or parameter at fault. Present only on 400
-    `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-    is a member the request set, which it names.
+    """Field-level problems, one per member or parameter at fault. Present when the server names
+    particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+    `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+    `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+    member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+    for a folder that exists has none.
     """
 
     @property

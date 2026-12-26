@@ -952,6 +952,26 @@
                         }
                     },
                     {
+                        "name": "filterRules",
+                        "operation": "GetKnowledgeBaseFilterRules",
+                        "fills": [
+                            {
+                                "member": "knowledgeBaseId",
+                                "identifier": "knowledgeBaseId"
+                            }
+                        ]
+                    },
+                    {
+                        "name": "search",
+                        "operation": "SearchKnowledgeBase",
+                        "fills": [
+                            {
+                                "member": "knowledgeBaseId",
+                                "identifier": "knowledgeBaseId"
+                            }
+                        ]
+                    },
+                    {
                         "name": "watch",
                         "operation": "WatchKnowledgeBase",
                         "fills": [

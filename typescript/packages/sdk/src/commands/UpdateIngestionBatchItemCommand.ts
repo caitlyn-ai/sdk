@@ -2,7 +2,8 @@
 import type { MetadataBearer as __MetadataBearer } from "@smithy/types";
 
 import { _ep0, _mw0, command } from "../commandBuilder";
-import type { UpdateIngestionBatchItemInput, UpdateIngestionBatchItemOutput } from "../models/models_0";
+import type { UpdateIngestionBatchItemInput } from "../models/models_0";
+import type { UpdateIngestionBatchItemOutput } from "../models/models_1";
 import { UpdateIngestionBatchItem$ } from "../schemas/schemas_0";
 
 /**
@@ -165,7 +166,8 @@ export interface UpdateIngestionBatchItemCommandOutput extends UpdateIngestionBa
  *
  * @throws {@link ValidationError} (client fault)
  *  The request is malformed: a member is missing, the wrong type or out of range; it has a member,
- * filter or sort field the operation does not define; its cursor is not valid for this list; it
+ * filter or sort field the operation does not define; a custom filter's value does not fit the
+ * field (`INVALID_FILTER_VALUE`); its cursor is not valid for this list; it
  * asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
  * (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
  * meant for a conversation whose agent takes no attachments. A member a caller may only read is

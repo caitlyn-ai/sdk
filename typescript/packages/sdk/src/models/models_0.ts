@@ -23,6 +23,8 @@ import type {
   FieldLevel,
   FieldSourceKind,
   FieldType,
+  FilterOperator,
+  FilterValueFormat,
   HistoryChangeKind,
   IngestionBatchFailureCode,
   IngestionBatchStatus,
@@ -4214,30 +4216,83 @@ export interface CitedMessage {
 }
 
 /**
- * A passage the answer cites.
+ * The words to find on a page to show a cited passage, with the words just around them.
+ * @public
+ */
+export interface CitationQuote {
+  /**
+   * The words to find, as a reader sees them on the page.
+   * @public
+   */
+  exact: string;
+
+  /**
+   * The words just before `exact` in the same paragraph, to tell repeats apart. Absent when none
+   * were recorded.
+   * @public
+   */
+  prefix?: string | undefined;
+
+  /**
+   * The words just after `exact` in the same paragraph. Absent when none were recorded.
+   * @public
+   */
+  suffix?: string | undefined;
+}
+
+/**
+ * Where a passage comes from: in an answer, the passage it cites; in a search, the passage found.
+ *
+ * To link to the passage, start from `sourceUrl`. `<sourceUrl>#<anchor>` opens the passage's
+ * section. `#<anchor>` replaces any fragment already on `sourceUrl`.
+ *
+ * `<sourceUrl>#<anchor>:~:text=<prefix>-,<exact>,-<suffix>` also highlights the words in `quote`.
+ * When there is no anchor, leave out only `<anchor>` and keep the `#`:
+ * `<sourceUrl>#:~:text=<exact>`. When there is no anchor but `sourceUrl` already has a fragment, keep
+ * that fragment, without any `:~:` and what follows it, and add `:~:text=` straight after it.
+ * Leave out `<prefix>-,` or `,-<suffix>` when absent.
+ *
+ * Percent-encode each part, with `-`, `,` and `&` encoded too. When `exact` is longer than a few
+ * words, write its first and last few words as `<first words>,<last words>`, which browsers match
+ * across the passage. A browser that can't find the words, or doesn't support text fragments,
+ * opens the section or the page as usual.
+ *
+ * Live events leave out `anchor`, `quote` and `sourceUrl` in some places where a read shows them:
+ *
+ * - `citation.added` never carries them.
+ * - `message.completed` leaves them out when the answer could not be saved or read back in time.
+ * - In WatchUnattendedRun, `message.completed` never carries them; `unattended_run.ended` has them
+ *   in the run's `result`.
+ * - In WatchWorkspaceEvents, a citation of a knowledge base document or a page of the Caitlyn
+ *   documentation has them only for the conversation's owner in `message.completed`, and only for
+ *   the caller who started the run in `unattended_run.status_changed`.
+ *
+ * ListMessages and GetUnattendedRun return all that the caller may see.
  * @public
  */
 export interface Citation {
   /**
-   * The citation's number in the answer text, starting at 1.
+   * The citation's number, starting at 1: in an answer, the number its text cites; in a search,
+   * the passage's place in the results.
    * @public
    */
   number: number;
 
   /**
-   * The cited document.
+   * The cited document. Absent when the citation is of something other than a knowledge base
+   * document, and on an older citation saved before Caitlyn recorded which passage it came from.
    * @public
    */
   documentId?: string | undefined;
 
   /**
-   * The knowledge base the document is in.
+   * The knowledge base the document is in. Absent when `documentId` is.
    * @public
    */
   knowledgeBaseId?: string | undefined;
 
   /**
-   * The cited document's name.
+   * The cited document's name. Absent on some older citations, which were saved without one.
    * @public
    */
   documentName?: string | undefined;
@@ -4255,6 +4310,38 @@ export interface Citation {
    * @public
    */
   message?: CitedMessage | undefined;
+
+  /**
+   * The `id` the published page (at `sourceUrl`) gives the nearest heading at or above the
+   * passage, so `<sourceUrl>#<anchor>` opens its section. Present only for a Markdown document's
+   * passage under a heading. In an answer, absent when the caller can't read the passage now,
+   * and on `citation.added`.
+   * @public
+   */
+  anchor?: string | undefined;
+
+  /**
+   * The words to find in the document to show the passage. For a Markdown document, a run of one
+   * paragraph made for a URL text fragment, with the words around it; for other documents, the
+   * passage as a reader sees it, with no `prefix` or `suffix`. In an answer, absent when the
+   * caller can't read the passage now, and on `citation.added`; a connector's evidence is shown
+   * only to the conversation's owner. Always absent on an older citation of a knowledge base
+   * document, saved before Caitlyn recorded which passage it came from, whatever the caller can
+   * read.
+   * @public
+   */
+  quote?: CitationQuote | undefined;
+
+  /**
+   * The address the citation links to: the document's own `sourceUrl` when it has one, otherwise
+   * the address of the web page the document was fetched from. Never a link that expires. Absent
+   * when there is neither, and in an answer when the caller can't open the document now, and on
+   * `citation.added`; GetDocumentDownload then opens the document. Always absent on an older
+   * citation of a knowledge base document, saved before Caitlyn recorded which passage it came
+   * from, whatever the caller can read: it has no `documentId` to download by either.
+   * @public
+   */
+  sourceUrl?: string | undefined;
 }
 
 /**
@@ -9039,7 +9126,7 @@ export interface EstimateLayoutAwareSearchOutput {
 }
 
 /**
- * One choice of a list field.
+ * One choice of a text or list field.
  * @public
  */
 export interface MetadataChoice {
@@ -9105,7 +9192,8 @@ export interface CreateFieldInput {
   scope?: FieldLevel | undefined;
 
   /**
-   * For `list`: the values it may take.
+   * For a `text` or `list` field: the values it may take. A field with choices takes only those
+   * values.
    * @public
    */
   choices?: MetadataChoice[] | undefined;
@@ -9223,7 +9311,8 @@ export interface Field {
   scope?: FieldLevel | undefined;
 
   /**
-   * For `list`: the values it may take.
+   * For a `text` or `list` field: the values it may take. A field with choices takes only those
+   * values.
    * @public
    */
   choices?: MetadataChoice[] | undefined;
@@ -9615,7 +9704,8 @@ export interface UpdateFieldInput {
   scope?: FieldLevel | undefined;
 
   /**
-   * For `list`: the values it may take.
+   * For a `text` or `list` field: the values it may take. A field with choices takes only those
+   * values.
    * @public
    */
   choices?: MetadataChoice[] | undefined;
@@ -10049,6 +10139,178 @@ export interface GetKnowledgeBaseOutput {
    * @public
    */
   knowledgeBase: KnowledgeBase;
+}
+
+/**
+ * @public
+ */
+export interface GetKnowledgeBaseFilterRulesInput {
+  /**
+   * The knowledge base whose filter rules are read.
+   * @public
+   */
+  knowledgeBaseId: string;
+}
+
+/**
+ * One operator a field takes, and how its value is checked. Unless `exact` is true, the value is
+ * trimmed first; with a `separator`, it is split on it, parts that are empty once trimmed are left
+ * out, at least one part must remain, and each remaining part is trimmed and checked alone. A
+ * value passes when it is one of `allowedValues` (letter case ignored unless `exact`), or matches
+ * `pattern`, or, with neither, is not empty; and when its length is within `minLength` and
+ * `maxLength`, where the rule has them. `PROTOCOL.md` section 18 defines which characters
+ * trimming removes and how letter case is compared. The server may still refuse a value that
+ * passes, where its rule is finer (a real calendar day, a version's limits), and it refuses a custom
+ * filter's whole value over 2,000 characters.
+ * @public
+ */
+export interface FilterOperatorRule {
+  /**
+   * The operator this rule is for, as written inside the second brackets.
+   * @public
+   */
+  operator: FilterOperator;
+
+  /**
+   * The values the operator takes, compared without regard to letter case unless `exact` is
+   * true; exact duplicates are listed once. For a field with choices, both each choice's key and
+   * its value, except a blank value, and for `in` any that contains the `separator`. Absent when
+   * the operator takes more than a set list of values.
+   * @public
+   */
+  allowedValues?: string[] | undefined;
+
+  /**
+   * A regular expression the whole value (or each part) must match. It starts with `^` and ends
+   * with `$`, and uses only the syntax `PROTOCOL.md` section 18 names. Absent when
+   * no pattern limits the value.
+   * @public
+   */
+  pattern?: string | undefined;
+
+  /**
+   * The fewest characters the value (or each part) has, counted as Unicode code points. Only on
+   * a fixed filter's rule; absent when nothing sets a minimum.
+   * @public
+   */
+  minLength?: number | undefined;
+
+  /**
+   * The most characters the value (or each part) has, counted as Unicode code points. Only on a
+   * fixed filter's rule; absent when nothing sets a maximum.
+   * @public
+   */
+  maxLength?: number | undefined;
+
+  /**
+   * The character a value is split on into several values, for an operator that takes several
+   * (`in`). Absent when the value is one value.
+   * @public
+   */
+  separator?: string | undefined;
+
+  /**
+   * When true, the value is compared as sent: not trimmed, and letter case counts. Absent or
+   * false otherwise.
+   * @public
+   */
+  exact?: boolean | undefined;
+}
+
+/**
+ * One field a filter may name, with the operators it takes and how each one's value is checked.
+ * @public
+ */
+export interface FilterFieldRule {
+  /**
+   * The name to write inside `filter[...]`: the item-member path, such as `status` or
+   * `metadata.pageType`.
+   * @public
+   */
+  key: string;
+
+  /**
+   * True for a filter the resource defines (a metadata field), sent in the custom filters;
+   * absent or false for one the model declares, which the SDKs offer as its own parameter.
+   * @public
+   */
+  custom?: boolean | undefined;
+
+  /**
+   * The field's name, as people see it. Absent for a fixed filter, whose `key` names it.
+   * @public
+   */
+  name?: string | undefined;
+
+  /**
+   * What the field holds, for people.
+   * @public
+   */
+  description?: string | undefined;
+
+  /**
+   * How the field's values are entered and checked.
+   * @public
+   */
+  type: FieldType;
+
+  /**
+   * The operators the field takes, each with how its value is checked.
+   * @public
+   */
+  operators: FilterOperatorRule[];
+
+  /**
+   * The values the field may take, for showing to people. Absent for a fixed filter, and when
+   * any value of the field's type is allowed. Each operator's `allowedValues` says what a filter may send.
+   * @public
+   */
+  choices?: MetadataChoice[] | undefined;
+
+  /**
+   * How a value is written when the field's type alone does not say: a release version, written
+   * as text such as `"5.120"`, or a reference that also matches every reference beneath it.
+   * Absent otherwise.
+   * @public
+   */
+  valueFormat?: FilterValueFormat | undefined;
+}
+
+/**
+ * Every filter an operation accepts, fixed and custom, field by field.
+ * @public
+ */
+export interface FilterRules {
+  /**
+   * One entry per field a filter may name.
+   * @public
+   */
+  fields: FilterFieldRule[];
+}
+
+/**
+ * @public
+ */
+export interface GetKnowledgeBaseFilterRulesOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The custom filters the knowledge base accepts. They are the whole response body.
+   * @public
+   */
+  rules: FilterRules;
 }
 
 /**
@@ -10929,186 +11191,4 @@ export interface UpdateIngestionBatchItemInput {
    * @public
    */
   resolution: IngestionItemResolution;
-}
-
-/**
- * @public
- */
-export interface UpdateIngestionBatchItemOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The item's new ETag.
-   * @public
-   */
-  etag: string;
-
-  /**
-   * The item, resolved. It is the whole response body.
-   * @public
-   */
-  item: IngestionBatchItem;
-}
-
-/**
- * @public
- */
-export interface ListIngestionBatchesInput {
-  /**
-   * The most batches to return, from 1 to 100. Defaults to 20.
-   * @public
-   */
-  limit?: number | undefined;
-
-  /**
-   * The `nextCursor` from the previous page. Absent for the first page.
-   * @public
-   */
-  cursor?: string | undefined;
-
-  /**
-   * The knowledge base whose batches to list.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * Only batches with this status.
-   * @public
-   */
-  status?: IngestionBatchStatus | undefined;
-}
-
-/**
- * @public
- */
-export interface ListIngestionBatchesOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * This page of batches, newest first.
-   * @public
-   */
-  items: IngestionBatch[];
-
-  /**
-   * The cursor for the next page. Absent on the last page.
-   * @public
-   */
-  nextCursor?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface StartIngestionBatchInput {
-  /**
-   * The knowledge base the batch belongs to.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * The batch to start.
-   * @public
-   */
-  ingestionBatchId: string;
-
-  /**
-   * The batch's ETag, as read after planning. When given, a batch that changed since is
-   * refused with 412; when absent, the batch starts as it stands.
-   * @public
-   */
-  ifMatch?: string | undefined;
-}
-
-/**
- * @public
- */
-export interface StartIngestionBatchOutput {
-  /**
-   * The identifier support uses to find this request. The same value is in every error body;
-   * quote it to support.
-   * @public
-   */
-  requestId?: string | undefined;
-
-  /**
-   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
-   * seen and refuse to call operations or send members newer than it.
-   * @public
-   */
-  apiVersion?: string | undefined;
-
-  /**
-   * The batch's new ETag.
-   * @public
-   */
-  etag: string;
-
-  /**
-   * The batch, now `running`.
-   * @public
-   */
-  batch: IngestionBatch;
-
-  /**
-   * The policy every item that needs bytes is uploaded with. Absent when no item needs bytes.
-   * @public
-   */
-  uploadPolicy?: UploadPolicy | undefined;
-}
-
-/**
- * @public
- */
-export interface UpdateIngestionBatchInput {
-  /**
-   * The knowledge base the batch belongs to.
-   * @public
-   */
-  knowledgeBaseId: string;
-
-  /**
-   * The batch to change.
-   * @public
-   */
-  ingestionBatchId: string;
-
-  /**
-   * The batch's current ETag. A stale value is refused with 412. The SDKs will not send a call
-   * without it; a raw HTTP request that leaves it out is refused with 428.
-   * @public
-   */
-  ifMatch: string;
-
-  /**
-   * The rules that resolve each item's outcome, replacing the batch's.
-   * @public
-   */
-  policy?: IngestionPolicy | undefined;
 }

@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from typing import Final
 
-__version__: Final = "0.14.0"
-SDK_MODEL: Final = "6.7.2"
+__version__: Final = "0.15.0-beta.1"
+SDK_MODEL: Final = "6.10.0"
 """The model version this SDK was generated from (the newest `@since`), sent as Caitlyn-Sdk-Model."""
 
 SINCE: Final[dict[str, str]] = {
@@ -68,6 +68,7 @@ SINCE: Final[dict[str, str]] = {
     "GetIngestionBatch": "5.149.0",
     "GetIngestionBatchItem": "5.149.0",
     "GetKnowledgeBase": "5.149.0",
+    "GetKnowledgeBaseFilterRules": "6.10.0",
     "GetNextVersionName": "5.219.0",
     "GetOperation": "5.149.0",
     "GetOrganisation": "5.181.0",
@@ -120,6 +121,7 @@ SINCE: Final[dict[str, str]] = {
     "RotateUnattendedRunTrigger": "5.163.0",
     "SaveDraftVersion": "5.149.0",
     "SaveDraftVersion.from": "5.219.0",
+    "SearchKnowledgeBase": "6.10.0",
     "SendMessage": "5.149.0",
     "SendMessage.inputAnswers": "6.2.2",
     "StartIngestionBatch": "5.149.0",
@@ -203,6 +205,7 @@ STABILITY: Final[dict[str, str]] = {
     "GetIngestionBatch": "preview",
     "GetIngestionBatchItem": "preview",
     "GetKnowledgeBase": "preview",
+    "GetKnowledgeBaseFilterRules": "preview",
     "GetNextVersionName": "preview",
     "GetOperation": "preview",
     "GetOrganisation": "preview",
@@ -248,6 +251,7 @@ STABILITY: Final[dict[str, str]] = {
     "RetryDocument": "preview",
     "RotateUnattendedRunTrigger": "preview",
     "SaveDraftVersion": "preview",
+    "SearchKnowledgeBase": "preview",
     "SendMessage": "preview",
     "StartIngestionBatch": "preview",
     "UpdateAgent": "preview",

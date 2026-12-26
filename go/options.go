@@ -164,3 +164,10 @@ func WithSize(size int64) FileOption { return core.WithSize(size) }
 
 // Ptr returns a pointer to v, for optional input fields: Limit: caitlyn.Ptr[int32](50).
 func Ptr[T any](v T) *T { return &v }
+
+// CustomFilters are a call's custom filters, sent as filter[<field>][<operator>]=<value> once checked against the
+// filter rules the server gives for them. Build them with NewFilters.
+type CustomFilters = core.CustomFilters
+
+// NewFilters returns an empty set of custom filters: NewFilters().Eq("metadata.pageType", "guide").Lte("metadata.sinceVersion", "5.120").
+func NewFilters() *CustomFilters { return core.NewFilters() }

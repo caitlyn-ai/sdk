@@ -8644,6 +8644,242 @@
       }
     },
     {
+      "id": "GetKnowledgeBaseFilterRules: Read a knowledge base's filter rules",
+      "operation": "GetKnowledgeBaseFilterRules",
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/filter-rules",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "fields": [
+            {
+              "key": "metadata.pageType",
+              "custom": true,
+              "name": "Page type",
+              "type": "text",
+              "choices": [
+                {
+                  "key": "guide",
+                  "value": "Guide"
+                },
+                {
+                  "key": "reference",
+                  "value": "Reference"
+                }
+              ],
+              "operators": [
+                {
+                  "operator": "eq",
+                  "allowedValues": [
+                    "guide",
+                    "Guide",
+                    "reference",
+                    "Reference"
+                  ]
+                },
+                {
+                  "operator": "ne",
+                  "allowedValues": [
+                    "guide",
+                    "Guide",
+                    "reference",
+                    "Reference"
+                  ]
+                },
+                {
+                  "operator": "in",
+                  "allowedValues": [
+                    "guide",
+                    "Guide",
+                    "reference",
+                    "Reference"
+                  ],
+                  "separator": ","
+                },
+                {
+                  "operator": "exists",
+                  "allowedValues": [
+                    "true",
+                    "false"
+                  ],
+                  "exact": true
+                }
+              ]
+            },
+            {
+              "key": "metadata.deprecated",
+              "custom": true,
+              "name": "Deprecated",
+              "type": "boolean",
+              "operators": [
+                {
+                  "operator": "eq",
+                  "allowedValues": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "fields": [
+            {
+              "key": "metadata.pageType",
+              "custom": true,
+              "name": "Page type",
+              "type": "text",
+              "choices": [
+                {
+                  "key": "guide",
+                  "value": "Guide"
+                },
+                {
+                  "key": "reference",
+                  "value": "Reference"
+                }
+              ],
+              "operators": [
+                {
+                  "operator": "eq",
+                  "allowedValues": [
+                    "guide",
+                    "Guide",
+                    "reference",
+                    "Reference"
+                  ]
+                },
+                {
+                  "operator": "ne",
+                  "allowedValues": [
+                    "guide",
+                    "Guide",
+                    "reference",
+                    "Reference"
+                  ]
+                },
+                {
+                  "operator": "in",
+                  "allowedValues": [
+                    "guide",
+                    "Guide",
+                    "reference",
+                    "Reference"
+                  ],
+                  "separator": ","
+                },
+                {
+                  "operator": "exists",
+                  "allowedValues": [
+                    "true",
+                    "false"
+                  ],
+                  "exact": true
+                }
+              ]
+            },
+            {
+              "key": "metadata.deprecated",
+              "custom": true,
+              "name": "Deprecated",
+              "type": "boolean",
+              "operators": [
+                {
+                  "operator": "eq",
+                  "allowedValues": [
+                    "true",
+                    "false"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "thing": true
+      }
+    },
+    {
+      "id": "GetKnowledgeBaseFilterRules: A knowledge base that does not exist, or that the caller may not see",
+      "operation": "GetKnowledgeBaseFilterRules",
+      "input": {
+        "knowledgeBaseId": "KB0000000000"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB0000000000/filter-rules",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD6",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD6"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD6"
+        }
+      }
+    },
+    {
+      "id": "GetKnowledgeBaseFilterRules: permission denied (403, synthesised)",
+      "operation": "GetKnowledgeBaseFilterRules",
+      "synthesised": true,
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/filter-rules",
+        "query": {},
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call GetKnowledgeBaseFilterRules.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      }
+    },
+    {
       "id": "GetNextVersionName: The name an unnamed save would be given",
       "operation": "GetNextVersionName",
       "input": {
@@ -16015,6 +16251,371 @@
           "code": "NOT_FOUND",
           "shape": "NotFoundError",
           "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B71"
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: Search for guide pages about uploads",
+      "operation": "SearchKnowledgeBase",
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL",
+        "q": "upload a large file",
+        "limit": 1,
+        "filters": {
+          "filter[metadata.pageType][eq]": "guide"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/search",
+        "query": {
+          "q": "upload a large file",
+          "limit": "1",
+          "filter[metadata.pageType][eq]": "guide"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 200,
+        "headers": {},
+        "body": {
+          "items": [
+            {
+              "text": "Files over 100 MB upload in parts. Start the upload, send each part, then finish it.",
+              "score": 1,
+              "document": {
+                "etag": "\"3\"",
+                "id": "doc-3b7f9e21",
+                "knowledgeBaseId": "KB4T7YQ2WL",
+                "name": "uploads.md",
+                "folder": "/guides/",
+                "status": "indexed",
+                "createdAt": "2026-11-10T01:02:03.000Z",
+                "updatedAt": "2026-11-16T01:02:03.000Z",
+                "sourceUrl": "https://docs.example.com/guides/uploads",
+                "metadata": {
+                  "pageType": "guide"
+                }
+              },
+              "metadata": {
+                "pageType": "guide"
+              },
+              "documentVersion": 3,
+              "headings": [
+                "Uploads",
+                "Large files"
+              ],
+              "citation": {
+                "number": 1,
+                "documentId": "doc-3b7f9e21",
+                "knowledgeBaseId": "KB4T7YQ2WL",
+                "documentName": "uploads.md",
+                "anchor": "large-files",
+                "quote": {
+                  "exact": "Files over 100 MB upload in parts",
+                  "suffix": "Start the upload"
+                },
+                "sourceUrl": "https://docs.example.com/guides/uploads"
+              }
+            }
+          ]
+        }
+      },
+      "expected": {
+        "output": {
+          "items": [
+            {
+              "text": "Files over 100 MB upload in parts. Start the upload, send each part, then finish it.",
+              "score": 1,
+              "document": {
+                "etag": "\"3\"",
+                "id": "doc-3b7f9e21",
+                "knowledgeBaseId": "KB4T7YQ2WL",
+                "name": "uploads.md",
+                "folder": "/guides/",
+                "status": "indexed",
+                "createdAt": "2026-11-10T01:02:03.000Z",
+                "updatedAt": "2026-11-16T01:02:03.000Z",
+                "sourceUrl": "https://docs.example.com/guides/uploads",
+                "metadata": {
+                  "pageType": "guide"
+                }
+              },
+              "metadata": {
+                "pageType": "guide"
+              },
+              "documentVersion": 3,
+              "headings": [
+                "Uploads",
+                "Large files"
+              ],
+              "citation": {
+                "number": 1,
+                "documentId": "doc-3b7f9e21",
+                "knowledgeBaseId": "KB4T7YQ2WL",
+                "documentName": "uploads.md",
+                "anchor": "large-files",
+                "quote": {
+                  "exact": "Files over 100 MB upload in parts",
+                  "suffix": "Start the upload"
+                },
+                "sourceUrl": "https://docs.example.com/guides/uploads"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: A filter on a field the knowledge base doesn't have",
+      "operation": "SearchKnowledgeBase",
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL",
+        "q": "refunds",
+        "filters": {
+          "filter[metadata.pagetype][eq]": "guide"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/search",
+        "query": {
+          "q": "refunds",
+          "filter[metadata.pagetype][eq]": "guide"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "UNKNOWN_FILTER",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD1",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/UNKNOWN_FILTER",
+          "title": "Unknown filter",
+          "status": 400,
+          "code": "UNKNOWN_FILTER",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD1",
+          "errors": [
+            {
+              "parameter": "filter[metadata.pagetype][eq]",
+              "code": "UNKNOWN_FILTER",
+              "detail": "`pagetype` is not a field of this knowledge base that search can filter on."
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "UNKNOWN_FILTER",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD1"
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: A filter value that doesn't fit its field",
+      "operation": "SearchKnowledgeBase",
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL",
+        "q": "refunds",
+        "filters": {
+          "filter[metadata.pageType][eq]": "tutorial"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/search",
+        "query": {
+          "q": "refunds",
+          "filter[metadata.pageType][eq]": "tutorial"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 400,
+        "shape": "ValidationError",
+        "code": "INVALID_FILTER_VALUE",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD2",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/INVALID_FILTER_VALUE",
+          "title": "A filter value does not fit its field",
+          "status": 400,
+          "code": "INVALID_FILTER_VALUE",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD2",
+          "errors": [
+            {
+              "parameter": "filter[metadata.pageType][eq]",
+              "code": "INVALID_FILTER_VALUE",
+              "detail": "`tutorial` is not an option of `pageType`. Use one of: guide, reference."
+            }
+          ]
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 400,
+          "code": "INVALID_FILTER_VALUE",
+          "shape": "ValidationError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD2"
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: A caller that may not read documents",
+      "operation": "SearchKnowledgeBase",
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL",
+        "q": "refunds"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/search",
+        "query": {
+          "q": "refunds"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD3",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD3"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD3"
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: A knowledge base that does not exist, or that the caller may not see",
+      "operation": "SearchKnowledgeBase",
+      "input": {
+        "knowledgeBaseId": "KB0000000000",
+        "q": "refunds"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB0000000000/search",
+        "query": {
+          "q": "refunds"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 404,
+        "shape": "NotFoundError",
+        "code": "NOT_FOUND",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD4",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/NOT_FOUND",
+          "title": "Not found",
+          "status": 404,
+          "code": "NOT_FOUND",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD4"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 404,
+          "code": "NOT_FOUND",
+          "shape": "NotFoundError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD4"
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: Too many searches in a minute",
+      "operation": "SearchKnowledgeBase",
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL",
+        "q": "refunds"
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/search",
+        "query": {
+          "q": "refunds"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 429,
+        "shape": "TooManyRequestsError",
+        "code": "RATE_LIMITED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD5",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/RATE_LIMITED",
+          "title": "Rate limited",
+          "status": 429,
+          "code": "RATE_LIMITED",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD5",
+          "retryAfterSeconds": 20
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 429,
+          "code": "RATE_LIMITED",
+          "shape": "TooManyRequestsError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3BD5"
+        }
+      }
+    },
+    {
+      "id": "SearchKnowledgeBase: permission denied (403, synthesised)",
+      "operation": "SearchKnowledgeBase",
+      "synthesised": true,
+      "input": {
+        "knowledgeBaseId": "KB4T7YQ2WL",
+        "q": "upload a large file",
+        "limit": 1,
+        "filters": {
+          "filter[metadata.pageType][eq]": "guide"
+        }
+      },
+      "request": {
+        "method": "GET",
+        "path": "/v3/knowledge-bases/KB4T7YQ2WL/search",
+        "query": {
+          "q": "upload a large file",
+          "limit": "1",
+          "filter[metadata.pageType][eq]": "guide"
+        },
+        "headers": {}
+      },
+      "response": {
+        "status": 403,
+        "shape": "PermissionDeniedError",
+        "code": "PERMISSION_DENIED",
+        "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70",
+        "body": {
+          "type": "https://build.caitlyn.ai/errors/PERMISSION_DENIED",
+          "title": "Permission denied",
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "detail": "The caller may not call SearchKnowledgeBase.",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
+        }
+      },
+      "expected": {
+        "error": {
+          "status": 403,
+          "code": "PERMISSION_DENIED",
+          "shape": "PermissionDeniedError",
+          "requestId": "01JC9Q2W7R4M0H2T6N1S8V3B70"
         }
       }
     },

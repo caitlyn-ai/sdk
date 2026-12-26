@@ -253,6 +253,11 @@ import {
   GetKnowledgeBaseCommand,
 } from "./commands/GetKnowledgeBaseCommand";
 import {
+  type GetKnowledgeBaseFilterRulesCommandInput,
+  type GetKnowledgeBaseFilterRulesCommandOutput,
+  GetKnowledgeBaseFilterRulesCommand,
+} from "./commands/GetKnowledgeBaseFilterRulesCommand";
+import {
   type GetNextVersionNameCommandInput,
   type GetNextVersionNameCommandOutput,
   GetNextVersionNameCommand,
@@ -466,6 +471,11 @@ import {
   SaveDraftVersionCommand,
 } from "./commands/SaveDraftVersionCommand";
 import {
+  type SearchKnowledgeBaseCommandInput,
+  type SearchKnowledgeBaseCommandOutput,
+  SearchKnowledgeBaseCommand,
+} from "./commands/SearchKnowledgeBaseCommand";
+import {
   type SendMessageCommandInput,
   type SendMessageCommandOutput,
   SendMessageCommand,
@@ -648,6 +658,7 @@ const commands = {
   GetIngestionBatchCommand,
   GetIngestionBatchItemCommand,
   GetKnowledgeBaseCommand,
+  GetKnowledgeBaseFilterRulesCommand,
   GetNextVersionNameCommand,
   GetOperationCommand,
   GetOrganisationCommand,
@@ -693,6 +704,7 @@ const commands = {
   RetryDocumentCommand,
   RotateUnattendedRunTriggerCommand,
   SaveDraftVersionCommand,
+  SearchKnowledgeBaseCommand,
   SendMessageCommand,
   SendUnattendedRunTriggerDeliveryCommand,
   StartIngestionBatchCommand,
@@ -1636,6 +1648,23 @@ export interface Caitlyn {
   ): void;
 
   /**
+   * @see {@link GetKnowledgeBaseFilterRulesCommand}
+   */
+  getKnowledgeBaseFilterRules(
+    args: GetKnowledgeBaseFilterRulesCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<GetKnowledgeBaseFilterRulesCommandOutput>;
+  getKnowledgeBaseFilterRules(
+    args: GetKnowledgeBaseFilterRulesCommandInput,
+    cb: (err: any, data?: GetKnowledgeBaseFilterRulesCommandOutput) => void
+  ): void;
+  getKnowledgeBaseFilterRules(
+    args: GetKnowledgeBaseFilterRulesCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: GetKnowledgeBaseFilterRulesCommandOutput) => void
+  ): void;
+
+  /**
    * @see {@link GetNextVersionNameCommand}
    */
   getNextVersionName(
@@ -2410,6 +2439,23 @@ export interface Caitlyn {
     args: SaveDraftVersionCommandInput,
     options: CaitlynRequestOptions,
     cb: (err: any, data?: SaveDraftVersionCommandOutput) => void
+  ): void;
+
+  /**
+   * @see {@link SearchKnowledgeBaseCommand}
+   */
+  searchKnowledgeBase(
+    args: SearchKnowledgeBaseCommandInput,
+    options?: CaitlynRequestOptions
+  ): Promise<SearchKnowledgeBaseCommandOutput>;
+  searchKnowledgeBase(
+    args: SearchKnowledgeBaseCommandInput,
+    cb: (err: any, data?: SearchKnowledgeBaseCommandOutput) => void
+  ): void;
+  searchKnowledgeBase(
+    args: SearchKnowledgeBaseCommandInput,
+    options: CaitlynRequestOptions,
+    cb: (err: any, data?: SearchKnowledgeBaseCommandOutput) => void
   ): void;
 
   /**

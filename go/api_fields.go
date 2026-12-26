@@ -165,7 +165,8 @@ type CreateFieldInput struct {
 	// Where the field's values belong. Defaults to `document`. A value that belongs to each
 	// passage cannot be set on a document.
 	Scope *FieldLevel `json:"scope,omitempty"`
-	// For `list`: the values it may take.
+	// For a `text` or `list` field: the values it may take. A field with choices takes only those
+	// values.
 	Choices []MetadataChoice `json:"choices,omitzero"`
 	// For a `date` field: what is stored when a document gives only a month or a year. Defaults to
 	// `start`.

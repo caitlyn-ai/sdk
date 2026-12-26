@@ -2252,17 +2252,61 @@ class CitedMessage(CaitlynModel):
     """The cited message, which ListMessages returns with the conversation's other messages."""
 
 
+class CitationQuote(CaitlynModel):
+    """The words to find on a page to show a cited passage, with the words just around them."""
+
+    exact: str
+    """The words to find, as a reader sees them on the page."""
+    prefix: str | None = None
+    """The words just before `exact` in the same paragraph, to tell repeats apart. Absent when none
+    were recorded.
+    """
+    suffix: str | None = None
+    """The words just after `exact` in the same paragraph. Absent when none were recorded."""
+
+
 class Citation(CaitlynModel):
-    """A passage the answer cites."""
+    """Where a passage comes from: in an answer, the passage it cites; in a search, the passage found.
+
+    To link to the passage, start from `sourceUrl`. `<sourceUrl>#<anchor>` opens the passage's
+    section. `#<anchor>` replaces any fragment already on `sourceUrl`.
+
+    `<sourceUrl>#<anchor>:~:text=<prefix>-,<exact>,-<suffix>` also highlights the words in `quote`.
+    When there is no anchor, leave out only `<anchor>` and keep the `#`:
+    `<sourceUrl>#:~:text=<exact>`. When there is no anchor but `sourceUrl` already has a fragment, keep
+    that fragment, without any `:~:` and what follows it, and add `:~:text=` straight after it.
+    Leave out `<prefix>-,` or `,-<suffix>` when absent.
+
+    Percent-encode each part, with `-`, `,` and `&` encoded too. When `exact` is longer than a few
+    words, write its first and last few words as `<first words>,<last words>`, which browsers match
+    across the passage. A browser that can't find the words, or doesn't support text fragments,
+    opens the section or the page as usual.
+
+    Live events leave out `anchor`, `quote` and `sourceUrl` in some places where a read shows them:
+
+    - `citation.added` never carries them.
+    - `message.completed` leaves them out when the answer could not be saved or read back in time.
+    - In WatchUnattendedRun, `message.completed` never carries them; `unattended_run.ended` has them
+      in the run's `result`.
+    - In WatchWorkspaceEvents, a citation of a knowledge base document or a page of the Caitlyn
+      documentation has them only for the conversation's owner in `message.completed`, and only for
+      the caller who started the run in `unattended_run.status_changed`.
+
+    ListMessages and GetUnattendedRun return all that the caller may see.
+    """
 
     number: int
-    """The citation's number in the answer text, starting at 1."""
+    """The citation's number, starting at 1: in an answer, the number its text cites; in a search,
+    the passage's place in the results.
+    """
     document_id: str | None = None
-    """The cited document."""
+    """The cited document. Absent when the citation is of something other than a knowledge base
+    document, and on an older citation saved before Caitlyn recorded which passage it came from.
+    """
     knowledge_base_id: str | None = None
-    """The knowledge base the document is in."""
+    """The knowledge base the document is in. Absent when `documentId` is."""
     document_name: str | None = None
-    """The cited document's name."""
+    """The cited document's name. Absent on some older citations, which were saved without one."""
     page_number: int | None = None
     """The page the passage is on, starting at 1, for paged documents."""
     message: CitedMessage | None = None
@@ -2271,6 +2315,35 @@ class Citation(CaitlynModel):
     conversation, which opens it there.
 
     Added in Caitlyn 5.166.0.
+    """
+    anchor: str | None = None
+    """The `id` the published page (at `sourceUrl`) gives the nearest heading at or above the
+    passage, so `<sourceUrl>#<anchor>` opens its section. Present only for a Markdown document's
+    passage under a heading. In an answer, absent when the caller can't read the passage now,
+    and on `citation.added`.
+
+    Added in Caitlyn 6.10.0.
+    """
+    quote: CitationQuote | None = None
+    """The words to find in the document to show the passage. For a Markdown document, a run of one
+    paragraph made for a URL text fragment, with the words around it; for other documents, the
+    passage as a reader sees it, with no `prefix` or `suffix`. In an answer, absent when the
+    caller can't read the passage now, and on `citation.added`; a connector's evidence is shown
+    only to the conversation's owner. Always absent on an older citation of a knowledge base
+    document, saved before Caitlyn recorded which passage it came from, whatever the caller can
+    read.
+
+    Added in Caitlyn 6.10.0.
+    """
+    source_url: str | None = None
+    """The address the citation links to: the document's own `sourceUrl` when it has one, otherwise
+    the address of the web page the document was fetched from. Never a link that expires. Absent
+    when there is neither, and in an answer when the caller can't open the document now, and on
+    `citation.added`; GetDocumentDownload then opens the document. Always absent on an older
+    citation of a knowledge base document, saved before Caitlyn recorded which passage it came
+    from, whatever the caller can read: it has no `documentId` to download by either.
+
+    Added in Caitlyn 6.10.0.
     """
 
 
@@ -4865,7 +4938,7 @@ class EstimateLayoutAwareSearchResult(CaitlynResult):
 
 
 class MetadataChoice(CaitlynModel):
-    """One choice of a list field."""
+    """One choice of a text or list field."""
 
     key: str
     """The stored value."""
@@ -4953,7 +5026,9 @@ class Field(CaitlynModel):
     passage cannot be set on a document.
     """
     choices: list[MetadataChoice] | None = None
-    """For `list`: the values it may take."""
+    """For a `text` or `list` field: the values it may take. A field with choices takes only those
+    values.
+    """
     partial_dates: PartialDates | None = None
     """For a `date` field: what is stored when a document gives only a month or a year. Defaults to
     `start`.
@@ -5269,6 +5344,125 @@ class UpdateFolderResult(CaitlynResult):
     """The folder's new ETag. From the `ETag` response header."""
     location: str | None = None
     """The Operation, as `/api/v3/knowledge-bases/{knowledgeBaseId}/operations/{operationId}`. From the `Location` response header."""
+
+
+class FilterOperator(OpenEnum):
+    """A filter operator. Open: new values may be added. The values are written as they are sent, so
+    `startsWith` keeps its letter case.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    EQ = "eq"
+    """Equal to the value; on a list field, the list contains it."""
+    NE = "ne"
+    """Not equal to the value."""
+    IN = "in"
+    """Equal to one of the comma-separated values; on a list field, the list contains one of them."""
+    LT = "lt"
+    """Less than the value."""
+    LTE = "lte"
+    """Less than or equal to the value."""
+    GT = "gt"
+    """Greater than the value."""
+    GTE = "gte"
+    """Greater than or equal to the value."""
+    STARTS_WITH = "startsWith"
+    """Starts with the value."""
+    EXISTS = "exists"
+    """The field has a value (`true`) or has none (`false`)."""
+
+
+class FilterOperatorRule(CaitlynModel):
+    """One operator a field takes, and how its value is checked. Unless `exact` is true, the value is
+    trimmed first; with a `separator`, it is split on it, parts that are empty once trimmed are left
+    out, at least one part must remain, and each remaining part is trimmed and checked alone. A
+    value passes when it is one of `allowedValues` (letter case ignored unless `exact`), or matches
+    `pattern`, or, with neither, is not empty; and when its length is within `minLength` and
+    `maxLength`, where the rule has them. `PROTOCOL.md` section 18 defines which characters
+    trimming removes and how letter case is compared. The server may still refuse a value that
+    passes, where its rule is finer (a real calendar day, a version's limits), and it refuses a custom
+    filter's whole value over 2,000 characters.
+    """
+
+    operator: FilterOperator
+    """The operator this rule is for, as written inside the second brackets."""
+    allowed_values: list[str] | None = None
+    """The values the operator takes, compared without regard to letter case unless `exact` is
+    true; exact duplicates are listed once. For a field with choices, both each choice's key and
+    its value, except a blank value, and for `in` any that contains the `separator`. Absent when
+    the operator takes more than a set list of values.
+    """
+    pattern: str | None = None
+    """A regular expression the whole value (or each part) must match. It starts with `^` and ends
+    with `$`, and uses only the syntax `PROTOCOL.md` section 18 names. Absent when
+    no pattern limits the value.
+    """
+    min_length: int | None = None
+    """The fewest characters the value (or each part) has, counted as Unicode code points. Only on
+    a fixed filter's rule; absent when nothing sets a minimum.
+    """
+    max_length: int | None = None
+    """The most characters the value (or each part) has, counted as Unicode code points. Only on a
+    fixed filter's rule; absent when nothing sets a maximum.
+    """
+    separator: str | None = None
+    """The character a value is split on into several values, for an operator that takes several
+    (`in`). Absent when the value is one value.
+    """
+    exact: bool | None = None
+    """When true, the value is compared as sent: not trimmed, and letter case counts. Absent or
+    false otherwise.
+    """
+
+
+class FilterValueFormat(OpenEnum):
+    """How a field's values are written beyond their type. Open: new values may be added.
+
+    Open enum: a value this SDK version does not know is kept (its `is_known` is False).
+    """
+
+    VERSION = "version"
+    """A release version, `major.minor` or `major.minor.patch`, compared as a version."""
+    REFERENCE = "reference"
+    """A reference, which also matches every reference beneath it."""
+
+
+class FilterFieldRule(CaitlynModel):
+    """One field a filter may name, with the operators it takes and how each one's value is checked."""
+
+    key: str
+    """The name to write inside `filter[...]`: the item-member path, such as `status` or
+    `metadata.pageType`.
+    """
+    custom: bool | None = None
+    """True for a filter the resource defines (a metadata field), sent in the custom filters;
+    absent or false for one the model declares, which the SDKs offer as its own parameter.
+    """
+    name: str | None = None
+    """The field's name, as people see it. Absent for a fixed filter, whose `key` names it."""
+    description: str | None = None
+    """What the field holds, for people."""
+    type: FieldType
+    """How the field's values are entered and checked."""
+    operators: list[FilterOperatorRule]
+    """The operators the field takes, each with how its value is checked."""
+    choices: list[MetadataChoice] | None = None
+    """The values the field may take, for showing to people. Absent for a fixed filter, and when
+    any value of the field's type is allowed. Each operator's `allowedValues` says what a filter may send.
+    """
+    value_format: FilterValueFormat | None = None
+    """How a value is written when the field's type alone does not say: a release version, written
+    as text such as `"5.120"`, or a reference that also matches every reference beneath it.
+    Absent otherwise.
+    """
+
+
+class FilterRules(CaitlynModel):
+    """Every filter an operation accepts, fixed and custom, field by field."""
+
+    fields: list[FilterFieldRule]
+    """One entry per field a filter may name."""
 
 
 class IngestionBatchCounts(CaitlynModel):
@@ -5902,6 +6096,66 @@ class AsyncListOperationsPage(AsyncCaitlynPage):
     """This page of Operations, newest first."""
     next_cursor: str | None = None
     """The cursor for the next page. Absent on the last page."""
+    request_id: str | None = None
+    """The identifier support uses to find this request. The same value is in every error body;
+    quote it to support.
+
+    From the `Caitlyn-Request-Id` response header.
+    """
+    api_version: str | None = None
+    """The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    seen and refuse to call operations or send members newer than it.
+
+    From the `Caitlyn-Api-Version` response header.
+    """
+
+
+class Passage(CaitlynModel):
+    """A passage of a document that matched a search."""
+
+    text: str
+    """The passage as it was indexed."""
+    score: float
+    """How well the passage matched, from 0 to 1, rescaled within this response. Not comparable
+    with `minimumScore` or across responses.
+    """
+    document: Document
+    """The document the passage comes from."""
+    metadata: dict[str, JsonValue] | None = None
+    """The passage's metadata values, keyed by field key: its own value for a passage-level field
+    and its document's for a document-level one. Custom filters name these keys
+    (`filter[metadata.<key>][<operator>]`). Absent when the passage has none.
+    """
+    document_version: int | None = None
+    """The number of the document version the passage was read from."""
+    headings: list[str]
+    """The headings the passage sits under, outermost first, without the document's title. Empty
+    when it sits under none.
+    """
+    citation: Citation
+    """Where the passage comes from, complete on its own: the document, the page, the words to
+    find and the address to link to.
+    """
+
+
+class SearchKnowledgeBaseResult(CaitlynResult):
+    """The result: Searches one knowledge base and returns its best matching passages.
+
+    Filters name the knowledge base's metadata fields as `filter[metadata.<key>][<operator>]`, and
+    GetKnowledgeBaseFilterRules lists the fields and operators it accepts. Filters combine with AND.
+    A field the knowledge base doesn't have or doesn't filter on, or an operator its type doesn't
+    take, is refused with 400 `UNKNOWN_FILTER`, and a value that doesn't fit the field with 400
+    `INVALID_FILTER_VALUE`, one field error for each refused filter; none is dropped. A Yes/No field's
+    `eq` `false` also matches documents with no value. Language is not a filter.
+
+    With `validateOnly`, the request is checked, filters included, and answers 200 with no passages
+    or the 400 it would give. A knowledge base that is still being set up answers with no passages.
+    Passages from documents the caller can't open are left out, and not counted. Not a list: there
+    are no further pages.
+    """
+
+    items: list[Passage]
+    """The passages, best first."""
     request_id: str | None = None
     """The identifier support uses to find this request. The same value is in every error body;
     quote it to support.
@@ -7113,9 +7367,12 @@ class MessageFailed(CaitlynModel):
     support.
     """
     errors: list[FieldError] | None = None
-    """Field-level problems, one per member or parameter at fault. Present only on 400
-    `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-    is a member the request set, which it names.
+    """Field-level problems, one per member or parameter at fault. Present when the server names
+    particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+    `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+    `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+    member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+    for a folder that exists has none.
     """
 
 

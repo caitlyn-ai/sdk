@@ -39,6 +39,8 @@ export const ErrorCode = {
   INTERNAL: "INTERNAL",
   /** `INVALID_CURSOR`: raised as ValidationError (400). */
   INVALID_CURSOR: "INVALID_CURSOR",
+  /** `INVALID_FILTER_VALUE`: raised as ValidationError (400). */
+  INVALID_FILTER_VALUE: "INVALID_FILTER_VALUE",
   /** `METADATA_FIELD_PASSAGE_SCOPED`: raised as UnprocessableContentError (422). */
   METADATA_FIELD_PASSAGE_SCOPED: "METADATA_FIELD_PASSAGE_SCOPED",
   /** `METADATA_FIELD_UNDEFINED`: raised as UnprocessableContentError (422). */
@@ -141,8 +143,6 @@ export const ErrorCode = {
   INGESTION_ITEM_HAS_NO_FILE: "INGESTION_ITEM_HAS_NO_FILE",
   /** `INGESTION_ITEM_REFUSED`: raised by the SDK itself, with status 0. An item a sync added to its batch was refused. */
   INGESTION_ITEM_REFUSED: "INGESTION_ITEM_REFUSED",
-  /** `INVALID_FILTER_VALUE`: raised by the SDK itself, with status 0. A custom filter's value does not fit the filter rules the server gives for it. */
-  INVALID_FILTER_VALUE: "INVALID_FILTER_VALUE",
   /** `JOB_FAILED`: raised by the SDK itself, with status 0. A job ended failed without an error code of its own. */
   JOB_FAILED: "JOB_FAILED",
   /** `NO_FINAL_EVENT`: raised by the SDK itself, with status 0. A stream ended without its final event. */

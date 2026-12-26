@@ -6235,20 +6235,81 @@ impl<'de> Deserialize<'de> for CitedMessage {
     }
 }
 
-/// A passage the answer cites.
+/// The words to find on a page to show a cited passage, with the words just around them.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct CitationQuote {
+    /// The words to find, as a reader sees them on the page.
+    #[serde(rename = "exact")]
+    pub exact: String,
+    /// The words just before `exact` in the same paragraph, to tell repeats apart. Absent when none
+    /// were recorded.
+    #[serde(rename = "prefix", skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
+    /// The words just after `exact` in the same paragraph. Absent when none were recorded.
+    #[serde(rename = "suffix", skip_serializing_if = "Option::is_none")]
+    pub suffix: Option<String>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for CitationQuote {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        CitationQuote::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for CitationQuote {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| CitationQuote::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Where a passage comes from: in an answer, the passage it cites; in a search, the passage found.
+///
+/// To link to the passage, start from `sourceUrl`. `<sourceUrl>#<anchor>` opens the passage's
+/// section. `#<anchor>` replaces any fragment already on `sourceUrl`.
+///
+/// `<sourceUrl>#<anchor>:~:text=<prefix>-,<exact>,-<suffix>` also highlights the words in `quote`.
+/// When there is no anchor, leave out only `<anchor>` and keep the `#`:
+/// `<sourceUrl>#:~:text=<exact>`. When there is no anchor but `sourceUrl` already has a fragment, keep
+/// that fragment, without any `:~:` and what follows it, and add `:~:text=` straight after it.
+/// Leave out `<prefix>-,` or `,-<suffix>` when absent.
+///
+/// Percent-encode each part, with `-`, `,` and `&` encoded too. When `exact` is longer than a few
+/// words, write its first and last few words as `<first words>,<last words>`, which browsers match
+/// across the passage. A browser that can't find the words, or doesn't support text fragments,
+/// opens the section or the page as usual.
+///
+/// Live events leave out `anchor`, `quote` and `sourceUrl` in some places where a read shows them:
+///
+/// - `citation.added` never carries them.
+/// - `message.completed` leaves them out when the answer could not be saved or read back in time.
+/// - In WatchUnattendedRun, `message.completed` never carries them; `unattended_run.ended` has them
+/// in the run's `result`.
+/// - In WatchWorkspaceEvents, a citation of a knowledge base document or a page of the Caitlyn
+/// documentation has them only for the conversation's owner in `message.completed`, and only for
+/// the caller who started the run in `unattended_run.status_changed`.
+///
+/// ListMessages and GetUnattendedRun return all that the caller may see.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
 pub struct Citation {
-    /// The citation's number in the answer text, starting at 1.
+    /// The citation's number, starting at 1: in an answer, the number its text cites; in a search,
+    /// the passage's place in the results.
     #[serde(rename = "number")]
     pub number: i32,
-    /// The cited document.
+    /// The cited document. Absent when the citation is of something other than a knowledge base
+    /// document, and on an older citation saved before Caitlyn recorded which passage it came from.
     #[serde(rename = "documentId", skip_serializing_if = "Option::is_none")]
     pub document_id: Option<String>,
-    /// The knowledge base the document is in.
+    /// The knowledge base the document is in. Absent when `documentId` is.
     #[serde(rename = "knowledgeBaseId", skip_serializing_if = "Option::is_none")]
     pub knowledge_base_id: Option<String>,
-    /// The cited document's name.
+    /// The cited document's name. Absent on some older citations, which were saved without one.
     #[serde(rename = "documentName", skip_serializing_if = "Option::is_none")]
     pub document_name: Option<String>,
     /// The page the passage is on, starting at 1, for paged documents.
@@ -6259,6 +6320,29 @@ pub struct Citation {
     /// conversation, which opens it there.
     #[serde(rename = "message", skip_serializing_if = "Option::is_none")]
     pub message: Option<CitedMessage>,
+    /// The `id` the published page (at `sourceUrl`) gives the nearest heading at or above the
+    /// passage, so `<sourceUrl>#<anchor>` opens its section. Present only for a Markdown document's
+    /// passage under a heading. In an answer, absent when the caller can't read the passage now,
+    /// and on `citation.added`.
+    #[serde(rename = "anchor", skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<String>,
+    /// The words to find in the document to show the passage. For a Markdown document, a run of one
+    /// paragraph made for a URL text fragment, with the words around it; for other documents, the
+    /// passage as a reader sees it, with no `prefix` or `suffix`. In an answer, absent when the
+    /// caller can't read the passage now, and on `citation.added`; a connector's evidence is shown
+    /// only to the conversation's owner. Always absent on an older citation of a knowledge base
+    /// document, saved before Caitlyn recorded which passage it came from, whatever the caller can
+    /// read.
+    #[serde(rename = "quote", skip_serializing_if = "Option::is_none")]
+    pub quote: Option<CitationQuote>,
+    /// The address the citation links to: the document's own `sourceUrl` when it has one, otherwise
+    /// the address of the web page the document was fetched from. Never a link that expires. Absent
+    /// when there is neither, and in an answer when the caller can't open the document now, and on
+    /// `citation.added`; GetDocumentDownload then opens the document. Always absent on an older
+    /// citation of a knowledge base document, saved before Caitlyn recorded which passage it came
+    /// from, whatever the caller can read: it has no `documentId` to download by either.
+    #[serde(rename = "sourceUrl", skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
     /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
     /// you build yourself.
     #[serde(skip)]
@@ -12533,7 +12617,7 @@ impl<'de> Deserialize<'de> for EstimateLayoutAwareSearchResult {
     }
 }
 
-/// One choice of a list field.
+/// One choice of a text or list field.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(remote = "Self", default)]
 pub struct MetadataChoice {
@@ -12876,7 +12960,8 @@ pub struct Field {
     /// passage cannot be set on a document.
     #[serde(rename = "scope", skip_serializing_if = "Option::is_none")]
     pub scope: Option<FieldLevel>,
-    /// For `list`: the values it may take.
+    /// For a `text` or `list` field: the values it may take. A field with choices takes only those
+    /// values.
     #[serde(rename = "choices", skip_serializing_if = "Option::is_none")]
     pub choices: Option<Vec<MetadataChoice>>,
     /// For a `date` field: what is stored when a document gives only a month or a year. Defaults to
@@ -13418,6 +13503,338 @@ impl<'de> Deserialize<'de> for UpdateFolderResult {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let v = serde_json::Value::deserialize(d)?;
         rt::raw::with_raw(v, |v| UpdateFolderResult::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// A filter operator. Open: new values may be added. The values are written as they are sent, so
+/// `startsWith` keeps its letter case.
+///
+/// Open: a value this SDK does not know yet is kept as [`FilterOperator::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`FilterOperator::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum FilterOperator {
+    /// `eq`
+    Eq,
+    /// `ne`
+    Ne,
+    /// `in`
+    In,
+    /// `lt`
+    Lt,
+    /// `lte`
+    Lte,
+    /// `gt`
+    Gt,
+    /// `gte`
+    Gte,
+    /// `startsWith`
+    StartsWith,
+    /// `exists`
+    Exists,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl FilterOperator {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            FilterOperator::Eq => "eq",
+            FilterOperator::Ne => "ne",
+            FilterOperator::In => "in",
+            FilterOperator::Lt => "lt",
+            FilterOperator::Lte => "lte",
+            FilterOperator::Gt => "gt",
+            FilterOperator::Gte => "gte",
+            FilterOperator::StartsWith => "startsWith",
+            FilterOperator::Exists => "exists",
+            FilterOperator::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, FilterOperator::Unknown(_))
+    }
+}
+
+impl From<&str> for FilterOperator {
+    fn from(s: &str) -> Self {
+        match s {
+            "eq" => FilterOperator::Eq,
+            "ne" => FilterOperator::Ne,
+            "in" => FilterOperator::In,
+            "lt" => FilterOperator::Lt,
+            "lte" => FilterOperator::Lte,
+            "gt" => FilterOperator::Gt,
+            "gte" => FilterOperator::Gte,
+            "startsWith" => FilterOperator::StartsWith,
+            "exists" => FilterOperator::Exists,
+            other => FilterOperator::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for FilterOperator {
+    fn from(s: String) -> Self {
+        FilterOperator::from(s.as_str())
+    }
+}
+
+impl Default for FilterOperator {
+    fn default() -> Self {
+        FilterOperator::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for FilterOperator {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for FilterOperator {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FilterOperator {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(FilterOperator::from(String::deserialize(d)?))
+    }
+}
+
+/// One operator a field takes, and how its value is checked. Unless `exact` is true, the value is
+/// trimmed first; with a `separator`, it is split on it, parts that are empty once trimmed are left
+/// out, at least one part must remain, and each remaining part is trimmed and checked alone. A
+/// value passes when it is one of `allowedValues` (letter case ignored unless `exact`), or matches
+/// `pattern`, or, with neither, is not empty; and when its length is within `minLength` and
+/// `maxLength`, where the rule has them. `PROTOCOL.md` section 18 defines which characters
+/// trimming removes and how letter case is compared. The server may still refuse a value that
+/// passes, where its rule is finer (a real calendar day, a version's limits), and it refuses a custom
+/// filter's whole value over 2,000 characters.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct FilterOperatorRule {
+    /// The operator this rule is for, as written inside the second brackets.
+    #[serde(rename = "operator")]
+    pub operator: FilterOperator,
+    /// The values the operator takes, compared without regard to letter case unless `exact` is
+    /// true; exact duplicates are listed once. For a field with choices, both each choice's key and
+    /// its value, except a blank value, and for `in` any that contains the `separator`. Absent when
+    /// the operator takes more than a set list of values.
+    #[serde(rename = "allowedValues", skip_serializing_if = "Option::is_none")]
+    pub allowed_values: Option<Vec<String>>,
+    /// A regular expression the whole value (or each part) must match. It starts with `^` and ends
+    /// with `$`, and uses only the syntax `PROTOCOL.md` section 18 names. Absent when
+    /// no pattern limits the value.
+    #[serde(rename = "pattern", skip_serializing_if = "Option::is_none")]
+    pub pattern: Option<String>,
+    /// The fewest characters the value (or each part) has, counted as Unicode code points. Only on
+    /// a fixed filter's rule; absent when nothing sets a minimum.
+    #[serde(rename = "minLength", skip_serializing_if = "Option::is_none")]
+    pub min_length: Option<i32>,
+    /// The most characters the value (or each part) has, counted as Unicode code points. Only on a
+    /// fixed filter's rule; absent when nothing sets a maximum.
+    #[serde(rename = "maxLength", skip_serializing_if = "Option::is_none")]
+    pub max_length: Option<i32>,
+    /// The character a value is split on into several values, for an operator that takes several
+    /// (`in`). Absent when the value is one value.
+    #[serde(rename = "separator", skip_serializing_if = "Option::is_none")]
+    pub separator: Option<String>,
+    /// When true, the value is compared as sent: not trimmed, and letter case counts. Absent or
+    /// false otherwise.
+    #[serde(rename = "exact", skip_serializing_if = "Option::is_none")]
+    pub exact: Option<bool>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for FilterOperatorRule {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        FilterOperatorRule::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for FilterOperatorRule {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| FilterOperatorRule::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// How a field's values are written beyond their type. Open: new values may be added.
+///
+/// Open: a value this SDK does not know yet is kept as [`FilterValueFormat::Unknown`], never an error.
+/// A value that is `Unknown("x")` today becomes its own variant in the SDK version that knows it, so
+/// an arm matching `Unknown("x")` stops matching after that upgrade: match on [`FilterValueFormat::as_str`]
+/// for a value this version does not name.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[non_exhaustive]
+pub enum FilterValueFormat {
+    /// `version`
+    Version,
+    /// `reference`
+    Reference,
+    /// A value this SDK does not know yet, as received.
+    Unknown(String),
+}
+
+impl FilterValueFormat {
+    /// The value as sent on the wire.
+    pub fn as_str(&self) -> &str {
+        match self {
+            FilterValueFormat::Version => "version",
+            FilterValueFormat::Reference => "reference",
+            FilterValueFormat::Unknown(s) => s,
+        }
+    }
+
+    /// Whether this SDK knows the value.
+    pub fn is_known(&self) -> bool {
+        !matches!(self, FilterValueFormat::Unknown(_))
+    }
+}
+
+impl From<&str> for FilterValueFormat {
+    fn from(s: &str) -> Self {
+        match s {
+            "version" => FilterValueFormat::Version,
+            "reference" => FilterValueFormat::Reference,
+            other => FilterValueFormat::Unknown(other.to_owned()),
+        }
+    }
+}
+
+impl From<String> for FilterValueFormat {
+    fn from(s: String) -> Self {
+        FilterValueFormat::from(s.as_str())
+    }
+}
+
+impl Default for FilterValueFormat {
+    fn default() -> Self {
+        FilterValueFormat::Unknown(String::new())
+    }
+}
+
+impl std::fmt::Display for FilterValueFormat {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl Serialize for FilterValueFormat {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for FilterValueFormat {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        Ok(FilterValueFormat::from(String::deserialize(d)?))
+    }
+}
+
+/// One field a filter may name, with the operators it takes and how each one's value is checked.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct FilterFieldRule {
+    /// The name to write inside `filter[...]`: the item-member path, such as `status` or
+    /// `metadata.pageType`.
+    #[serde(rename = "key")]
+    pub key: String,
+    /// True for a filter the resource defines (a metadata field), sent in the custom filters;
+    /// absent or false for one the model declares, which the SDKs offer as its own parameter.
+    #[serde(rename = "custom", skip_serializing_if = "Option::is_none")]
+    pub custom: Option<bool>,
+    /// The field's name, as people see it. Absent for a fixed filter, whose `key` names it.
+    #[serde(rename = "name", skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// What the field holds, for people.
+    #[serde(rename = "description", skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    /// How the field's values are entered and checked.
+    #[serde(rename = "type")]
+    pub r#type: FieldType,
+    /// The operators the field takes, each with how its value is checked.
+    #[serde(rename = "operators")]
+    pub operators: Vec<FilterOperatorRule>,
+    /// The values the field may take, for showing to people. Absent for a fixed filter, and when
+    /// any value of the field's type is allowed. Each operator's `allowedValues` says what a filter may
+    /// send.
+    #[serde(rename = "choices", skip_serializing_if = "Option::is_none")]
+    pub choices: Option<Vec<MetadataChoice>>,
+    /// How a value is written when the field's type alone does not say: a release version, written
+    /// as text such as `"5.120"`, or a reference that also matches every reference beneath it.
+    /// Absent otherwise.
+    #[serde(rename = "valueFormat", skip_serializing_if = "Option::is_none")]
+    pub value_format: Option<FilterValueFormat>,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for FilterFieldRule {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        FilterFieldRule::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for FilterFieldRule {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| FilterFieldRule::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+/// Every filter an operation accepts, fixed and custom, field by field.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct FilterRules {
+    /// One entry per field a filter may name.
+    #[serde(rename = "fields")]
+    pub fields: Vec<FilterFieldRule>,
+    /// The response this thing was read from; see [`response_metadata`](Self::response_metadata).
+    #[serde(skip)]
+    pub(crate) response_metadata: rt::ThingMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for FilterRules {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        FilterRules::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for FilterRules {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| FilterRules::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+impl FilterRules {
+    /// The response this FilterRules was read from (PROTOCOL.md 4.2): its HTTP status, request id and ETag. `Some` on a
+    /// thing from one response (get, update, create, `wait()`); `None` on a list item, a snapshot entry or a value
+    /// built in code. It is never serialised, and things compare equal whatever it holds.
+    pub fn response_metadata(&self) -> Option<&rt::ResponseMetadata> {
+        self.response_metadata.0.as_ref()
+    }
+
+    /// The JSON object this FilterRules was read from, unknown fields included (PROTOCOL.md 4.1).
+    pub fn raw(&self) -> &rt::Raw {
+        &self.raw
     }
 }
 
@@ -14840,6 +15257,98 @@ impl ListOperationsPage {
             return Ok(None);
         }
         self.following.read().await.transpose()
+    }
+}
+
+/// A passage of a document that matched a search.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct Passage {
+    /// The passage as it was indexed.
+    #[serde(rename = "text")]
+    pub text: String,
+    /// How well the passage matched, from 0 to 1, rescaled within this response. Not comparable
+    /// with `minimumScore` or across responses.
+    #[serde(rename = "score")]
+    pub score: f32,
+    /// The document the passage comes from.
+    #[serde(rename = "document")]
+    pub document: Document,
+    /// The passage's metadata values, keyed by field key: its own value for a passage-level field
+    /// and its document's for a document-level one. Custom filters name these keys
+    /// (`filter[metadata.<key>][<operator>]`). Absent when the passage has none.
+    #[serde(rename = "metadata", skip_serializing_if = "Option::is_none")]
+    pub metadata: Option<std::collections::BTreeMap<String, serde_json::Value>>,
+    /// The number of the document version the passage was read from.
+    #[serde(rename = "documentVersion", skip_serializing_if = "Option::is_none")]
+    pub document_version: Option<i32>,
+    /// The headings the passage sits under, outermost first, without the document's title. Empty
+    /// when it sits under none.
+    #[serde(rename = "headings")]
+    pub headings: Vec<String>,
+    /// Where the passage comes from, complete on its own: the document, the page, the words to
+    /// find and the address to link to.
+    #[serde(rename = "citation")]
+    pub citation: Citation,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for Passage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        Passage::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for Passage {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| Passage::deserialize(v), |o, r| o.raw = r)
+    }
+}
+
+///
+/// Header-bound members are filled from the response headers; `raw` holds the body as received.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(remote = "Self", default)]
+pub struct SearchKnowledgeBaseResult {
+    /// The identifier support uses to find this request. The same value is in every error body;
+    /// quote it to support.
+    ///
+    /// From the `Caitlyn-Request-Id` response header.
+    #[serde(skip)]
+    pub request_id: Option<String>,
+    /// The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+    /// seen and refuse to call operations or send members newer than it.
+    ///
+    /// From the `Caitlyn-Api-Version` response header.
+    #[serde(skip)]
+    pub api_version: Option<String>,
+    /// The passages, best first.
+    #[serde(rename = "items")]
+    pub items: Vec<Passage>,
+    /// The HTTP status, request id and ETag of the response this result was read from (PROTOCOL.md 4.2).
+    /// The default on values you build yourself.
+    #[serde(skip)]
+    pub response_metadata: rt::ResponseMetadata,
+    /// The JSON object this value was read from, unknown fields included (PROTOCOL.md 4.1). Empty on values
+    /// you build yourself.
+    #[serde(skip)]
+    pub raw: rt::Raw,
+}
+
+impl Serialize for SearchKnowledgeBaseResult {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        SearchKnowledgeBaseResult::serialize(self, s)
+    }
+}
+
+impl<'de> Deserialize<'de> for SearchKnowledgeBaseResult {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = serde_json::Value::deserialize(d)?;
+        rt::raw::with_raw(v, |v| SearchKnowledgeBaseResult::deserialize(v), |o, r| o.raw = r)
     }
 }
 
@@ -17728,9 +18237,12 @@ pub struct MessageFailed {
     /// support.
     #[serde(rename = "requestId")]
     pub request_id: String,
-    /// Field-level problems, one per member or parameter at fault. Present only on 400
-    /// `VALIDATION_FAILED`, on the 422 `METADATA_*` codes, and on 410 `RETIRED` when what was retired
-    /// is a member the request set, which it names.
+    /// Field-level problems, one per member or parameter at fault. Present when the server names
+    /// particular members or parameters: on a 400 such as `VALIDATION_FAILED`, `UNKNOWN_FIELD`,
+    /// `UNKNOWN_FILTER` or `INVALID_FILTER_VALUE`, and on some other statuses, such as 409
+    /// `ALREADY_EXISTS`, the 422 `METADATA_*` codes, and 410 `RETIRED` when what was retired is a
+    /// member the request set. A problem with one of these codes can come without it: `ALREADY_EXISTS`
+    /// for a folder that exists has none.
     #[serde(rename = "errors", skip_serializing_if = "Option::is_none")]
     pub errors: Option<Vec<FieldError>>,
     /// The event's SSE `id:`. `None` when the value is not an event itself, such as another event's data.

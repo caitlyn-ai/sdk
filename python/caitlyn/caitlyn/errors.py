@@ -86,7 +86,8 @@ class UnauthenticatedError(CaitlynError):
 
 class ValidationError(CaitlynError):
     """The request is malformed: a member is missing, the wrong type or out of range; it has a member,
-    filter or sort field the operation does not define; its cursor is not valid for this list; it
+    filter or sort field the operation does not define; a custom filter's value does not fit the
+    field (`INVALID_FILTER_VALUE`); its cursor is not valid for this list; it
     asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
     (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
     meant for a conversation whose agent takes no attachments. A member a caller may only read is
@@ -214,6 +215,8 @@ class ErrorCode(OpenEnum):
     """Raised as InternalError (500)."""
     INVALID_CURSOR = "INVALID_CURSOR"
     """Raised as ValidationError (400)."""
+    INVALID_FILTER_VALUE = "INVALID_FILTER_VALUE"
+    """Raised as ValidationError (400)."""
     METADATA_FIELD_PASSAGE_SCOPED = "METADATA_FIELD_PASSAGE_SCOPED"
     """Raised as UnprocessableContentError (422)."""
     METADATA_FIELD_UNDEFINED = "METADATA_FIELD_UNDEFINED"
@@ -316,8 +319,6 @@ class ErrorCode(OpenEnum):
     """Raised by the SDK itself, with status 0. A sync's batch awaits a file this call has none for."""
     INGESTION_ITEM_REFUSED = "INGESTION_ITEM_REFUSED"
     """Raised by the SDK itself, with status 0. An item a sync added to its batch was refused."""
-    INVALID_FILTER_VALUE = "INVALID_FILTER_VALUE"
-    """Raised by the SDK itself, with status 0. A custom filter's value does not fit the filter rules the server gives for it."""
     JOB_FAILED = "JOB_FAILED"
     """Raised by the SDK itself, with status 0. A job ended failed without an error code of its own."""
     NO_FINAL_EVENT = "NO_FINAL_EVENT"

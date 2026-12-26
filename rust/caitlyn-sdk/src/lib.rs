@@ -39,6 +39,8 @@ pub use caitlyn_sdk_core::{
     Callback, CancellationToken, ConnectionError, Created, FieldError, InputError, Items, MemoryTokenStore, NotSupportedByServer,
     OAuthTokens, Pages, Propagator, Raw, ResponseMetadata, SigningAlgorithm, Started, Stream, TokenStore, UploadFile, WaitOptions, Waiting,
 };
+/// An operation's custom filters (PROTOCOL.md 18).
+pub use caitlyn_sdk_core::{CustomFilters, FilterValue};
 
 /// The sign-in modes' option types.
 pub mod auth {
@@ -47,7 +49,7 @@ pub mod auth {
 }
 
 /// This SDK's version.
-pub const SDK_VERSION: &str = "0.14.0";
+pub const SDK_VERSION: &str = "0.15.0-beta.1";
 
 /// The Caitlyn release the SDK was generated from (the highest `@since` in the model), sent as `Caitlyn-Sdk-Model`.
-pub const MODEL_VERSION: &str = "6.7.2";
+pub const MODEL_VERSION: &str = "6.10.0";

@@ -5,6 +5,7 @@ package caitlyn
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 
 	"github.com/caitlyn-ai/sdk/go/core"
 )
@@ -137,6 +138,52 @@ func (r *DeleteKnowledgeBaseStarted) Watch(ctx context.Context, opts ...CallOpti
 func (r *DeleteKnowledgeBaseStarted) Wait(ctx context.Context, opts ...WaitOption) error {
 	_, err := r.scope.wait(ctx, r.job, true, opts)
 	return err
+}
+
+// FilterRules gets the custom filters a knowledge base's search accepts.
+//
+// One entry for each metadata field search can filter on, keyed `metadata.<key>`, with the
+// operators its type takes and how each value is checked. A value is trimmed unless the operator's
+// `exact` is true, then matched against `allowedValues` without regard to letter case, or against
+// `pattern`; an `in` value is split at `separator` first. The server may still refuse a value that
+// passes where its own check is finer, such as a date that isn't on the calendar.
+//
+// Search can't filter on a field whose key isn't letters, digits and `_` starting with a letter, or
+// is longer than 64 characters, so such a field isn't listed.
+//
+// Since Caitlyn 6.10.0; preview.
+func (s *KnowledgeBaseScope) FilterRules(ctx context.Context, opts ...CallOption) (*FilterRules, error) {
+	p := &getKnowledgeBaseFilterRulesParams{}
+	p.KnowledgeBaseID = s.knowledgeBaseID
+	return s.c.callGetKnowledgeBaseFilterRules(ctx, p, opts)
+}
+
+// Search searches one knowledge base and returns its best matching passages.
+//
+// Filters name the knowledge base's metadata fields as `filter[metadata.<key>][<operator>]`, and
+// GetKnowledgeBaseFilterRules lists the fields and operators it accepts. Filters combine with AND.
+// A field the knowledge base doesn't have or doesn't filter on, or an operator its type doesn't
+// take, is refused with 400 `UNKNOWN_FILTER`, and a value that doesn't fit the field with 400
+// `INVALID_FILTER_VALUE`, one field error for each refused filter; none is dropped. A Yes/No field's
+// `eq` `false` also matches documents with no value. Language is not a filter.
+//
+// With `validateOnly`, the request is checked, filters included, and answers 200 with no passages
+// or the 400 it would give. A knowledge base that is still being set up answers with no passages.
+// Passages from documents the caller can't open are left out, and not counted. Not a list: there
+// are no further pages.
+//
+// Since Caitlyn 6.10.0; preview.
+func (s *KnowledgeBaseScope) Search(ctx context.Context, in *SearchKnowledgeBaseInput, opts ...CallOption) (*SearchKnowledgeBaseResult, error) {
+	p := &searchKnowledgeBaseParams{}
+	if in != nil {
+		p.Q = in.Q
+		p.Limit = in.Limit
+		p.MinimumScore = in.MinimumScore
+		p.ValidateOnly = in.ValidateOnly
+		p.Filters = in.Filters
+	}
+	p.KnowledgeBaseID = s.knowledgeBaseID
+	return s.c.callSearchKnowledgeBase(ctx, p, opts)
 }
 
 // Watch watches a knowledge base, or one document, folder or batch in it: a snapshot first, then each
@@ -274,6 +321,140 @@ func (c *Client) callGetKnowledgeBase(ctx context.Context, p *getKnowledgeBasePa
 		return nil, err
 	}
 	return readGetKnowledgeBase(resp)
+}
+
+// getKnowledgeBaseFilterRulesParams is every member of GetKnowledgeBaseFilterRules's input: the caller's, and those the scope fills.
+type getKnowledgeBaseFilterRulesParams struct {
+	KnowledgeBaseID string `json:"-"`
+}
+
+var opGetKnowledgeBaseFilterRules = &core.Operation{
+	Name:      "GetKnowledgeBaseFilterRules",
+	Method:    "GET",
+	Since:     "6.10.0",
+	RetrySafe: true,
+	Retryable: []int{503, 429},
+	Errors:    errorForStatus,
+}
+
+func buildGetKnowledgeBaseFilterRules(in *getKnowledgeBaseFilterRulesParams) (*core.Request, error) {
+	if in.KnowledgeBaseID == "" {
+		return nil, core.MissingInput("GetKnowledgeBaseFilterRules", "knowledgeBaseId")
+	}
+	req := core.NewRequest("/v3/knowledge-bases/" + core.PathLabel(in.KnowledgeBaseID) + "/filter-rules")
+	return req, nil
+}
+
+func readGetKnowledgeBaseFilterRules(resp *core.Response) (*FilterRules, error) {
+	out := &FilterRules{}
+	if err := resp.DecodeJSON(out); err != nil {
+		return nil, err
+	}
+	out.metadata = resp.Metadata()
+	return out, nil
+}
+
+func (c *Client) callGetKnowledgeBaseFilterRules(ctx context.Context, p *getKnowledgeBaseFilterRulesParams, opts []CallOption) (*FilterRules, error) {
+	req, err := buildGetKnowledgeBaseFilterRules(p)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.core.Do(ctx, opGetKnowledgeBaseFilterRules, req, opts)
+	if err != nil {
+		return nil, err
+	}
+	return readGetKnowledgeBaseFilterRules(resp)
+}
+
+// SearchKnowledgeBaseInput is what the caller gives SearchKnowledgeBase; the scope it is called on
+// fills the identifiers.
+type SearchKnowledgeBaseInput struct {
+	// What to search for, in the reader's own words.
+	// Sent as the query parameter q.
+	Q string `json:"-"`
+	// The most passages to return, from 1 to 50. Defaults to the knowledge base's
+	// `retrieval.resultsPerSearch`.
+	// Sent as the query parameter limit.
+	Limit *int32 `json:"-"`
+	// The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's
+	// `retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.
+	// Sent as the query parameter minimumScore.
+	MinimumScore *float32 `json:"-"`
+	// When true, checks the request, filters included, and returns no passages.
+	// Sent as the query parameter validateOnly.
+	ValidateOnly *bool `json:"-"`
+	// Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.
+	// Sent as filter[<field>][<operator>] query parameters in the order added, once checked against the filter rules GetKnowledgeBaseFilterRules gives (built with NewFilters).
+	Filters *CustomFilters `json:"-"`
+}
+
+// searchKnowledgeBaseParams is every member of SearchKnowledgeBase's input: the caller's, and those the scope fills.
+type searchKnowledgeBaseParams struct {
+	KnowledgeBaseID string         `json:"-"`
+	Q               string         `json:"-"`
+	Limit           *int32         `json:"-"`
+	MinimumScore    *float32       `json:"-"`
+	ValidateOnly    *bool          `json:"-"`
+	Filters         *CustomFilters `json:"-"`
+}
+
+var opSearchKnowledgeBase = &core.Operation{
+	Name:      "SearchKnowledgeBase",
+	Method:    "GET",
+	Since:     "6.10.0",
+	RetrySafe: true,
+	Retryable: []int{503, 429},
+	Ranges: []core.Range{
+		{Where: "query", Path: "limit", Min: core.Bound(1), Max: core.Bound(50)},
+		{Where: "query", Path: "minimumScore", Min: core.Bound(0), Max: core.Bound(1)},
+	},
+	Errors: errorForStatus,
+}
+
+func buildSearchKnowledgeBase(in *searchKnowledgeBaseParams) (*core.Request, error) {
+	if in.KnowledgeBaseID == "" {
+		return nil, core.MissingInput("SearchKnowledgeBase", "knowledgeBaseId")
+	}
+	req := core.NewRequest("/v3/knowledge-bases/" + core.PathLabel(in.KnowledgeBaseID) + "/search")
+	req.Query.Add("q", in.Q)
+	if in.Limit != nil {
+		req.Query.Add("limit", strconv.FormatInt(int64(*in.Limit), 10))
+	}
+	if in.MinimumScore != nil {
+		req.Query.Add("minimumScore", strconv.FormatFloat(float64(*in.MinimumScore), 'f', -1, 32))
+	}
+	if in.ValidateOnly != nil {
+		req.Query.Add("validateOnly", strconv.FormatBool(*in.ValidateOnly))
+	}
+	if in.Filters != nil {
+		req.Filters = in.Filters.Clauses()
+		req.FilterRulesPath = "/v3/knowledge-bases/" + core.PathLabel(in.KnowledgeBaseID) + "/filter-rules"
+		req.FilterRulesOperation = "GetKnowledgeBaseFilterRules"
+	}
+	return req, nil
+}
+
+func readSearchKnowledgeBase(resp *core.Response) (*SearchKnowledgeBaseResult, error) {
+	out := &SearchKnowledgeBaseResult{}
+	if err := resp.DecodeJSON(out); err != nil {
+		return nil, err
+	}
+	out.APIVersion = resp.HeaderPtr("Caitlyn-Api-Version")
+	out.RequestID = resp.HeaderPtr("Caitlyn-Request-Id")
+	out.metadata = resp.Metadata()
+	return out, nil
+}
+
+func (c *Client) callSearchKnowledgeBase(ctx context.Context, p *searchKnowledgeBaseParams, opts []CallOption) (*SearchKnowledgeBaseResult, error) {
+	req, err := buildSearchKnowledgeBase(p)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := c.core.Do(ctx, opSearchKnowledgeBase, req, opts)
+	if err != nil {
+		return nil, err
+	}
+	return readSearchKnowledgeBase(resp)
 }
 
 // UpdateKnowledgeBaseInput is what the caller gives UpdateKnowledgeBase; the scope it is called on

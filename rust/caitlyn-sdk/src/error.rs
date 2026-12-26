@@ -16,7 +16,8 @@ use crate::types::*;
 pub enum Error {
     /// HTTP 400 (`ValidationError` in the model). The request is malformed: a member is missing, the wrong
     /// type or out of range; it has a member,
-    /// filter or sort field the operation does not define; its cursor is not valid for this list; it
+    /// filter or sort field the operation does not define; a custom filter's value does not fit the
+    /// field (`INVALID_FILTER_VALUE`); its cursor is not valid for this list; it
     /// asks to delete `draft` or `live`, which every agent keeps, or to archive or restore them
     /// (`VERSION_NOT_ARCHIVABLE`); an agent configuration would be larger than 256 KiB; or a file is
     /// meant for a conversation whose agent takes no attachments. A member a caller may only read is
@@ -282,6 +283,7 @@ pub(crate) const ERROR_CODES: &[(&str, u16)] = &[
     ("VALIDATION_FAILED", 400),
     ("UNKNOWN_FIELD", 400),
     ("UNKNOWN_FILTER", 400),
+    ("INVALID_FILTER_VALUE", 400),
     ("UNKNOWN_SORT", 400),
     ("INVALID_CURSOR", 400),
     ("VERSION_NOT_DELETABLE", 400),
@@ -374,6 +376,8 @@ impl ErrorCode {
     pub const INTERNAL: &'static str = "INTERNAL";
     /// `INVALID_CURSOR`: raised as [`Error::Validation`] (400).
     pub const INVALID_CURSOR: &'static str = "INVALID_CURSOR";
+    /// `INVALID_FILTER_VALUE`: raised as [`Error::Validation`] (400).
+    pub const INVALID_FILTER_VALUE: &'static str = "INVALID_FILTER_VALUE";
     /// `METADATA_FIELD_PASSAGE_SCOPED`: raised as [`Error::UnprocessableContent`] (422).
     pub const METADATA_FIELD_PASSAGE_SCOPED: &'static str = "METADATA_FIELD_PASSAGE_SCOPED";
     /// `METADATA_FIELD_UNDEFINED`: raised as [`Error::UnprocessableContent`] (422).
@@ -476,8 +480,6 @@ impl ErrorCode {
     pub const INGESTION_ITEM_HAS_NO_FILE: &'static str = "INGESTION_ITEM_HAS_NO_FILE";
     /// `INGESTION_ITEM_REFUSED`: raised by the SDK itself, with status 0. An item a sync added to its batch was refused.
     pub const INGESTION_ITEM_REFUSED: &'static str = "INGESTION_ITEM_REFUSED";
-    /// `INVALID_FILTER_VALUE`: raised by the SDK itself, with status 0. A custom filter's value does not fit the filter rules the server gives for it.
-    pub const INVALID_FILTER_VALUE: &'static str = "INVALID_FILTER_VALUE";
     /// `JOB_FAILED`: raised by the SDK itself, with status 0. A job ended failed without an error code of its own.
     pub const JOB_FAILED: &'static str = "JOB_FAILED";
     /// `NO_FINAL_EVENT`: raised by the SDK itself, with status 0. A stream ended without its final event.

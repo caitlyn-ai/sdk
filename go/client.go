@@ -179,7 +179,7 @@ func errorForStatus(status int, e *core.APIError) error {
 // code no class lists: a failed job's error is raised as that class (PROTOCOL.md 16).
 func statusForCode(code string) int {
 	switch code {
-	case "VALIDATION_FAILED", "UNKNOWN_FIELD", "UNKNOWN_FILTER", "UNKNOWN_SORT", "INVALID_CURSOR", "VERSION_NOT_DELETABLE", "VERSION_NOT_ARCHIVABLE", "CONFIGURATION_TOO_LARGE", "ATTACHMENTS_NOT_ACCEPTED", "FIELD_READ_ONLY", "AGENT_NOT_FOUND", "AGENT_VERSION_NOT_FOUND", "ORIGIN_NOT_VALID":
+	case "VALIDATION_FAILED", "UNKNOWN_FIELD", "UNKNOWN_FILTER", "INVALID_FILTER_VALUE", "UNKNOWN_SORT", "INVALID_CURSOR", "VERSION_NOT_DELETABLE", "VERSION_NOT_ARCHIVABLE", "CONFIGURATION_TOO_LARGE", "ATTACHMENTS_NOT_ACCEPTED", "FIELD_READ_ONLY", "AGENT_NOT_FOUND", "AGENT_VERSION_NOT_FOUND", "ORIGIN_NOT_VALID":
 		return 400
 	case "UNAUTHENTICATED":
 		return 401
@@ -248,6 +248,8 @@ const (
 	ErrorCodeInternal ErrorCode = "INTERNAL"
 	// ErrorCodeInvalidCursor is INVALID_CURSOR, raised as *ValidationError (400).
 	ErrorCodeInvalidCursor ErrorCode = "INVALID_CURSOR"
+	// ErrorCodeInvalidFilterValue is INVALID_FILTER_VALUE, raised as *ValidationError (400).
+	ErrorCodeInvalidFilterValue ErrorCode = "INVALID_FILTER_VALUE"
 	// ErrorCodeMetadataFieldPassageScoped is METADATA_FIELD_PASSAGE_SCOPED, raised as *UnprocessableContentError (422).
 	ErrorCodeMetadataFieldPassageScoped ErrorCode = "METADATA_FIELD_PASSAGE_SCOPED"
 	// ErrorCodeMetadataFieldUndefined is METADATA_FIELD_UNDEFINED, raised as *UnprocessableContentError (422).
@@ -350,8 +352,6 @@ const (
 	ErrorCodeIngestionItemHasNoFile ErrorCode = "INGESTION_ITEM_HAS_NO_FILE"
 	// ErrorCodeIngestionItemRefused is INGESTION_ITEM_REFUSED, raised by the SDK itself with Status 0. An item a sync added to its batch was refused.
 	ErrorCodeIngestionItemRefused ErrorCode = "INGESTION_ITEM_REFUSED"
-	// ErrorCodeInvalidFilterValue is INVALID_FILTER_VALUE, raised by the SDK itself with Status 0. A custom filter's value does not fit the filter rules the server gives for it.
-	ErrorCodeInvalidFilterValue ErrorCode = "INVALID_FILTER_VALUE"
 	// ErrorCodeJobFailed is JOB_FAILED, raised by the SDK itself with Status 0. A job ended failed without an error code of its own.
 	ErrorCodeJobFailed ErrorCode = "JOB_FAILED"
 	// ErrorCodeNoFinalEvent is NO_FINAL_EVENT, raised by the SDK itself with Status 0. A stream ended without its final event.

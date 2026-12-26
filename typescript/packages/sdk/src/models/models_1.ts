@@ -1,4 +1,5 @@
 // smithy-typescript generated code
+import type { CustomFilters } from "@caitlyn-ai/sdk-core";
 import type { DocumentType as __DocumentType, StreamingBlobTypes } from "@smithy/types";
 
 import type {
@@ -7,6 +8,7 @@ import type {
   ClearableKnowledgeBaseField,
   ClearableWorkspaceField,
   CostDisplay,
+  IngestionBatchStatus,
   KnowledgeBaseStatus,
   ModelReasoning,
   OperationKind,
@@ -24,8 +26,12 @@ import type {
   AnalyticsSettings,
   AnalyticsSettingsChanges,
   Artefact,
+  Citation,
   ContextItem,
+  Document,
   IngestionBatch,
+  IngestionBatchItem,
+  IngestionPolicy,
   KnowledgeBase,
   KnowledgeBaseFeatures,
   Message,
@@ -39,7 +45,190 @@ import type {
   TriggerWebhook,
   UnattendedRun,
   UnattendedRunTrigger,
+  UploadPolicy,
 } from "./models_0";
+
+/**
+ * @public
+ */
+export interface UpdateIngestionBatchItemOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The item's new ETag.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The item, resolved. It is the whole response body.
+   * @public
+   */
+  item: IngestionBatchItem;
+}
+
+/**
+ * @public
+ */
+export interface ListIngestionBatchesInput {
+  /**
+   * The most batches to return, from 1 to 100. Defaults to 20.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The `nextCursor` from the previous page. Absent for the first page.
+   * @public
+   */
+  cursor?: string | undefined;
+
+  /**
+   * The knowledge base whose batches to list.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * Only batches with this status.
+   * @public
+   */
+  status?: IngestionBatchStatus | undefined;
+}
+
+/**
+ * @public
+ */
+export interface ListIngestionBatchesOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * This page of batches, newest first.
+   * @public
+   */
+  items: IngestionBatch[];
+
+  /**
+   * The cursor for the next page. Absent on the last page.
+   * @public
+   */
+  nextCursor?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface StartIngestionBatchInput {
+  /**
+   * The knowledge base the batch belongs to.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * The batch to start.
+   * @public
+   */
+  ingestionBatchId: string;
+
+  /**
+   * The batch's ETag, as read after planning. When given, a batch that changed since is
+   * refused with 412; when absent, the batch starts as it stands.
+   * @public
+   */
+  ifMatch?: string | undefined;
+}
+
+/**
+ * @public
+ */
+export interface StartIngestionBatchOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The batch's new ETag.
+   * @public
+   */
+  etag: string;
+
+  /**
+   * The batch, now `running`.
+   * @public
+   */
+  batch: IngestionBatch;
+
+  /**
+   * The policy every item that needs bytes is uploaded with. Absent when no item needs bytes.
+   * @public
+   */
+  uploadPolicy?: UploadPolicy | undefined;
+}
+
+/**
+ * @public
+ */
+export interface UpdateIngestionBatchInput {
+  /**
+   * The knowledge base the batch belongs to.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * The batch to change.
+   * @public
+   */
+  ingestionBatchId: string;
+
+  /**
+   * The batch's current ETag. A stale value is refused with 412. The SDKs will not send a call
+   * without it; a raw HTTP request that leaves it out is refused with 428.
+   * @public
+   */
+  ifMatch: string;
+
+  /**
+   * The rules that resolve each item's outcome, replacing the batch's.
+   * @public
+   */
+  policy?: IngestionPolicy | undefined;
+}
 
 /**
  * @public
@@ -334,6 +523,127 @@ export interface WatchOperationOutput {
    * @public
    */
   events: StreamingBlobTypes;
+}
+
+/**
+ * @public
+ */
+export interface SearchKnowledgeBaseInput {
+  /**
+   * The knowledge base to search.
+   * @public
+   */
+  knowledgeBaseId: string;
+
+  /**
+   * What to search for, in the reader's own words.
+   * @public
+   */
+  q: string;
+
+  /**
+   * The most passages to return, from 1 to 50. Defaults to the knowledge base's
+   * `retrieval.resultsPerSearch`.
+   * @public
+   */
+  limit?: number | undefined;
+
+  /**
+   * The lowest retrieval similarity a passage needs, from 0 to 1, as the knowledge base's
+   * `retrieval.minimumMatch`, which is the default. Compared before scores are rescaled.
+   * @public
+   */
+  minimumScore?: number | undefined;
+
+  /**
+   * When true, checks the request, filters included, and returns no passages.
+   * @public
+   */
+  validateOnly?: boolean | undefined;
+
+  /**
+   * Filters on the knowledge base's metadata fields; GetKnowledgeBaseFilterRules lists them.
+   * @public
+   */
+  filters?: CustomFilters | undefined;
+}
+
+/**
+ * A passage of a document that matched a search.
+ * @public
+ */
+export interface Passage {
+  /**
+   * The passage as it was indexed.
+   * @public
+   */
+  text: string;
+
+  /**
+   * How well the passage matched, from 0 to 1, rescaled within this response. Not comparable
+   * with `minimumScore` or across responses.
+   * @public
+   */
+  score: number;
+
+  /**
+   * The document the passage comes from.
+   * @public
+   */
+  document: Document;
+
+  /**
+   * The passage's metadata values, keyed by field key: its own value for a passage-level field
+   * and its document's for a document-level one. Custom filters name these keys
+   * (`filter[metadata.<key>][<operator>]`). Absent when the passage has none.
+   * @public
+   */
+  metadata?: Record<string, __DocumentType> | undefined;
+
+  /**
+   * The number of the document version the passage was read from.
+   * @public
+   */
+  documentVersion?: number | undefined;
+
+  /**
+   * The headings the passage sits under, outermost first, without the document's title. Empty
+   * when it sits under none.
+   * @public
+   */
+  headings: string[];
+
+  /**
+   * Where the passage comes from, complete on its own: the document, the page, the words to
+   * find and the address to link to.
+   * @public
+   */
+  citation: Citation;
+}
+
+/**
+ * @public
+ */
+export interface SearchKnowledgeBaseOutput {
+  /**
+   * The identifier support uses to find this request. The same value is in every error body;
+   * quote it to support.
+   * @public
+   */
+  requestId?: string | undefined;
+
+  /**
+   * The server's model version, for example `5.120.0`. The SDKs keep the latest value they have
+   * seen and refuse to call operations or send members newer than it.
+   * @public
+   */
+  apiVersion?: string | undefined;
+
+  /**
+   * The passages, best first.
+   * @public
+   */
+  items: Passage[];
 }
 
 /**

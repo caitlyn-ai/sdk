@@ -1982,6 +1982,72 @@ export type FieldType = (typeof FieldType)[keyof typeof FieldType] | (string & {
  * @public
  * @enum
  */
+export const FilterOperator = {
+  /**
+   * Equal to the value; on a list field, the list contains it.
+   */
+  EQ: "eq",
+  /**
+   * The field has a value (`true`) or has none (`false`).
+   */
+  EXISTS: "exists",
+  /**
+   * Greater than the value.
+   */
+  GT: "gt",
+  /**
+   * Greater than or equal to the value.
+   */
+  GTE: "gte",
+  /**
+   * Equal to one of the comma-separated values; on a list field, the list contains one of them.
+   */
+  IN: "in",
+  /**
+   * Less than the value.
+   */
+  LT: "lt",
+  /**
+   * Less than or equal to the value.
+   */
+  LTE: "lte",
+  /**
+   * Not equal to the value.
+   */
+  NE: "ne",
+  /**
+   * Starts with the value.
+   */
+  STARTS_WITH: "startsWith",
+} as const;
+/**
+ * @public
+ */
+export type FilterOperator = (typeof FilterOperator)[keyof typeof FilterOperator] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
+export const FilterValueFormat = {
+  /**
+   * A reference, which also matches every reference beneath it.
+   */
+  REFERENCE: "reference",
+  /**
+   * A release version, `major.minor` or `major.minor.patch`, compared as a version.
+   */
+  VERSION: "version",
+} as const;
+/**
+ * @public
+ */
+export type FilterValueFormat = (typeof FilterValueFormat)[keyof typeof FilterValueFormat] | (string & {});
+
+/**
+ * @public
+ * @enum
+ */
 export const IngestionBatchFailureCode = {
   /**
    * An item had a conflict whose policy rule is `fail`, so the batch stopped before anything was
