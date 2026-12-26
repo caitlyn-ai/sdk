@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.rust;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -83,8 +84,14 @@ class CustomFiltersTest {
     @Test
     void theOldMapFormHasNoCustomFilters() {
         MockManifest out = ClientNamesTest.generate(withSearch("@ai.caitlyn.traits#filterable(name: [\"eq\"])", ""));
-        assertFalse(out.getFileString("src/operations.rs").orElseThrow().contains("custom_filters"));
-        assertFalse(out.getFileString("src/lib.rs").orElseThrow().contains("CustomFilters"));
+        // Nothing beyond what the repository's model makes on its own, which has custom filters of its own
+        MockManifest repository = ClientNamesTest.generate(Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap());
+        assertEquals(count(repository, "src/operations.rs", "custom_filters"), count(out, "src/operations.rs", "custom_filters"));
+        assertEquals(count(repository, "src/lib.rs", "CustomFilters"), count(out, "src/lib.rs", "CustomFilters"));
+    }
+
+    static long count(MockManifest out, String file, String word) {
+        return out.getFileString(file).orElseThrow().split(java.util.regex.Pattern.quote(word), -1).length - 1L;
     }
 
     @Test

@@ -259,7 +259,8 @@ final class ServiceGenerator {
         return switch (target.getType()) {
             case STRING -> v + ".to_string()";
             case ENUM -> v + ".as_str().to_owned()";
-            case BYTE, SHORT, INTEGER, LONG, BOOLEAN -> v + ".to_string()";
+            // f32 and f64 print the shortest text that reads back as the same value, never with an exponent: 0.3
+            case BYTE, SHORT, INTEGER, LONG, BOOLEAN, FLOAT, DOUBLE -> v + ".to_string()";
             case TIMESTAMP -> "rt::time::format(" + v + ")";
             default -> throw new CodegenException(m.getId() + ": " + target.getType() + " is not supported in a label, query or header yet");
         };

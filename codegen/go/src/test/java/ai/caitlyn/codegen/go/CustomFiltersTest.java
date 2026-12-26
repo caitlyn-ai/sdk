@@ -1,5 +1,6 @@
 package ai.caitlyn.codegen.go;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -68,6 +69,15 @@ class CustomFiltersTest {
     static final String CUSTOM = "@ai.caitlyn.traits#filterable(custom: {path: \"metadata\", member: \"filters\", rules: \"ai.caitlyn.v3#GetTestAreaFilterRules\"})";
     static final String MEMBER = "@httpQueryParams filters: TestFilterParams";
 
+    /** The repository's model on its own, as the generators read it. */
+    static Model repositoryModel() {
+        return Model.assembler().discoverModels().addImport(PreparedModel.PATH).assemble().unwrap();
+    }
+
+    static long count(String code, String word) {
+        return code.split(java.util.regex.Pattern.quote(word), -1).length - 1L;
+    }
+
     static String all(MockManifest out) {
         return out.getFiles().stream().sorted().map(p -> out.getFileString(p).orElse("")).collect(Collectors.joining("\n"));
     }
@@ -90,8 +100,10 @@ class CustomFiltersTest {
     @Test
     void theOldMapFormHasNoCustomFilters() {
         MockManifest out = ErrorMembersTest.generate(withSearch("@ai.caitlyn.traits#filterable(name: [\"eq\"])", ""));
-        assertFalse(all(out).contains("FilterRulesPath"));
-        assertFalse(out.getFileString("options.go").orElseThrow().contains("CustomFilters"));
+        // Nothing beyond what the repository's model makes on its own, which has custom filters of its own
+        String code = all(out), repository = all(ErrorMembersTest.generate(repositoryModel()));
+        assertEquals(count(repository, "FilterRulesPath"), count(code, "FilterRulesPath"));
+        assertEquals(count(repository, "CustomFilters"), count(code, "CustomFilters"));
     }
 
     @Test

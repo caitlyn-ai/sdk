@@ -4243,9 +4243,25 @@ function placements(operation: string) {
   return out;
 }
 
+/**
+ * An example's input as the SDK takes it: its custom filters (PROTOCOL.md 18), given as the wire does
+ * ({"filter[metadata.pageType][eq]": "guide"}), by field, then operator ({ 'metadata.pageType': { eq: 'guide' } }).
+ */
+function sdkInput(ex: ExampleCase): Record<string, any> {
+  const member: string | undefined = SHAPES[T(ex.operation)]?.traits?.['ai.caitlyn.traits#filterable']?.custom?.member;
+  if (member === undefined || ex.input[member] === undefined) return ex.input;
+  const filters: Record<string, Record<string, unknown>> = {};
+  for (const [key, value] of Object.entries(ex.input[member] as Record<string, unknown>)) {
+    const m = /^filter\[(.+)\]\[([^\]]+)\]$/.exec(key);
+    assert.ok(m, `custom filter ${key} is not filter[<field>][<operator>]`);
+    (filters[m[1]] ??= {})[m[2]] = value;
+  }
+  return { ...ex.input, [member]: filters };
+}
+
 /** Calls an example's operation through the scope tree; returns what the call returned (a stream or list is read). */
 async function callExample(c: Caitlyn, ex: ExampleCase): Promise<unknown> {
-  const input = ex.input;
+  const input = sdkInput(ex);
   const fromScope = Object.entries(membersOf(SHAPES[T(ex.operation)].input.target)).filter(([, m]) => m.traits?.['ai.caitlyn.traits#fromScope'] !== undefined).map(([n]) => n);
   const ok = placements(ex.operation).filter(({ chain, method, estimate }) => {
     const fills = method.fills ?? [];

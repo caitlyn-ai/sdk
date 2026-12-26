@@ -1651,6 +1651,32 @@ func fill[I any](t *testing.T, raw json.RawMessage) (*I, []caitlyn.CallOption) {
 	return in.Interface().(*I), opts
 }
 
+// wireFilters is an example's custom filters, given as the wire does ({"filter[metadata.pageType][eq]": "guide"}), as
+// the SDK takes them (PROTOCOL.md 18), in the order of their keys.
+// The core's names, which the generated package re-exports only for a model with custom filters.
+func wireFilters(t *testing.T, raw json.RawMessage) *core.CustomFilters {
+	t.Helper()
+	var wire map[string]string
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		t.Fatalf("custom filters: %v", err)
+	}
+	keys := make([]string, 0, len(wire))
+	for k := range wire {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	filters := core.NewFilters()
+	for _, k := range keys {
+		inner, ok := strings.CutPrefix(k, "filter[")
+		i := strings.LastIndex(inner, "][")
+		if !ok || i <= 0 || !strings.HasSuffix(inner, "]") {
+			t.Fatalf("custom filter %q is not filter[<field>][<operator>]", k)
+		}
+		filters.Filter(inner[:i], inner[i+2:len(inner)-1], wire[k])
+	}
+	return filters
+}
+
 // fillValue is fill for a type known only at run time (viaScopeTree): it returns a pointer to a new value of typ.
 func fillValue(t *testing.T, raw json.RawMessage, typ reflect.Type) (reflect.Value, []caitlyn.CallOption) {
 	t.Helper()
@@ -1712,6 +1738,10 @@ func fillValue(t *testing.T, raw json.RawMessage, typ reflect.Type) (reflect.Val
 			continue
 		}
 		for name, value := range members {
+			if strings.EqualFold(name, f.Name) && f.Type == reflect.TypeFor[*core.CustomFilters]() {
+				v.Field(i).Set(reflect.ValueOf(wireFilters(t, value)))
+				continue
+			}
 			if strings.EqualFold(name, f.Name) {
 				p := reflect.New(f.Type)
 				if err := json.Unmarshal(value, p.Interface()); err != nil {

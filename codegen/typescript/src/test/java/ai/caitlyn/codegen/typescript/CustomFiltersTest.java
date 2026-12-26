@@ -101,13 +101,23 @@ class CustomFiltersTest {
     @Test
     void theFiltersEntryNamesTheMemberTheRulesReadAndItsLabels() {
         Model model = withCustomFilters();
-        assertEquals(List.of("SearchTestThings|filters|/v3/test-things/{thingId}/filter-rules|thingId"),
-                CaitlynTypeScriptIntegration.filterEntries(model, model.expectShape(SERVICE, ServiceShape.class)));
+        // The repository's own entries (it has custom filters of its own), and the test search's
+        List<String> expected = new java.util.ArrayList<>(CaitlynTypeScriptIntegration.filterEntries(base, base.expectShape(SERVICE, ServiceShape.class)));
+        expected.add("SearchTestThings|filters|/v3/test-things/{thingId}/filter-rules|thingId");
+        assertEquals(new java.util.TreeSet<>(expected),
+                new java.util.TreeSet<>(CaitlynTypeScriptIntegration.filterEntries(model, model.expectShape(SERVICE, ServiceShape.class))));
     }
 
+    /** The repository's entries are exactly its operations whose @filterable has a custom part, one each. */
     @Test
-    void theRepositorysModelHasNoFiltersEntry() {
-        assertTrue(CaitlynTypeScriptIntegration.filterEntries(base, base.expectShape(SERVICE, ServiceShape.class)).isEmpty());
+    void theRepositorysEntriesAreItsOperationsWithACustomPart() {
+        java.util.Set<String> withCustom = base.getOperationShapes().stream()
+                .filter(op -> op.findTrait(ShapeId.from("ai.caitlyn.traits#filterable"))
+                        .map(t -> t.toNode().expectObjectNode().getMember("custom").isPresent()).orElse(false))
+                .map(op -> op.getId().getName()).collect(Collectors.toCollection(java.util.TreeSet::new));
+        List<String> entries = CaitlynTypeScriptIntegration.filterEntries(base, base.expectShape(SERVICE, ServiceShape.class));
+        assertEquals(withCustom, entries.stream().map(e -> e.split("\\|")[0]).collect(Collectors.toCollection(java.util.TreeSet::new)), entries.toString());
+        assertEquals(withCustom.size(), entries.size(), entries.toString());
     }
 
     @Test
@@ -123,14 +133,7 @@ class CustomFiltersTest {
         assertTrue(models.contains("import { CustomFilters } from \"@caitlyn-ai/sdk-core\"")
                 || models.contains("import type { CustomFilters } from \"@caitlyn-ai/sdk-core\""), models);
         String client = manifest.getFileString("src/CaitlynClient.ts").orElseThrow();
-        assertTrue(client.contains("'filters': ['SearchTestThings|filters|/v3/test-things/{thingId}/filter-rules|thingId']"), client);
-    }
-
-    @Test
-    void aModelWithoutCustomFiltersGetsNoFiltersOption() {
-        String client = generate(base).getFileString("src/CaitlynClient.ts").orElseThrow();
-        assertFalse(client.contains("'filters'"), client);
-        assertFalse(client.contains("CustomFilters"));
+        assertTrue(client.contains("'SearchTestThings|filters|/v3/test-things/{thingId}/filter-rules|thingId'"), client);
     }
 
     @Test
